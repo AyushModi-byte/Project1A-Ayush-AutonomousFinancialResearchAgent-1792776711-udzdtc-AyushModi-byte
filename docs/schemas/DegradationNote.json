@@ -1,0 +1,76 @@
+{
+  "$defs": {
+    "ReportSection": {
+      "description": "Full-report sections in order (PRD §44).",
+      "enum": [
+        "executive_summary",
+        "scope_and_assumptions",
+        "company_overview",
+        "financial_analysis",
+        "key_developments",
+        "risk_assessment",
+        "competitive_position",
+        "cross_source_findings",
+        "quantitative_analysis",
+        "outlook_scenarios",
+        "research_methodology",
+        "data_limitations",
+        "sources",
+        "confidence_and_verification"
+      ],
+      "title": "ReportSection",
+      "type": "string"
+    }
+  },
+  "$id": "https://zetheta.local/ara-1/schemas/DegradationNote.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "A disclosed gap (PRD §54, Blueprint §9).\n\nThe four fields are the ones the source document's graceful-degradation protocol requires:\nwhich section is affected, why, what was tried, and what the user can do about it.",
+  "properties": {
+    "cause": {
+      "maxLength": 500,
+      "minLength": 1,
+      "title": "Cause",
+      "type": "string"
+    },
+    "confidence_delta": {
+      "default": 0.0,
+      "maximum": 0.0,
+      "minimum": -1.0,
+      "title": "Confidence Delta",
+      "type": "number"
+    },
+    "impact": {
+      "maxLength": 1000,
+      "minLength": 1,
+      "title": "Impact",
+      "type": "string"
+    },
+    "section": {
+      "$ref": "#/$defs/ReportSection"
+    },
+    "tried": {
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1,
+      "title": "Tried",
+      "type": "array"
+    },
+    "user_suggestion": {
+      "maxLength": 1000,
+      "minLength": 1,
+      "title": "User Suggestion",
+      "type": "string"
+    }
+  },
+  "required": [
+    "section",
+    "cause",
+    "tried",
+    "impact",
+    "user_suggestion"
+  ],
+  "title": "DegradationNote",
+  "type": "object"
+}

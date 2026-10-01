@@ -3,7 +3,7 @@
 
 PYTHON ?= python
 
-.PHONY: install check lint type imports test live ledger
+.PHONY: install check lint type imports test live ledger schemas
 
 install:
 	$(PYTHON) -m pip install --upgrade pip
@@ -29,6 +29,11 @@ check: lint type imports test
 # target is the standalone report (P03 acceptance criterion: unresolved count = 0).
 ledger:
 	$(PYTHON) scripts/check_ledger.py
+
+# Regenerate the JSON Schemas and the generated data dictionary from the models.
+# `make check` verifies they are current via tests/unit/test_schema_export.py.
+schemas:
+	$(PYTHON) scripts/export_schemas.py
 
 # Live tests hit real APIs (consumes free-tier quota). Requires keys in .env.
 # pytest exit code 5 = "no tests collected" (no live tests exist yet) is not a failure.

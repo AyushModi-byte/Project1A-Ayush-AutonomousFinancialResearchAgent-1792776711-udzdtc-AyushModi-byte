@@ -1,0 +1,31 @@
+{
+  "$id": "https://zetheta.local/ara-1/schemas/NodeLatency.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Wall time spent in one graph node (Blueprint §3 ``latency``, metric AB-5).",
+  "properties": {
+    "invocations": {
+      "default": 1,
+      "minimum": 1,
+      "title": "Invocations",
+      "type": "integer"
+    },
+    "latency_ms": {
+      "minimum": 0,
+      "title": "Latency Ms",
+      "type": "integer"
+    },
+    "node": {
+      "maxLength": 80,
+      "minLength": 1,
+      "title": "Node",
+      "type": "string"
+    }
+  },
+  "required": [
+    "node",
+    "latency_ms"
+  ],
+  "title": "NodeLatency",
+  "type": "object"
+}

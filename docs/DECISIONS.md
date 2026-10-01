@@ -305,5 +305,98 @@ Record every important decision here. Do not change an accepted decision without
 - **Date:** 2026-10-01
 - **Status:** Accepted
 
+## ADR-017 — ResearchState is a TypedDict of Pydantic models, with dedupe-by-id reducers
+- **Context:** PRD §13 asks for "Pydantic + TypedDict reducers". LangGraph merges node outputs into a
+  `TypedDict` and reads each field's merge rule from its `Annotated` metadata, but the *values* need
+  validation: a node must not be able to write a half-formed evidence record or an untagged claim.
+- **Options considered:** (a) one Pydantic model for the whole state; (b) a plain `TypedDict` of
+  primitives; (c) a `TypedDict` whose values are Pydantic models.
+- **Selected option:** (c). `ara/models/state.py` declares 39 fields (Blueprint §3's 38 rows, whose
+  first row covers both `session_id` and `trace_id`), every append-only field annotated with a
+  reducer.
+- **Why the reducers dedupe instead of concatenating:** a LangGraph node can run more than once — the
+  executor loops, the verifier retries up to twice, and a resumed checkpoint replays the last
+  superstep. With `operator.add`, a replay appends the same evidence twice and every downstream count
+  is then wrong: AB-1 sees inflated tool calls, triangulation counts one figure as two independent
+  sources, and the bibliography cites the same document twice. `append_unique_by_id` keeps the first
+  occurrence, which makes replay idempotent.
+- **Trade-offs:** The reducers must know how each model spells its identity, held as the `ID_FIELDS`
+  tuple. Status mappings (`step_status`, `circuit_state`, `coverage`) deliberately use last-write-wins
+  instead, because they describe the present rather than accumulate.
+- **Consequences:** `ara` still depends on nothing (Blueprint §13): the reducers are plain functions
+  and the annotations are plain `typing`, so LangGraph reads them in P25 without `ara` importing it.
+  One subtlety found while building this: `from __future__ import annotations` turns the annotations
+  into strings, so the reducers are invisible to `__annotations__` and would have been **silently
+  ignored by LangGraph**. `state.py` resolves them with `get_type_hints(..., include_extras=True)`,
+  and a test asserts each field's reducer.
+- **Date:** 2026-10-02
+- **Status:** Accepted
+
+## ADR-018 — Tracing uses contextvars for parent linkage, with one JSONL file per trace
+- **Context:** Blueprint §12 specifies a span schema with parent links, and the trace gallery (P52)
+  renders a Thought → Action → Observation timeline from it. The executor fans out retrieval with
+  `asyncio.gather`.
+- **Options considered:** (a) pass the parent span explicitly through every call; (b) a module-level
+  "current span"; (c) `contextvars.ContextVar`.
+- **Selected option:** (c), with `JsonlSpanExporter` writing one append-only file per `trace_id`.
+- **Reason:** A module-level variable is wrong under concurrency in the worst way: every span still
+  gets *a* parent, just not the right one, so the tree looks valid and the error is invisible in the
+  output. A `ContextVar` is copied into each task at creation, so a branch inherits the parent that
+  was current when it was spawned and cannot see its siblings' mutations. Passing the parent
+  explicitly would work but would thread a tracing argument through every function signature in the
+  agent.
+- **Trade-offs:** `contextvars` needs care at thread boundaries; everything in ARA-1 that fans out
+  does so with asyncio, where the semantics are exactly what is wanted. One file per trace means many
+  small files, which suits the gallery (load one run without scanning everything) and survives a
+  crash with the spans already completed.
+- **Consequences:** A span that raises still closes and is exported with `status="error"` and a
+  redacted message, because a trace that drops its failures is useless as AB-2 evidence. Writes take a
+  lock, since spans close from several tasks and interleaved partial lines would corrupt the file.
+- **Date:** 2026-10-02
+- **Status:** Accepted
+
+## ADR-019 — Redaction matches key *tokens*, not raw substrings
+- **Context:** SEC-001 requires that no secret reaches a log or a trace. The obvious implementation is
+  a substring match over key names: `*key*`, `*token*`, `*secret*`, `authorization` (Blueprint §12).
+- **Options considered:** (a) raw substring match; (b) tokenised match; (c) an explicit allowlist of
+  sensitive key names.
+- **Selected option:** (b). `ara/logging.py::is_sensitive_key` splits a key on separators and
+  camelCase boundaries and compares the resulting words against a sensitive-word set, plus a short
+  list of concatenated forms such as `apikey` that have nothing to tokenise on.
+- **Reason:** A raw substring rule redacts `monkey`, `keywords`, `turkey` and `keyboard`. That is not
+  a cosmetic problem: a search tool's `keywords` field is real research data, and silently replacing
+  it with `***REDACTED***` would remove evidence from a report and look like a tool failure. The
+  project's own test suite caught this — the test asserting ordinary keys pass through failed on the
+  word `monkey`. An allowlist (c) was rejected because it fails open: a provider field nobody
+  anticipated would leak.
+- **Trade-offs:** Slightly more code than a single regex, and a genuinely novel credential key whose
+  name shares no token with the set would not be caught by rule 1. Rule 2 covers that case: every
+  secret loaded from the environment is registered and masked **by value**, including as a substring,
+  which is how keys actually escape — inside a URL query string, a reproduction command or a
+  provider's echoed error.
+- **Consequences:** Both mechanisms walk nested dicts, lists, tuples, sets and Pydantic models to a
+  bounded depth, so a self-referential payload cannot hang the logger. Tests plant a canary secret in
+  each of those shapes.
+- **Date:** 2026-10-02
+- **Status:** Accepted
+
+## ADR-020 — One definition of TokenUsage, in `ara`
+- **Context:** P02 defined `TokenUsage` in `agent/llm/base.py`. P04 needs the same type in the budget
+  governor and the evaluator, neither of which should import the LLM layer (Blueprint §13 puts `ara`
+  at the bottom).
+- **Options considered:** (a) a second definition in `ara`; (b) move it to `ara` and re-export from
+  the LLM layer.
+- **Selected option:** (b). `ara/usage.py` owns `TokenUsage`; `agent/llm/base.py` imports and
+  re-exports it, so provider code and its tests read unchanged.
+- **Reason:** CLAUDE.md §2 forbids duplicated logic, and two copies of a token-accounting type would
+  drift exactly where it matters: `reasoning_tokens` exists because Groq's gpt-oss models bill
+  thinking tokens against the 8,000 TPM free-tier ceiling, and a governor using a copy without that
+  field would overrun the limit while believing it had headroom.
+- **Trade-offs:** None material; the re-export keeps the import site natural.
+- **Consequences:** `ara/usage.py` also holds `UsageLedger` for per-node and per-model accumulation,
+  which feeds AB-5 and the token-usage analysis deliverable.
+- **Date:** 2026-10-02
+- **Status:** Accepted
+
 ## ADR template
 ADR ID · Decision · Context · Options considered · Selected option · Reason · Trade-offs · Consequences · Date · Status

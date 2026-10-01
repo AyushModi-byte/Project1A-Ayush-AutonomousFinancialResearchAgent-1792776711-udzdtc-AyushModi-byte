@@ -1,0 +1,45 @@
+{
+  "$id": "https://zetheta.local/ara-1/schemas/Hint.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Strategy advice recalled from episodic memory (Blueprint §3 ``strategy_hints``).\n\n``support_count`` is how many past episodes back the hint. A hint derived from one run is a\ncoincidence; the planner weights by support (Blueprint §7 \"compact lessons … with support\ncount\").",
+  "properties": {
+    "derived": {
+      "default": false,
+      "title": "Derived",
+      "type": "boolean"
+    },
+    "hint_id": {
+      "maxLength": 40,
+      "minLength": 2,
+      "title": "Hint Id",
+      "type": "string"
+    },
+    "source_episode_ids": {
+      "default": [],
+      "items": {
+        "type": "string"
+      },
+      "title": "Source Episode Ids",
+      "type": "array"
+    },
+    "support_count": {
+      "default": 1,
+      "minimum": 1,
+      "title": "Support Count",
+      "type": "integer"
+    },
+    "text": {
+      "maxLength": 500,
+      "minLength": 1,
+      "title": "Text",
+      "type": "string"
+    }
+  },
+  "required": [
+    "hint_id",
+    "text"
+  ],
+  "title": "Hint",
+  "type": "object"
+}

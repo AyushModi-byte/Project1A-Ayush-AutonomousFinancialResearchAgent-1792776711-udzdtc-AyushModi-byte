@@ -1,0 +1,290 @@
+{
+  "$defs": {
+    "CalcStep": {
+      "additionalProperties": false,
+      "description": "One intermediate step of a calculation, so the arithmetic can be followed.",
+      "properties": {
+        "description": {
+          "maxLength": 300,
+          "minLength": 1,
+          "title": "Description",
+          "type": "string"
+        },
+        "expression": {
+          "maxLength": 300,
+          "minLength": 1,
+          "title": "Expression",
+          "type": "string"
+        },
+        "value": {
+          "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+          "title": "Value",
+          "type": "string"
+        }
+      },
+      "required": [
+        "description",
+        "expression",
+        "value"
+      ],
+      "title": "CalcStep",
+      "type": "object"
+    },
+    "CalcType": {
+      "description": "Deterministic calculation the engine supports (PRD §42, TOOL-012).",
+      "enum": [
+        "growth_yoy",
+        "growth_qoq",
+        "cagr",
+        "margin",
+        "roe",
+        "roa",
+        "roic",
+        "ebitda",
+        "ebitda_margin",
+        "free_cash_flow",
+        "leverage",
+        "coverage",
+        "pe_ratio",
+        "ev_ebitda",
+        "dcf",
+        "efficiency_ratio",
+        "basis_point_delta",
+        "summary_statistics",
+        "peer_ranking"
+      ],
+      "title": "CalcType",
+      "type": "string"
+    },
+    "FiscalConvention": {
+      "description": "Fiscal-year convention a period is expressed in (PRD §36).\n\nA period is meaningless without it: \"Q3 2024\" denotes different months for a January-December\nfiler than for an April-March one, and conflating the two is the temporal-confusion failure\nFA-3 exists to catch.",
+      "enum": [
+        "calendar_jan_dec",
+        "fiscal_apr_mar",
+        "fiscal_oct_sep",
+        "fiscal_jul_jun",
+        "fiscal_52_53_week",
+        "other"
+      ],
+      "title": "FiscalConvention",
+      "type": "string"
+    },
+    "Period": {
+      "additionalProperties": false,
+      "description": "A reporting period, with the fiscal convention that gives its label meaning.\n\nArgs:\n    start: First day covered, inclusive.\n    end: Last day covered, inclusive.\n    fiscal_label: Canonical label, e.g. ``FY2024Q3`` (PRD §31).\n    convention: Fiscal-year convention the label is expressed in.\n    convention_note: Required when ``convention`` is ``OTHER``, so an unusual calendar is\n        described rather than left to the reader to guess.",
+      "properties": {
+        "convention": {
+          "$ref": "#/$defs/FiscalConvention"
+        },
+        "convention_note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Convention Note"
+        },
+        "end": {
+          "format": "date",
+          "title": "End",
+          "type": "string"
+        },
+        "fiscal_label": {
+          "maxLength": 10,
+          "minLength": 6,
+          "title": "Fiscal Label",
+          "type": "string"
+        },
+        "start": {
+          "format": "date",
+          "title": "Start",
+          "type": "string"
+        }
+      },
+      "required": [
+        "start",
+        "end",
+        "fiscal_label",
+        "convention"
+      ],
+      "title": "Period",
+      "type": "object"
+    },
+    "Quantity": {
+      "additionalProperties": false,
+      "description": "A number with everything needed to interpret it (PRD §32).\n\nArgs:\n    value: The figure exactly as reported, unscaled.\n    unit: What it measures.\n    scale: Multiplier the report expressed it in.\n    currency: ISO 4217 code. Required for currency-denominated units, forbidden otherwise.\n    as_reported: The original string, when the source's formatting matters for citation.",
+      "properties": {
+        "as_reported": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "As Reported"
+        },
+        "currency": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Currency"
+        },
+        "scale": {
+          "$ref": "#/$defs/Scale",
+          "default": "units"
+        },
+        "unit": {
+          "$ref": "#/$defs/Unit"
+        },
+        "value": {
+          "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+          "title": "Value",
+          "type": "string"
+        }
+      },
+      "required": [
+        "value",
+        "unit"
+      ],
+      "title": "Quantity",
+      "type": "object"
+    },
+    "Scale": {
+      "description": "Multiplier a reported figure is expressed in (PRD §32, source A4.2 \"unit confusion\").",
+      "enum": [
+        "units",
+        "thousands",
+        "millions",
+        "billions"
+      ],
+      "title": "Scale",
+      "type": "string"
+    },
+    "Unit": {
+      "description": "What a numeric value measures (PRD §32).\n\nKeeping currency separate from ratio and percent is what makes a unit mismatch detectable\nrather than a silent wrong answer.",
+      "enum": [
+        "currency",
+        "percent",
+        "basis_points",
+        "ratio",
+        "count",
+        "shares",
+        "days",
+        "per_share"
+      ],
+      "title": "Unit",
+      "type": "string"
+    }
+  },
+  "$id": "https://zetheta.local/ara-1/schemas/CalcRecord.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "A deterministic calculation and everything needed to re-check it (PRD §42, AD-3).\n\nArgs:\n    calc_id: Citation handle, referenced by claims alongside evidence ids.\n    calc_type: Operation performed.\n    inputs: Named inputs, each a validated :class:`~ara.models.primitives.Quantity`.\n    input_evidence_ids: Evidence the inputs came from. A calculation on unsourced inputs is not\n        verifiable, so at least one is required.\n    formula: Human-readable formula, e.g. ``(end / start) ** (1 / years) - 1``.\n    steps: Intermediate values.\n    result: The outcome, with its own unit and scale.\n    warnings: Conditions the caller should know about, e.g. a negative base for CAGR.\n    assumptions: Stated assumptions, required for scenario work (CLAUDE.md §0.7).",
+  "properties": {
+    "assumptions": {
+      "default": [],
+      "items": {
+        "type": "string"
+      },
+      "title": "Assumptions",
+      "type": "array"
+    },
+    "calc_id": {
+      "maxLength": 40,
+      "minLength": 2,
+      "title": "Calc Id",
+      "type": "string"
+    },
+    "calc_type": {
+      "$ref": "#/$defs/CalcType"
+    },
+    "entity_id": {
+      "anyOf": [
+        {
+          "maxLength": 32,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Entity Id"
+    },
+    "formula": {
+      "maxLength": 500,
+      "minLength": 1,
+      "title": "Formula",
+      "type": "string"
+    },
+    "input_evidence_ids": {
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1,
+      "title": "Input Evidence Ids",
+      "type": "array"
+    },
+    "inputs": {
+      "additionalProperties": {
+        "$ref": "#/$defs/Quantity"
+      },
+      "minProperties": 1,
+      "title": "Inputs",
+      "type": "object"
+    },
+    "period": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Period"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "result": {
+      "$ref": "#/$defs/Quantity"
+    },
+    "steps": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/CalcStep"
+      },
+      "title": "Steps",
+      "type": "array"
+    },
+    "warnings": {
+      "default": [],
+      "items": {
+        "type": "string"
+      },
+      "title": "Warnings",
+      "type": "array"
+    }
+  },
+  "required": [
+    "calc_id",
+    "calc_type",
+    "inputs",
+    "input_evidence_ids",
+    "formula",
+    "result"
+  ],
+  "title": "CalcRecord",
+  "type": "object"
+}

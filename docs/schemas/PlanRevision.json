@@ -1,0 +1,54 @@
+{
+  "$id": "https://zetheta.local/ara-1/schemas/PlanRevision.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "A record of why the plan changed (Blueprint §3, AB-3).",
+  "properties": {
+    "reason": {
+      "maxLength": 1000,
+      "minLength": 1,
+      "title": "Reason",
+      "type": "string"
+    },
+    "revised_at": {
+      "format": "date-time",
+      "title": "Revised At",
+      "type": "string"
+    },
+    "steps_added": {
+      "default": [],
+      "items": {
+        "type": "string"
+      },
+      "title": "Steps Added",
+      "type": "array"
+    },
+    "steps_removed": {
+      "default": [],
+      "items": {
+        "type": "string"
+      },
+      "title": "Steps Removed",
+      "type": "array"
+    },
+    "trigger": {
+      "maxLength": 120,
+      "minLength": 1,
+      "title": "Trigger",
+      "type": "string"
+    },
+    "version": {
+      "minimum": 1,
+      "title": "Version",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "version",
+    "reason",
+    "trigger",
+    "revised_at"
+  ],
+  "title": "PlanRevision",
+  "type": "object"
+}

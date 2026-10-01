@@ -1,0 +1,148 @@
+{
+  "$defs": {
+    "Verdict": {
+      "description": "Verification outcome per claim (Blueprint §5 VerifResult).",
+      "enum": [
+        "verified",
+        "corrected",
+        "removed",
+        "downgraded",
+        "unverifiable"
+      ],
+      "title": "Verdict",
+      "type": "string"
+    },
+    "VerifChecks": {
+      "additionalProperties": false,
+      "description": "Outcome of each deterministic check in the pipeline (Blueprint §10).\n\n``None`` means the check did not apply - a qualitative claim has no numeric check to run - which\nis different from ``False``, meaning it ran and failed.",
+      "properties": {
+        "citation": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Citation"
+        },
+        "contradiction": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Contradiction"
+        },
+        "entity": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Entity"
+        },
+        "numeric": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Numeric"
+        },
+        "temporal": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Temporal"
+        }
+      },
+      "title": "VerifChecks",
+      "type": "object"
+    }
+  },
+  "$id": "https://zetheta.local/ara-1/schemas/VerifResult.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Verdict for one claim (Blueprint §5, §10).\n\nDeterministic checks run first and an LLM entailment judgement never overrides a numeric\nmismatch (ADR-008), which is why a ``VERIFIED`` verdict with a failed check is rejected here.",
+  "properties": {
+    "attempt": {
+      "default": 1,
+      "maximum": 3,
+      "minimum": 1,
+      "title": "Attempt",
+      "type": "integer"
+    },
+    "checks": {
+      "$ref": "#/$defs/VerifChecks"
+    },
+    "claim_id": {
+      "maxLength": 40,
+      "minLength": 2,
+      "title": "Claim Id",
+      "type": "string"
+    },
+    "confidence": {
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "title": "Confidence",
+      "type": "number"
+    },
+    "corrected_text": {
+      "anyOf": [
+        {
+          "maxLength": 4000,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Corrected Text"
+    },
+    "note": {
+      "anyOf": [
+        {
+          "maxLength": 1000,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Note"
+    },
+    "verdict": {
+      "$ref": "#/$defs/Verdict"
+    }
+  },
+  "required": [
+    "claim_id",
+    "verdict",
+    "confidence"
+  ],
+  "title": "VerifResult",
+  "type": "object"
+}

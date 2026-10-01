@@ -1,0 +1,228 @@
+{
+  "$defs": {
+    "EntityKind": {
+      "description": "What an :class:`~ara.models.primitives.EntityRef` points at (Blueprint §3).",
+      "enum": [
+        "company",
+        "segment",
+        "sector",
+        "index",
+        "person",
+        "product"
+      ],
+      "title": "EntityKind",
+      "type": "string"
+    },
+    "EntityRef": {
+      "additionalProperties": false,
+      "description": "A resolved entity (Blueprint §3).\n\nTickers and CIKs are resolved from the SEC company-tickers file, never guessed by an LLM\n(PRD §14), so ``confidence`` below 1.0 means the *text* was ambiguous, not that the identifier\nwas invented.",
+      "properties": {
+        "aliases": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Aliases",
+          "type": "array"
+        },
+        "cik": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Cik"
+        },
+        "confidence": {
+          "default": 1.0,
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Confidence",
+          "type": "number"
+        },
+        "kind": {
+          "$ref": "#/$defs/EntityKind"
+        },
+        "name": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "ticker": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Ticker"
+        }
+      },
+      "required": [
+        "name",
+        "kind"
+      ],
+      "title": "EntityRef",
+      "type": "object"
+    },
+    "FiscalConvention": {
+      "description": "Fiscal-year convention a period is expressed in (PRD §36).\n\nA period is meaningless without it: \"Q3 2024\" denotes different months for a January-December\nfiler than for an April-March one, and conflating the two is the temporal-confusion failure\nFA-3 exists to catch.",
+      "enum": [
+        "calendar_jan_dec",
+        "fiscal_apr_mar",
+        "fiscal_oct_sep",
+        "fiscal_jul_jun",
+        "fiscal_52_53_week",
+        "other"
+      ],
+      "title": "FiscalConvention",
+      "type": "string"
+    },
+    "Period": {
+      "additionalProperties": false,
+      "description": "A reporting period, with the fiscal convention that gives its label meaning.\n\nArgs:\n    start: First day covered, inclusive.\n    end: Last day covered, inclusive.\n    fiscal_label: Canonical label, e.g. ``FY2024Q3`` (PRD §31).\n    convention: Fiscal-year convention the label is expressed in.\n    convention_note: Required when ``convention`` is ``OTHER``, so an unusual calendar is\n        described rather than left to the reader to guess.",
+      "properties": {
+        "convention": {
+          "$ref": "#/$defs/FiscalConvention"
+        },
+        "convention_note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Convention Note"
+        },
+        "end": {
+          "format": "date",
+          "title": "End",
+          "type": "string"
+        },
+        "fiscal_label": {
+          "maxLength": 10,
+          "minLength": 6,
+          "title": "Fiscal Label",
+          "type": "string"
+        },
+        "start": {
+          "format": "date",
+          "title": "Start",
+          "type": "string"
+        }
+      },
+      "required": [
+        "start",
+        "end",
+        "fiscal_label",
+        "convention"
+      ],
+      "title": "Period",
+      "type": "object"
+    },
+    "QueryType": {
+      "description": "Research request classification (PRD §14).",
+      "enum": [
+        "company_profile",
+        "earnings",
+        "risk",
+        "comparison",
+        "contradiction_investigation",
+        "ambiguous_market",
+        "memory_synthesis",
+        "full_report"
+      ],
+      "title": "QueryType",
+      "type": "string"
+    }
+  },
+  "$id": "https://zetheta.local/ara-1/schemas/QueryProfile.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Classification of the request (PRD §14, FR-002).\n\n``ambiguity`` drives the ask-or-assume decision; ``missing_dimensions`` names what is\nunclear, so the disambiguator can act on it rather than restate that something is vague.",
+  "properties": {
+    "ambiguity": {
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "title": "Ambiguity",
+      "type": "number"
+    },
+    "complexity": {
+      "maximum": 5,
+      "minimum": 1,
+      "title": "Complexity",
+      "type": "integer"
+    },
+    "entities": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/EntityRef"
+      },
+      "title": "Entities",
+      "type": "array"
+    },
+    "metric_focus": {
+      "default": [],
+      "items": {
+        "type": "string"
+      },
+      "title": "Metric Focus",
+      "type": "array"
+    },
+    "missing_dimensions": {
+      "default": [],
+      "items": {
+        "type": "string"
+      },
+      "title": "Missing Dimensions",
+      "type": "array"
+    },
+    "periods": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/Period"
+      },
+      "title": "Periods",
+      "type": "array"
+    },
+    "query_type": {
+      "$ref": "#/$defs/QueryType"
+    },
+    "temporal_sensitivity": {
+      "default": false,
+      "title": "Temporal Sensitivity",
+      "type": "boolean"
+    },
+    "timeframe_note": {
+      "anyOf": [
+        {
+          "maxLength": 300,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Timeframe Note"
+    }
+  },
+  "required": [
+    "query_type",
+    "complexity",
+    "ambiguity"
+  ],
+  "title": "QueryProfile",
+  "type": "object"
+}

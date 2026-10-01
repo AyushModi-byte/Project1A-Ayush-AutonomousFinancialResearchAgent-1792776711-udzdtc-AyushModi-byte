@@ -1,0 +1,257 @@
+{
+  "$defs": {
+    "EpisodeOutcome": {
+      "additionalProperties": false,
+      "description": "How one tool fared during an episode (PRD §25).",
+      "properties": {
+        "calls": {
+          "minimum": 0,
+          "title": "Calls",
+          "type": "integer"
+        },
+        "failures": {
+          "minimum": 0,
+          "title": "Failures",
+          "type": "integer"
+        },
+        "fallbacks_used": {
+          "minimum": 0,
+          "title": "Fallbacks Used",
+          "type": "integer"
+        },
+        "successes": {
+          "minimum": 0,
+          "title": "Successes",
+          "type": "integer"
+        },
+        "tool": {
+          "maxLength": 64,
+          "minLength": 1,
+          "title": "Tool",
+          "type": "string"
+        }
+      },
+      "required": [
+        "tool",
+        "calls",
+        "successes",
+        "failures",
+        "fallbacks_used"
+      ],
+      "title": "EpisodeOutcome",
+      "type": "object"
+    },
+    "Hint": {
+      "additionalProperties": false,
+      "description": "Strategy advice recalled from episodic memory (Blueprint §3 ``strategy_hints``).\n\n``support_count`` is how many past episodes back the hint. A hint derived from one run is a\ncoincidence; the planner weights by support (Blueprint §7 \"compact lessons … with support\ncount\").",
+      "properties": {
+        "derived": {
+          "default": false,
+          "title": "Derived",
+          "type": "boolean"
+        },
+        "hint_id": {
+          "maxLength": 40,
+          "minLength": 2,
+          "title": "Hint Id",
+          "type": "string"
+        },
+        "source_episode_ids": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Source Episode Ids",
+          "type": "array"
+        },
+        "support_count": {
+          "default": 1,
+          "minimum": 1,
+          "title": "Support Count",
+          "type": "integer"
+        },
+        "text": {
+          "maxLength": 500,
+          "minLength": 1,
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "hint_id",
+        "text"
+      ],
+      "title": "Hint",
+      "type": "object"
+    },
+    "MetricID": {
+      "description": "The 22 evaluation metrics (PRD §62) plus the judge and scoring additions.",
+      "enum": [
+        "FA-1",
+        "FA-2",
+        "FA-3",
+        "FA-4",
+        "FA-5",
+        "CO-1",
+        "CO-2",
+        "CO-3",
+        "CO-4",
+        "AD-1",
+        "AD-2",
+        "AD-3",
+        "AD-4",
+        "CS-1",
+        "CS-2",
+        "CS-3",
+        "CS-4",
+        "AB-1",
+        "AB-2",
+        "AB-3",
+        "AB-4",
+        "AB-5"
+      ],
+      "title": "MetricID",
+      "type": "string"
+    },
+    "QuerySignature": {
+      "additionalProperties": false,
+      "description": "The key episodic memory is retrieved by (PRD §25).\n\nDeliberately coarse: the point is to match *shapes* of request, so that what worked for one\nthree-company comparison informs the next, without needing the same companies.",
+      "properties": {
+        "complexity": {
+          "maximum": 5,
+          "minimum": 1,
+          "title": "Complexity",
+          "type": "integer"
+        },
+        "entity_count": {
+          "minimum": 0,
+          "title": "Entity Count",
+          "type": "integer"
+        },
+        "entity_kinds": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Entity Kinds",
+          "type": "array"
+        },
+        "has_time_window": {
+          "default": false,
+          "title": "Has Time Window",
+          "type": "boolean"
+        },
+        "query_type": {
+          "maxLength": 60,
+          "minLength": 2,
+          "title": "Query Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "query_type",
+        "entity_count",
+        "complexity"
+      ],
+      "title": "QuerySignature",
+      "type": "object"
+    }
+  },
+  "$id": "https://zetheta.local/ara-1/schemas/Episode.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "A completed run, recorded for its procedural lessons (PRD §25, MEM-003).\n\nArgs:\n    episode_id: Identity.\n    session_id: Run it describes.\n    query_signature: Retrieval key.\n    plan_summary: What was planned, in one paragraph.\n    tool_sequence: Tools in the order they were called.\n    outcomes: Per-tool results.\n    errors_and_recovery: What went wrong and what fixed it.\n    metrics: Selected metric values from the run.\n    quality_score: Overall score, when evaluation produced one.\n    lessons: Evidence-backed takeaways. Only lessons the run actually supports belong here\n        (PRD §25), which is why each one is a :class:`Hint` carrying its support.\n    recorded_at: When the episode was written.",
+  "properties": {
+    "episode_id": {
+      "maxLength": 80,
+      "minLength": 4,
+      "title": "Episode Id",
+      "type": "string"
+    },
+    "errors_and_recovery": {
+      "default": [],
+      "items": {
+        "type": "string"
+      },
+      "title": "Errors And Recovery",
+      "type": "array"
+    },
+    "lessons": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/Hint"
+      },
+      "title": "Lessons",
+      "type": "array"
+    },
+    "metrics": {
+      "additionalProperties": {
+        "type": "number"
+      },
+      "propertyNames": {
+        "$ref": "#/$defs/MetricID"
+      },
+      "title": "Metrics",
+      "type": "object"
+    },
+    "outcomes": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/EpisodeOutcome"
+      },
+      "title": "Outcomes",
+      "type": "array"
+    },
+    "plan_summary": {
+      "maxLength": 4000,
+      "minLength": 1,
+      "title": "Plan Summary",
+      "type": "string"
+    },
+    "quality_score": {
+      "anyOf": [
+        {
+          "maximum": 100.0,
+          "minimum": 0.0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Quality Score"
+    },
+    "query_signature": {
+      "$ref": "#/$defs/QuerySignature"
+    },
+    "recorded_at": {
+      "format": "date-time",
+      "title": "Recorded At",
+      "type": "string"
+    },
+    "session_id": {
+      "maxLength": 80,
+      "minLength": 4,
+      "title": "Session Id",
+      "type": "string"
+    },
+    "tool_sequence": {
+      "default": [],
+      "items": {
+        "type": "string"
+      },
+      "title": "Tool Sequence",
+      "type": "array"
+    }
+  },
+  "required": [
+    "episode_id",
+    "session_id",
+    "query_signature",
+    "plan_summary",
+    "recorded_at"
+  ],
+  "title": "Episode",
+  "type": "object"
+}

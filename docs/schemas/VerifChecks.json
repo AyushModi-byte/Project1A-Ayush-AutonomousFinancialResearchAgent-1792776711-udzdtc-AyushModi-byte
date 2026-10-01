@@ -1,0 +1,70 @@
+{
+  "$id": "https://zetheta.local/ara-1/schemas/VerifChecks.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Outcome of each deterministic check in the pipeline (Blueprint §10).\n\n``None`` means the check did not apply - a qualitative claim has no numeric check to run - which\nis different from ``False``, meaning it ran and failed.",
+  "properties": {
+    "citation": {
+      "anyOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Citation"
+    },
+    "contradiction": {
+      "anyOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Contradiction"
+    },
+    "entity": {
+      "anyOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Entity"
+    },
+    "numeric": {
+      "anyOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Numeric"
+    },
+    "temporal": {
+      "anyOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Temporal"
+    }
+  },
+  "title": "VerifChecks",
+  "type": "object"
+}

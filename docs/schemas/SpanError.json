@@ -1,0 +1,25 @@
+{
+  "$id": "https://zetheta.local/ara-1/schemas/SpanError.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Failure detail on a span (Blueprint §12 ``error``).\n\nThe field is named ``cls`` in Python and serialises as ``class``, which is what Blueprint §12\nspecifies and what the trace renderer reads.",
+  "properties": {
+    "class": {
+      "maxLength": 80,
+      "minLength": 1,
+      "title": "Class",
+      "type": "string"
+    },
+    "message_redacted": {
+      "maxLength": 1000,
+      "title": "Message Redacted",
+      "type": "string"
+    }
+  },
+  "required": [
+    "class",
+    "message_redacted"
+  ],
+  "title": "SpanError",
+  "type": "object"
+}

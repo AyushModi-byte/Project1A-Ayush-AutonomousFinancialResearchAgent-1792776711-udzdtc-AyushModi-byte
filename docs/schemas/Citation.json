@@ -1,0 +1,97 @@
+{
+  "$id": "https://zetheta.local/ara-1/schemas/Citation.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "A bibliography entry (PRD §45).\n\n``retrieved_at`` is what makes a citation checkable: the verifier confirms the source was\nactually fetched during this run, which is how invented citations are caught (FA-2).",
+  "properties": {
+    "accession": {
+      "anyOf": [
+        {
+          "maxLength": 32,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Accession"
+    },
+    "evidence_id": {
+      "maxLength": 32,
+      "minLength": 2,
+      "title": "Evidence Id",
+      "type": "string"
+    },
+    "marker": {
+      "maxLength": 16,
+      "minLength": 2,
+      "title": "Marker",
+      "type": "string"
+    },
+    "published_at": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Published At"
+    },
+    "retrieved_at": {
+      "format": "date-time",
+      "title": "Retrieved At",
+      "type": "string"
+    },
+    "source_type": {
+      "maxLength": 60,
+      "minLength": 1,
+      "title": "Source Type",
+      "type": "string"
+    },
+    "tier": {
+      "maximum": 5,
+      "minimum": 1,
+      "title": "Tier",
+      "type": "integer"
+    },
+    "title": {
+      "anyOf": [
+        {
+          "maxLength": 400,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Title"
+    },
+    "url": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Url"
+    }
+  },
+  "required": [
+    "marker",
+    "evidence_id",
+    "source_type",
+    "retrieved_at",
+    "tier"
+  ],
+  "title": "Citation",
+  "type": "object"
+}

@@ -1,0 +1,271 @@
+{
+  "$defs": {
+    "ClaimKind": {
+      "description": "Statement tag required on every report claim (CLAUDE.md §0.8, PRD §44).",
+      "enum": [
+        "FACT",
+        "CALCULATION",
+        "INTERPRETATION",
+        "UNCERTAINTY"
+      ],
+      "title": "ClaimKind",
+      "type": "string"
+    },
+    "FiscalConvention": {
+      "description": "Fiscal-year convention a period is expressed in (PRD §36).\n\nA period is meaningless without it: \"Q3 2024\" denotes different months for a January-December\nfiler than for an April-March one, and conflating the two is the temporal-confusion failure\nFA-3 exists to catch.",
+      "enum": [
+        "calendar_jan_dec",
+        "fiscal_apr_mar",
+        "fiscal_oct_sep",
+        "fiscal_jul_jun",
+        "fiscal_52_53_week",
+        "other"
+      ],
+      "title": "FiscalConvention",
+      "type": "string"
+    },
+    "Period": {
+      "additionalProperties": false,
+      "description": "A reporting period, with the fiscal convention that gives its label meaning.\n\nArgs:\n    start: First day covered, inclusive.\n    end: Last day covered, inclusive.\n    fiscal_label: Canonical label, e.g. ``FY2024Q3`` (PRD §31).\n    convention: Fiscal-year convention the label is expressed in.\n    convention_note: Required when ``convention`` is ``OTHER``, so an unusual calendar is\n        described rather than left to the reader to guess.",
+      "properties": {
+        "convention": {
+          "$ref": "#/$defs/FiscalConvention"
+        },
+        "convention_note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Convention Note"
+        },
+        "end": {
+          "format": "date",
+          "title": "End",
+          "type": "string"
+        },
+        "fiscal_label": {
+          "maxLength": 10,
+          "minLength": 6,
+          "title": "Fiscal Label",
+          "type": "string"
+        },
+        "start": {
+          "format": "date",
+          "title": "Start",
+          "type": "string"
+        }
+      },
+      "required": [
+        "start",
+        "end",
+        "fiscal_label",
+        "convention"
+      ],
+      "title": "Period",
+      "type": "object"
+    },
+    "Quantity": {
+      "additionalProperties": false,
+      "description": "A number with everything needed to interpret it (PRD §32).\n\nArgs:\n    value: The figure exactly as reported, unscaled.\n    unit: What it measures.\n    scale: Multiplier the report expressed it in.\n    currency: ISO 4217 code. Required for currency-denominated units, forbidden otherwise.\n    as_reported: The original string, when the source's formatting matters for citation.",
+      "properties": {
+        "as_reported": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "As Reported"
+        },
+        "currency": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Currency"
+        },
+        "scale": {
+          "$ref": "#/$defs/Scale",
+          "default": "units"
+        },
+        "unit": {
+          "$ref": "#/$defs/Unit"
+        },
+        "value": {
+          "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+          "title": "Value",
+          "type": "string"
+        }
+      },
+      "required": [
+        "value",
+        "unit"
+      ],
+      "title": "Quantity",
+      "type": "object"
+    },
+    "ReportSection": {
+      "description": "Full-report sections in order (PRD §44).",
+      "enum": [
+        "executive_summary",
+        "scope_and_assumptions",
+        "company_overview",
+        "financial_analysis",
+        "key_developments",
+        "risk_assessment",
+        "competitive_position",
+        "cross_source_findings",
+        "quantitative_analysis",
+        "outlook_scenarios",
+        "research_methodology",
+        "data_limitations",
+        "sources",
+        "confidence_and_verification"
+      ],
+      "title": "ReportSection",
+      "type": "string"
+    },
+    "Scale": {
+      "description": "Multiplier a reported figure is expressed in (PRD §32, source A4.2 \"unit confusion\").",
+      "enum": [
+        "units",
+        "thousands",
+        "millions",
+        "billions"
+      ],
+      "title": "Scale",
+      "type": "string"
+    },
+    "Unit": {
+      "description": "What a numeric value measures (PRD §32).\n\nKeeping currency separate from ratio and percent is what makes a unit mismatch detectable\nrather than a silent wrong answer.",
+      "enum": [
+        "currency",
+        "percent",
+        "basis_points",
+        "ratio",
+        "count",
+        "shares",
+        "days",
+        "per_share"
+      ],
+      "title": "Unit",
+      "type": "string"
+    }
+  },
+  "$id": "https://zetheta.local/ara-1/schemas/Claim.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "One tagged statement in the report (Blueprint §5, CLAUDE.md §0.8).\n\nArgs:\n    claim_id: Identity, referenced by verification results.\n    text: The sentence as it will appear.\n    kind: FACT, CALCULATION, INTERPRETATION or UNCERTAINTY.\n    numeric: The figure, when the claim asserts one.\n    metric: Canonical metric name for a numeric claim.\n    entity_id: Entity the claim is about, for the contamination check.\n    period: Period the claim refers to.\n    evidence_ids: Supporting evidence.\n    calc_ids: Supporting calculation records.\n    section: Report section the claim belongs to.\n    confidence: Propagated confidence (Blueprint §8 step 5).",
+  "properties": {
+    "calc_ids": {
+      "default": [],
+      "items": {
+        "type": "string"
+      },
+      "title": "Calc Ids",
+      "type": "array"
+    },
+    "claim_id": {
+      "maxLength": 40,
+      "minLength": 2,
+      "title": "Claim Id",
+      "type": "string"
+    },
+    "confidence": {
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "title": "Confidence",
+      "type": "number"
+    },
+    "entity_id": {
+      "anyOf": [
+        {
+          "maxLength": 32,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Entity Id"
+    },
+    "evidence_ids": {
+      "default": [],
+      "items": {
+        "type": "string"
+      },
+      "title": "Evidence Ids",
+      "type": "array"
+    },
+    "kind": {
+      "$ref": "#/$defs/ClaimKind"
+    },
+    "metric": {
+      "anyOf": [
+        {
+          "maxLength": 80,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Metric"
+    },
+    "numeric": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Quantity"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "period": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Period"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "section": {
+      "$ref": "#/$defs/ReportSection"
+    },
+    "text": {
+      "maxLength": 4000,
+      "minLength": 1,
+      "title": "Text",
+      "type": "string"
+    }
+  },
+  "required": [
+    "claim_id",
+    "text",
+    "kind",
+    "section",
+    "confidence"
+  ],
+  "title": "Claim",
+  "type": "object"
+}

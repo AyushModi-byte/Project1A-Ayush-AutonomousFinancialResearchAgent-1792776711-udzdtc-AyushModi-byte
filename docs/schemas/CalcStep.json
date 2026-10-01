@@ -1,0 +1,32 @@
+{
+  "$id": "https://zetheta.local/ara-1/schemas/CalcStep.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "One intermediate step of a calculation, so the arithmetic can be followed.",
+  "properties": {
+    "description": {
+      "maxLength": 300,
+      "minLength": 1,
+      "title": "Description",
+      "type": "string"
+    },
+    "expression": {
+      "maxLength": 300,
+      "minLength": 1,
+      "title": "Expression",
+      "type": "string"
+    },
+    "value": {
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+      "title": "Value",
+      "type": "string"
+    }
+  },
+  "required": [
+    "description",
+    "expression",
+    "value"
+  ],
+  "title": "CalcStep",
+  "type": "object"
+}

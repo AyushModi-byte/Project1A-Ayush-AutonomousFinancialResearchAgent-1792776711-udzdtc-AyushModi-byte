@@ -1,0 +1,95 @@
+{
+  "$defs": {
+    "ReportFormat": {
+      "description": "Requested deliverable shape (PRD §7).",
+      "enum": [
+        "full_report",
+        "executive_brief",
+        "data_table",
+        "risk_alert"
+      ],
+      "title": "ReportFormat",
+      "type": "string"
+    },
+    "Stakeholder": {
+      "description": "Who asked (source B4.1). Shapes emphasis and format, never the facts.",
+      "enum": [
+        "portfolio_manager",
+        "risk_officer",
+        "client_relationship_manager"
+      ],
+      "title": "Stakeholder",
+      "type": "string"
+    },
+    "Urgency": {
+      "description": "Request urgency, which sets the SLA (PRD §7, source B4.1).",
+      "enum": [
+        "standard",
+        "urgent",
+        "critical"
+      ],
+      "title": "Urgency",
+      "type": "string"
+    }
+  },
+  "$id": "https://zetheta.local/ara-1/schemas/Request.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "The incoming research request (PRD §7, Blueprint §3).",
+  "properties": {
+    "deadline": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Deadline"
+    },
+    "interactive": {
+      "default": true,
+      "title": "Interactive",
+      "type": "boolean"
+    },
+    "output_format": {
+      "$ref": "#/$defs/ReportFormat",
+      "default": "full_report"
+    },
+    "query": {
+      "maxLength": 4000,
+      "minLength": 1,
+      "title": "Query",
+      "type": "string"
+    },
+    "received_at": {
+      "format": "date-time",
+      "title": "Received At",
+      "type": "string"
+    },
+    "stakeholder": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Stakeholder"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "urgency": {
+      "$ref": "#/$defs/Urgency",
+      "default": "standard"
+    }
+  },
+  "required": [
+    "query",
+    "received_at"
+  ],
+  "title": "Request",
+  "type": "object"
+}

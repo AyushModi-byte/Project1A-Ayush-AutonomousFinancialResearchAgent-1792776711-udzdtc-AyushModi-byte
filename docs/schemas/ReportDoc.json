@@ -1,0 +1,260 @@
+{
+  "$defs": {
+    "Citation": {
+      "additionalProperties": false,
+      "description": "A bibliography entry (PRD §45).\n\n``retrieved_at`` is what makes a citation checkable: the verifier confirms the source was\nactually fetched during this run, which is how invented citations are caught (FA-2).",
+      "properties": {
+        "accession": {
+          "anyOf": [
+            {
+              "maxLength": 32,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Accession"
+        },
+        "evidence_id": {
+          "maxLength": 32,
+          "minLength": 2,
+          "title": "Evidence Id",
+          "type": "string"
+        },
+        "marker": {
+          "maxLength": 16,
+          "minLength": 2,
+          "title": "Marker",
+          "type": "string"
+        },
+        "published_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Published At"
+        },
+        "retrieved_at": {
+          "format": "date-time",
+          "title": "Retrieved At",
+          "type": "string"
+        },
+        "source_type": {
+          "maxLength": 60,
+          "minLength": 1,
+          "title": "Source Type",
+          "type": "string"
+        },
+        "tier": {
+          "maximum": 5,
+          "minimum": 1,
+          "title": "Tier",
+          "type": "integer"
+        },
+        "title": {
+          "anyOf": [
+            {
+              "maxLength": 400,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Title"
+        },
+        "url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Url"
+        }
+      },
+      "required": [
+        "marker",
+        "evidence_id",
+        "source_type",
+        "retrieved_at",
+        "tier"
+      ],
+      "title": "Citation",
+      "type": "object"
+    },
+    "CoverageState": {
+      "description": "Whether a report section has what it needs (Blueprint §3 coverage).\n\nThe premature-termination guard (ERR-005) refuses to finish while a required section is\n``MISSING``, and records ``DISCLOSED_GAP`` when it legitimately cannot be filled.",
+      "enum": [
+        "missing",
+        "partial",
+        "complete",
+        "disclosed_gap",
+        "not_applicable"
+      ],
+      "title": "CoverageState",
+      "type": "string"
+    },
+    "ReportSection": {
+      "description": "Full-report sections in order (PRD §44).",
+      "enum": [
+        "executive_summary",
+        "scope_and_assumptions",
+        "company_overview",
+        "financial_analysis",
+        "key_developments",
+        "risk_assessment",
+        "competitive_position",
+        "cross_source_findings",
+        "quantitative_analysis",
+        "outlook_scenarios",
+        "research_methodology",
+        "data_limitations",
+        "sources",
+        "confidence_and_verification"
+      ],
+      "title": "ReportSection",
+      "type": "string"
+    },
+    "ReportSectionNode": {
+      "additionalProperties": false,
+      "description": "One section of the report tree.",
+      "properties": {
+        "body_markdown": {
+          "default": "",
+          "maxLength": 60000,
+          "title": "Body Markdown",
+          "type": "string"
+        },
+        "chart_paths": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Chart Paths",
+          "type": "array"
+        },
+        "claim_ids": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Claim Ids",
+          "type": "array"
+        },
+        "coverage": {
+          "$ref": "#/$defs/CoverageState",
+          "default": "complete"
+        },
+        "heading": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Heading",
+          "type": "string"
+        },
+        "section": {
+          "$ref": "#/$defs/ReportSection"
+        },
+        "tables": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Tables",
+          "type": "array"
+        }
+      },
+      "required": [
+        "section",
+        "heading"
+      ],
+      "title": "ReportSectionNode",
+      "type": "object"
+    }
+  },
+  "$id": "https://zetheta.local/ara-1/schemas/ReportDoc.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "The report as a tree, before or after rendering (Blueprint §3, §5).\n\n``version`` increments on each correction loop so the draft, the corrected draft and the final\ndocument are distinguishable in the trace.",
+  "properties": {
+    "citations": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/Citation"
+      },
+      "title": "Citations",
+      "type": "array"
+    },
+    "disclaimer": {
+      "maxLength": 1000,
+      "minLength": 1,
+      "title": "Disclaimer",
+      "type": "string"
+    },
+    "generated_at": {
+      "format": "date-time",
+      "title": "Generated At",
+      "type": "string"
+    },
+    "markdown": {
+      "anyOf": [
+        {
+          "maxLength": 400000,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Markdown"
+    },
+    "report_id": {
+      "maxLength": 40,
+      "minLength": 2,
+      "title": "Report Id",
+      "type": "string"
+    },
+    "sections": {
+      "items": {
+        "$ref": "#/$defs/ReportSectionNode"
+      },
+      "minItems": 1,
+      "title": "Sections",
+      "type": "array"
+    },
+    "title": {
+      "maxLength": 300,
+      "minLength": 1,
+      "title": "Title",
+      "type": "string"
+    },
+    "version": {
+      "default": 1,
+      "minimum": 1,
+      "title": "Version",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "report_id",
+    "title",
+    "sections",
+    "disclaimer",
+    "generated_at"
+  ],
+  "title": "ReportDoc",
+  "type": "object"
+}

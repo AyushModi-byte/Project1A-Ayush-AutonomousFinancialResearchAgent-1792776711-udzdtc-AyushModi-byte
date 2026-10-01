@@ -1,0 +1,34 @@
+{
+  "$id": "https://zetheta.local/ara-1/schemas/SpanTokens.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Token counts attached to a span (Blueprint §12 ``tokens``).",
+  "properties": {
+    "input": {
+      "default": 0,
+      "minimum": 0,
+      "title": "Input",
+      "type": "integer"
+    },
+    "model": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Model"
+    },
+    "output": {
+      "default": 0,
+      "minimum": 0,
+      "title": "Output",
+      "type": "integer"
+    }
+  },
+  "title": "SpanTokens",
+  "type": "object"
+}

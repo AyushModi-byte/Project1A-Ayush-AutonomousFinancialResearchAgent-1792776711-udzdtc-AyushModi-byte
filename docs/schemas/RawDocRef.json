@@ -1,0 +1,74 @@
+{
+  "$defs": {
+    "DocType": {
+      "description": "Kind of source document a piece of evidence came from (Blueprint §5).",
+      "enum": [
+        "10-K",
+        "10-Q",
+        "8-K",
+        "DEF 14A",
+        "10-K/A",
+        "S-1",
+        "xbrl_companyfacts",
+        "earnings_release",
+        "earnings_transcript",
+        "analyst_estimates",
+        "financial_statement",
+        "company_profile",
+        "news_article",
+        "web_page",
+        "memory_record",
+        "calculation"
+      ],
+      "title": "DocType",
+      "type": "string"
+    }
+  },
+  "$id": "https://zetheta.local/ara-1/schemas/RawDocRef.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Pointer to a large payload held outside the state (Blueprint §3 ``gathered_raw``).\n\nFiling text runs to megabytes. Carrying it in the graph state would blow the checkpoint and the\nLLM context alike, so the state holds a reference and a digest while the bytes live in the blob\nstore.",
+  "properties": {
+    "byte_size": {
+      "minimum": 0,
+      "title": "Byte Size",
+      "type": "integer"
+    },
+    "content_hash": {
+      "maxLength": 64,
+      "minLength": 8,
+      "title": "Content Hash",
+      "type": "string"
+    },
+    "doc_type": {
+      "$ref": "#/$defs/DocType"
+    },
+    "path": {
+      "maxLength": 400,
+      "minLength": 1,
+      "title": "Path",
+      "type": "string"
+    },
+    "ref": {
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Ref",
+      "type": "string"
+    },
+    "stored_at": {
+      "format": "date-time",
+      "title": "Stored At",
+      "type": "string"
+    }
+  },
+  "required": [
+    "ref",
+    "path",
+    "content_hash",
+    "byte_size",
+    "doc_type",
+    "stored_at"
+  ],
+  "title": "RawDocRef",
+  "type": "object"
+}

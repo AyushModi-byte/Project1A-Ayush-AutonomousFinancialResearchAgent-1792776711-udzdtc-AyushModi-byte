@@ -1,0 +1,142 @@
+{
+  "$defs": {
+    "MetricID": {
+      "description": "The 22 evaluation metrics (PRD §62) plus the judge and scoring additions.",
+      "enum": [
+        "FA-1",
+        "FA-2",
+        "FA-3",
+        "FA-4",
+        "FA-5",
+        "CO-1",
+        "CO-2",
+        "CO-3",
+        "CO-4",
+        "AD-1",
+        "AD-2",
+        "AD-3",
+        "AD-4",
+        "CS-1",
+        "CS-2",
+        "CS-3",
+        "CS-4",
+        "AB-1",
+        "AB-2",
+        "AB-3",
+        "AB-4",
+        "AB-5"
+      ],
+      "title": "MetricID",
+      "type": "string"
+    }
+  },
+  "$id": "https://zetheta.local/ara-1/schemas/MetricResult.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "One evaluation metric outcome (Blueprint §5, PRD §62).\n\nArgs:\n    metric_id: Which metric.\n    value: The measurement, or ``None`` when it could not be computed.\n    reason_if_none: Required when ``value`` is ``None``.\n    unit: What the value is in, e.g. ``ratio``, ``percent``, ``count``, ``seconds``.\n    method: ``auto``, ``judge`` or ``auto+judge``, matching PRD §62's Kind column.\n    inputs_ref: Pointer to the inputs used, so the number can be recomputed.\n    target: The target from PRD §62, as text, for the dashboard to show alongside.\n    met_target: Whether the target was met, when that is determinable.\n    judge_model: Model used when a judge produced the value, so bias is auditable (R8).\n    samples: Number of judge samples taken; Blueprint §11 asks for median of three.",
+  "properties": {
+    "inputs_ref": {
+      "anyOf": [
+        {
+          "maxLength": 200,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Inputs Ref"
+    },
+    "judge_model": {
+      "anyOf": [
+        {
+          "maxLength": 80,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Judge Model"
+    },
+    "met_target": {
+      "anyOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Met Target"
+    },
+    "method": {
+      "pattern": "^(auto|judge|auto\\+judge)$",
+      "title": "Method",
+      "type": "string"
+    },
+    "metric_id": {
+      "$ref": "#/$defs/MetricID"
+    },
+    "reason_if_none": {
+      "anyOf": [
+        {
+          "maxLength": 500,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Reason If None"
+    },
+    "samples": {
+      "default": 1,
+      "maximum": 9,
+      "minimum": 1,
+      "title": "Samples",
+      "type": "integer"
+    },
+    "target": {
+      "anyOf": [
+        {
+          "maxLength": 80,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Target"
+    },
+    "unit": {
+      "default": "ratio",
+      "maxLength": 24,
+      "title": "Unit",
+      "type": "string"
+    },
+    "value": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Value"
+    }
+  },
+  "required": [
+    "metric_id",
+    "method"
+  ],
+  "title": "MetricResult",
+  "type": "object"
+}

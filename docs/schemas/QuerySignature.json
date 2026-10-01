@@ -1,0 +1,45 @@
+{
+  "$id": "https://zetheta.local/ara-1/schemas/QuerySignature.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "The key episodic memory is retrieved by (PRD §25).\n\nDeliberately coarse: the point is to match *shapes* of request, so that what worked for one\nthree-company comparison informs the next, without needing the same companies.",
+  "properties": {
+    "complexity": {
+      "maximum": 5,
+      "minimum": 1,
+      "title": "Complexity",
+      "type": "integer"
+    },
+    "entity_count": {
+      "minimum": 0,
+      "title": "Entity Count",
+      "type": "integer"
+    },
+    "entity_kinds": {
+      "default": [],
+      "items": {
+        "type": "string"
+      },
+      "title": "Entity Kinds",
+      "type": "array"
+    },
+    "has_time_window": {
+      "default": false,
+      "title": "Has Time Window",
+      "type": "boolean"
+    },
+    "query_type": {
+      "maxLength": 60,
+      "minLength": 2,
+      "title": "Query Type",
+      "type": "string"
+    }
+  },
+  "required": [
+    "query_type",
+    "entity_count",
+    "complexity"
+  ],
+  "title": "QuerySignature",
+  "type": "object"
+}

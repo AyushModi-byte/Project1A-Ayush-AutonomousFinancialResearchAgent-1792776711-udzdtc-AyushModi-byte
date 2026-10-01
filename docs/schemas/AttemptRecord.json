@@ -1,0 +1,92 @@
+{
+  "$defs": {
+    "AttemptOutcome": {
+      "description": "Outcome of one physical attempt inside a logical call (Blueprint §12 attempt span).",
+      "enum": [
+        "success",
+        "timeout",
+        "rate_limited",
+        "server_error",
+        "auth_error",
+        "malformed",
+        "connection_error",
+        "circuit_open",
+        "budget_exhausted"
+      ],
+      "title": "AttemptOutcome",
+      "type": "string"
+    }
+  },
+  "$id": "https://zetheta.local/ara-1/schemas/AttemptRecord.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "One physical attempt at a tool call (Blueprint §12 ``attempt`` span, metric AB-2).\n\nArgs:\n    attempt: 1-based attempt number within the logical call.\n    tool: Tool actually invoked, which differs from the logical tool once a fallback is used.\n    outcome: What happened.\n    delay_ms: Backoff slept before this attempt.\n    jitter_ms: Jitter component of that delay (ERR-001).\n    latency_ms: How long the attempt itself took.\n    error_class: Error taxonomy value, when it failed.\n    message: Redacted failure description.",
+  "properties": {
+    "attempt": {
+      "maximum": 20,
+      "minimum": 1,
+      "title": "Attempt",
+      "type": "integer"
+    },
+    "delay_ms": {
+      "default": 0,
+      "minimum": 0,
+      "title": "Delay Ms",
+      "type": "integer"
+    },
+    "error_class": {
+      "anyOf": [
+        {
+          "maxLength": 32,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Error Class"
+    },
+    "jitter_ms": {
+      "default": 0,
+      "minimum": 0,
+      "title": "Jitter Ms",
+      "type": "integer"
+    },
+    "latency_ms": {
+      "default": 0,
+      "minimum": 0,
+      "title": "Latency Ms",
+      "type": "integer"
+    },
+    "message": {
+      "anyOf": [
+        {
+          "maxLength": 500,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Message"
+    },
+    "outcome": {
+      "$ref": "#/$defs/AttemptOutcome"
+    },
+    "tool": {
+      "maxLength": 64,
+      "minLength": 1,
+      "title": "Tool",
+      "type": "string"
+    }
+  },
+  "required": [
+    "attempt",
+    "tool",
+    "outcome"
+  ],
+  "title": "AttemptRecord",
+  "type": "object"
+}

@@ -4,8 +4,9 @@ ZeTheta Project 1A. ARA-1 plans and runs multi-source financial research (SEC fi
 data, transcripts, news, web) and turns the results into cited reports. Every statement is tagged
 FACT / CALCULATION / INTERPRETATION / UNCERTAINTY.
 
-> **Status:** foundation, configuration, the LLM provider layer and the source-document error
-> audit (Prompts 01-03). No research functionality yet; see `PROJECT_PROGRESS.md`.
+> **Status:** foundation, configuration, the LLM provider layer, the source-document error audit
+> and the domain models with the observability spine (Prompts 01-04). No research functionality
+> yet; see `PROJECT_PROGRESS.md`.
 >
 > **Disclaimer:** research output, not investment advice. ARA-1 never issues recommendations or
 > price predictions.
@@ -19,6 +20,8 @@ FACT / CALCULATION / INTERPRETATION / UNCERTAINTY.
 | `PROJECT_PROGRESS.md` | Live progress tracker |
 | `ERROR_LOG.md` | The seven confirmed errors in the source document, with evidence and guards |
 | `docs/ERROR_AUDIT_LEDGER.md` | Every checkable claim in the source document and how it was resolved |
+| `docs/data_models.md` | Generated data dictionary: every model, field, type and constraint |
+| `docs/schemas/` | Generated JSON Schema per model |
 | `docs/DECISIONS.md` | Architecture Decision Records |
 | `docs/REQUIREMENT_TRACEABILITY.md` | Requirement → component → file → test → status |
 | `docs/TECHNICAL_DEBT.md` | Debt, placeholders and known limitations |
@@ -92,6 +95,7 @@ counts those locally.
 | `make check` | all of the above (the gate every prompt must pass) |
 | `make live` | `ARA_LIVE=1 pytest -m live`: real API calls, uses free-tier quota |
 | `make ledger` | `scripts/check_ledger.py`: Error Audit completeness report |
+| `make schemas` | `scripts/export_schemas.py`: regenerate the JSON Schemas and the data dictionary |
 
 Two further scripts are live-only and never run in the gate:
 
@@ -100,6 +104,7 @@ Two further scripts are live-only and never run in the gate:
 | `scripts/verify_quotas.py` | Key presence offline; remaining free-tier quota with `ARA_LIVE=1` |
 | `scripts/llm_reliability.py` | Measures structured-output reliability per candidate model; the recorded run under `results/` is the evidence behind `config/models.yaml` |
 | `scripts/check_ledger.py` | Offline; also `make ledger`. Checks the Error Audit artefacts agree and that no claim is unresolved |
+| `scripts/export_schemas.py` | Offline; also `make schemas`. Regenerates `docs/schemas/` and `docs/data_models.md`; `--check` verifies they are current |
 
 ## Configuration
 

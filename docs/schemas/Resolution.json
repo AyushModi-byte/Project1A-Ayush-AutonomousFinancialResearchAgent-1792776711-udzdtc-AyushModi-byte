@@ -1,0 +1,114 @@
+{
+  "$defs": {
+    "ConflictCause": {
+      "description": "Why two sources disagree (PRD §38, Blueprint §8).\n\nOrder matters operationally: everything before ``TRUE_DISAGREEMENT`` is a reconcilable\ndifference, and the resolution protocol must rule those out before preferring a tier.",
+      "enum": [
+        "unit_or_scale",
+        "definition",
+        "temporal",
+        "restatement",
+        "true_disagreement",
+        "unknown"
+      ],
+      "title": "ConflictCause",
+      "type": "string"
+    },
+    "ResolutionMethod": {
+      "description": "How a conflict was settled (PRD §38).",
+      "enum": [
+        "reconciled_units",
+        "scope_separated",
+        "period_separated",
+        "restatement_latest",
+        "highest_tier",
+        "range_reported",
+        "unresolved"
+      ],
+      "title": "ResolutionMethod",
+      "type": "string"
+    }
+  },
+  "$id": "https://zetheta.local/ara-1/schemas/Resolution.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "How a conflict was settled (PRD §38).\n\nArgs:\n    conflict_id: Conflict this resolves.\n    method: Rule that decided it.\n    cause: Diagnosed cause.\n    chosen_evidence: Evidence ids reported. More than one when a range is reported or scopes\n        were separated.\n    rejected_evidence: Evidence ids set aside.\n    superseded_evidence: Evidence ids marked superseded by a restatement.\n    rationale: Why, in prose, for the audit trail.\n    residual_uncertainty: What remains unresolved after the rule was applied.\n    disclosure_text: Sentence rendered into \"Cross-Source Findings\" and Data Limitations. A\n        resolved conflict is always disclosed (Blueprint §8 step 6).\n    confidence: Confidence in the chosen value after the resolution.",
+  "properties": {
+    "cause": {
+      "$ref": "#/$defs/ConflictCause"
+    },
+    "chosen_evidence": {
+      "default": [],
+      "items": {
+        "type": "string"
+      },
+      "title": "Chosen Evidence",
+      "type": "array"
+    },
+    "confidence": {
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "title": "Confidence",
+      "type": "number"
+    },
+    "conflict_id": {
+      "maxLength": 40,
+      "minLength": 2,
+      "title": "Conflict Id",
+      "type": "string"
+    },
+    "disclosure_text": {
+      "maxLength": 2000,
+      "minLength": 1,
+      "title": "Disclosure Text",
+      "type": "string"
+    },
+    "method": {
+      "$ref": "#/$defs/ResolutionMethod"
+    },
+    "rationale": {
+      "maxLength": 2000,
+      "minLength": 1,
+      "title": "Rationale",
+      "type": "string"
+    },
+    "rejected_evidence": {
+      "default": [],
+      "items": {
+        "type": "string"
+      },
+      "title": "Rejected Evidence",
+      "type": "array"
+    },
+    "residual_uncertainty": {
+      "anyOf": [
+        {
+          "maxLength": 1000,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Residual Uncertainty"
+    },
+    "superseded_evidence": {
+      "default": [],
+      "items": {
+        "type": "string"
+      },
+      "title": "Superseded Evidence",
+      "type": "array"
+    }
+  },
+  "required": [
+    "conflict_id",
+    "method",
+    "cause",
+    "rationale",
+    "disclosure_text",
+    "confidence"
+  ],
+  "title": "Resolution",
+  "type": "object"
+}

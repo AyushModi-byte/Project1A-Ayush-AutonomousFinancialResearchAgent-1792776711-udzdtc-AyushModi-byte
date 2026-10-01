@@ -1,0 +1,77 @@
+{
+  "$defs": {
+    "EntityKind": {
+      "description": "What an :class:`~ara.models.primitives.EntityRef` points at (Blueprint §3).",
+      "enum": [
+        "company",
+        "segment",
+        "sector",
+        "index",
+        "person",
+        "product"
+      ],
+      "title": "EntityKind",
+      "type": "string"
+    }
+  },
+  "$id": "https://zetheta.local/ara-1/schemas/EntityRef.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "A resolved entity (Blueprint §3).\n\nTickers and CIKs are resolved from the SEC company-tickers file, never guessed by an LLM\n(PRD §14), so ``confidence`` below 1.0 means the *text* was ambiguous, not that the identifier\nwas invented.",
+  "properties": {
+    "aliases": {
+      "default": [],
+      "items": {
+        "type": "string"
+      },
+      "title": "Aliases",
+      "type": "array"
+    },
+    "cik": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Cik"
+    },
+    "confidence": {
+      "default": 1.0,
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "title": "Confidence",
+      "type": "number"
+    },
+    "kind": {
+      "$ref": "#/$defs/EntityKind"
+    },
+    "name": {
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Name",
+      "type": "string"
+    },
+    "ticker": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Ticker"
+    }
+  },
+  "required": [
+    "name",
+    "kind"
+  ],
+  "title": "EntityRef",
+  "type": "object"
+}

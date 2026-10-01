@@ -14,6 +14,9 @@ each failure transient or permanent so the retry policy (ERR-001, P33) can act o
 ``strict_json_schema`` exists because of a verified provider quirk: Groq rejects a strict
 ``json_schema`` request unless **every** object sets ``additionalProperties: false``
 (docs/API_VIABILITY.md §4).
+
+:class:`~ara.usage.TokenUsage` is re-exported here rather than redefined: the budget governor
+and the evaluator need the same type, so it lives in ``ara`` and this module imports it (P04).
 """
 
 from __future__ import annotations
@@ -26,6 +29,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from ara.config import TaskClass
 from ara.errors import LLMResponseError
+from ara.usage import TokenUsage
 
 __all__ = [
     "LLMClient",
@@ -41,38 +45,6 @@ __all__ = [
 
 _ModelT = TypeVar("_ModelT", bound=BaseModel)
 _T = TypeVar("_T")
-
-
-class TokenUsage(BaseModel):
-    """Token accounting for one provider call (OBS-004).
-
-    ``reasoning_tokens`` is reported separately because Groq's gpt-oss models bill thinking
-    tokens that never appear in the completion text, and they count against the free-tier
-    tokens-per-minute budget (docs/API_VIABILITY.md §4).
-    """
-
-    model_config = ConfigDict(frozen=True)
-
-    input_tokens: int = Field(default=0, ge=0)
-    output_tokens: int = Field(default=0, ge=0)
-    reasoning_tokens: int = Field(default=0, ge=0)
-    #: Provider-reported total. Providers disagree on whether it includes reasoning tokens, so it
-    #: is stored as given rather than recomputed.
-    total_tokens: int = Field(default=0, ge=0)
-
-    @property
-    def billed_tokens(self) -> int:
-        """Return the token count to charge against a tokens-per-minute budget."""
-        return self.total_tokens or (self.input_tokens + self.output_tokens + self.reasoning_tokens)
-
-    def __add__(self, other: TokenUsage) -> TokenUsage:
-        """Return the element-wise sum, for aggregating usage across a node or a run."""
-        return TokenUsage(
-            input_tokens=self.input_tokens + other.input_tokens,
-            output_tokens=self.output_tokens + other.output_tokens,
-            reasoning_tokens=self.reasoning_tokens + other.reasoning_tokens,
-            total_tokens=self.total_tokens + other.total_tokens,
-        )
 
 
 class TextResult(BaseModel):

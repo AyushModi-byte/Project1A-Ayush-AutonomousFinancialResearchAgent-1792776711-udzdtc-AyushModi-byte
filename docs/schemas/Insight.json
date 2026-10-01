@@ -1,0 +1,86 @@
+{
+  "$defs": {
+    "InsightKind": {
+      "description": "Category of a non-obvious observation (PRD §40, AD-1).",
+      "enum": [
+        "sentiment_fact_divergence",
+        "trend_inflection",
+        "cross_source_synthesis",
+        "peer_outlier",
+        "risk_emergence",
+        "guidance_delta",
+        "segment_mix_shift"
+      ],
+      "title": "InsightKind",
+      "type": "string"
+    }
+  },
+  "$id": "https://zetheta.local/ara-1/schemas/Insight.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "A non-obvious observation that goes beyond restating a retrieved fact (AD-1, PRD §40).\n\nEvery insight names the evidence it rests on. An observation with no evidence links is an\nopinion, and the verifier removes it.",
+  "properties": {
+    "calc_ids": {
+      "default": [],
+      "items": {
+        "type": "string"
+      },
+      "title": "Calc Ids",
+      "type": "array"
+    },
+    "confidence": {
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "title": "Confidence",
+      "type": "number"
+    },
+    "counter_evidence_ids": {
+      "default": [],
+      "items": {
+        "type": "string"
+      },
+      "title": "Counter Evidence Ids",
+      "type": "array"
+    },
+    "entity_ids": {
+      "default": [],
+      "items": {
+        "type": "string"
+      },
+      "title": "Entity Ids",
+      "type": "array"
+    },
+    "evidence_ids": {
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1,
+      "title": "Evidence Ids",
+      "type": "array"
+    },
+    "insight_id": {
+      "maxLength": 40,
+      "minLength": 2,
+      "title": "Insight Id",
+      "type": "string"
+    },
+    "kind": {
+      "$ref": "#/$defs/InsightKind"
+    },
+    "statement": {
+      "maxLength": 2000,
+      "minLength": 1,
+      "title": "Statement",
+      "type": "string"
+    }
+  },
+  "required": [
+    "insight_id",
+    "kind",
+    "statement",
+    "evidence_ids",
+    "confidence"
+  ],
+  "title": "Insight",
+  "type": "object"
+}

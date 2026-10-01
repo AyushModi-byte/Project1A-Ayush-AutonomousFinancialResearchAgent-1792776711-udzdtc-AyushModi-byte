@@ -1,0 +1,97 @@
+{
+  "$id": "https://zetheta.local/ara-1/schemas/PlanStep.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "One step of a research plan (PRD §16).\n\n``tool_candidates`` is ordered: primary first, then fallbacks, which is what gives ERR-002 its\ntwo-fallback minimum something to draw on.",
+  "properties": {
+    "depends_on": {
+      "default": [],
+      "items": {
+        "type": "string"
+      },
+      "title": "Depends On",
+      "type": "array"
+    },
+    "est_calls": {
+      "maximum": 20,
+      "minimum": 1,
+      "title": "Est Calls",
+      "type": "integer"
+    },
+    "expected_output": {
+      "maxLength": 500,
+      "minLength": 1,
+      "title": "Expected Output",
+      "type": "string"
+    },
+    "memory_rationale": {
+      "anyOf": [
+        {
+          "maxLength": 500,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Memory Rationale"
+    },
+    "objective": {
+      "maxLength": 500,
+      "minLength": 1,
+      "title": "Objective",
+      "type": "string"
+    },
+    "priority": {
+      "maximum": 5,
+      "minimum": 1,
+      "title": "Priority",
+      "type": "integer"
+    },
+    "satisfiable_from_memory": {
+      "default": false,
+      "title": "Satisfiable From Memory",
+      "type": "boolean"
+    },
+    "step_id": {
+      "maxLength": 40,
+      "minLength": 1,
+      "title": "Step Id",
+      "type": "string"
+    },
+    "success_criteria": {
+      "maxLength": 500,
+      "minLength": 1,
+      "title": "Success Criteria",
+      "type": "string"
+    },
+    "target_sections": {
+      "default": [],
+      "items": {
+        "type": "string"
+      },
+      "title": "Target Sections",
+      "type": "array"
+    },
+    "tool_candidates": {
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1,
+      "title": "Tool Candidates",
+      "type": "array"
+    }
+  },
+  "required": [
+    "step_id",
+    "objective",
+    "tool_candidates",
+    "expected_output",
+    "success_criteria",
+    "priority",
+    "est_calls"
+  ],
+  "title": "PlanStep",
+  "type": "object"
+}

@@ -1,0 +1,55 @@
+{
+  "$id": "https://zetheta.local/ara-1/schemas/Assumption.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "A disclosed assumption (PRD §15).\n\nEvery assumption is rendered into the report's \"Scope & Assumptions\" section. ``alternatives``\nrecords what was *not* assumed, so the reader can see the fork rather than only the branch\ntaken.",
+  "properties": {
+    "alternatives": {
+      "default": [],
+      "items": {
+        "type": "string"
+      },
+      "title": "Alternatives",
+      "type": "array"
+    },
+    "assumption_id": {
+      "maxLength": 40,
+      "minLength": 2,
+      "title": "Assumption Id",
+      "type": "string"
+    },
+    "chosen": {
+      "maxLength": 500,
+      "minLength": 1,
+      "title": "Chosen",
+      "type": "string"
+    },
+    "confidence": {
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "title": "Confidence",
+      "type": "number"
+    },
+    "dimension": {
+      "maxLength": 80,
+      "minLength": 1,
+      "title": "Dimension",
+      "type": "string"
+    },
+    "rationale": {
+      "maxLength": 1000,
+      "minLength": 1,
+      "title": "Rationale",
+      "type": "string"
+    }
+  },
+  "required": [
+    "assumption_id",
+    "dimension",
+    "chosen",
+    "rationale",
+    "confidence"
+  ],
+  "title": "Assumption",
+  "type": "object"
+}

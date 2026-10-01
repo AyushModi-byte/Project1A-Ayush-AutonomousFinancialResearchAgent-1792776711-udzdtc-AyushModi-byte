@@ -1,0 +1,181 @@
+{
+  "$defs": {
+    "EntityKind": {
+      "description": "What an :class:`~ara.models.primitives.EntityRef` points at (Blueprint §3).",
+      "enum": [
+        "company",
+        "segment",
+        "sector",
+        "index",
+        "person",
+        "product"
+      ],
+      "title": "EntityKind",
+      "type": "string"
+    },
+    "EntityRef": {
+      "additionalProperties": false,
+      "description": "A resolved entity (Blueprint §3).\n\nTickers and CIKs are resolved from the SEC company-tickers file, never guessed by an LLM\n(PRD §14), so ``confidence`` below 1.0 means the *text* was ambiguous, not that the identifier\nwas invented.",
+      "properties": {
+        "aliases": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Aliases",
+          "type": "array"
+        },
+        "cik": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Cik"
+        },
+        "confidence": {
+          "default": 1.0,
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Confidence",
+          "type": "number"
+        },
+        "kind": {
+          "$ref": "#/$defs/EntityKind"
+        },
+        "name": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "ticker": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Ticker"
+        }
+      },
+      "required": [
+        "name",
+        "kind"
+      ],
+      "title": "EntityRef",
+      "type": "object"
+    },
+    "Interpretation": {
+      "additionalProperties": false,
+      "description": "One candidate reading of an ambiguous query (PRD §15).",
+      "properties": {
+        "entities": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/EntityRef"
+          },
+          "title": "Entities",
+          "type": "array"
+        },
+        "implied_tools": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Implied Tools",
+          "type": "array"
+        },
+        "label": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Label",
+          "type": "string"
+        },
+        "note": {
+          "anyOf": [
+            {
+              "maxLength": 500,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Note"
+        },
+        "probability": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Probability",
+          "type": "number"
+        }
+      },
+      "required": [
+        "label",
+        "probability"
+      ],
+      "title": "Interpretation",
+      "type": "object"
+    }
+  },
+  "$id": "https://zetheta.local/ara-1/schemas/AmbiguityReport.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "The disambiguator's output (PRD §15, Blueprint §3).\n\n``decision`` records which branch of the ask-or-assume rule fired, and the rule itself is\nenforced here: asking is only justified when ambiguity is high *and* the candidate readings\nwould lead to different tool plans.",
+  "properties": {
+    "ambiguity": {
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "title": "Ambiguity",
+      "type": "number"
+    },
+    "decision": {
+      "pattern": "^(ask|assume|unambiguous)$",
+      "title": "Decision",
+      "type": "string"
+    },
+    "interpretations": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/Interpretation"
+      },
+      "title": "Interpretations",
+      "type": "array"
+    },
+    "missing_dimensions": {
+      "default": [],
+      "items": {
+        "type": "string"
+      },
+      "title": "Missing Dimensions",
+      "type": "array"
+    },
+    "plans_diverge": {
+      "default": false,
+      "title": "Plans Diverge",
+      "type": "boolean"
+    },
+    "rationale": {
+      "maxLength": 1000,
+      "minLength": 1,
+      "title": "Rationale",
+      "type": "string"
+    }
+  },
+  "required": [
+    "ambiguity",
+    "decision",
+    "rationale"
+  ],
+  "title": "AmbiguityReport",
+  "type": "object"
+}

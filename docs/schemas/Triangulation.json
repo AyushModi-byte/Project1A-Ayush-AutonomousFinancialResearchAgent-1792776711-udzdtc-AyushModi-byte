@@ -1,0 +1,161 @@
+{
+  "$defs": {
+    "FiscalConvention": {
+      "description": "Fiscal-year convention a period is expressed in (PRD §36).\n\nA period is meaningless without it: \"Q3 2024\" denotes different months for a January-December\nfiler than for an April-March one, and conflating the two is the temporal-confusion failure\nFA-3 exists to catch.",
+      "enum": [
+        "calendar_jan_dec",
+        "fiscal_apr_mar",
+        "fiscal_oct_sep",
+        "fiscal_jul_jun",
+        "fiscal_52_53_week",
+        "other"
+      ],
+      "title": "FiscalConvention",
+      "type": "string"
+    },
+    "Period": {
+      "additionalProperties": false,
+      "description": "A reporting period, with the fiscal convention that gives its label meaning.\n\nArgs:\n    start: First day covered, inclusive.\n    end: Last day covered, inclusive.\n    fiscal_label: Canonical label, e.g. ``FY2024Q3`` (PRD §31).\n    convention: Fiscal-year convention the label is expressed in.\n    convention_note: Required when ``convention`` is ``OTHER``, so an unusual calendar is\n        described rather than left to the reader to guess.",
+      "properties": {
+        "convention": {
+          "$ref": "#/$defs/FiscalConvention"
+        },
+        "convention_note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Convention Note"
+        },
+        "end": {
+          "format": "date",
+          "title": "End",
+          "type": "string"
+        },
+        "fiscal_label": {
+          "maxLength": 10,
+          "minLength": 6,
+          "title": "Fiscal Label",
+          "type": "string"
+        },
+        "start": {
+          "format": "date",
+          "title": "Start",
+          "type": "string"
+        }
+      },
+      "required": [
+        "start",
+        "end",
+        "fiscal_label",
+        "convention"
+      ],
+      "title": "Period",
+      "type": "object"
+    }
+  },
+  "$id": "https://zetheta.local/ara-1/schemas/Triangulation.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Independent corroboration of one figure (PRD §39).\n\n``independent_origins`` counts *originating datasets*, not sources: two aggregators mirroring\nthe same upstream feed corroborate nothing, which is why independence is defined by origin\n(`config/source_origins.yaml`).",
+  "properties": {
+    "agreed": {
+      "title": "Agreed",
+      "type": "boolean"
+    },
+    "agreeing_count": {
+      "minimum": 0,
+      "title": "Agreeing Count",
+      "type": "integer"
+    },
+    "confidence_cap": {
+      "anyOf": [
+        {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Confidence Cap"
+    },
+    "entity_id": {
+      "maxLength": 32,
+      "minLength": 1,
+      "title": "Entity Id",
+      "type": "string"
+    },
+    "evidence_ids": {
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1,
+      "title": "Evidence Ids",
+      "type": "array"
+    },
+    "independent_origins": {
+      "minimum": 1,
+      "title": "Independent Origins",
+      "type": "integer"
+    },
+    "metric": {
+      "maxLength": 80,
+      "minLength": 1,
+      "title": "Metric",
+      "type": "string"
+    },
+    "note": {
+      "anyOf": [
+        {
+          "maxLength": 1000,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Note"
+    },
+    "period": {
+      "$ref": "#/$defs/Period"
+    },
+    "single_source": {
+      "default": false,
+      "title": "Single Source",
+      "type": "boolean"
+    },
+    "tolerance": {
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+      "title": "Tolerance",
+      "type": "string"
+    },
+    "triangulation_id": {
+      "maxLength": 40,
+      "minLength": 2,
+      "title": "Triangulation Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "triangulation_id",
+    "entity_id",
+    "metric",
+    "period",
+    "evidence_ids",
+    "independent_origins",
+    "agreeing_count",
+    "tolerance",
+    "agreed"
+  ],
+  "title": "Triangulation",
+  "type": "object"
+}

@@ -1,0 +1,79 @@
+{
+  "$id": "https://zetheta.local/ara-1/schemas/Budgets.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Run budgets, spent down as the run proceeds (PRD §83, ADR-006/ADR-007).\n\nLogical calls and physical attempts are counted separately on purpose: a flaky API must not be\nable to consume the research budget through retries (ADR-007).",
+  "properties": {
+    "attempts_used": {
+      "default": 0,
+      "minimum": 0,
+      "title": "Attempts Used",
+      "type": "integer"
+    },
+    "deadline": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Deadline"
+    },
+    "degraded": {
+      "default": false,
+      "title": "Degraded",
+      "type": "boolean"
+    },
+    "logical_calls_used": {
+      "default": 0,
+      "minimum": 0,
+      "title": "Logical Calls Used",
+      "type": "integer"
+    },
+    "max_attempts": {
+      "minimum": 1,
+      "title": "Max Attempts",
+      "type": "integer"
+    },
+    "max_logical_calls": {
+      "minimum": 1,
+      "title": "Max Logical Calls",
+      "type": "integer"
+    },
+    "max_steps": {
+      "default": 30,
+      "minimum": 1,
+      "title": "Max Steps",
+      "type": "integer"
+    },
+    "max_tokens": {
+      "minimum": 1,
+      "title": "Max Tokens",
+      "type": "integer"
+    },
+    "provider_quota_remaining": {
+      "additionalProperties": {
+        "type": "integer"
+      },
+      "title": "Provider Quota Remaining",
+      "type": "object"
+    },
+    "tokens_used": {
+      "default": 0,
+      "minimum": 0,
+      "title": "Tokens Used",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "max_logical_calls",
+    "max_attempts",
+    "max_tokens"
+  ],
+  "title": "Budgets",
+  "type": "object"
+}

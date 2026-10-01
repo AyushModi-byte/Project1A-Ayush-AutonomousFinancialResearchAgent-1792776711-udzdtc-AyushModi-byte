@@ -1,0 +1,43 @@
+{
+  "$id": "https://zetheta.local/ara-1/schemas/EpisodeOutcome.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "How one tool fared during an episode (PRD §25).",
+  "properties": {
+    "calls": {
+      "minimum": 0,
+      "title": "Calls",
+      "type": "integer"
+    },
+    "failures": {
+      "minimum": 0,
+      "title": "Failures",
+      "type": "integer"
+    },
+    "fallbacks_used": {
+      "minimum": 0,
+      "title": "Fallbacks Used",
+      "type": "integer"
+    },
+    "successes": {
+      "minimum": 0,
+      "title": "Successes",
+      "type": "integer"
+    },
+    "tool": {
+      "maxLength": 64,
+      "minLength": 1,
+      "title": "Tool",
+      "type": "string"
+    }
+  },
+  "required": [
+    "tool",
+    "calls",
+    "successes",
+    "failures",
+    "fallbacks_used"
+  ],
+  "title": "EpisodeOutcome",
+  "type": "object"
+}

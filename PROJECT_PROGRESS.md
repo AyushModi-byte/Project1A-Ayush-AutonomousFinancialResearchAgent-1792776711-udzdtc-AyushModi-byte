@@ -3,13 +3,13 @@
 > Single source of truth. Claude Code MUST read this before every task and update it after every task (see CLAUDE.md §3). Never mark COMPLETED merely because code was written.
 
 ## Current Phase
-Phase 1 — Foundation (P01–P03 complete)
+Phase 1 — Foundation (P01–P04 complete)
 
 ## Current Task
-P03 — Error Audit Scaffold and Claims Ledger (COMPLETED); awaiting P04
+P04 — Core Domain Models, Structured Logging and Tracing (COMPLETED); awaiting P05
 
 ## Overall Completion
-3 / 57 prompts COMPLETED (5.3%)
+4 / 57 prompts COMPLETED (7.0%)
 
 ## Task Register
 Statuses: NOT_STARTED · IN_PROGRESS · BLOCKED · COMPLETED · NEEDS_REWORK
@@ -19,7 +19,7 @@ Statuses: NOT_STARTED · IN_PROGRESS · BLOCKED · COMPLETED · NEEDS_REWORK
 | P01 | Repository foundation & standards | COMPLETED | 2026-10-01 | 2026-10-01 | see P01 record below | tests/unit/test_smoke.py (9), tests/unit/test_network_guard.py (4): 13 pass | clean venv `pip install -e .[dev]` OK; `make check` green; `lint-imports` 2/2 KEPT | ADR-010, ADR-013; TD-006..009 |
 | P02 | Config, env, free-tier verification, LLM layer | COMPLETED | 2026-10-01 | 2026-10-01 | see P02 record below | 191 added (204 total offline, 5 live): config 48, llm_base 23, adapters 28, router 15, embeddings 25, verify_quotas 24, reliability 28, live 5 | `make check` green (ruff, format, mypy strict 39 files, lint-imports 2/2, 204 passed, coverage 95.03%); `ARA_LIVE=1 scripts/verify_quotas.py` all 5 configured deps OK; `ARA_LIVE=1 pytest -m live` 5 passed | ADR-002 accepted (OQ1 resolved), ADR-004 accepted, ADR-014/015/016 added; TD-010..016 |
 | P03 | Error audit scaffold & claims ledger | COMPLETED | 2026-10-01 | 2026-10-01 | docs/ERROR_AUDIT_LEDGER.md, ERROR_LOG.md, config/{source_tiers,error_audit_corrections}.yaml, scripts/check_ledger.py, tests/unit/{test_error_audit_guards,test_check_ledger}.py | 77 added (281 total offline): guards 42, checker 35 | `make check` green (281 passed, coverage 94.63%); `make ledger` unresolved = 0 | 7 errors confirmed + 10 residual candidates; ADR-009 accepted, ADR-011 filled; TD-017 |
-| P04 | Domain models, logging, tracing | NOT_STARTED | – | – | – | – | – | – |
+| P04 | Domain models, logging, tracing | COMPLETED | 2026-10-01 | 2026-10-02 | ara/models/ (10 modules), ara/{errors,logging,tracing,usage,clock,ids}.py, scripts/export_schemas.py, docs/schemas/ (47), docs/data_models.md, 5 test modules | 264 added (545 total offline): models 109, logging 47, observability support 30, state 27, tracing 27, schema export 24 | `make check` green (545 passed, coverage 93.75%, mypy strict 65 files); `make schemas --check` current | ADR-017..020; TD-015 closed, TD-018..020 added |
 | P05 | Tool abstraction, registry, cache, budget | NOT_STARTED | – | – | – | – | – | – |
 | P06 | Cassette infra & fault injector | NOT_STARTED | – | – | – | – | – | – |
 | P07 | T01 sec_filing_search | NOT_STARTED | – | – | – | – | – | – |
@@ -269,10 +269,122 @@ against LangGraph 1.2.12, the boolean path-map keys are valid, but the sample ne
 
 **Status:** COMPLETED
 
+## P04 record — Core Domain Models, Structured Logging and Tracing
+
+**Plan (written before coding):**
+1. Baseline `make check` (281 passed, coverage 94.63%) — recorded below. Re-read PRD §13, §24-25,
+   §31-32, §36, §38-39, §42-46, §58-60, §62 and Blueprint §3, §5, §9, §12 for normative field names.
+2. `ara/models/` split by concern so no file approaches the 400-line limit: `enums.py` (every
+   closed vocabulary), `primitives.py` (Period, Quantity, EntityRef, Provenance), `evidence.py`,
+   `memory.py`, `synthesis.py`, `report.py`, `planning.py`, `runtime.py`, `state.py`, with
+   `__init__.py` re-exporting the public surface.
+3. `ResearchState` as a TypedDict carrying Pydantic values (PRD §13 "Pydantic + TypedDict
+   reducers"), every append-only field `Annotated` with a dedupe-by-ID reducer. Reducers are plain
+   functions, so `ara` still depends on nothing and LangGraph reads the annotations in P25.
+4. `ara/errors.py`: add the `ErrorClass` enum (transient | permanent | quota | quality | reasoning)
+   per PRD §46, give every exception a class, and extend the hierarchy for tool, memory, synthesis,
+   verification and reasoning failures (closes TD-015).
+5. `ara/clock.py` (Clock protocol + SystemClock), `ara/ids.py` (injectable id factory, sequential
+   evidence ids for `[E12]` citations, content hashes, call fingerprints), `ara/usage.py` — which
+   becomes the single home of `TokenUsage`, re-exported by `agent/llm/base.py` so the definition is
+   not duplicated.
+6. `ara/logging.py`: structlog JSON with a redaction processor that walks nested dicts and lists,
+   masks keys matching `*key*|*token*|*secret*|authorization`, and masks any registered secret value
+   including when it appears as a substring.
+7. `ara/tracing.py`: Blueprint §12 span schema, contextvar-based parent linkage (so
+   `asyncio.gather` cannot cross-link spans), sync and async context managers, JSONL exporter one
+   file per trace_id, redaction applied to span attributes too.
+8. `scripts/export_schemas.py`: JSON Schema per model into `docs/schemas/`, plus the generated
+   `docs/data_models.md` summary. A test asserts the exported set is complete and current.
+9. Tests: period/quantity validation rejects bad input, reducers append and dedupe, canary secret
+   never escapes nested log or trace payloads, parent/child integrity under `asyncio.gather`, JSONL
+   round-trip, schema-export snapshot, every Blueprint §3 field present in `ResearchState`.
+10. GATE + `python scripts/export_schemas.py`; update PROGRESS, TRACEABILITY, DECISIONS (ADR for the
+    state/reducer and tracing decisions), TECHNICAL_DEBT (close TD-015). Commit `P04: ...`.
+
+**Baseline before P04 (2026-10-01):** `make check` green — ruff OK, format 49 files, mypy strict
+42 files, lint-imports 2/2, pytest 281 passed + 5 live skipped, coverage 94.63%. `make ledger` OK.
+Commit `66d34f0`.
+
+**Validation (2026-10-02):**
+- `make check` → ruff OK, `ruff format --check` 72 files, mypy strict **no issues in 65 source
+  files**, lint-imports 2/2 KEPT (`ara` still depends on nothing), pytest **545 passed, 5 skipped
+  (live)**, coverage **93.75%** (gate 80%).
+- `python scripts/export_schemas.py` → 47 model schemas written to `docs/schemas/` plus the generated
+  `docs/data_models.md`; `--check` reports "All 47 schemas and the summary are current".
+- `make ledger` → still OK (0 unresolved claims), so the P03 artefacts are unaffected.
+- Canary scan over `docs/`, `results/` and `config/` → no secret material in any generated artefact.
+
+**What was built.** `ara/models/` holds 47 models across ten modules, split by concern so no file
+approaches the 400-line limit. The design principle throughout is that a validator is cheaper than a
+convention: the rules are encoded so the wrong thing cannot be represented, rather than documented
+and hoped for. Concretely, each of these is a hard validation error rather than a review comment:
+
+| Rejected construction | Failure mode it prevents |
+|---|---|
+| A numeric claim with no `evidence_ids` and no `calc_ids` | FA-5 hallucination — this is the definition of one |
+| `fiscal_label="FY2024Q1"` spanning 1 Jan–31 Dec | FA-3 temporal confusion (a year mislabelled a quarter) |
+| Two periods with the same label under different fiscal conventions compared directly | The April–March vs January–December trap (PRD §36) |
+| A percentage carrying a currency, or a ratio carrying a scale | Source A4.2 "unit confusion" |
+| `ToolResult(status=OK)` with neither data nor refs | An empty success masquerading as a result |
+| A fallback result with no `served_by` or no confidence penalty | Undisclosed degradation (Blueprint §9) |
+| `Verdict.VERIFIED` over a failed deterministic check | ADR-008 — an LLM overriding a numeric mismatch |
+| `HIGHEST_TIER` resolution on a reconcilable cause | Skipping PRD §38's earlier unit/scope/temporal checks |
+| A single-source triangulation with no confidence cap | PRD §39 single-source flagging |
+| A `MetricResult` with no value and no reason | Reporting a gap as a zero |
+| An unrecovered error that is not disclosed | A silent gap (PRD §54) |
+| A DCF with no stated assumptions | CLAUDE.md §0.7 unlabelled projection |
+
+**Three findings worth recording, each caught by a test rather than by reading:**
+
+1. **The reducers were silently inert.** `ara/models/state.py` uses `from __future__ import
+   annotations`, which turns annotations into strings — so `Annotated[..., reducer]` metadata is
+   invisible to `__annotations__`, and **LangGraph would have ignored every reducer in P25** while
+   appearing to work. Fixed by resolving with `get_type_hints(..., include_extras=True)`; a test now
+   asserts the reducer attached to each field.
+2. **The redaction filter had a false positive on real data.** A substring rule over key names
+   (`*key*`, Blueprint §12) also matches `monkey`, `keywords`, `turkey` and `keyboard`. A search
+   tool's `keywords` field is research evidence, and replacing it with `***REDACTED***` would have
+   removed data from a report while looking like a tool failure. The test asserting ordinary keys
+   pass through failed on `monkey`, which is how this surfaced. Now matched on key *tokens*
+   (ADR-019), with regression tests both ways.
+3. **`TokenUsage` was defined twice.** P02 put it in the LLM layer; the budget governor and evaluator
+   need it too and must not import that layer. Moved to `ara/usage.py` and re-exported (ADR-020) —
+   two copies would have drifted exactly where it matters, since `reasoning_tokens` exists because
+   Groq bills thinking tokens against its 8,000 TPM ceiling.
+
+**Deliberate design decisions:**
+- Models are **frozen** except `Budgets`. A record of fact that could be edited after a claim cites
+  it would invalidate that citation; frozen models are also hashable, which the dedupe reducers use.
+- `extra="forbid"` everywhere: a provider that renames a field fails loudly rather than producing a
+  report with a silently missing number.
+- Datetimes must be timezone-aware UTC. A naive timestamp is refused, not assumed.
+- `ResearchState` is a `TypedDict` of Pydantic models (ADR-017), so LangGraph gets its reducers and
+  the values still get validated.
+- Tracing uses `contextvars` (ADR-018) because a module-level current span fails under
+  `asyncio.gather` in the worst way: every span still gets a parent, just the wrong one, so the tree
+  looks valid and the bug is invisible. A test fans out five concurrent branches and asserts the
+  actual tree.
+- The controllable clock lives in the test suite, not `ara/clock.py`, so no test double ships in
+  production code (CLAUDE.md §0.2, TD-020).
+
+**Acceptance criteria:**
+- Every Blueprint §3 field exists ✓ — 39 fields (the table's 38 rows, whose first covers both
+  `session_id` and `trace_id`), asserted by `test_state_declares_every_blueprint_field`.
+- Canary secret never appears in any log or trace output ✓ — planted in nested payloads, URL query
+  strings, exception messages, tuples/sets and Pydantic models; 47 logging tests plus two tracing
+  tests assert its absence.
+- Trace file validates against the schema ✓ — `test_jsonl_round_trip` reparses every exported span
+  through `Span.from_line` and compares kind, parent, attrs, timestamps and latency;
+  `docs/schemas/Span.json` is the exported contract.
+
+**Status:** COMPLETED
+
 ## Completed Tasks
 - P01 Repository foundation & standards (2026-10-01)
 - P02 Configuration, environment, free-tier verification and LLM provider layer (2026-10-01)
 - P03 Error Audit: claims ledger, seven confirmed errors, guards (2026-10-01)
+- P04 Domain models, structured logging and tracing (2026-10-02)
 
 ## In Progress
 (none)
@@ -281,6 +393,11 @@ against LangGraph 1.2.12, the boolean path-map keys are valid, but the sample ne
 P02–P57 (see register)
 
 ## Files Created
+P04: `ara/models/{__init__,base,enums,primitives,evidence,memory,synthesis,report,planning,runtime,state}.py`,
+`ara/{clock,ids,usage,logging,tracing}.py`, `scripts/export_schemas.py`, `docs/schemas/` (47 JSON
+Schema files), `docs/data_models.md`,
+`tests/unit/{test_models,test_state,test_logging,test_tracing,test_observability_support,test_schema_export}.py`
+
 P03: `docs/ERROR_AUDIT_LEDGER.md`, `config/source_tiers.yaml`,
 `config/error_audit_corrections.yaml`, `scripts/check_ledger.py`,
 `tests/unit/test_error_audit_guards.py`, `tests/unit/test_check_ledger.py`
@@ -295,6 +412,13 @@ P02: `ara/config.py`, `ara/errors.py`, `agent/llm/{__init__,base,http_client,gem
 P01: `.gitignore`, `pyproject.toml`, `setup.py`, `requirements.txt`, `Makefile`, `README.md`, `.zetheta-project.json`, `{ara,agent,graph,tools,memory,synthesis,verification,evaluation,scripts}/__init__.py`, `tests/__init__.py`, `tests/{unit,component,integration,e2e,stress,faults,fixtures}/__init__.py`, `tests/conftest.py`, `tests/unit/test_smoke.py`, `tests/unit/test_network_guard.py`, `.gitkeep` in `config/ results/ results/traces/curated/ docs/challenges/`
 
 ## Files Modified
+P04: `ara/errors.py` (ErrorClass taxonomy + tool/cache/budget/memory/quality/reasoning branches,
+25 exception types — closes TD-015), `agent/llm/base.py` (imports `TokenUsage` from `ara.usage`
+instead of defining it), `Makefile` (`schemas` target), `README.md` (generated docs and the new
+target), `docs/DECISIONS.md` (ADR-017..020), `docs/TECHNICAL_DEBT.md` (TD-015 closed, TD-018..020
+added), `docs/REQUIREMENT_TRACEABILITY.md` (SEC-001, OBS-001, OBS-003, OBS-004, MEM-004 advanced;
+MOD-001..003, OBS-005..006, DOC-010 added)
+
 P03: `ERROR_LOG.md` (scaffold → seven full entries + ten residual candidates), `PRD.md` (§34 tier
 ordering signed off, cites E2), `docs/DECISIONS.md` (ADR-009 accepted, ADR-011 filled with the
 correction table), `docs/TECHNICAL_DEBT.md` (TD-017), `docs/REQUIREMENT_TRACEABILITY.md` (SYN-001
@@ -313,6 +437,14 @@ P02 capability rows added), `ERROR_LOG.md` (P02 API verification notes for the P
 P01: moved `docs/{PRD,ARCHITECTURE_BLUEPRINT,PROJECT_PROGRESS,ERROR_LOG}.md` → repo root (git mv); `docs/DECISIONS.md` (ADR-010 accepted, ADR-013 added); `docs/REQUIREMENT_TRACEABILITY.md` (56 rows imported); `docs/TECHNICAL_DEBT.md` (TD-006..009)
 
 ## Tests Added
+P04: 264 tests — `test_models.py` 109 (what the models *refuse*, one test per prevented failure
+mode), `test_logging.py` 47 (canary secret in nested payloads, URLs, exceptions, models, tuples and
+sets; plus the token-matching regression tests both ways), `test_observability_support.py` 30
+(clock, ids, fingerprints, usage ledger), `test_state.py` 27 (Blueprint §3 completeness, reducer
+wiring, dedupe idempotence), `test_tracing.py` 27 (span shape, parent/child integrity under
+`asyncio.gather`, JSONL round-trip, concurrent export), `test_schema_export.py` 24 (snapshot
+currency, registry coverage, CLI)
+
 P03: 77 tests — `test_error_audit_guards.py` 42 (at least one per confirmed error, plus registry
 integrity, artefact agreement and a self-test for the E5 dimension guard),
 `test_check_ledger.py` 35 (parser plus eight deliberately broken ledgers proving each detection
@@ -325,8 +457,8 @@ cassettes replaying real 2026-10-01 response shapes), `test_llm_router.py` 15,
 `test_live_providers.py` 5 (marked `live`)
 
 ## Tests Passing
-281 / 281 offline (13 from P01 + 191 from P02 + 77 from P03); 5 live tests pass with ARA_LIVE=1.
-Coverage 94.63% (gate 80%).
+545 / 545 offline (13 P01 + 191 P02 + 77 P03 + 264 P04); 5 live tests pass with ARA_LIVE=1.
+Coverage 93.75% (gate 80%).
 
 ## Tests Failing
 0
@@ -339,6 +471,10 @@ Coverage 94.63% (gate 80%).
 - pytest-socket permits loopback for asyncio on Windows (ADR-013, TD-009).
 - `NoRetryPolicy` is a deliberate single-attempt placeholder until P33 (TD-001). No retry behaviour
   is claimed anywhere.
+- `ReportDoc.markdown` is always `None` until the renderer lands in P17 (TD-018).
+- `ResearchState` is validated per field but not at the container level; `TypedDict` has no runtime
+  check, so a graph-level assertion is added in P25 (TD-019).
+- `ara/clock.py` ships only the real clock; the controllable one lives in the test suite (TD-020).
 - Gemini's free-tier quota cannot be measured at runtime, so the governor must react to 429/503
   instead of pre-checking (TD-012).
 - Groq's 8000 tokens/minute is the binding LLM constraint; filing-sized text must go to Gemini
@@ -350,7 +486,12 @@ Coverage 94.63% (gate 80%).
 - Only two of four configured LLM providers have adapters (TD-016).
 
 ## Architectural Decisions
-See docs/DECISIONS.md. P03: **ADR-009 accepted** (source-tier ordering audited and corrected —
+See docs/DECISIONS.md. P04: **ADR-017** (ResearchState as a TypedDict of Pydantic models with
+dedupe-by-id reducers, and why replay idempotence matters), **ADR-018** (contextvar parent linkage
+and one JSONL file per trace), **ADR-019** (redaction matches key tokens, not raw substrings —
+a substring rule destroys a search tool's `keywords` field), **ADR-020** (one `TokenUsage`, in
+`ara`).
+P03: **ADR-009 accepted** (source-tier ordering audited and corrected —
 the document had tiers 4 and 5 inverted); **ADR-011 filled** (every Error Audit correction, where
 it lives, and what changed in the PRD).
 P02: **ADR-002 accepted** (provider-agnostic wrapper over Gemini + Groq,
@@ -420,11 +561,13 @@ Not started (P38–P41).
 | README.md | P02: setup, API keys with verified free-tier limits, configuration, quota check, make targets, AI-tools section |
 | PRD.md / ARCHITECTURE_BLUEPRINT.md | delivered (v1.0) |
 | docs/API_VIABILITY.md | P02: 12 dependencies verified with evidence links and dates |
-| docs/DECISIONS.md | ADR-001..016 (010, 013 accepted P01; 002, 004 accepted and 014..016 added P02; 009 accepted and 011 filled P03) |
-| docs/REQUIREMENT_TRACEABILITY.md | 56 PRD rows + 9 P02 + 6 P03 capability rows; 6 rows advanced with tests named |
-| docs/TECHNICAL_DEBT.md | TD-001..017 (TD-010..016 added P02, TD-017 added P03) |
+| docs/DECISIONS.md | ADR-001..020 (010, 013 P01; 002, 004, 014..016 P02; 009, 011 P03; 017..020 P04) |
+| docs/REQUIREMENT_TRACEABILITY.md | 56 PRD rows + 9 P02 + 6 P03 + 6 P04 capability rows; 11 rows advanced with tests named |
+| docs/TECHNICAL_DEBT.md | TD-001..020 (TD-010..016 P02, TD-017 P03, TD-018..020 P04; TD-015 closed) |
 | ERROR_LOG.md | P03: 7 confirmed errors (9 fields each) + 10 residual candidates + P02 API notes |
 | docs/ERROR_AUDIT_LEDGER.md | P03: 150 claim rows, 0 unresolved |
+| docs/data_models.md | P04: generated data dictionary, 47 models |
+| docs/schemas/ | P04: generated JSON Schema per model (47 files) |
 | docs/architecture_specification_final.md | NOT_STARTED |
 | docs/trace_gallery.md | NOT_STARTED |
 | docs/optimization_log.md | NOT_STARTED |
@@ -444,16 +587,18 @@ Not started (P38–P41).
 - Record 10-min Loom (Challenge 4), rename/transfer repo, submit portal form — P57.
 
 ## Next Recommended Task
-P04 — Domain models, structured logging and tracing. It extends `ara/errors.py` (currently only the
-config and LLM branches, TD-015), adds the Pydantic models from Blueprint §5, the secret-redacting
-log filter that SEC-001 still needs, and the trace schema from Blueprint §12.
+P05 — Tool abstraction, registry, cache and budget governor. The models it needs now exist
+(`ToolResult`, `ToolCallRecord`, `AttemptRecord`, `Budgets`), as do the error classes that drive its
+recovery routing and the tracer it must emit `tool_call` spans to. It creates `tools/manifest.yaml`
+with the `unlock_after` data ADR-012 and ERROR_LOG E7 depend on.
 
 ## Last Validation
-`make check` (venv Python 3.13.3, 2026-10-01): ruff ✓, `ruff format --check` ✓ (49 files), mypy
-strict ✓, lint-imports 2/2 KEPT, pytest **281 passed, 5 skipped (live)**, coverage **94.63%**.
+`make check` (venv Python 3.13.3, 2026-10-02): ruff ✓, `ruff format --check` ✓ (72 files), mypy
+strict ✓ (65 files), lint-imports 2/2 KEPT, pytest **545 passed, 5 skipped (live)**, coverage
+**93.75%**. `python scripts/export_schemas.py --check` → all 47 schemas and the summary current.
 `make ledger` → unresolved claims **0**, RESULT: OK. Live (P02, unchanged):
 `ARA_LIVE=1 scripts/verify_quotas.py` → 5/5 configured dependencies ok; `ARA_LIVE=1 pytest -m live`
 → 5 passed.
 
 ## Last Updated
-2026-10-01 (P03)
+2026-10-02 (P04)
