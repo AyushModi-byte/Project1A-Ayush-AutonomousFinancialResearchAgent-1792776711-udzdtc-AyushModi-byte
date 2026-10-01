@@ -1,0 +1,166 @@
+[build-system]
+requires = ["setuptools>=69", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ara1"
+version = "0.1.0"
+description = "ARA-1: Autonomous Financial Research Agent with Multi-Source Synthesis (ZeTheta Project 1A)."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "Proprietary - ZeTheta internship submission" }
+authors = [{ name = "[Your Full Name]" }]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Typing :: Typed",
+]
+# Ranges chosen after checking PyPI on 2026-10-01 (ADR-010). Lower bound = current
+# stable minor; upper bound = next major, so API-breaking majors need a new ADR.
+dependencies = [
+    "langchain>=1.4,<2",
+    "langchain-core>=1.6,<2",
+    "langgraph>=1.2,<2",
+    "pydantic>=2.13,<3",
+    "pydantic-settings>=2.15,<3",
+    "httpx>=0.28,<0.29",
+    "tenacity>=9.1,<10",
+    "chromadb>=1.5,<2",
+    "sentence-transformers>=6.1,<7",
+    "structlog>=26.1,<27",
+    "python-dotenv>=1.2,<2",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=9.1,<10",
+    "pytest-asyncio>=1.4,<2",
+    "pytest-socket>=0.8,<0.9",
+    "pytest-cov>=7.1,<8",
+    "hypothesis>=6.168,<7",
+    "respx>=0.23,<0.24",
+    "ruff>=0.16,<0.17",
+    "mypy>=2.3,<3",
+    "import-linter>=2.15,<3",
+]
+
+[tool.setuptools.packages.find]
+include = [
+    "ara*",
+    "agent*",
+    "graph*",
+    "tools*",
+    "memory*",
+    "synthesis*",
+    "verification*",
+    "evaluation*",
+    "scripts*",
+]
+
+# ---------------------------------------------------------------- ruff
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+extend-exclude = [".venv", "docs", "results"]
+
+[tool.ruff.lint]
+select = ["E", "W", "F", "I", "B", "UP", "N", "S", "BLE", "C4", "SIM", "RUF", "PT", "T20", "D"]
+ignore = [
+    "D203", # conflicts with D211
+    "D213", # conflicts with D212
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "D"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+# ---------------------------------------------------------------- mypy
+[tool.mypy]
+# python_version intentionally unset: mypy checks against the running interpreter (ADR-013).
+strict = true
+warn_unreachable = true
+pretty = true
+files = [
+    "ara",
+    "agent",
+    "graph",
+    "tools",
+    "memory",
+    "synthesis",
+    "verification",
+    "evaluation",
+    "scripts",
+    "tests",
+]
+
+# ---------------------------------------------------------------- pytest
+[tool.pytest.ini_options]
+minversion = "9.0"
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+# Network guard (CLAUDE.md §2): every outbound connection is blocked except loopback.
+# Loopback is permitted because asyncio's Windows event loop uses a localhost socketpair.
+addopts = "-ra --strict-markers --allow-hosts=127.0.0.1,::1"
+markers = [
+    "live: hits real external APIs; skipped unless ARA_LIVE=1",
+    "slow: long-running test",
+    "stress: stress/load test (Prompt 50)",
+]
+filterwarnings = ["error"]
+
+# ---------------------------------------------------------------- coverage
+[tool.coverage.run]
+branch = true
+source = [
+    "ara",
+    "agent",
+    "graph",
+    "tools",
+    "memory",
+    "synthesis",
+    "verification",
+    "evaluation",
+    "scripts",
+]
+
+[tool.coverage.report]
+fail_under = 80
+show_missing = true
+skip_empty = false
+
+# ---------------------------------------------------------------- import-linter
+# Module boundaries from ARCHITECTURE_BLUEPRINT.md §13.
+[tool.importlinter]
+root_packages = [
+    "ara",
+    "agent",
+    "graph",
+    "tools",
+    "memory",
+    "synthesis",
+    "verification",
+    "evaluation",
+    "scripts",
+]
+
+[[tool.importlinter.contracts]]
+name = "Blueprint 13: layered stack (scripts > graph > agent > domain packages > ara)"
+type = "layers"
+layers = [
+    "scripts",
+    "graph",
+    "agent",
+    "tools | memory | synthesis | verification | evaluation",
+    "ara",
+]
+
+[[tool.importlinter.contracts]]
+name = "Blueprint 13: agent depends only on ara, tools, memory, synthesis"
+type = "forbidden"
+source_modules = ["agent"]
+forbidden_modules = ["verification", "evaluation"]

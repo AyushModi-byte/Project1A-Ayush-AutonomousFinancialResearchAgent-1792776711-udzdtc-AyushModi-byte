@@ -1,0 +1,47 @@
+# --- Secrets (CLAUDE.md §0.6) ---
+.env
+.env.*
+!.env.example
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.eggs/
+
+# --- Virtual environments ---
+.venv/
+venv/
+env/
+
+# --- Tooling caches ---
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.import_linter_cache/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+.hypothesis/
+
+# --- Local data stores (ADR-003 / ADR-005) ---
+.chroma/
+*.sqlite
+*.sqlite3
+*.db
+data/
+
+# --- Traces: large-file policy ---
+# Raw JSONL traces are local artefacts. Only curated traces referenced by the
+# trace gallery are committed, by placing them under results/traces/curated/.
+results/traces/*.jsonl
+!results/traces/curated/
+
+# --- OS / editor ---
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

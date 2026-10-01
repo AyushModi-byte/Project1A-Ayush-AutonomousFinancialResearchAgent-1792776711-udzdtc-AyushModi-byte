@@ -95,12 +95,42 @@ Record every important decision here. Do not change an accepted decision without
 ## ADR-010 — Dependency versions and LangGraph/LangChain API surface
 - **Context:** Source pins are minimums and samples may not match current APIs.
 - **Options considered:** Copy source pins; check current stable
-- **Selected option:** Chosen in P01 after checking current releases
-- **Reason:** Avoids stale APIs
-- **Trade-offs:** –
-- **Consequences:** Record versions here
-- **Date:** (set on acceptance)
-- **Status:** Pending P01
+- **Selected option:** Check current stable versions on PyPI (`pip index versions`, 2026-10-01). Lower bound = current stable minor, upper bound = next major (`>=X.Y,<X+1`). For 0.x packages the upper bound is the next minor, since 0.x minors may break. Ranges live in `pyproject.toml`; `requirements.txt` mirrors them.
+
+  | Package | Latest stable (2026-10-01) | Range | Source E5.1 pin |
+  |---|---|---|---|
+  | langchain | 1.4.3 | `>=1.4,<2` | `>=0.2.0` (two majors stale) |
+  | langchain-core | 1.6.6 | `>=1.6,<2` | – |
+  | langgraph | 1.2.12 | `>=1.2,<2` | `>=0.1.0` (stale) |
+  | pydantic | 2.13.5 | `>=2.13,<3` | `>=2.0.0` |
+  | pydantic-settings | 2.15.0 | `>=2.15,<3` | – |
+  | httpx | 0.28.1 | `>=0.28,<0.29` | `>=0.27.0` |
+  | tenacity | 9.1.4 | `>=9.1,<10` | `>=8.2.0` |
+  | chromadb | 1.5.9 | `>=1.5,<2` | `>=0.4.0` (major API change since) |
+  | sentence-transformers | 6.1.0 | `>=6.1,<7` | – |
+  | structlog | 26.1.0 | `>=26.1,<27` | – |
+  | python-dotenv | 1.2.4 | `>=1.2,<2` | `>=1.0.0` |
+  | pytest / pytest-asyncio / pytest-socket / pytest-cov | 9.1.1 / 1.4.0 / 0.8.1 / 7.1.0 | major-bounded | `pytest>=8.0.0` |
+  | hypothesis / respx | 6.168.3 / 0.23.1 | major/minor-bounded | – |
+  | ruff / mypy / import-linter | 0.16.9 / 2.3.1 / 2.15 | major/minor-bounded | – |
+
+  Not adopted from source E5.1: `openai`, `anthropic` (paid APIs; free-tier provider SDKs are chosen in P02 per ADR-002), `pinecone-client` (ADR-003 picks Chroma), `tiktoken` (OpenAI tokenizer; token accounting is provider-specific and lands in P04), `yfinance`/`textblob`/`beautifulsoup4`/`rich` (each added by the prompt that first uses it, so no unused dependencies).
+- **Reason:** The source pins predate the LangChain/LangGraph 1.x and Chroma 1.x API changes. Bounding at the next major prevents silent breaking upgrades. The source's `add_conditional_edges` sample must be revalidated against LangGraph 1.2 in P25.
+- **Trade-offs:** Upper bounds need occasional manual bumps. Heavy ML dependencies (torch via sentence-transformers) are installed from P01, even though first used in P02/P15.
+- **Consequences:** Python ≥3.11 (developed on 3.13.3). A new major requires a superseding ADR.
+- **Date:** 2026-10-01
+- **Status:** Accepted
+
+## ADR-013 — Packaging and repository layout details (resolves OQ6)
+- **Context:** P01 asks for `pyproject.toml` + `setup.py`, and for `__init__.py` files across the Blueprint §13 tree, which includes non-code directories. CLAUDE.md and Blueprint §13 place PRD/Blueprint/PROGRESS/ERROR_LOG at the repo root, but the kit shipped them under `docs/`.
+- **Options considered:** (a) `__init__.py` in every directory; (b) only in Python packages, data directories kept as plain folders
+- **Selected option:** (b). Python packages (`ara agent graph tools memory synthesis verification evaluation scripts tests tests/*`) get docstring `__init__.py` files. `config/`, `results/`, `docs/` are data directories (`.gitkeep`). A top-level `config` package would shadow common third-party names, and `ara/config.py` (P02) loads YAML from `config/` by path. Metadata lives only in `pyproject.toml` (setuptools backend); `setup.py` is a one-line `setup()` shim. Root docs moved from `docs/` to the root with `git mv` (history kept).
+- **Additional:** `pytest-socket` runs with `--allow-hosts=127.0.0.1,::1` rather than bare `--disable-socket`. On Windows the asyncio event loop builds a loopback `socketpair`, which `--disable-socket` breaks. Verified 2026-10-01 (Python 3.13.3, pytest-socket 0.8.1): `pytest -o addopts= --disable-socket` errors in `asyncio/proactor_events.py:_make_self_pipe → socket.socketpair() → SocketBlockedError`. All non-loopback connections are still blocked, as tested in `tests/unit/test_network_guard.py`. Live tests are gated by `ARA_LIVE=1` (in `tests/conftest.py`).
+- **mypy:** `python_version` is left unset, so mypy checks against the running interpreter. Pinning `3.11` fails on installed third-party stubs that use 3.12-only syntax (numpy 2.5 `type` statements). Ruff `target-version = py311` still enforces 3.11-compatible syntax in ARA-1 code.
+- **Trade-offs:** A test could in principle reach a local service on loopback. Acceptable: no ARA-1 dependency runs a local network service in tests.
+- **Consequences:** import-linter contracts in `pyproject.toml` enforce Blueprint §13. Layers: scripts > graph > agent > {tools|memory|synthesis|verification|evaluation} (mutually independent) > ara, plus a forbidden contract stopping `agent` from importing `verification`/`evaluation`.
+- **Date:** 2026-10-01
+- **Status:** Accepted
 
 ## ADR-011 — Error Audit corrections applied to design
 - **Context:** Seven deliberate errors in source.
