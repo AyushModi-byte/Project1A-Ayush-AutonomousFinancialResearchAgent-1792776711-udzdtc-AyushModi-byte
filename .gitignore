@@ -45,3 +45,6 @@ results/traces/*.jsonl
 Thumbs.db
 .idea/
 .vscode/
+
+# --- Source project document: confidential, kept local only (never committed) ---
+docs/source/*.pdf
