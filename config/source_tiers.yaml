@@ -1,0 +1,83 @@
+# Source reliability tiers (SYN-001, ADR-009, PRD §34).
+#
+# GUARD FOR ERROR E2 (ledger claim A-39; see ERROR_LOG.md E2).
+# The source document (p.21, §A6.2) ranks "Social media posts and anonymous forum discussions" as
+# Tier 4 and "Major news outlets (Reuters, Bloomberg News, Financial Times)" as Tier 5 — i.e. it
+# rates unverified crowd-sourced posts as MORE reliable than edited professional journalism, which
+# contradicts its own descriptions of those two tiers. This file is the corrected ordering, and
+# `tests/unit/test_error_audit_guards.py` asserts that news always outranks social media here, so
+# the inversion cannot be reintroduced.
+#
+# ADR-009 deferred the default ordering to this audit; the audit is complete, so the ordering below
+# is now the accepted default rather than a provisional one.
+#
+# `weight` feeds the confidence model in Blueprint §8 step 5. Tier alone never decides a conflict:
+# comparability, temporal and restatement checks run first (PRD §38).
+
+version: 1
+audited_on: "2026-10-01"
+audit_reference: "ERROR_LOG.md E2"
+
+tiers:
+  - tier: 1
+    id: regulatory_filing
+    label: "SEC filings and other audited regulatory disclosures"
+    weight: 1.00
+    examples: ["10-K", "10-Q", "8-K", "DEF 14A", "XBRL companyfacts"]
+    rationale: >-
+      Legally mandated, filed under penalty for misrepresentation. 10-K financial statements are
+      audited; 10-Q financials are reviewed rather than audited, which is why audited_subtypes
+      records the distinction instead of treating all filings as equally attested.
+    audited_subtypes: ["10-K"]
+    reviewed_subtypes: ["10-Q"]
+
+  - tier: 2
+    id: structured_financial_api
+    label: "Structured financial data providers"
+    weight: 0.85
+    examples: ["Financial Modeling Prep", "Alpha Vantage", "yfinance"]
+    rationale: >-
+      Curated from primary filings with provider-side quality controls, but derived rather than
+      primary: scale, restatement and period-labelling errors are introduced in transit.
+
+  - tier: 3
+    id: management_commentary
+    label: "Earnings-call transcripts, earnings releases and other management commentary"
+    weight: 0.70
+    examples: ["earnings call transcript", "8-K Exhibit 99.1 earnings release", "investor presentation"]
+    rationale: >-
+      Direct from management and therefore authoritative about intent, but selective and
+      spin-prone; forward-looking statements are not facts.
+
+  - tier: 4
+    id: professional_journalism
+    label: "Major news outlets with editorial oversight"
+    weight: 0.50
+    examples: ["Reuters", "Bloomberg News", "Financial Times", "Wall Street Journal"]
+    rationale: >-
+      Professional journalism with editorial review and corrections policies. May contain errors
+      or framing bias, but is edited and attributable — which is exactly why it ranks ABOVE
+      unverified crowd-sourced content. The source document had these two tiers inverted.
+
+  - tier: 5
+    id: crowd_sourced
+    label: "Social media posts and anonymous forum discussions"
+    weight: 0.20
+    examples: ["X/Twitter posts", "Reddit threads", "anonymous message boards"]
+    rationale: >-
+      Crowd-sourced, unverified and open to deliberate manipulation, including coordinated
+      promotion of a position. Usable only as a signal that a claim is circulating, never as
+      evidence that it is true.
+    never_sole_source: true
+
+# Conflict-resolution policy that consumes these tiers (PRD §38, Blueprint §8).
+policy:
+  # Tier comparison is step 4, not step 1: a difference explained by scope, unit, period or
+  # restatement is not a reliability problem.
+  apply_tier_rule_after: ["comparability", "temporal", "restatement"]
+  # When two sources sit in the same tier, prefer primary over derived, then the newer as_of.
+  tie_breakers: ["primary_over_derived", "newer_as_of"]
+  # Never average conflicting values; present the range with reasons (Blueprint §8 step 4).
+  averaging_allowed: false
+  # A numeric claim resting only on tier 5 is reported as unverified, whatever the tier weight is.
+  min_tier_for_numeric_claim: 4

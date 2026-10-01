@@ -3,13 +3,13 @@
 > Single source of truth. Claude Code MUST read this before every task and update it after every task (see CLAUDE.md §3). Never mark COMPLETED merely because code was written.
 
 ## Current Phase
-Phase 1 — Foundation (P01, P02 complete)
+Phase 1 — Foundation (P01–P03 complete)
 
 ## Current Task
-P02 — Configuration, Environment, Free-Tier Verification and LLM Provider Layer (COMPLETED); awaiting P03
+P03 — Error Audit Scaffold and Claims Ledger (COMPLETED); awaiting P04
 
 ## Overall Completion
-2 / 57 prompts COMPLETED (3.5%)
+3 / 57 prompts COMPLETED (5.3%)
 
 ## Task Register
 Statuses: NOT_STARTED · IN_PROGRESS · BLOCKED · COMPLETED · NEEDS_REWORK
@@ -18,7 +18,7 @@ Statuses: NOT_STARTED · IN_PROGRESS · BLOCKED · COMPLETED · NEEDS_REWORK
 |---|---|---|---|---|---|---|---|---|
 | P01 | Repository foundation & standards | COMPLETED | 2026-10-01 | 2026-10-01 | see P01 record below | tests/unit/test_smoke.py (9), tests/unit/test_network_guard.py (4): 13 pass | clean venv `pip install -e .[dev]` OK; `make check` green; `lint-imports` 2/2 KEPT | ADR-010, ADR-013; TD-006..009 |
 | P02 | Config, env, free-tier verification, LLM layer | COMPLETED | 2026-10-01 | 2026-10-01 | see P02 record below | 191 added (204 total offline, 5 live): config 48, llm_base 23, adapters 28, router 15, embeddings 25, verify_quotas 24, reliability 28, live 5 | `make check` green (ruff, format, mypy strict 39 files, lint-imports 2/2, 204 passed, coverage 95.03%); `ARA_LIVE=1 scripts/verify_quotas.py` all 5 configured deps OK; `ARA_LIVE=1 pytest -m live` 5 passed | ADR-002 accepted (OQ1 resolved), ADR-004 accepted, ADR-014/015/016 added; TD-010..016 |
-| P03 | Error audit scaffold & claims ledger | NOT_STARTED | – | – | – | – | – | – |
+| P03 | Error audit scaffold & claims ledger | COMPLETED | 2026-10-01 | 2026-10-01 | docs/ERROR_AUDIT_LEDGER.md, ERROR_LOG.md, config/{source_tiers,error_audit_corrections}.yaml, scripts/check_ledger.py, tests/unit/{test_error_audit_guards,test_check_ledger}.py | 77 added (281 total offline): guards 42, checker 35 | `make check` green (281 passed, coverage 94.63%); `make ledger` unresolved = 0 | 7 errors confirmed + 10 residual candidates; ADR-009 accepted, ADR-011 filled; TD-017 |
 | P04 | Domain models, logging, tracing | NOT_STARTED | – | – | – | – | – | – |
 | P05 | Tool abstraction, registry, cache, budget | NOT_STARTED | – | – | – | – | – | – |
 | P06 | Cassette infra & fault injector | NOT_STARTED | – | – | – | – | – | – |
@@ -169,9 +169,110 @@ transcripts are not free, so T03 must use its fallback chain (TD-010, ADR-016).
 
 **Status:** COMPLETED
 
+## P03 record — Error Audit Scaffold and Claims Ledger
+
+**Plan (written before coding):**
+1. Baseline `make check` (204 passed, coverage 95.03%) — recorded below. Extract the source PDF to
+   text (`pdftotext -layout`, 71 pages) and read all of Parts A-F plus the appendix.
+2. Build `docs/ERROR_AUDIT_LEDGER.md`: one row per numeric, formula, API/endpoint/rate-limit/
+   dimension/pricing, date/historical, regulatory-form, financial-definition, ranking, code-sample
+   and internal-consistency claim, with verbatim quote (<=25 words), category, verify Y/N, method,
+   status.
+3. Verify every `Y` row against a primary source (Federal Reserve, govinfo, SEC, MCA/Companies Act,
+   OpenAI/Anthropic/provider docs), recording URL + retrieval date; run arithmetic checks on the
+   scoring matrix, RQB weights and token budget; run the LangGraph sample against installed
+   LangGraph 1.2.
+4. Populate `ERROR_LOG.md` with the confirmed errors (full nine fields each) and list every residual
+   candidate with confidence and evidence quality. Do not force the count to seven in either
+   direction.
+5. Guards, each placed where the wrong claim would otherwise have entered the system:
+   `config/source_tiers.yaml` (the corrected tier order, which ADR-009 deferred to this audit),
+   `config/error_audit_corrections.yaml` (machine-readable registry of every correction, consumed by
+   later prompts), plus existing guards in `memory/embeddings.py` and `config/budgets.yaml`.
+6. `scripts/check_ledger.py`: parses the ledger, prints unresolved rows and exits non-zero if any
+   `Y` row lacks a status or evidence; also cross-checks that ERROR_LOG entries all carry a guard.
+7. `tests/unit/test_error_audit_guards.py`: one or more assertions per confirmed error, plus ledger
+   completeness and corrections-registry integrity tests.
+8. Sign off ADR-009 (tier order) and fill ADR-011 (audit corrections applied to design). Check
+   whether PRD/Blueprint conflict with any correction and update only where they do.
+9. GATE + `python scripts/check_ledger.py`; update PROGRESS (Error Audit Status), TRACEABILITY,
+   TECHNICAL_DEBT for anything left UNVERIFIED.
+10. Commit `P03: ...`. Do not start P04.
+
+**Baseline before P03 (2026-10-01):** `make check` green — ruff OK, format 46 files, mypy strict
+39 files, lint-imports 2/2, pytest 204 passed + 5 live skipped, coverage 95.03%. Commit `7548120`.
+
+**Validation (2026-10-01):**
+- `make check` → ruff OK, format 49 files, mypy strict clean, lint-imports 2/2, pytest **281 passed,
+  5 skipped (live)**, coverage **94.63%** (gate 80%).
+- `make ledger` (= `python scripts/check_ledger.py`) → **"Unresolved claims: 0"**, 150 ledger rows
+  (130 requiring verification), status tally CANDIDATE=10 ERROR=9 IMPRECISE=13 N/A=20 OK=98,
+  **RESULT: OK**. The checker also verifies that the ledger's own summary matches its rows, that
+  every `ERROR_LOG.md` entry carries the nine PRD §86 fields and cites a real claim ID, and that
+  the log and the corrections registry contain the same set of errors.
+
+**Audit method:** `pdftotext -layout` over the 71-page source PDF, then read end to end (Parts A–F
+plus appendix). Every checkable claim went into `docs/ERROR_AUDIT_LEDGER.md` with a verbatim quote,
+a category and a resolution method: `EXT` primary external source, `INT` internal/arithmetic, `LIVE`
+observed API response, `CODE` executed against the installed library. **No claim was cleared on
+model memory, and nothing was left UNVERIFIED.**
+
+**The seven confirmed errors:**
+
+| ID | Location | What is wrong | How it was caught |
+|---|---|---|---|
+| E1 | A5.2 p.19 | AB-4 memory utilisation "calculated as memory_hits **multiplied by** total_api_calls" — the same bullet calls it a ratio | Internal contradiction + counterexample (1 hit / 100 calls scores 0.01 correctly, 100 wrongly) |
+| E2 | A6.2 p.21 | Source tiers 4 and 5 inverted: anonymous social media ranked above edited journalism, contradicting the document's own descriptions | Internal contradiction |
+| E3 | A7.3 p.24 | "first US bank stress tests under SCAP were conducted in 2007 following the Dodd-Frank Act" | Federal Reserve (SCAP results 7 May 2009) + govinfo (PL 111-203, 21 July 2010) + EBA founding (1 Jan 2011). Also contradicts the preceding sentence |
+| E4 | C4.2 p.42 | Indian annual returns said to use "Form 20-F" with the MCA | SEC (20-F is a US form for foreign private issuers) + Companies Act 2013 (MGT-7 s.92, AOC-4 s.137) |
+| E5 | E2.2 p.62 | `text-embedding-3-large: 1024 dimensions` | OpenAI embeddings guide: 3072 (small is 1536, so "large" would have had fewer) |
+| E6 | E4.2 p.64 | FMP free tier "covers … earnings transcripts" | Live probe: HTTP 402 "Restricted Endpoint" (P02 evidence) |
+| E7 | B2.1 vs B4.4 | Challenges 2 and 4 require tools the unlock ladder grants only *after* those challenges | Internal contradiction across two sections, three instances |
+
+Two findings were the most useful to catch early: **E5** would have written a wrong dimension into
+the Chroma collection metadata at setup, and **E1** would have inverted the incentive of the metric
+that governs Challenge 7.
+
+**Guards** (one or more per error, placed where the wrong claim would otherwise have entered):
+`config/source_tiers.yaml` (E2, corrected order with per-tier rationale and policy),
+`config/error_audit_corrections.yaml` (all seven as data: wrong value, correct value, evidence URL,
+retrieval date, guard, re-check prompts), `memory/embeddings.py` (E5 — the dimension is read from
+the model, so no literal exists), `PRD.md` §62 (E1), `docs/API_VIABILITY.md` §5 + TD-010 (E6),
+ADR-012 (E7). All asserted by `tests/unit/test_error_audit_guards.py` (42 tests). The E5 guard
+carries its own parametrised self-test proving it flags `dimension = 1024` and ignores
+`max_output_tokens: int = 1024`, so it cannot pass vacuously.
+
+**Honest statement on the count.** Seven errors are confirmed, and each is demonstrably wrong rather
+than merely suspicious. Ten further defects were found and recorded as residual candidates with
+confidence ratings (R1–R10 in `ERROR_LOG.md`); the author's intended seven may not be exactly the
+seven selected, with R1 (an unsourced 45–60% hallucination statistic), R2 ("five dimensions" for a
+four-dimension matrix) and R4 (Anthropic tool schemas use `input_schema`, not `parameters`) the most
+likely substitutes. TD-017 records that classification uncertainty for P56 to revisit. The count was
+not padded or trimmed to reach seven.
+
+**Specification changes:** only PRD §34 needed one — it already carried the corrected tier order as
+provisional and now states the E2 finding and cites ADR-009. PRD §62 (AB-4 as a division) and PRD
+§29 (dimension read at runtime) were already correct, so the PRD had anticipated E1 and E5. Nothing
+in the PRD or Blueprint repeated the E3, E4, E6 or E7 claims.
+
+**Also closed:** the ADR-010 action to revalidate the source's `add_conditional_edges` sample. Run
+against LangGraph 1.2.12, the boolean path-map keys are valid, but the sample never calls
+`.compile()` and `StateGraph` has no `.invoke()`, so it cannot execute as printed (residual R6).
+
+**Acceptance criteria:**
+- `ERROR_LOG.md` has seven fully-evidenced entries ✓ (nine PRD §86 fields each, asserted by test) —
+  plus an honest residual list ✓.
+- Each has a guard ✓ (42 guard tests; guard kinds config ×5, code ×1, spec ×1).
+- PRD/Blueprint updated where they conflict ✓ (PRD §34; nothing else conflicted) and logged as
+  ADR-011 ✓.
+- `scripts/check_ledger.py` reports unresolved = 0 ✓.
+
+**Status:** COMPLETED
+
 ## Completed Tasks
 - P01 Repository foundation & standards (2026-10-01)
 - P02 Configuration, environment, free-tier verification and LLM provider layer (2026-10-01)
+- P03 Error Audit: claims ledger, seven confirmed errors, guards (2026-10-01)
 
 ## In Progress
 (none)
@@ -180,6 +281,10 @@ transcripts are not free, so T03 must use its fallback chain (TD-010, ADR-016).
 P02–P57 (see register)
 
 ## Files Created
+P03: `docs/ERROR_AUDIT_LEDGER.md`, `config/source_tiers.yaml`,
+`config/error_audit_corrections.yaml`, `scripts/check_ledger.py`,
+`tests/unit/test_error_audit_guards.py`, `tests/unit/test_check_ledger.py`
+
 P02: `ara/config.py`, `ara/errors.py`, `agent/llm/{__init__,base,http_client,gemini,groq,router}.py`,
 `memory/embeddings.py`, `scripts/verify_quotas.py`, `scripts/llm_reliability.py`,
 `config/{models,budgets,ttl}.yaml`, `.env.example`, `docs/API_VIABILITY.md`,
@@ -190,6 +295,12 @@ P02: `ara/config.py`, `ara/errors.py`, `agent/llm/{__init__,base,http_client,gem
 P01: `.gitignore`, `pyproject.toml`, `setup.py`, `requirements.txt`, `Makefile`, `README.md`, `.zetheta-project.json`, `{ara,agent,graph,tools,memory,synthesis,verification,evaluation,scripts}/__init__.py`, `tests/__init__.py`, `tests/{unit,component,integration,e2e,stress,faults,fixtures}/__init__.py`, `tests/conftest.py`, `tests/unit/test_smoke.py`, `tests/unit/test_network_guard.py`, `.gitkeep` in `config/ results/ results/traces/curated/ docs/challenges/`
 
 ## Files Modified
+P03: `ERROR_LOG.md` (scaffold → seven full entries + ten residual candidates), `PRD.md` (§34 tier
+ordering signed off, cites E2), `docs/DECISIONS.md` (ADR-009 accepted, ADR-011 filled with the
+correction table), `docs/TECHNICAL_DEBT.md` (TD-017), `docs/REQUIREMENT_TRACEABILITY.md` (SYN-001
+advanced; AUD-001..006 added), `README.md` (ledger and `make ledger`, new config files), `Makefile`
+(`ledger` target)
+
 P02: `pyproject.toml` (+`pyyaml`, +`types-PyYAML`, ruff per-file-ignores for `scripts/**` T20,
 ignore D107 with rationale), `requirements.txt` (mirror), `tests/conftest.py` (environment
 isolation so no test can read a real `.env`; `live`-marked tests exempt), `README.md` (API-key
@@ -202,6 +313,11 @@ P02 capability rows added), `ERROR_LOG.md` (P02 API verification notes for the P
 P01: moved `docs/{PRD,ARCHITECTURE_BLUEPRINT,PROJECT_PROGRESS,ERROR_LOG}.md` → repo root (git mv); `docs/DECISIONS.md` (ADR-010 accepted, ADR-013 added); `docs/REQUIREMENT_TRACEABILITY.md` (56 rows imported); `docs/TECHNICAL_DEBT.md` (TD-006..009)
 
 ## Tests Added
+P03: 77 tests — `test_error_audit_guards.py` 42 (at least one per confirmed error, plus registry
+integrity, artefact agreement and a self-test for the E5 dimension guard),
+`test_check_ledger.py` 35 (parser plus eight deliberately broken ledgers proving each detection
+path fires)
+
 P01: test_smoke (9 parametrized), test_network_guard (4)
 P02: 191 tests — `test_config.py` 48, `test_llm_base.py` 23, `test_llm_adapters.py` 28 (respx
 cassettes replaying real 2026-10-01 response shapes), `test_llm_router.py` 15,
@@ -209,8 +325,8 @@ cassettes replaying real 2026-10-01 response shapes), `test_llm_router.py` 15,
 `test_live_providers.py` 5 (marked `live`)
 
 ## Tests Passing
-204 / 204 offline (13 from P01 + 191 from P02); 5 live tests pass with ARA_LIVE=1.
-Coverage 95.03% (gate 80%).
+281 / 281 offline (13 from P01 + 191 from P02 + 77 from P03); 5 live tests pass with ARA_LIVE=1.
+Coverage 94.63% (gate 80%).
 
 ## Tests Failing
 0
@@ -234,7 +350,10 @@ Coverage 95.03% (gate 80%).
 - Only two of four configured LLM providers have adapters (TD-016).
 
 ## Architectural Decisions
-See docs/DECISIONS.md. P02: **ADR-002 accepted** (provider-agnostic wrapper over Gemini + Groq,
+See docs/DECISIONS.md. P03: **ADR-009 accepted** (source-tier ordering audited and corrected —
+the document had tiers 4 and 5 inverted); **ADR-011 filled** (every Error Audit correction, where
+it lives, and what changed in the PRD).
+P02: **ADR-002 accepted** (provider-agnostic wrapper over Gemini + Groq,
 task-class routing, model order chosen by live measurement — resolves OQ1); **ADR-004 accepted**
 (local embeddings, dimension read from the model); **ADR-014** (plain httpx, no provider SDKs);
 **ADR-015** (news via Tavily, GDELT not adopted — PRD §79 deviation); **ADR-016** (FMP
@@ -260,13 +379,25 @@ tier), Alpha Vantage (25 req/day, no key configured).
   (USER) — still open.
 - ~~OQ6 packaging layout~~ resolved by ADR-013 (pyproject + setup shim).
 - New (P02): can GDELT be reached from the deployment host? Re-tested in P11 (TD-011, ADR-015).
+- New (P03): are the author's intended seven errors exactly the seven confirmed? Ten residual
+  candidates are recorded with confidence; R1, R2 and R4 are the most likely substitutes
+  (TD-017, revisited at P56).
 
 ## Error Audit Status
-Not started (P03). Target: 7 confirmed errors in ERROR_LOG.md with evidence + guards. P02 added a
-"P02 verification notes" section to `ERROR_LOG.md` recording eight API claims checked against
-primary sources (three confirmed correct, three stale or false, two not reproducible), as input to
-the P03 claims ledger. None is counted as a seeded error, because PRD §79 flags its own figures as
-needing re-verification.
+**COMPLETE (P03, 2026-10-01).** `docs/ERROR_AUDIT_LEDGER.md` holds 150 claim rows covering Parts A–F
+and the appendix; 130 required verification and **0 are unresolved** (`make ledger`). Resolutions:
+98 OK, 20 N/A (not verifiable by design), 13 IMPRECISE (loose but defensible), 10 CANDIDATE
+(residual), 9 ERROR rows → **7 confirmed errors** (E3 spans two claims, E7 spans two).
+
+`ERROR_LOG.md` carries all nine PRD §86 fields per error plus the ten residual candidates with
+confidence and evidence-quality ratings. Every error has a guard, asserted on every `make check`.
+Residual classification uncertainty is recorded as TD-017 for P56 rather than papered over.
+
+Error categories found: one formula (E1), one ranking (E2), one date/regulatory (E3), one
+regulatory form (E4), two API specifications (E5, E6), one internal logic (E7). The document's
+"flawed logic in code examples" category was investigated by executing the LangGraph sample; the
+result is residual R6 rather than a confirmed error, because the API usage is valid and only
+`.compile()` is missing.
 
 ## Evaluation Status
 Not started (P38–P41).
@@ -289,10 +420,11 @@ Not started (P38–P41).
 | README.md | P02: setup, API keys with verified free-tier limits, configuration, quota check, make targets, AI-tools section |
 | PRD.md / ARCHITECTURE_BLUEPRINT.md | delivered (v1.0) |
 | docs/API_VIABILITY.md | P02: 12 dependencies verified with evidence links and dates |
-| docs/DECISIONS.md | ADR-001..016 (010, 013 accepted P01; 002, 004 accepted and 014..016 added P02) |
-| docs/REQUIREMENT_TRACEABILITY.md | 56 PRD rows + 9 P02 capability rows; 5 rows advanced to IN_PROGRESS with tests named |
-| docs/TECHNICAL_DEBT.md | TD-001..016 (TD-010..016 added P02) |
-| ERROR_LOG.md | scaffold + P02 API verification notes |
+| docs/DECISIONS.md | ADR-001..016 (010, 013 accepted P01; 002, 004 accepted and 014..016 added P02; 009 accepted and 011 filled P03) |
+| docs/REQUIREMENT_TRACEABILITY.md | 56 PRD rows + 9 P02 + 6 P03 capability rows; 6 rows advanced with tests named |
+| docs/TECHNICAL_DEBT.md | TD-001..017 (TD-010..016 added P02, TD-017 added P03) |
+| ERROR_LOG.md | P03: 7 confirmed errors (9 fields each) + 10 residual candidates + P02 API notes |
+| docs/ERROR_AUDIT_LEDGER.md | P03: 150 claim rows, 0 unresolved |
 | docs/architecture_specification_final.md | NOT_STARTED |
 | docs/trace_gallery.md | NOT_STARTED |
 | docs/optimization_log.md | NOT_STARTED |
@@ -312,15 +444,16 @@ Not started (P38–P41).
 - Record 10-min Loom (Challenge 4), rename/transfer repo, submit portal form — P57.
 
 ## Next Recommended Task
-P03 — Error Audit scaffold and claims ledger. It should start from the "P02 verification notes" in
-`ERROR_LOG.md` and from `docs/API_VIABILITY.md`, then extend the ledger to the numeric, formula,
-date and definition claims in the source document.
+P04 — Domain models, structured logging and tracing. It extends `ara/errors.py` (currently only the
+config and LLM branches, TD-015), adds the Pydantic models from Blueprint §5, the secret-redacting
+log filter that SEC-001 still needs, and the trace schema from Blueprint §12.
 
 ## Last Validation
-`make check` (venv Python 3.13.3, 2026-10-01): ruff ✓, `ruff format --check` ✓ (46 files), mypy
-strict ✓ (39 files), lint-imports 2/2 KEPT, pytest **204 passed, 5 skipped (live)**, coverage
-**95.03%**. Live: `ARA_LIVE=1 scripts/verify_quotas.py` → 5/5 configured dependencies ok;
-`ARA_LIVE=1 pytest -m live` → 5 passed.
+`make check` (venv Python 3.13.3, 2026-10-01): ruff ✓, `ruff format --check` ✓ (49 files), mypy
+strict ✓, lint-imports 2/2 KEPT, pytest **281 passed, 5 skipped (live)**, coverage **94.63%**.
+`make ledger` → unresolved claims **0**, RESULT: OK. Live (P02, unchanged):
+`ARA_LIVE=1 scripts/verify_quotas.py` → 5/5 configured dependencies ok; `ARA_LIVE=1 pytest -m live`
+→ 5 passed.
 
 ## Last Updated
-2026-10-01 (P02)
+2026-10-01 (P03)

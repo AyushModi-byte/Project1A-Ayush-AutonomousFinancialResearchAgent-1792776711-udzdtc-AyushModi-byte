@@ -134,14 +134,26 @@ Record every important decision here. Do not change an accepted decision without
 - **Status:** Accepted
 
 ## ADR-009 — Source-tier order and weights are configuration
-- **Context:** Tier ordering in source text is subject to Error Audit.
-- **Options considered:** Hardcode; config
-- **Selected option:** `config/source_tiers.yaml`, default set after audit
-- **Reason:** Correctable without code change
-- **Trade-offs:** –
-- **Consequences:** Synthesis reads config only
-- **Date:** (set on acceptance)
-- **Status:** Proposed (finalize P03/P27)
+- **Context:** The source document's tier ordering was subject to the Error Audit. The audit (P03)
+  found it inverted: §A6.2 ranks "Social media posts and anonymous forum discussions" as Tier 4 and
+  "Major news outlets (Reuters, Bloomberg News, Financial Times)" as Tier 5, while describing the
+  former as "unverified and subject to manipulation" and the latter as having "editorial oversight".
+  Recorded as error **E2** in `ERROR_LOG.md`.
+- **Options considered:** Hardcode the order in the synthesis engine; keep it in configuration.
+- **Selected option:** `config/source_tiers.yaml`, with the corrected order now **signed off** by
+  the audit rather than provisional: regulatory filing → structured financial API → management
+  commentary → professional journalism → crowd-sourced.
+- **Reason:** Correctable without a code change, and the audit's correction has somewhere to live
+  that the synthesis layer actually reads. Keeping it as data is also what let the guard test assert
+  the ordering directly.
+- **Trade-offs:** One more file to keep in step with the conflict-resolution code; mitigated by the
+  guard test, which fails if news ever drops below social media or if the weights stop decreasing
+  monotonically.
+- **Consequences:** Synthesis (P27–P29) reads this file and never embeds a tier order. Tier
+  comparison runs only after comparability, temporal and restatement checks (`policy` block), and a
+  numeric claim resting solely on tier 5 is reported unverified.
+- **Date:** 2026-10-01
+- **Status:** Accepted (ordering audited in P03)
 
 ## ADR-010 — Dependency versions and LangGraph/LangChain API surface
 - **Context:** Source pins are minimums and samples may not match current APIs.
@@ -184,14 +196,44 @@ Record every important decision here. Do not change an accepted decision without
 - **Status:** Accepted
 
 ## ADR-011 — Error Audit corrections applied to design
-- **Context:** Seven deliberate errors in source.
-- **Options considered:** –
-- **Selected option:** Filled by P03 with each correction and guard
-- **Reason:** Prevents propagation
-- **Trade-offs:** –
-- **Consequences:** Links to ERROR_LOG.md
-- **Date:** (set on acceptance)
-- **Status:** Pending P03
+- **Context:** The source document states it contains exactly seven deliberate factual or logical
+  errors. P03 read all 71 pages, entered every checkable claim into `docs/ERROR_AUDIT_LEDGER.md`
+  (150 rows) and resolved each one against a primary external source, an arithmetic or
+  internal-consistency check, a live API response, or by executing the code sample.
+- **Options considered:** (a) record the corrections in prose only; (b) record them as data that
+  code and tests can read; (c) silently implement the corrections without recording them.
+- **Selected option:** (b). `ERROR_LOG.md` carries the nine required fields per error for a human
+  reader, and `config/error_audit_corrections.yaml` carries the same findings as data, with the
+  corrected values, the evidence URLs, the retrieval date, the guard and the prompts that must
+  re-check it. `scripts/check_ledger.py` fails if the three artefacts drift apart.
+- **Reason:** A correction recorded only in prose is a correction that will be re-broken. Each of
+  the seven now has a guard placed where the wrong claim would otherwise have entered the system,
+  and `tests/unit/test_error_audit_guards.py` runs those guards on every `make check`.
+- **The seven confirmed errors and where each correction now lives:**
+
+  | ID | What the document got wrong | Correction lives in |
+  |---|---|---|
+  | E1 | AB-4 memory utilisation "calculated as memory_hits **multiplied by** total_api_calls" | `PRD.md` §62 (division form); guard asserts a counterexample |
+  | E2 | Source tiers 4 and 5 inverted (social media above edited news) | `config/source_tiers.yaml` |
+  | E3 | "first US bank stress tests under SCAP … 2007 following the Dodd-Frank Act" | `config/error_audit_corrections.yaml` (SCAP 2009, Dodd-Frank 2010-07-21, EBA from 2011-01-01) |
+  | E4 | Indian annual returns filed on "Form 20-F" with the MCA | registry (MGT-7/MGT-7A s.92, AOC-4 s.137; 20-F is US SEC) |
+  | E5 | `text-embedding-3-large: 1024 dimensions` | `memory/embeddings.py` reads the dimension from the model (ADR-004); no literal exists |
+  | E6 | FMP free tier "covers … earnings transcripts" | `docs/API_VIABILITY.md` §5, TD-010, T03 fallback chain |
+  | E7 | Challenges require tools the unlock ladder grants only afterwards | ADR-012 plus `tools/manifest.yaml` (P05) |
+
+- **Changes to PRD/Blueprint:** only one was needed. PRD §34 already carried the corrected tier
+  order as provisional "pending audit sign-off"; it now states the audit finding explicitly and
+  cites E2. PRD §62 already defined AB-4 as a division, and PRD §29 already required the embedding
+  dimension to be read at runtime, so E1 and E5 needed no specification change — the PRD had
+  anticipated both. Nothing in the PRD or Blueprint repeated the E3, E4, E6 or E7 claims.
+- **Trade-offs:** Two artefacts describe the same findings (prose and data), which could drift.
+  `scripts/check_ledger.py` exists precisely to make that drift a build failure.
+- **Consequences:** Ten further defects were found but not counted among the seven; they are
+  recorded as `residual_candidates` with confidence and evidence-quality ratings, and the log states
+  plainly that the author's intended seven may not be exactly this seven. P16, P38 and P56 re-check
+  that nothing regressed.
+- **Date:** 2026-10-01
+- **Status:** Accepted
 
 ## ADR-012 — Tool unlock progression vs challenge tool lists
 - **Context:** Source B4.4 unlocks tools after challenges, while earlier challenge lists already expect them.

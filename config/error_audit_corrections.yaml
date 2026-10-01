@@ -1,0 +1,334 @@
+# Error Audit corrections registry (P03, ADR-011).
+#
+# One entry per confirmed error in ERROR_LOG.md. This file is the machine-readable form of the
+# audit, so later prompts can assert against it instead of re-reading prose: P16 (fact checker),
+# P38 (evaluation specs) and P56 (final audit) all re-check that no corrected item regressed.
+#
+# Each entry records what the source document claimed, what is actually true, the primary evidence,
+# and where the correction is enforced. `guard_kind` says what kind of guard it is:
+#   config  - a configuration file carries the corrected value
+#   code    - production code makes the wrong value unrepresentable
+#   spec    - a specification document carries the correction and later prompts implement from it
+#   test    - the guard is purely an assertion in the test suite
+# Every entry additionally has at least one test in tests/unit/test_error_audit_guards.py.
+
+version: 1
+audited_on: "2026-10-01"
+source_document: "docs/source/project_document.pdf (71 pages, confidential, not committed)"
+ledger: "docs/ERROR_AUDIT_LEDGER.md"
+log: "ERROR_LOG.md"
+
+corrections:
+  - id: E1
+    claim_ids: ["A-36"]
+    location: "Part A, §A5.2, p.19"
+    category: formula
+    wrong: "AB-4 memory utilisation is calculated as memory_hits multiplied by total_api_calls"
+    correct: "AB-4 = memory_hits / total_external_api_calls"
+    correct_expression: "memory_hits / total_external_api_calls"
+    wrong_expression: "memory_hits * total_external_api_calls"
+    evidence_kind: internal
+    evidence: >-
+      The same bullet calls AB-4 a "ratio of memory hits to total external API calls" with a target
+      of >=0.3, so the multiplication contradicts both the stated definition and the target scale.
+    guard_kind: spec
+    guard: "PRD.md §62 defines AB-4 as memory_hits / total_external_api_calls; evaluation/metrics.py (P39) implements from the PRD"
+    implementation_impact: >-
+      A multiplied metric rises with API usage, so an agent that ignored memory entirely would score
+      higher the more calls it made - inverting the incentive the metric exists to create. It would
+      also make the >=0.3 target meaningless, since any two-call run would exceed it.
+    recheck_in: ["P38", "P39", "P56"]
+
+  - id: E2
+    claim_ids: ["A-39"]
+    location: "Part A, §A6.2, p.21"
+    category: ranking
+    wrong: "Tier 4 = social media and anonymous forums; Tier 5 = major news outlets"
+    correct: "Tier 4 = major news outlets with editorial oversight; Tier 5 = social media and anonymous forums"
+    evidence_kind: internal
+    evidence: >-
+      The document describes tier 4 as "crowd-sourced but unverified and subject to manipulation"
+      and tier 5 as "professional journalism with editorial oversight", so its own descriptions
+      invert its own ordering.
+    guard_kind: config
+    guard: "config/source_tiers.yaml ranks professional_journalism (tier 4) above crowd_sourced (tier 5)"
+    implementation_impact: >-
+      Conflict resolution (SYN-002) prefers the higher tier once comparability, temporal and
+      restatement checks are exhausted. With the inversion, an anonymous forum post would beat a
+      Reuters report, and a coordinated social-media campaign could drive a reported figure.
+    recheck_in: ["P27", "P28", "P29", "P56"]
+
+  - id: E3
+    claim_ids: ["A-48", "A-47"]
+    location: "Part A, §A7.3, p.24"
+    category: date_and_regulation
+    wrong: "The first US bank stress tests under SCAP were conducted in 2007 following the Dodd-Frank Act"
+    correct: >-
+      SCAP was conducted in 2009 (results announced 7 May 2009). The Dodd-Frank Act became law on
+      21 July 2010, after SCAP, so SCAP cannot have followed it; the Dodd-Frank stress tests (DFAST)
+      are a separate, later programme. The EBA did not exist in 2007 either: it took over the CEBS
+      tasks on 1 January 2011.
+    facts:
+      scap_year: 2009
+      scap_results_announced: "2009-05-07"
+      dodd_frank_enacted: "2010-07-21"
+      dodd_frank_public_law: "111-203"
+      eba_operational_from: "2011-01-01"
+    evidence_kind: external
+    evidence: >-
+      Federal Reserve press release of 7 May 2009 announcing the SCAP results for the 19 largest US
+      bank holding companies; govinfo record for Public Law 111-203, approved 21 July 2010;
+      Regulation (EU) No 1093/2010 establishing the EBA, which assumed the CEBS tasks on
+      1 January 2011.
+    evidence_urls:
+      - "https://www.federalreserve.gov/newsevents/pressreleases/bcreg20090507a.htm"
+      - "https://www.govinfo.gov/app/details/PLAW-111publ203"
+    retrieved_on: "2026-10-01"
+    guard_kind: config
+    guard: "This registry holds the corrected dates; tests/unit/test_error_audit_guards.py asserts SCAP 2009 precedes Dodd-Frank 2010-07-21, and the temporal disambiguation rules (P22) read regulatory anchors from here rather than from the document"
+    implementation_impact: >-
+      The document uses this example to teach temporal disambiguation. An agent that learned it
+      would date a regulatory regime three years early and attribute a programme to a statute passed
+      afterwards - exactly the misattribution error FA-3 and FA-4 are meant to catch.
+    recheck_in: ["P22", "P31", "P56"]
+
+  - id: E4
+    claim_ids: ["C-16"]
+    location: "Part C, Case Study 4, §C4.2, p.42"
+    category: regulatory_form
+    wrong: "Indian companies file annual returns using Form 20-F with the MCA (Ministry of Corporate Affairs)"
+    correct: >-
+      Indian companies file the annual return with the MCA on Form MGT-7 (MGT-7A for One Person
+      Companies and small companies) under section 92 of the Companies Act 2013, and file financial
+      statements on Form AOC-4 under section 137. Form 20-F is a United States SEC form, filed with
+      the SEC by foreign private issuers listing securities in the US - not an Indian filing at all.
+    facts:
+      india_annual_return_form: "MGT-7"
+      india_annual_return_small_company_form: "MGT-7A"
+      india_annual_return_section: "Companies Act 2013 s.92"
+      india_financial_statements_form: "AOC-4"
+      india_financial_statements_section: "Companies Act 2013 s.137"
+      form_20f_jurisdiction: "US SEC"
+      form_20f_filer: "foreign private issuer"
+    evidence_kind: external
+    evidence: >-
+      SEC: Form 20-F is the annual and transition report of foreign private issuers under Exchange
+      Act sections 13(a)/15(d), filed with the SEC. MCA/Companies Act 2013: the annual return is
+      Form MGT-7 (s.92) and financial statements are Form AOC-4 (s.137).
+    evidence_urls:
+      - "https://www.sec.gov/file/form20-fpdf"
+      - "https://www.sec.gov/Archives/edgar/data/1720420/000155837022014803/0001558370-22-014803-index.htm"
+    retrieved_on: "2026-10-01"
+    guard_kind: config
+    guard: "This registry records which form belongs to which jurisdiction; tests assert the mapping, so a future India extensibility hook cannot request Form 20-F from the MCA"
+    implementation_impact: >-
+      Indian-market tooling is out of scope (PRD §5), which limits the damage, but an agent asked
+      about an Indian company would look for a non-existent filing and report its absence as a data
+      gap. It also matters for entity/jurisdiction verification: 20-F is a real form, so a naive
+      fact check would find it and conclude the claim was supported.
+    recheck_in: ["P31", "P56"]
+
+  - id: E5
+    claim_ids: ["E-07"]
+    location: "Part E, §E2.2, p.62"
+    category: api_specification
+    wrong: "OpenAI text-embedding-3-large: 1024 dimensions"
+    correct: >-
+      text-embedding-3-large outputs 3072 dimensions by default; text-embedding-3-small outputs
+      1536. The `dimensions` API parameter can shorten an embedding, but 1024 is not the model's
+      output size. The quoted price of $0.13 per million tokens and the "6.5x more expensive"
+      comparison are both correct.
+    facts:
+      text_embedding_3_large_dimensions: 3072
+      text_embedding_3_small_dimensions: 1536
+      cohere_embed_v3_dimensions: 1024
+      all_minilm_l6_v2_dimensions: 384
+    evidence_kind: external
+    evidence: >-
+      OpenAI's embeddings guide states text-embedding-3-small is 1536 dimensions and
+      text-embedding-3-large is 3072, and that the `dimensions` parameter can shorten output.
+    evidence_urls:
+      - "https://developers.openai.com/api/docs/guides/embeddings"
+    retrieved_on: "2026-10-01"
+    guard_kind: code
+    guard: "memory/embeddings.py reads the dimension from the loaded model via get_sentence_embedding_dimension() and raises if the model reports none; no dimension literal exists anywhere in ara/, agent/ or memory/"
+    implementation_impact: >-
+      A hardcoded 1024 would have been written into the Chroma collection metadata, and every
+      insert from a 1536- or 3072-dimensional model would then fail, or worse, silently mismatch.
+      It is also internally illogical for the "large" model to emit fewer dimensions than the
+      "small" one, which is what made it findable without the docs.
+    recheck_in: ["P15", "P19", "P56"]
+
+  - id: E6
+    claim_ids: ["E-17"]
+    location: "Part E, §E4.2, p.64"
+    category: api_specification
+    wrong: "FMP free tier covers financial statements, ratios, earnings transcripts, and company profiles"
+    correct: >-
+      Earnings-call transcripts are not available on the FMP free plan: the endpoint returns HTTP
+      402 "Restricted Endpoint". Financial statements, ratios, company profiles, analyst estimates
+      and stock peers do work on the free plan, and the 250 requests/day figure is correct.
+    facts:
+      fmp_requests_per_day: 250
+      fmp_transcripts_free: false
+      fmp_transcript_status_code: 402
+      fmp_analyst_estimates_free: true
+      fmp_profile_free: true
+      fmp_statements_free: true
+    evidence_kind: live
+    evidence: >-
+      Live probe with the project's own free-tier key on 2026-10-01:
+      /stable/earning-call-transcript?symbol=MSFT&year=2025&quarter=1 returned HTTP 402
+      "Restricted Endpoint: This endpoint is not available under your current subscription", while
+      /stable/profile, /stable/income-statement, /stable/analyst-estimates and /stable/stock-peers
+      all returned HTTP 200. Recorded in docs/API_VIABILITY.md §5.
+    retrieved_on: "2026-10-01"
+    guard_kind: config
+    guard: "docs/API_VIABILITY.md §5 records the 402; TD-010 tracks it; tool T03 (P10) is specified to run on its SEC 8-K Ex-99.1 + 10-Q MD&A fallback chain and to label output as not a verbatim transcript"
+    implementation_impact: >-
+      Challenge 2 and Challenge 3 both expect transcript analysis. Believing the document would have
+      produced a tool that fails in every live run, with no fallback designed, and a report section
+      that silently went missing instead of being disclosed as a substitution.
+    recheck_in: ["P10", "P43", "P56"]
+
+  - id: E7
+    claim_ids: ["B-06", "B-07"]
+    location: "Part B, §B2.1 (pp.30-31) against §B4.4 (p.36)"
+    category: internal_logic
+    wrong: >-
+      Challenges list tools as expected inputs that §B4.4 only unlocks after those same challenges:
+      earnings_transcript is expected in Challenge 2 but unlocked after Challenge 2; peer_comparison
+      is expected in Challenge 4 but unlocked after Challenge 4; calculation_engine is expected in
+      Challenge 4 but unlocked only after Challenge 6.
+    correct: >-
+      The two schedules cannot both hold. ARA-1 treats tool availability as configuration: the
+      manifest supports `unlock_after`, challenge runs enable all tools by default, and a separate
+      --progression mode demonstrates the unlock mechanism (ADR-012).
+    facts:
+      conflicts:
+        - tool: earnings_transcript
+          expected_in_challenge: 2
+          unlocked_after_challenge: 2
+        - tool: peer_comparison
+          expected_in_challenge: 4
+          unlocked_after_challenge: 4
+        - tool: calculation_engine
+          expected_in_challenge: 4
+          unlocked_after_challenge: 6
+    evidence_kind: internal
+    evidence: >-
+      §B2.1 Challenge 2 "Expected tools: financial_data_api, earnings_transcript, web_search,
+      news_sentiment" against §B4.4 "After Challenge 2: The agent gains access to the
+      earnings_transcript tool". A tool unlocked on completion cannot be an input to the run that
+      completes it.
+    guard_kind: config
+    guard: "ADR-012 plus this registry; tools/manifest.yaml (P05) carries unlock_after as data and the default challenge mode enables all tools; P50 tests both modes"
+    implementation_impact: >-
+      Enforcing the unlock schedule literally makes Challenges 2 and 4 impossible to satisfy as
+      specified. Ignoring it silently would drop the dynamic-registry requirement (FR-008). Treating
+      it as configuration keeps both.
+    recheck_in: ["P05", "P50", "P56"]
+
+# Residual candidates: real defects or unsupportable claims that were NOT selected as one of the
+# seven. They are recorded so the decision is auditable and so later prompts do not reintroduce
+# them, but they carry no guard beyond this entry. Confidence is the audit's own assessment.
+residual_candidates:
+  - id: R1
+    claim_ids: ["C-11"]
+    location: "Part C, §C3.2, p.40"
+    claim: "Industry average hallucination rates for unverified financial agents are typically around 45-60%"
+    assessment: "Unsupportable. No authoritative source gives a 45-60% industry average; published grounded-generation benchmarks are an order of magnitude lower."
+    confidence: medium_high
+    evidence_quality: "negative evidence only - absence of any primary source, so it cannot be disproved the way a date can"
+    why_not_selected: "Cannot be falsified against a specific authority, only shown to be unsourced. The seven selected errors each have a decisive primary source or an internal contradiction."
+
+  - id: R2
+    claim_ids: ["B-10"]
+    location: "Part B, §B3.1, p.33"
+    claim: "Each challenge is scored across five dimensions"
+    assessment: "The matrix defines four scoring dimensions (Accuracy, Completeness, Insight, Architecture) plus a Total column. Verified by re-extracting page 33 without layout: four value columns, four column totals, grand total 700."
+    confidence: medium
+    evidence_quality: "strong internal evidence, but 'five' may be counting the Total column"
+    why_not_selected: "Ambiguous whether this is an error or loose wording; all of the matrix arithmetic is correct, so nothing downstream is affected."
+
+  - id: R3
+    claim_ids: ["E-11"]
+    location: "Part E, §E3.1, p.63"
+    claim: "Rate Limits: GPT-4o: 500 RPM, 30,000 TPM on free tier"
+    assessment: "The OpenAI API has no free tier for GPT-4o; those numbers match the paid Tier 1 limits."
+    confidence: medium_high
+    evidence_quality: "provider pricing pages change often; ARA-1 does not use OpenAI, so this was not pursued to a citable snapshot"
+    why_not_selected: "Not load-bearing: ADR-002 selected free-tier Gemini and Groq instead, and ADR-010 dropped the openai dependency."
+
+  - id: R4
+    claim_ids: ["A-16"]
+    location: "Part A, §A2.4, p.10"
+    claim: "the OpenAI function calling specification (which is also used by Anthropic's Claude tool use)"
+    assessment: "Partly wrong. Anthropic tool definitions use name/description/input_schema; OpenAI nests the schema under `parameters`. The inner JSON Schema is shared, the envelope is not."
+    confidence: high
+    evidence_quality: "strong - Anthropic's tool-use documentation shows input_schema in every example"
+    evidence_urls: ["https://platform.claude.com/docs/en/agents-and-tools/tool-use/overview"]
+    why_not_selected: >-
+      The substantive advice (write JSON Schema for your tools) is sound and the project's own tool
+      schemas are provider-agnostic (TOOL-014 ships adapters for both envelopes), so the error has
+      no implementation consequence.
+
+  - id: R5
+    claim_ids: ["A-26", "A-44"]
+    location: "Part A, §A4.3 p.16 against §A7.1 p.23"
+    claim: >-
+      cross-reference against at least one independent source" vs "Cross-reference numerical data from at least 2 sources
+    assessment: "Internally inconsistent verification thresholds; the tool registry adds a third wording, 'multiple authoritative sources'."
+    confidence: medium
+    evidence_quality: "clear internal inconsistency, but 'at least one independent source' is not false in itself"
+    why_not_selected: "ARA-1 adopts the stricter rule (>=2 independent sources, triangulation over 3 where available), so the looser wording cannot propagate."
+
+  - id: R6
+    claim_ids: ["E-04"]
+    location: "Part E, §E1.2, pp.60-61"
+    claim: "LangGraph Plan-and-Execute code sample"
+    assessment: >-
+      Executed against the installed LangGraph 1.2.12: the graph builds, and the boolean path-map
+      keys {True: 'executor', False: 'synthesizer'} are accepted because path_map is
+      dict[Hashable, str]. But the sample never calls .compile(), and StateGraph has no .invoke(),
+      so as written it cannot be run.
+    confidence: medium
+    evidence_quality: "strong - executed, not reasoned about"
+    why_not_selected: "Omitting .compile() reads as tutorial brevity rather than a planted logic flaw; the API usage itself is valid."
+    note: "This closes the ADR-010 action to revalidate the source's add_conditional_edges sample against the installed LangGraph."
+
+  - id: R7
+    claim_ids: ["E-10"]
+    location: "Part E, §E3.1, p.63"
+    claim: "New accounts receive $5 in free credits"
+    assessment: "OpenAI no longer grants free credits to new API accounts."
+    confidence: medium
+    evidence_quality: "weak - historical provider policy, hard to cite a dated snapshot"
+    why_not_selected: "Provider-policy drift rather than a factual error about the world, and OpenAI is not used."
+
+  - id: R8
+    claim_ids: ["E-19"]
+    location: "Part E, §E4.3, p.64"
+    claim: "Tavily … Free tier: 1,000 searches per month"
+    assessment: "The free Researcher plan grants 1,000 credits per month; a search costs one or more credits, so searches <= 1000."
+    confidence: high
+    evidence_quality: "strong - live GET /usage returned plan_limit 1000 credits (docs/API_VIABILITY.md §6)"
+    why_not_selected: "Imprecision rather than error, and the budget governor meters credits, not searches."
+
+  - id: R9
+    claim_ids: ["C-18"]
+    location: "Part C, §C5.1, p.43"
+    claim: "Bridgewater Associates, the world's largest hedge fund with approximately $150 billion in assets under management"
+    assessment: "Dated. Bridgewater's AUM has been reported materially below $150bn in recent years, and the 'largest' title depends on the measure used."
+    confidence: low_medium
+    evidence_quality: "weak - AUM is a moving figure and the document gives no as-of date"
+    why_not_selected: "A stale figure with no as-of date is not the same as a false claim, and nothing in ARA-1 depends on it."
+
+  - id: R10
+    claim_ids: ["A-11"]
+    location: "Part A, §A1.3, pp.4-5"
+    claim: "Action: search_sec_filings(...), get_earnings_transcript(...), generate_report(...)"
+    assessment: "The ReAct example uses tool names that do not match the registry on pp.7-8 (sec_filing_search, earnings_transcript, report_generator)."
+    confidence: medium
+    evidence_quality: "clear internal inconsistency"
+    why_not_selected: "The example precedes the registry and reads as generic illustration; ARA-1's registry is the single source of tool names, and the schema tests enforce them."

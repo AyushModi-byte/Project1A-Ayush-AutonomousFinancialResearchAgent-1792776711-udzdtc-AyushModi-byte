@@ -4,8 +4,8 @@ ZeTheta Project 1A. ARA-1 plans and runs multi-source financial research (SEC fi
 data, transcripts, news, web) and turns the results into cited reports. Every statement is tagged
 FACT / CALCULATION / INTERPRETATION / UNCERTAINTY.
 
-> **Status:** foundation plus configuration and the LLM provider layer (Prompts 01-02). No
-> research functionality yet; see `PROJECT_PROGRESS.md`.
+> **Status:** foundation, configuration, the LLM provider layer and the source-document error
+> audit (Prompts 01-03). No research functionality yet; see `PROJECT_PROGRESS.md`.
 >
 > **Disclaimer:** research output, not investment advice. ARA-1 never issues recommendations or
 > price predictions.
@@ -17,7 +17,8 @@ FACT / CALCULATION / INTERPRETATION / UNCERTAINTY.
 | `ARCHITECTURE_BLUEPRINT.md` | Architecture, contracts, repo structure (§13) |
 | `CLAUDE.md` | Engineering protocol for every implementation task |
 | `PROJECT_PROGRESS.md` | Live progress tracker |
-| `ERROR_LOG.md` | Audit of the seven deliberate errors in the source document (Prompt 03) |
+| `ERROR_LOG.md` | The seven confirmed errors in the source document, with evidence and guards |
+| `docs/ERROR_AUDIT_LEDGER.md` | Every checkable claim in the source document and how it was resolved |
 | `docs/DECISIONS.md` | Architecture Decision Records |
 | `docs/REQUIREMENT_TRACEABILITY.md` | Requirement → component → file → test → status |
 | `docs/TECHNICAL_DEBT.md` | Debt, placeholders and known limitations |
@@ -90,6 +91,7 @@ counts those locally.
 | `make test` | offline `pytest` with coverage; network blocked by `pytest-socket` |
 | `make check` | all of the above (the gate every prompt must pass) |
 | `make live` | `ARA_LIVE=1 pytest -m live`: real API calls, uses free-tier quota |
+| `make ledger` | `scripts/check_ledger.py`: Error Audit completeness report |
 
 Two further scripts are live-only and never run in the gate:
 
@@ -97,6 +99,7 @@ Two further scripts are live-only and never run in the gate:
 |---|---|
 | `scripts/verify_quotas.py` | Key presence offline; remaining free-tier quota with `ARA_LIVE=1` |
 | `scripts/llm_reliability.py` | Measures structured-output reliability per candidate model; the recorded run under `results/` is the evidence behind `config/models.yaml` |
+| `scripts/check_ledger.py` | Offline; also `make ledger`. Checks the Error Audit artefacts agree and that no claim is unresolved |
 
 ## Configuration
 
@@ -108,6 +111,8 @@ choice can change without touching code:
 | `config/models.yaml` | Ordered model candidates per task class (`classify`, `extract`, `reason`, `judge`) |
 | `config/budgets.yaml` | Verified free-tier quotas per provider and logical tool-call caps per report type |
 | `config/ttl.yaml` | Cache lifetimes per cache class |
+| `config/source_tiers.yaml` | Source reliability tiers and conflict-resolution policy (corrected ordering, audited in P03) |
+| `config/error_audit_corrections.yaml` | The Error Audit's findings as data: wrong value, correct value, evidence, guard |
 
 A `null` quota in `budgets.yaml` means "the provider does not publish this number", never
 "unlimited".

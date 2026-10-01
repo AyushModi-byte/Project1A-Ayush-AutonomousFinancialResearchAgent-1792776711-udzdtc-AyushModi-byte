@@ -33,7 +33,7 @@ Chain: Project document → PRD section → Requirement → Component → Files 
 | MEM-004 | Metadata schema (9 source fields) | REQ | TBD (P03 ledger) | §31 | models | ara/models/memory.py | test_models | – | 7 | P04, P15 | NOT_STARTED | – |
 | MEM-005 | Structure-aware chunking | REQ | TBD (P03 ledger) | §28 | chunkers | memory/chunking.py | test_chunking | AB-4 | 3,7 | P15 | NOT_STARTED | – |
 | MEM-006 | Post-C7 corpus unlock | REQ | TBD (P03 ledger) | §24 | seed corpus | scripts/seed_corpus.py | test_seed | AB-4 | 7 | P48 | NOT_STARTED | – |
-| SYN-001 | Configurable reliability tiers | REQ | TBD (P03 ledger) | §34 | tiers | synthesis/tiers.py, config/source_tiers.yaml | test_tiers | AD-2 | 5 | P27 | NOT_STARTED | – |
+| SYN-001 | Configurable reliability tiers | REQ | A6.2 p.21 (ledger A-39) | §34 | tiers | config/source_tiers.yaml, synthesis/tiers.py (P27) | tests/unit/test_error_audit_guards.py::test_e2_news_outranks_social_media, ::test_e2_tier_numbers_are_contiguous_and_weights_strictly_decrease, ::test_e2_policy_does_not_decide_conflicts_on_tier_alone | AD-2 | 5 | P03 (audited order), P27 (engine) | IN_PROGRESS | P03: source document inverted tiers 4/5 (error E2); corrected order shipped as config with per-tier rationale and guard tests. Engine pending P27 |
 | SYN-002 | 6-step conflict protocol | REQ | TBD (P03 ledger) | §38 | resolver | synthesis/conflict_resolver.py | test_conflicts | CS-2,FA-1 | 5 | P29 | NOT_STARTED | – |
 | SYN-003 | Narrative threading | REQ | TBD (P03 ledger) | §41 | narrative | synthesis/narrative.py | test_narrative | AD-1,AD-2 | 5,7 | P30 | NOT_STARTED | – |
 | SYN-004 | Quantitative triangulation | REQ | TBD (P03 ledger) | §39 | engine | synthesis/engine.py | test_triangulation | FA-1 | 4,5 | P30 | NOT_STARTED | – |
@@ -78,3 +78,17 @@ Status meanings: DONE = implemented + tests pass; VERIFIED = confirmed by FINAL_
 | API-001 | Verified free-tier facts per dependency | REQ | §79 | docs | docs/API_VIABILITY.md | reviewed, not code-tested | P02 | DONE | Every dependency carries a URL, a retrieval date, an evidence type (DOC or LIVE) and a verdict; four PRD §79 claims corrected or qualified |
 | API-002 | Runtime quota verification | REQ | §83, Blueprint §15 R10 | scripts | scripts/verify_quotas.py | tests/unit/test_verify_quotas.py (24 tests) | P02 | DONE | Offline key presence opens no socket; `ARA_LIVE=1` reads real remaining quota from Groq headers, Tavily `/usage` and OpenRouter `/api/v1/key` |
 | EMB-001 | Embedder interface, runtime dimension | REQ | §29 (ADR-004) | memory | memory/embeddings.py | tests/unit/test_embeddings.py (25 tests) | P02 | DONE | Dimension from `get_sentence_embedding_dimension()`; a model reporting none is an error rather than a guess; lazy load keeps the offline suite offline |
+
+## P03 additions (Error Audit)
+
+The audit's own deliverables, plus the "Source ref" column the ledger exists to populate. Claim IDs
+refer to `docs/ERROR_AUDIT_LEDGER.md`.
+
+| REQ | Name | Class | Source ref | Component | Files | Tests | Impl. prompt | Status | Evidence |
+|---|---|---|---|---|---|---|---|---|---|
+| AUD-001 | Claims ledger covering every checkable claim | REQ | Parts A-F + appendix | docs | docs/ERROR_AUDIT_LEDGER.md | tests/unit/test_check_ledger.py (35), ::test_ledger_covers_every_part_of_the_source_document | P03 | DONE | 150 rows, 130 requiring verification, 0 unresolved; status tally machine-checked against the rows |
+| AUD-002 | Seven confirmed errors, fully evidenced | REQ | A-36, A-39, A-47/48, B-06/07, C-16, E-07, E-17 | docs | ERROR_LOG.md | ::test_every_logged_error_has_all_nine_required_fields, ::test_logged_errors_are_all_resolved | P03 | DONE | Nine ERROR rows → seven distinct errors; each carries all nine PRD §86 fields |
+| AUD-003 | A guard per confirmed error | REQ | see AUD-002 | config, code, spec | config/source_tiers.yaml, config/error_audit_corrections.yaml, memory/embeddings.py, PRD.md §62 | tests/unit/test_error_audit_guards.py (42) | P03 | DONE | Guard kinds: config ×5, code ×1, spec ×1; the E5 guard has a self-test proving it is not vacuous |
+| AUD-004 | Residual candidates recorded, count not forced | REQ | R1-R10 | docs | ERROR_LOG.md, config/error_audit_corrections.yaml | ::test_residual_candidates_are_recorded_with_confidence, ::test_error_log_reports_residual_uncertainty_honestly | P03 | DONE | Ten candidates with confidence and evidence-quality ratings; TD-017 carries the residual uncertainty |
+| AUD-005 | Ledger completeness check | REQ | PRD §86 | scripts | scripts/check_ledger.py | tests/unit/test_check_ledger.py | P03 | DONE | `make ledger` prints unresolved = 0; fails if ledger, log and registry drift apart |
+| AUD-006 | Code samples in the source audited by execution | REQ | E-04 (ledger) | scripts | docs/ERROR_AUDIT_LEDGER.md E-04, residual R6 | executed against LangGraph 1.2.12 during the audit | P03 | DONE | The sample's boolean path-map keys are valid; it never calls `.compile()`, so it cannot run as written. Closes the ADR-010 action to revalidate `add_conditional_edges` |

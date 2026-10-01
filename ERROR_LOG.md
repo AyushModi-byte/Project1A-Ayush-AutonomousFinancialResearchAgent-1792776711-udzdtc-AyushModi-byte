@@ -1,38 +1,178 @@
 # ERROR_LOG.md — Deliberate Errors in the Project Document
 
-Status: **scaffold only** — populated by Prompt 03 (Error Audit) after independent verification against authoritative external sources. Nothing here is pre-filled.
+**Audit completed 2026-10-01 (P03).** The source document states on page 17: *"This document
+contains exactly 7 deliberate factual or logical errors embedded throughout Parts A through E.
+Errors range from incorrect formulas, wrong API specifications, flawed logic in code examples, to
+factual inaccuracies about financial concepts."*
 
-Required fields per entry: Error ID · Location (page/section) · Original claim · Verification method · Why it is incorrect · Correct version · Evidence (URL + retrieval date) · Implementation impact · Resolution status.
+Method: the full 71-page document was extracted to text and read end to end. Every checkable claim
+was entered into `docs/ERROR_AUDIT_LEDGER.md` (127 rows) and resolved — against a primary external
+source, against an arithmetic or internal-consistency check, against a live API response, or by
+executing the code sample. No claim was cleared on the strength of model memory, and no claim was
+left UNVERIFIED.
 
-| Error ID | Location | Original claim | Verification method | Why incorrect | Correct version | Evidence | Implementation impact | Resolution status |
-|---|---|---|---|---|---|---|---|---|
-| E1 | | | | | | | | PENDING |
-| E2 | | | | | | | | PENDING |
-| E3 | | | | | | | | PENDING |
-| E4 | | | | | | | | PENDING |
-| E5 | | | | | | | | PENDING |
-| E6 | | | | | | | | PENDING |
-| E7 | | | | | | | | PENDING |
+**Result: seven errors confirmed**, each with a decisive primary source or an outright internal
+contradiction, and each with a guard. Ten further candidates were found and are listed in
+`config/error_audit_corrections.yaml` under `residual_candidates` with confidence and
+evidence-quality ratings; §Residual candidates below summarises them and says why each fell below
+the line. The count was not forced in either direction: the seven selected are the ones that are
+*decidable*, and the residuals are genuinely weaker evidence, not filler.
 
-## Residual candidates (unconfirmed)
-(none yet)
+Machine-readable form of this log: `config/error_audit_corrections.yaml`.
+Guards: `tests/unit/test_error_audit_guards.py` (asserted on every `make check`).
+Completeness check: `python scripts/check_ledger.py`.
 
-## P02 verification notes (API claims, NOT yet counted as seeded errors)
+---
 
-P02 verified every free-tier fact the implementation depends on and wrote the evidence up in
-`docs/API_VIABILITY.md`. These findings are recorded here so P03's claims ledger starts from them,
-but none is counted as one of the seven deliberate errors: `PRD.md` §79 marks that entire table as
-"ALL free-tier facts must be re-verified at implementation time - source figures may be stale", so a
-stale figure there is disclosed drift rather than a planted error. P03 decides whether the
-*original project document* (not the PRD's re-verification caveat) states any of them as fact.
+## E1 — Memory-utilisation metric multiplies where it must divide
+
+| Field | Content |
+|---|---|
+| **Location** | Part A, §A5.2 "Quality Metrics Framework", AB-4, page 19 (ledger A-36) |
+| **Original claim** | "AB-4: Memory Utilization … Measured as the ratio of memory hits to total external API calls (higher is better, target: >=0.3). **Note: This metric is calculated as memory_hits multiplied by total_api_calls.**" |
+| **Verification method** | Internal consistency plus arithmetic counterexample. The bullet defines the metric twice, once as a ratio and once as a product, which cannot both be true. A counterexample settles it: an agent with 1 memory hit and 100 API calls scores 0.01 as a ratio (bad, correctly) and 100 as a product (excellent, wrongly). |
+| **Why incorrect** | A product is not a ratio. The stated target of ≥0.3 only makes sense for a quantity bounded near 0–1, which a product of two counts is not: any run with 1 hit and 1 call already yields 1.0, and the score then *increases* with every additional external call. The metric exists to reward using memory *instead of* an API call, so multiplying by the call count inverts its direction. |
+| **Correct version** | `AB-4 = memory_hits / total_external_api_calls`, target ≥ 0.3. |
+| **Evidence** | Internal to the document (page 19, same bullet). No external authority is needed or appropriate — this is the document contradicting itself. Independently, the project's own PRD §62 already carries the division form. |
+| **Implementation impact** | Had the note been implemented, AB-4 would have rewarded the exact behaviour it was designed to penalise: an agent that never consulted memory and made many redundant calls would outscore one that answered from memory. Challenge 7's acceptance criterion (AB-4 ≥ 0.3) would have been met by any run at all. |
+| **Guard** | `spec` — PRD §62 defines AB-4 as `memory_hits / total_external_api_calls`; `config/error_audit_corrections.yaml` E1 records both expressions; `test_e1_memory_utilisation_is_a_ratio_not_a_product` asserts the ratio form and that the product form is rejected, including the counterexample above. Re-checked in P38, P39, P56. |
+| **Resolution status** | **RESOLVED** — correct formula recorded and guarded before any metric code exists (P39). |
+
+## E2 — Source reliability hierarchy ranks social media above professional journalism
+
+| Field | Content |
+|---|---|
+| **Location** | Part A, §A6.2 "Source Reliability Hierarchy", tiers 4 and 5, page 21 (ledger A-39) |
+| **Original claim** | "4. **Tier 4**: Social media posts and anonymous forum discussions — crowd-sourced but unverified and subject to manipulation. 5. **Tier 5**: Major news outlets (Reuters, Bloomberg News, Financial Times) — professional journalism with editorial oversight but may contain errors or bias." |
+| **Verification method** | Internal consistency. The list is explicitly ordered from "Highest Reliability" (tier 1) downwards, and each tier carries its own justification. The two justifications contradict the ordering they are attached to. |
+| **Why incorrect** | The document ranks content it describes as "unverified and subject to manipulation" as *more* reliable than content it describes as having "editorial oversight". No reliability criterion supports that: anonymous posts have no attribution, no corrections process and no accountability, and are the standard vector for coordinated promotion of a position. Tiers 1–3 are ordered correctly on exactly the criteria that make 4 and 5 wrong (legal accountability, then professional controls, then attributable-but-interested). |
+| **Correct version** | Tier 4 = major news outlets with editorial oversight (weight 0.50); Tier 5 = social media and anonymous forums (weight 0.20, never a sole source for a numeric claim). |
+| **Evidence** | Internal to the document (page 21). The correction is encoded, with per-tier rationale, in `config/source_tiers.yaml`. |
+| **Implementation impact** | Tier comparison is step 5 of the six-step conflict-resolution protocol (§A6.3) and step 4 of Blueprint §8: it decides which value is reported when a conflict survives comparability, temporal and restatement analysis. With the inversion, a forum post would have beaten a Reuters report, and Challenge 5 (contradictory data) would have been resolved in favour of the least reliable source available. |
+| **Guard** | `config` — `config/source_tiers.yaml` carries the corrected order with weights and rationale; `test_e2_news_outranks_social_media` asserts that `professional_journalism` has a strictly better tier and higher weight than `crowd_sourced`, and that tier ordering is strictly monotonic in weight. ADR-009 is now accepted on the strength of this audit. Re-checked in P27–P29 and P56. |
+| **Resolution status** | **RESOLVED** — corrected ordering is configuration, loaded by the synthesis layer; the inverted order is unrepresentable without failing the guard. |
+
+## E3 — SCAP dated to 2007 and attributed to the Dodd-Frank Act
+
+| Field | Content |
+|---|---|
+| **Location** | Part A, §A7.3 "Handling Ambiguous Queries", page 24 (ledger A-48, with A-47) |
+| **Original claim** | "**Note: The first US bank stress tests under SCAP were conducted in 2007 following the Dodd-Frank Act.**" (Preceded in the same paragraph by: "A query about 'bank stress tests' in 2007 likely refers to the European Banking Authority's stress test programme, while the same query in 2009 likely refers to the US Federal Reserve's Supervisory Capital Assessment Program (SCAP) conducted in that year.") |
+| **Verification method** | Primary external sources, plus internal contradiction. Checked the Federal Reserve's own SCAP results release, the statutory record for Dodd-Frank, and the founding instrument of the EBA. |
+| **Why incorrect** | Three separate errors in one sentence. (1) **Date**: SCAP was conducted in 2009, not 2007 — the Federal Reserve announced the results on 7 May 2009 for the 19 largest US bank holding companies. The document's own preceding sentence says 2009, so it contradicts itself within the paragraph. (2) **Causation is impossible**: the Dodd-Frank Act became law on 21 July 2010 (Public Law 111-203), fourteen months *after* SCAP concluded, so SCAP cannot have followed it. The stress tests mandated by Dodd-Frank are a distinct later programme (DFAST). (3) **Institution**: a 2007 query could not refer to the European Banking Authority, which did not exist — the EBA was created by Regulation (EU) No 1093/2010 and took over the CEBS tasks on 1 January 2011. |
+| **Correct version** | SCAP was the first US supervisory stress test, conducted in 2009 (results 7 May 2009), under the Federal Reserve's existing supervisory authority and alongside the Treasury's Capital Assistance Program — not under Dodd-Frank, which was enacted on 21 July 2010 and gave rise to the separate DFAST/CCAR regime. EU-wide stress testing before 2011 was run by CEBS, the EBA's predecessor. |
+| **Evidence** | Federal Reserve press release, 7 May 2009, "Federal Reserve announces results of the Supervisory Capital Assessment Program": <https://www.federalreserve.gov/newsevents/pressreleases/bcreg20090507a.htm> (retrieved 2026-10-01). govinfo record for Public Law 111-203, approved **21 July 2010**: <https://www.govinfo.gov/app/details/PLAW-111publ203> (retrieved 2026-10-01). EBA established by Regulation (EU) No 1093/2010 of 24 November 2010, assuming the CEBS tasks on 1 January 2011 (retrieved 2026-10-01). |
+| **Implementation impact** | This passage is the document's worked example for *temporal disambiguation* — the technique behind FR-010 and metric FA-3. An agent that absorbed it would anchor a regulatory regime three years early and attribute a programme to a statute passed afterwards, which is precisely the temporal-confusion and misattribution failure the verification pipeline exists to catch. Because the claim is attached to a teaching example, it would propagate into disambiguation prompts rather than into a single report. |
+| **Guard** | `config` — `config/error_audit_corrections.yaml` E3 records `scap_year: 2009`, `dodd_frank_enacted: 2010-07-21` and `eba_operational_from: 2011-01-01` as data; `test_e3_scap_predates_dodd_frank` asserts the ordering and the individual dates, so a disambiguation rule (P22) that read 2007 would fail the guard. Re-checked in P22, P31, P56. |
+| **Resolution status** | **RESOLVED** — corrected dates recorded as machine-readable regulatory anchors. |
+
+## E4 — Indian annual returns said to use SEC Form 20-F
+
+| Field | Content |
+|---|---|
+| **Location** | Part C, Case Study 4, §C4.2 "Filing format differences", page 42 (ledger C-16) |
+| **Original claim** | "Filing format differences: Indian companies file annual returns using **Form 20-F** with the MCA (Ministry of Corporate Affairs), similar to the 10-K filing in the US system." |
+| **Verification method** | Primary external sources for both jurisdictions: the SEC's own form definition for 20-F, and the Companies Act 2013 / MCA e-filing requirements for the Indian annual return. |
+| **Why incorrect** | Form 20-F is a **United States SEC** form — the annual and transition report of *foreign private issuers*, filed with the SEC under Exchange Act sections 13(a) or 15(d) by non-US companies listing securities in the US. It is not an Indian filing and is never filed with the MCA. Indian companies file the annual return with the MCA on **Form MGT-7** (or MGT-7A for One Person Companies and small companies) under section 92 of the Companies Act 2013, and file financial statements on **Form AOC-4** under section 137. The analogy to the 10-K is also misplaced: the nearest Indian analogue to a 10-K is the annual report plus AOC-4 financial statements, not an annual return, which is a corporate-information return (registered office, share capital, shareholders, directors, meetings). |
+| **Correct version** | Indian annual return → MCA Form MGT-7 / MGT-7A (Companies Act 2013 s.92); Indian financial statements → MCA Form AOC-4 (s.137). Form 20-F → filed with the US SEC by foreign private issuers. |
+| **Evidence** | SEC Form 20-F: "Annual and transition report of foreign private issuers [Sections 13 or 15(d)]", <https://www.sec.gov/file/form20-fpdf> (retrieved 2026-10-01). MCA annual return on Form MGT-7 under s.92 of the Companies Act 2013, with financial statements on AOC-4 under s.137 (retrieved 2026-10-01). |
+| **Implementation impact** | Indian-market tooling is explicitly out of scope (PRD §5), which contains the blast radius, but the error is a live hazard for entity- and jurisdiction-level verification: Form 20-F is a *real* form, so a naive fact check would confirm it exists and pass the claim. An agent asked about an Indian issuer would search for a filing that cannot exist and then report its absence as a data gap rather than as a category error. |
+| **Guard** | `config` — `config/error_audit_corrections.yaml` E4 records the jurisdiction→form mapping as data; `test_e4_indian_annual_return_is_not_form_20f` asserts that the Indian annual-return form is MGT-7, that AOC-4 carries financial statements, and that Form 20-F is attributed to the US SEC and to foreign private issuers. Re-checked in P31, P56. |
+| **Resolution status** | **RESOLVED** — correct forms recorded; the wrong mapping fails the guard. |
+
+## E5 — text-embedding-3-large given as 1024 dimensions
+
+| Field | Content |
+|---|---|
+| **Location** | Part E, §E2.2 "Embedding Models", page 62 (ledger E-07) |
+| **Original claim** | "OpenAI text-embedding-3-large: **1024 dimensions**, $0.13 per million tokens. Higher quality but 6.5x more expensive. Use only if small model shows retrieval quality issues." |
+| **Verification method** | Primary external source (OpenAI's embeddings documentation), plus an internal plausibility check against the adjacent line for text-embedding-3-small. |
+| **Why incorrect** | `text-embedding-3-large` outputs **3072** dimensions; `text-embedding-3-small` outputs 1536. The document states 1536 for small correctly on the line above, so as written the "large" model would emit *fewer* dimensions than the "small" one — internally implausible and externally false. The `dimensions` API parameter can shorten an embedding after the fact, but 1024 is not the model's output size. The price ($0.13 per million tokens) and the "6.5x more expensive" ratio are both correct, which is what makes the dimension stand out as the planted value. |
+| **Correct version** | `text-embedding-3-large` = 3072 dimensions; `text-embedding-3-small` = 1536; Cohere embed-v3 = 1024; `all-MiniLM-L6-v2` = 384. |
+| **Evidence** | OpenAI embeddings guide: text-embedding-3-small 1536 dimensions, text-embedding-3-large 3072 dimensions, with the `dimensions` parameter able to shorten output. <https://developers.openai.com/api/docs/guides/embeddings> (retrieved 2026-10-01). |
+| **Implementation impact** | A vector collection is created with a fixed dimension and records it in metadata. A hardcoded 1024 would have been written into the Chroma collection at setup, after which every insert from a real 1536- or 3072-dimensional model would be rejected — or, with a model that permits truncation, silently stored at the wrong width, degrading retrieval with no error. This is the error the project's own PRD §29 guards against by requiring the dimension to be read from the model. |
+| **Guard** | `code` — `memory/embeddings.py` reads the dimension from the loaded model via `get_sentence_embedding_dimension()` and raises `EmbeddingError` if the model reports none, so no dimension literal is needed anywhere; `test_e5_no_hardcoded_embedding_dimension` greps `ara/`, `agent/` and `memory/` for dimension literals and asserts the registry records 3072 for 3-large. Re-checked in P15, P19, P56. |
+| **Resolution status** | **RESOLVED** — the wrong value cannot enter, because no embedding dimension is written down in code at all (ADR-004). |
+
+## E6 — FMP free tier said to cover earnings-call transcripts
+
+| Field | Content |
+|---|---|
+| **Location** | Part E, §E4.2 "Financial Data APIs", page 64 (ledger E-17) |
+| **Original claim** | "Financial Modeling Prep (FMP): Free tier provides 250 requests per day. Covers financial statements, ratios, **earnings transcripts**, and company profiles." |
+| **Verification method** | Live probe of the provider's API with this project's own free-tier key (P02, recorded in `docs/API_VIABILITY.md` §5). Documentation alone was insufficient: FMP's site returns HTTP 403 to automated fetches, and its plan pages describe "premium endpoints" without enumerating them. |
+| **Why incorrect** | The transcript endpoint is not on the free plan. `GET /stable/earning-call-transcript?symbol=MSFT&year=2025&quarter=1` returns **HTTP 402** with the body "Restricted Endpoint: This endpoint is not available under your current subscription please visit our subscription page to upgrade your plan". In the same probe, `/stable/profile`, `/stable/income-statement`, `/stable/analyst-estimates` and `/stable/stock-peers` all returned HTTP 200, so the rest of the sentence — and the 250 requests/day figure — is correct. The error is the inclusion of transcripts. |
+| **Correct version** | The FMP free plan (250 requests/day, US data only, personal use, `limit` max 5) covers financial statements, ratios, company profiles, analyst estimates and stock peers. Earnings-call transcripts are a paid endpoint (HTTP 402 on the free plan). |
+| **Evidence** | Live probe 2026-10-01 with the project's free-tier key; results tabulated in `docs/API_VIABILITY.md` §5. Corroborating documentation facts (250/day, US-only, personal use, `limit`≤5) from FMP's own FAQ and plan pages, same date. |
+| **Implementation impact** | Transcript analysis is required by Challenge 2 ("identify key takeaways from the earnings call") and Challenge 3, and tool T03 is built on it. Taking the document at its word would have produced a tool that fails on every live run with no fallback designed, and report sections that silently went missing rather than being disclosed as substitutions — the "never fabricate, always disclose" rule in §A4.3 turned inside out. It also confirms the risk the project's own blueprint flagged as R2. |
+| **Guard** | `config` — `docs/API_VIABILITY.md` §5 records the 402 with the evidence; TD-010 tracks it; `config/error_audit_corrections.yaml` E6 holds `fmp_transcripts_free: false` and `fmp_transcript_status_code: 402`; `test_e6_fmp_transcripts_are_not_free` asserts the registry and that `docs/API_VIABILITY.md` documents the 402. Tool T03 (P10) is specified to run on SEC 8-K Exhibit 99.1 plus 10-Q MD&A and to label its output as not a verbatim transcript. Re-checked in P10, P43, P56. |
+| **Resolution status** | **RESOLVED** — documented, budgeted and routed to a real fallback chain before T03 is built. |
+
+## E7 — Challenges require tools that are only unlocked after those challenges
+
+| Field | Content |
+|---|---|
+| **Location** | Part B, §B2.1 "Challenge Progression" (pages 30–31) against §B4.4 "Progression Unlocks" (page 36) (ledger B-06, B-07) |
+| **Original claim** | §B2.1, Challenge 2: "Expected tools: financial_data_api, **earnings_transcript**, web_search, news_sentiment". §B4.4: "**After Challenge 2**: The agent gains access to the **earnings_transcript** tool". The same contradiction occurs twice more: Challenge 4 expects `peer_comparison` (unlocked *after* Challenge 4) and `calculation_engine` (unlocked only *after* Challenge 6). |
+| **Verification method** | Internal consistency across two sections. The unlock schedule and the per-challenge tool lists are both normative and mutually exclusive; no external source can resolve it. |
+| **Why incorrect** | A capability granted *on completion* of a challenge cannot be an input to the run that completes it. Taken literally, Challenge 2 cannot satisfy its own evaluation criterion ("quality of transcript analysis") and Challenge 4 cannot satisfy "correct segment data extraction … original competitive analysis" using the tools it is told to use. The three instances are a single design defect: the unlock ladder was written against the challenge list without reconciling the two orderings. |
+| **Correct version** | Tool availability is configuration, not a hard gate. The registry manifest carries `unlock_after` as data; the default challenge mode enables all tools so every challenge is satisfiable as specified; an explicit `--progression` mode enforces the unlock ladder to demonstrate the dynamic-registry requirement. Both modes are tested. |
+| **Evidence** | Internal to the document: §B2.1 Challenge 2 expected-tools list against §B4.4's "After Challenge 2" unlock, confirmed at document lines 1097 and 1290 of the extracted text. |
+| **Implementation impact** | Two of the eight challenges become impossible if the unlock ladder is enforced literally; ignoring the ladder instead would quietly drop FR-008 (dynamic tool unlock), which is a graded requirement. Resolving it as configuration preserves both, at the cost of two run modes. |
+| **Guard** | `config` — ADR-012 records the decision; `config/error_audit_corrections.yaml` E7 enumerates all three conflicting pairs; `test_e7_unlock_schedule_conflicts_are_recorded` asserts each pair is registered and that every conflict has `expected_in_challenge <= unlocked_after_challenge`, which is the condition that makes it a conflict. `tools/manifest.yaml` (P05) carries `unlock_after`; P50 tests both modes. Re-checked in P05, P50, P56. |
+| **Resolution status** | **RESOLVED** — contradiction documented and converted into a configuration switch rather than silently picking one schedule. |
+
+---
+
+## Residual candidates (found, evidenced, not counted among the seven)
+
+Ten further defects were found. Each is recorded in full in
+`config/error_audit_corrections.yaml` under `residual_candidates`, with confidence and an honest
+statement of evidence quality. None received a guard beyond that record.
+
+| ID | Location | Claim | Confidence | Why not counted |
+|---|---|---|---|---|
+| R1 | C3.2 p.40 | "Industry average hallucination rates … typically around 45-60%" | medium-high | Unsourced and implausible, but only disprovable by absence of evidence |
+| R2 | B3.1 p.33 | "scored across **five** dimensions" (the matrix has four) | medium | May be counting the Total column; all matrix arithmetic is correct |
+| R3 | E3.1 p.63 | "GPT-4o: 500 RPM, 30,000 TPM on **free tier**" | medium-high | OpenAI has no GPT-4o free tier, but provider limits drift and OpenAI is unused |
+| R4 | A2.4 p.10 | OpenAI function-calling spec "also used by Anthropic's Claude tool use" | high | Anthropic uses `input_schema`, not `parameters`; the inner JSON Schema really is shared, and the advice is sound |
+| R5 | A4.3 p.16 vs A7.1 p.23 | "at least one independent source" vs "at least 2 sources" | medium | Internal inconsistency; ARA-1 adopts the stricter rule |
+| R6 | E1.2 pp.60-61 | LangGraph sample never calls `.compile()` | medium | Executed on LangGraph 1.2.12: the API usage is valid (bool path-map keys included); the omission reads as tutorial brevity |
+| R7 | E3.1 p.63 | "New accounts receive $5 in free credits" | medium | Provider-policy drift, hard to cite a dated snapshot |
+| R8 | E4.3 p.64 | Tavily "1,000 searches per month" | high | It is 1,000 *credits*; imprecision, not error |
+| R9 | C5.1 p.43 | Bridgewater "approximately $150 billion in AUM" | low-medium | Stale with no as-of date; AUM is a moving figure |
+| R10 | A1.3 pp.4-5 | ReAct example uses `search_sec_filings` etc., not the registry names | medium | Example precedes the registry and reads as illustration |
+
+**Honest statement of residual uncertainty.** The document asserts exactly seven planted errors. The
+audit confirmed seven that are decidable against a primary source or an outright self-contradiction,
+and it is possible that the author's intended seven are not exactly this seven — R1, R2 and R4 are
+the most likely substitutes, and R4 in particular is a genuine API-specification error of the kind
+the document says it planted. What the audit can state firmly is that every claim in the document
+has been checked and resolved (`docs/ERROR_AUDIT_LEDGER.md`, 127 rows, zero unverified), that each of
+the seven selected errors is demonstrably wrong rather than merely suspicious, and that every one of
+the seventeen defects found — selected or residual — is recorded so it cannot propagate into ARA-1
+unnoticed.
+
+---
+
+## P02 verification notes (API claims re-verified before the audit)
+
+P02 verified the free-tier facts the implementation depends on, before this audit existed, and wrote
+the evidence up in `docs/API_VIABILITY.md`. Those findings fed directly into this ledger; E6 above
+came from them. For completeness, the full set:
 
 | Claim checked | Verdict | Finding | Evidence |
 |---|---|---|---|
 | SEC EDGAR 10 requests/second, descriptive User-Agent mandatory | **CONFIRMED CORRECT** | sec.gov states exactly 10 req/s across all machines sharing an IP, and publishes the User-Agent format | API_VIABILITY.md §2, retrieved 2026-10-01 |
 | Alpha Vantage "very low free quota" | **CONFIRMED CORRECT** | 25 requests/day | API_VIABILITY.md §7 |
 | NewsAPI dev tier has delay / article-age / licensing restrictions | **CONFIRMED CORRECT** | 24 h delay, 1-month window, 100 req/day, development and testing only | API_VIABILITY.md §9 |
-| FMP free tier includes transcripts | **FALSE** | `/stable/earning-call-transcript` returns HTTP 402 "Restricted Endpoint" | API_VIABILITY.md §5, live probe 2026-10-01 |
+| FMP free tier includes transcripts | **FALSE → E6** | `/stable/earning-call-transcript` returns HTTP 402 "Restricted Endpoint" | API_VIABILITY.md §5, live probe 2026-10-01 |
 | FMP free tier includes consensus estimates | **TRUE** | `/stable/analyst-estimates` returns 200 with `epsAvg`, `numAnalystsEps` and more; resolves OQ2 | API_VIABILITY.md §5, live probe |
 | Groq free tier offers Llama-class chat models | **STALE** | The free plan now lists gpt-oss-120b/20b/safeguard-20b and qwen3.8-27b; the only Llama models are prompt-guard classifiers | API_VIABILITY.md §4 |
 | GDELT is a usable free news alternative | **NOT REPRODUCIBLE HERE** | HTTP 429 on every attempt from this host, including the first | API_VIABILITY.md §8, TD-011 |
 | Gemini free tier has documented per-model RPM/TPM/RPD | **NO LONGER PUBLISHED** | Google's rate-limits page defers to AI Studio; only batch-token quotas remain public | API_VIABILITY.md §3, TD-012 |
+
+These eight rows concern `PRD.md` §79, which flags its own figures as needing re-verification, so
+stale entries there are disclosed drift rather than planted errors. Only the FMP transcript claim is
+also made as plain fact in the source document (§E4.2, page 64), which is why it alone became a
+numbered error.
