@@ -4,8 +4,8 @@ ZeTheta Project 1A. ARA-1 plans and runs multi-source financial research (SEC fi
 data, transcripts, news, web) and turns the results into cited reports. Every statement is tagged
 FACT / CALCULATION / INTERPRETATION / UNCERTAINTY.
 
-> **Status:** repository foundation only (Prompt 01). No research functionality yet; see
-> `PROJECT_PROGRESS.md`.
+> **Status:** foundation plus configuration and the LLM provider layer (Prompts 01-02). No
+> research functionality yet; see `PROJECT_PROGRESS.md`.
 >
 > **Disclaimer:** research output, not investment advice. ARA-1 never issues recommendations or
 > price predictions.
@@ -21,6 +21,7 @@ FACT / CALCULATION / INTERPRETATION / UNCERTAINTY.
 | `docs/DECISIONS.md` | Architecture Decision Records |
 | `docs/REQUIREMENT_TRACEABILITY.md` | Requirement → component → file → test → status |
 | `docs/TECHNICAL_DEBT.md` | Debt, placeholders and known limitations |
+| `docs/API_VIABILITY.md` | Verified free-tier facts per dependency, with evidence links and dates |
 
 ## Setup
 Requires Python ≥ 3.11 (developed on 3.13) and GNU Make.
@@ -41,7 +42,43 @@ make install
 make check
 ```
 
-API keys are added in Prompt 02 (`.env.example` lists them). `.env` is gitignored. Never commit it.
+### API keys
+
+```bash
+cp .env.example .env     # then fill in the values
+```
+
+`.env` is gitignored and must never be committed. `.env.example` holds placeholders only. Every
+limit quoted below was verified on 2026-10-01 and is sourced in `docs/API_VIABILITY.md`.
+
+| Variable | Needed for | Free tier | Get one at |
+|---|---|---|---|
+| `GOOGLE_API_KEY` | Gemini, one of the two LLM providers | per-project limits, not published per model | <https://aistudio.google.com/apikey> |
+| `GROQ_API_KEY` | Groq, the other LLM provider | 30 req/min, 1,000 req/day, 8,000 tokens/min per model | <https://console.groq.com/keys> |
+| `SEC_CONTACT_EMAIL` | SEC EDGAR (mandatory) | free, no key; 10 req/s per IP | your own address |
+| `FMP_API_KEY` | financial statements, profile, consensus estimates | 250 req/day, US data, personal use | <https://site.financialmodelingprep.com/developer/docs> |
+| `TAVILY_API_KEY` | web search and news | 1,000 credits/month | <https://app.tavily.com/> |
+| `ALPHAVANTAGE_API_KEY` | optional last-resort market data | 25 req/day | <https://www.alphavantage.co/support/#api-key> |
+| `OPENROUTER_API_KEY`, `MISTRAL_API_KEY`, `NEWSAPI_KEY` | optional; accepted by config, no adapter yet | see `docs/API_VIABILITY.md` | – |
+
+At least one LLM key is required for live runs. Everything offline — the whole test suite included
+— runs with no keys at all.
+
+**Two things to know before using the free tiers.** Google states that free-tier Gemini content is
+"used to improve our products", so confidential input does not belong there
+(`docs/API_VIABILITY.md` §3). FMP's free plan is licensed for personal use and excludes
+earnings-call transcripts, which ARA-1 replaces with SEC 8-K earnings releases and discloses as a
+substitution (§5).
+
+### Checking quota before a live run
+
+```bash
+ARA_LIVE=1 python scripts/verify_quotas.py        # table; --json for machine output
+python scripts/verify_quotas.py                   # offline: key presence only, opens no socket
+```
+
+Tavily and Groq report real remaining quota; Gemini and FMP expose none, so the budget governor
+counts those locally.
 
 ## Make targets
 | Target | What it runs |
@@ -53,6 +90,27 @@ API keys are added in Prompt 02 (`.env.example` lists them). `.env` is gitignore
 | `make test` | offline `pytest` with coverage; network blocked by `pytest-socket` |
 | `make check` | all of the above (the gate every prompt must pass) |
 | `make live` | `ARA_LIVE=1 pytest -m live`: real API calls, uses free-tier quota |
+
+Two further scripts are live-only and never run in the gate:
+
+| Script | What it does |
+|---|---|
+| `scripts/verify_quotas.py` | Key presence offline; remaining free-tier quota with `ARA_LIVE=1` |
+| `scripts/llm_reliability.py` | Measures structured-output reliability per candidate model; the recorded run under `results/` is the evidence behind `config/models.yaml` |
+
+## Configuration
+
+Secrets live in `.env`; operational policy lives in version-controlled YAML, so a limit or a model
+choice can change without touching code:
+
+| File | Contents |
+|---|---|
+| `config/models.yaml` | Ordered model candidates per task class (`classify`, `extract`, `reason`, `judge`) |
+| `config/budgets.yaml` | Verified free-tier quotas per provider and logical tool-call caps per report type |
+| `config/ttl.yaml` | Cache lifetimes per cache class |
+
+A `null` quota in `budgets.yaml` means "the provider does not publish this number", never
+"unlimited".
 
 ## Repository layout
 See `ARCHITECTURE_BLUEPRINT.md` §13. Top-level packages: `ara` (shared core), `agent`, `graph`,

@@ -31,6 +31,7 @@ dependencies = [
     "sentence-transformers>=6.1,<7",
     "structlog>=26.1,<27",
     "python-dotenv>=1.2,<2",
+    "pyyaml>=6.0,<7",
 ]
 
 [project.optional-dependencies]
@@ -44,6 +45,7 @@ dev = [
     "ruff>=0.16,<0.17",
     "mypy>=2.3,<3",
     "import-linter>=2.15,<3",
+    "types-PyYAML>=6.0,<7",
 ]
 
 [tool.setuptools.packages.find]
@@ -70,10 +72,15 @@ select = ["E", "W", "F", "I", "B", "UP", "N", "S", "BLE", "C4", "SIM", "RUF", "P
 ignore = [
     "D203", # conflicts with D211
     "D213", # conflicts with D212
+    # Google style documents constructor arguments in the class docstring's Args section, which
+    # is where ARA-1 keeps them; a separate __init__ docstring would only repeat the class one.
+    "D107",
 ]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S101", "D"]
+# Operator-facing CLI scripts print their report to stdout by design.
+"scripts/**" = ["T20"]
 
 [tool.ruff.lint.pydocstyle]
 convention = "google"

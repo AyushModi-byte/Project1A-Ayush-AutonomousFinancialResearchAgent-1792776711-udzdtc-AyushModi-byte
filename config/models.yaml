@@ -1,0 +1,136 @@
+# Model routing by task class (ADR-002, P02 requirements 3 and 6).
+#
+# Candidates are tried in order. The router skips a provider with no key, and falls through to the
+# next candidate on a transient failure (429/503/timeout), on a permanent per-model failure
+# (Gemini returns 404 for models retired for new users) and on a schema violation.
+#
+# THE ORDER IS MEASURED, NOT ASSUMED. It comes from the live structured-output run recorded in
+# results/llm_reliability_2026-10-01.json (12 cases across the four task classes, temperature 0,
+# schema-constrained), which produced:
+#
+#   provider  model                  schema  correct  api-err  median   tokens/case
+#   groq      openai/gpt-oss-20b     12/12   12/12    0         605 ms  487
+#   gemini    gemini-3.5-flash-lite  12/12   12/12    0         960 ms  122
+#   groq      openai/gpt-oss-120b    12/12   12/12    0         903 ms  524
+#   groq      qwen/qwen3.8-27b       12/12   10/12    0         200 ms  140
+#   gemini    gemini-3.1-flash-lite  10/12   10/12    2        3608 ms  108
+#   gemini    gemini-3.8-flash        0/12    0/12    12       1548 ms  0
+#
+# Four findings drive the ordering, and two of them contradict the obvious assumption:
+#
+#   1. gemini-3.8-flash is NOT usable on the free tier. It failed all twelve cases: six with HTTP
+#      503 "high demand" and six with HTTP 429 "quota exceeded". It therefore sits last in a single
+#      route as a free last resort and is never preferred.
+#   2. The bigger Groq model buys nothing here. gpt-oss-120b matched gpt-oss-20b at 12/12 while
+#      being slower and spending more tokens against the 8000 TPM budget, so 20b leads.
+#   3. qwen3.8-27b is by far the fastest (200 ms) and cheap, but it misread a single-company
+#      request as a comparison and judged a restatement irreconcilable, so it is a fallback.
+#   4. The older Flash-Lite generation is not a like-for-like spare: gemini-3.1-flash-lite also hit
+#      two 503s and is 3.7x slower than gemini-3.5-flash-lite, so it sits behind it.
+#
+# The remaining constraint is the token budget, from docs/API_VIABILITY.md:
+#   * Groq's free plan allows 8000 tokens/minute, and its gpt-oss models spend ~490 tokens per call
+#     once reasoning tokens are counted. Groq therefore handles SHORT prompts (classification,
+#     judging) and never receives filing-sized context.
+#   * Gemini publishes no free-tier quota at all, but Flash-Lite cost ~122 tokens per call here and
+#     showed no per-minute wall, so it takes the long-context work.
+#
+# Re-run `ARA_LIVE=1 python scripts/llm_reliability.py` and update this file together with the
+# recorded result whenever a provider changes its free-tier line-up.
+
+version: 1
+
+routes:
+  # Short label-producing calls: query type, report type, claim kind, conflict cause.
+  # Prompts are short, so Groq's tokens-per-minute ceiling is not a constraint here.
+  classify:
+    - provider: groq
+      model: openai/gpt-oss-20b
+      temperature: 0.0
+      max_output_tokens: 512
+      timeout_s: 30.0
+      note: "12/12 correct at 605 ms median, and Groq reports remaining quota in response headers"
+    - provider: gemini
+      model: gemini-3.5-flash-lite
+      temperature: 0.0
+      max_output_tokens: 512
+      timeout_s: 45.0
+      note: "12/12 correct; cross-provider fallback when Groq's 30 RPM or 8000 TPM is exhausted"
+    - provider: groq
+      model: qwen/qwen3.8-27b
+      temperature: 0.0
+      max_output_tokens: 512
+      timeout_s: 30.0
+      note: "Fastest at 200 ms but 10/12 correct, including one misclassified request; last resort"
+
+  # Pulling structured fields out of filings, transcripts and articles: the inputs are long, so
+  # this route must stay off Groq's 8000 tokens-per-minute budget.
+  extract:
+    - provider: gemini
+      model: gemini-3.5-flash-lite
+      temperature: 0.0
+      max_output_tokens: 2048
+      timeout_s: 60.0
+      note: "12/12 correct at ~122 tokens per call; long context without a per-minute token wall"
+    - provider: gemini
+      model: gemini-3.1-flash-lite
+      temperature: 0.0
+      max_output_tokens: 2048
+      timeout_s: 90.0
+      note: "3/3 on the extract cases but 10/12 overall (two 503s) and 3608 ms median; second"
+    - provider: groq
+      model: openai/gpt-oss-20b
+      temperature: 0.0
+      max_output_tokens: 2048
+      timeout_s: 60.0
+      note: "Cross-provider fallback, usable only for inputs that fit inside 8000 TPM"
+
+  # Planning, synthesis, narrative threading: long context and multi-step reasoning.
+  reason:
+    - provider: gemini
+      model: gemini-3.5-flash-lite
+      temperature: 0.2
+      max_output_tokens: 4096
+      timeout_s: 90.0
+      note: "3/3 on the conflict-diagnosis cases and 12/12 overall at ~122 tokens per call"
+    - provider: gemini
+      model: gemini-3.1-flash-lite
+      temperature: 0.2
+      max_output_tokens: 4096
+      timeout_s: 120.0
+      note: "3/3 on the same cases, but 3608 ms median and two 503s elsewhere, so second"
+    - provider: groq
+      model: openai/gpt-oss-120b
+      temperature: 0.2
+      max_output_tokens: 2048
+      timeout_s: 60.0
+      note: "3/3 on reasoning cases; cross-provider fallback, only for prompts that fit in 8000 TPM"
+    - provider: gemini
+      model: gemini-3.8-flash
+      temperature: 0.2
+      max_output_tokens: 4096
+      timeout_s: 90.0
+      note: "LAST RESORT ONLY: 0/12 on 2026-10-01 - six 503 high-demand and six 429 quota errors"
+
+  # LLM-as-judge (EVAL-023). Blueprint §11 asks for a different model family from the generator and
+  # temperature 0, so this route leads with Groq while `reason` leads with Gemini. The third
+  # candidate is a different family again, for the median-of-three protocol.
+  judge:
+    - provider: groq
+      model: openai/gpt-oss-20b
+      temperature: 0.0
+      max_output_tokens: 1536
+      timeout_s: 60.0
+      note: "3/3 on the judge cases; different family from the `reason` default, which limits self-preference bias (R8)"
+    - provider: groq
+      model: qwen/qwen3.8-27b
+      temperature: 0.0
+      max_output_tokens: 1536
+      timeout_s: 45.0
+      note: "3/3 on the judge cases despite 10/12 overall; second opinion for the median-of-three protocol"
+    - provider: gemini
+      model: gemini-3.5-flash-lite
+      temperature: 0.0
+      max_output_tokens: 1536
+      timeout_s: 60.0
+      note: "Third opinion from the other provider; every score is tagged with its judging model"

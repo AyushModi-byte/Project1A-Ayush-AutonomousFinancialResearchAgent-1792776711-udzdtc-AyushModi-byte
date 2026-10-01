@@ -1,0 +1,39 @@
+# Cache lifetimes in seconds, keyed by cache class (PRD §83, Blueprint §6 "Cache TTL" column).
+#
+# The principle: a TTL reflects how fast the underlying fact can change, not how fast we would
+# like to refresh it. Filings are immutable once accepted, so they are cached for a month; a
+# news snapshot goes stale within hours.
+#
+# PRD §83 cites "24h for market data per source B4.1 staleness model". That number is adopted for
+# quote-like market data only, after the P03 error audit checks the staleness model itself; the
+# other classes below come from Blueprint §6, which assigns a TTL per tool.
+#
+# null means "never cache": local, deterministic or already-cheap operations.
+
+version: 1
+default_ttl_seconds: 86400 # 24 h
+
+ttl_seconds:
+  # --- SEC EDGAR: an accepted filing never changes, only later filings supersede it. 30 days
+  # keeps the cache useful without hiding a restatement for a whole quarter.
+  sec_filing: 2592000 # 30 d
+  sec_submissions_index: 86400 # 24 h — a new filing appears any business day
+  sec_xbrl_companyfacts: 86400 # 24 h — amended facts land with new filings
+
+  # --- Market and statement data
+  market_quote: 86400 # 24 h (PRD §83; pending P03 audit of the staleness model)
+  financial_statement_annual: 2592000 # 30 d — annual history only changes on restatement
+  financial_statement_quarterly: 604800 # 7 d
+  analyst_estimates: 86400 # 24 h — consensus moves as analysts revise
+  company_profile: 604800 # 7 d — sector/industry stable, market cap stale sooner
+
+  # --- Search, news, sentiment
+  web_search: 86400 # 24 h (Blueprint §6 T02)
+  news_sentiment: 21600 # 6 h (Blueprint §6 T05)
+  earnings_transcript: 7776000 # 90 d (Blueprint §6 T03) — immutable once published
+
+  # --- Local operations: caching would add staleness risk for no saving
+  vector_search: null
+  vector_store_write: null
+  calculation: null
+  report_render: null

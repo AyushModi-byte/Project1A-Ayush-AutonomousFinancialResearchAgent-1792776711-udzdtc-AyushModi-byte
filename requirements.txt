@@ -13,6 +13,7 @@ chromadb>=1.5,<2
 sentence-transformers>=6.1,<7
 structlog>=26.1,<27
 python-dotenv>=1.2,<2
+pyyaml>=6.0,<7
 
 # --- dev / test ---
 pytest>=9.1,<10
@@ -24,3 +25,4 @@ respx>=0.23,<0.24
 ruff>=0.16,<0.17
 mypy>=2.3,<3
 import-linter>=2.15,<3
+types-PyYAML>=6.0,<7

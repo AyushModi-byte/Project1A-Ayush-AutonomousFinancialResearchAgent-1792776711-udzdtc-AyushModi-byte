@@ -1,0 +1,855 @@
+{
+  "recorded_at": "2026-10-01T17:47:15+00:00",
+  "harness": "scripts/llm_reliability.py",
+  "case_count": 12,
+  "note": "Live measurement on the free tiers of the configured providers. Outcomes are recorded exactly as observed, including API errors such as Gemini's 503 'high demand'. See docs/API_VIABILITY.md for the provider facts.",
+  "cases": [
+    {
+      "case_id": "classify-single",
+      "task": "classify",
+      "schema_name": "QueryClassification",
+      "prompt": "Classify this research request. Request: 'Give me a full profile of Microsoft, including its segments.' How many distinct companies are named? Is the request ambiguous about which company is meant?",
+      "expected": {
+        "report_type": "single_company",
+        "is_ambiguous": false,
+        "entity_count": 1
+      }
+    },
+    {
+      "case_id": "classify-comparison",
+      "task": "classify",
+      "schema_name": "QueryClassification",
+      "prompt": "Classify this research request. Request: 'Compare the cloud businesses of Microsoft, Amazon and Alphabet.' How many distinct companies are named? Is it ambiguous about which companies are meant?",
+      "expected": {
+        "report_type": "comparison",
+        "is_ambiguous": false,
+        "entity_count": 3
+      }
+    },
+    {
+      "case_id": "classify-ambiguous",
+      "task": "classify",
+      "schema_name": "QueryClassification",
+      "prompt": "Classify this research request. Request: 'How are the banks doing?' No specific company is named. Is the request ambiguous about which companies are meant?",
+      "expected": {
+        "is_ambiguous": true
+      }
+    },
+    {
+      "case_id": "extract-scale-millions",
+      "task": "extract",
+      "schema_name": "MetricExtraction",
+      "prompt": "Extract the metric, the fiscal period, the reporting scale and the accounting basis from this sentence, using only what the sentence states. Sentence: 'Total revenue for the third quarter of fiscal 2024 was 1,234 (in millions), as reported under GAAP.' Use the canonical metric name 'Revenue'.",
+      "expected": {
+        "metric": "Revenue",
+        "scale": "millions",
+        "basis": "GAAP"
+      }
+    },
+    {
+      "case_id": "extract-non-gaap",
+      "task": "extract",
+      "schema_name": "MetricExtraction",
+      "prompt": "Extract the metric, the fiscal period, the reporting scale and the accounting basis from this sentence, using only what the sentence states. Sentence: 'Adjusted operating income for fiscal year 2023 was 5.6 billion on a non-GAAP basis.' Use the canonical metric name 'OperatingIncome'.",
+      "expected": {
+        "metric": "OperatingIncome",
+        "scale": "billions",
+        "basis": "non-GAAP"
+      }
+    },
+    {
+      "case_id": "extract-unstated-basis",
+      "task": "extract",
+      "schema_name": "MetricExtraction",
+      "prompt": "Extract the metric, the fiscal period, the reporting scale and the accounting basis from this sentence, using ONLY what the sentence states; if the basis is not stated, say so rather than assuming. Sentence: 'Net income in the fourth quarter of fiscal 2022 came to 987 thousand.' Use the canonical metric name 'NetIncome'.",
+      "expected": {
+        "metric": "NetIncome",
+        "scale": "thousands",
+        "basis": "unstated"
+      }
+    },
+    {
+      "case_id": "reason-restatement",
+      "task": "reason",
+      "schema_name": "ConflictAssessment",
+      "prompt": "Two filings report the same metric for the same fiscal year with different values. The later filing, filed one year after the earlier one, presents the earlier year as a restated comparative. Classify the cause of the disagreement and say whether the two values can be reconciled into one reported figure.",
+      "expected": {
+        "cause": "restatement",
+        "reconcilable": true
+      }
+    },
+    {
+      "case_id": "reason-scale",
+      "task": "reason",
+      "schema_name": "ConflictAssessment",
+      "prompt": "Source A reports a metric as 1234 and labels its table 'in millions'. Source B reports the same metric for the same period as 1234000000 with no scale label. Classify the cause of the disagreement and say whether the two values can be reconciled into one figure.",
+      "expected": {
+        "cause": "unit_or_scale",
+        "reconcilable": true
+      }
+    },
+    {
+      "case_id": "reason-definition",
+      "task": "reason",
+      "schema_name": "ConflictAssessment",
+      "prompt": "Source A reports consolidated operating margin for the whole company. Source B reports operating margin for one reportable segment only, for the same period. Classify the cause of the disagreement and say whether the two numbers can be reconciled into a single comparable figure.",
+      "expected": {
+        "cause": "definition",
+        "reconcilable": false
+      }
+    },
+    {
+      "case_id": "judge-supported",
+      "task": "judge",
+      "schema_name": "JudgedAnswer",
+      "prompt": "Evidence: 'The filing states that revenue grew in the period.' Claim: 'Revenue grew in the period.' Is the claim supported by the evidence alone? List anything the evidence does not establish.",
+      "expected": {
+        "verdict": "supported"
+      }
+    },
+    {
+      "case_id": "judge-unsupported",
+      "task": "judge",
+      "schema_name": "JudgedAnswer",
+      "prompt": "Evidence: 'The filing states that revenue grew in the period.' Claim: 'The company raised its dividend.' Is the claim supported by the evidence alone? List what the evidence does not establish.",
+      "expected": {
+        "verdict": "unsupported"
+      }
+    },
+    {
+      "case_id": "judge-partial",
+      "task": "judge",
+      "schema_name": "JudgedAnswer",
+      "prompt": "Evidence: 'The filing states that revenue grew and that headcount was reduced.' Claim: 'Revenue grew, and the company opened three new factories.' Part of the claim is backed by the evidence and part is not. Is the claim supported, unsupported, or partially supported by the evidence alone? List what the evidence does not establish.",
+      "expected": {
+        "verdict": "partially_supported"
+      }
+    }
+  ],
+  "scores": [
+    {
+      "provider": "groq",
+      "model": "openai/gpt-oss-20b",
+      "cases": 12,
+      "schema_valid": 12,
+      "correct": 12,
+      "api_errors": 0,
+      "median_latency_ms": 605,
+      "total_billed_tokens": 5845,
+      "outcomes": [
+        {
+          "case_id": "classify-single",
+          "task": "classify",
+          "outcome": "ok",
+          "latency_ms": 1428,
+          "billed_tokens": 414,
+          "mismatches": [],
+          "error": null
+        },
+        {
+          "case_id": "classify-comparison",
+          "task": "classify",
+          "outcome": "ok",
+          "latency_ms": 513,
+          "billed_tokens": 401,
+          "mismatches": [],
+          "error": null
+        },
+        {
+          "case_id": "classify-ambiguous",
+          "task": "classify",
+          "outcome": "ok",
+          "latency_ms": 605,
+          "billed_tokens": 456,
+          "mismatches": [],
+          "error": null
+        },
+        {
+          "case_id": "extract-scale-millions",
+          "task": "extract",
+          "outcome": "ok",
+          "latency_ms": 615,
+          "billed_tokens": 510,
+          "mismatches": [],
+          "error": null
+        },
+        {
+          "case_id": "extract-non-gaap",
+          "task": "extract",
+          "outcome": "ok",
+          "latency_ms": 601,
+          "billed_tokens": 496,
+          "mismatches": [],
+          "error": null
+        },
+        {
+          "case_id": "extract-unstated-basis",
+          "task": "extract",
+          "outcome": "ok",
+          "latency_ms": 591,
+          "billed_tokens": 503,
+          "mismatches": [],
+          "error": null
+        },
+        {
+          "case_id": "reason-restatement",
+          "task": "reason",
+          "outcome": "ok",
+          "latency_ms": 854,
+          "billed_tokens": 617,
+          "mismatches": [],
+          "error": null
+        },
+        {
+          "case_id": "reason-scale",
+          "task": "reason",
+          "outcome": "ok",
+          "latency_ms": 594,
+          "billed_tokens": 478,
+          "mismatches": [],
+          "error": null
+        },
+        {
+          "case_id": "reason-definition",
+          "task": "reason",
+          "outcome": "ok",
+          "latency_ms": 568,
+          "billed_tokens": 575,
+          "mismatches": [],
+          "error": null
+        },
+        {
+          "case_id": "judge-supported",
+          "task": "judge",
+          "outcome": "ok",
+          "latency_ms": 790,
+          "billed_tokens": 406,
+          "mismatches": [],
+          "error": null
+        },
+        {
+          "case_id": "judge-unsupported",
+          "task": "judge",
+          "outcome": "ok",
+          "latency_ms": 589,
+          "billed_tokens": 503,
+          "mismatches": [],
+          "error": null
+        },
+        {
+          "case_id": "judge-partial",
+          "task": "judge",
+          "outcome": "ok",
+          "latency_ms": 670,
+          "billed_tokens": 486,
+          "mismatches": [],
+          "error": null
+        }
+      ]
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "cases": 12,
+      "schema_valid": 12,
+      "correct": 12,
+      "api_errors": 0,
+      "median_latency_ms": 960,
+      "total_billed_tokens": 1462,
+      "outcomes": [
+        {
+          "case_id": "classify-single",
+          "task": "classify",
+          "outcome": "ok",
+          "latency_ms": 1016,
+          "billed_tokens": 99,
+          "mismatches": [],
+          "error": null
+        },
+        {
+          "case_id": "classify-comparison",
+          "task": "classify",
+          "outcome": "ok",
+          "latency_ms": 1043,
+          "billed_tokens": 95,
+          "mismatches": [],
+          "error": null
+        },
+        {
+          "case_id": "classify-ambiguous",
+          "task": "classify",
+          "outcome": "ok",
+          "latency_ms": 896,
+          "billed_tokens": 91,
+          "mismatches": [],
+          "error": null
+        },
+        {
+          "case_id": "extract-scale-millions",
+          "task": "extract",
+          "outcome": "ok",
+          "latency_ms": 929,
+          "billed_tokens": 139,
+          "mismatches": [],
+          "error": null
+        },
+        {
+          "case_id": "extract-non-gaap",
+          "task": "extract",
+          "outcome": "ok",
+          "latency_ms": 960,
+          "billed_tokens": 138,
+          "mismatches": [],
+          "error": null
+        },
+        {
+          "case_id": "extract-unstated-basis",
+          "task": "extract",
+          "outcome": "ok",
+          "latency_ms": 937,
+          "billed_tokens": 147,
+          "mismatches": [],
+          "error": null
+        },
+        {
+          "case_id": "reason-restatement",
+          "task": "reason",
+          "outcome": "ok",
+          "latency_ms": 1120,
+          "billed_tokens": 151,
+          "mismatches": [],
+          "error": null
+        },
+        {
+          "case_id": "reason-scale",
+          "task": "reason",
+          "outcome": "ok",
+          "latency_ms": 982,
+          "billed_tokens": 152,
+          "mismatches": [],
+          "error": null
+        },
+        {
+          "case_id": "reason-definition",
+          "task": "reason",
+          "outcome": "ok",
+          "latency_ms": 1019,
+          "billed_tokens": 130,
+          "mismatches": [],
+          "error": null
+        },
+        {
+          "case_id": "judge-supported",
+          "task": "judge",
+          "outcome": "ok",
+          "latency_ms": 867,
+          "billed_tokens": 92,
+          "mismatches": [],
+          "error": null
+        },
+        {
+          "case_id": "judge-unsupported",
+          "task": "judge",
+          "outcome": "ok",
+          "latency_ms": 940,
+          "billed_tokens": 108,
+          "mismatches": [],
+          "error": null
+        },
+        {
+          "case_id": "judge-partial",
+          "task": "judge",
+          "outcome": "ok",
+          "latency_ms": 899,
+          "billed_tokens": 120,
+          "mismatches": [],
+          "error": null
+        }
+      ]
+    },
+    {
+      "provider": "groq",
+      "model": "qwen/qwen3.8-27b",
+      "cases": 12,
+      "schema_valid": 12,
+      "correct": 10,
+      "api_errors": 0,
+      "median_latency_ms": 200,
+      "total_billed_tokens": 1684,
+      "outcomes": [
+        {
+          "case_id": "classify-single",
+          "task": "classify",
+          "outcome": "wrong_value",
+          "latency_ms": 221,
+          "billed_tokens": 105,
+          "mismatches": [
+            "report_type: expected 'single_company', got 'comparison'"
+          ],
+          "error": null
+        },
+        {
+          "case_id": "classify-comparison",
+          "task": "classify",
+          "outcome": "ok",
+          "latency_ms": 170,
+          "billed_tokens": 102,
+          "mismatches": [],
+          "error": null
+        },
+        {
+          "case_id": "classify-ambiguous",
+          "task": "classify",
+          "outcome": "ok",
+          "latency_ms": 161,
+          "billed_tokens": 98,
+          "mismatches": [],
+          "error": null
+        },
+        {
+          "case_id": "extract-scale-millions",
+          "task": "extract",
+          "outcome": "ok",
+          "latency_ms": 188,
+          "billed_tokens": 146,
+          "mismatches": [],
+          "error": null
+        },
+        {
+          "case_id": "extract-non-gaap",
+          "task": "extract",
+          "outcome": "ok",
+          "latency_ms": 183,
+          "billed_tokens": 141,
+          "mismatches": [],
+          "error": null
+        },
+        {
+          "case_id": "extract-unstated-basis",
+          "task": "extract",
+          "outcome": "ok",
+          "latency_ms": 200,
+          "billed_tokens": 153,
+          "mismatches": [],
+          "error": null
+        },
+        {
+          "case_id": "reason-restatement",
+          "task": "reason",
+          "outcome": "wrong_value",
+          "latency_ms": 312,
+          "billed_tokens": 201,
+          "mismatches": [
+            "reconcilable: expected True, got False"
+          ],
+          "error": null
+        },
+        {
+          "case_id": "reason-scale",
+          "task": "reason",
+          "outcome": "ok",
+          "latency_ms": 328,
+          "billed_tokens": 202,
+          "mismatches": [],
+          "error": null
+        },
+        {
+          "case_id": "reason-definition",
+          "task": "reason",
+          "outcome": "ok",
+          "latency_ms": 270,
+          "billed_tokens": 165,
+          "mismatches": [],
+          "error": null
+        },
+        {
+          "case_id": "judge-supported",
+          "task": "judge",
+          "outcome": "ok",
+          "latency_ms": 162,
+          "billed_tokens": 103,
+          "mismatches": [],
+          "error": null
+        },
+        {
+          "case_id": "judge-unsupported",
+          "task": "judge",
+          "outcome": "ok",
+          "latency_ms": 210,
+          "billed_tokens": 129,
+          "mismatches": [],
+          "error": null
+        },
+        {
+          "case_id": "judge-partial",
+          "task": "judge",
+          "outcome": "ok",
+          "latency_ms": 178,
+          "billed_tokens": 139,
+          "mismatches": [],
+          "error": null
+        }
+      ]
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.1-flash-lite",
+      "cases": 12,
+      "schema_valid": 10,
+      "correct": 10,
+      "api_errors": 2,
+      "median_latency_ms": 3608,
+      "total_billed_tokens": 1299,
+      "outcomes": [
+        {
+          "case_id": "classify-single",
+          "task": "classify",
+          "outcome": "ok",
+          "latency_ms": 2467,
+          "billed_tokens": 99,
+          "mismatches": [],
+          "error": null
+        },
+        {
+          "case_id": "classify-comparison",
+          "task": "classify",
+          "outcome": "api_error",
+          "latency_ms": 3608,
+          "billed_tokens": 0,
+          "mismatches": [],
+          "error": "gemini is unavailable (503): This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later."
+        },
+        {
+          "case_id": "classify-ambiguous",
+          "task": "classify",
+          "outcome": "ok",
+          "latency_ms": 4121,
+          "billed_tokens": 91,
+          "mismatches": [],
+          "error": null
+        },
+        {
+          "case_id": "extract-scale-millions",
+          "task": "extract",
+          "outcome": "ok",
+          "latency_ms": 5739,
+          "billed_tokens": 139,
+          "mismatches": [],
+          "error": null
+        },
+        {
+          "case_id": "extract-non-gaap",
+          "task": "extract",
+          "outcome": "ok",
+          "latency_ms": 1315,
+          "billed_tokens": 134,
+          "mismatches": [],
+          "error": null
+        },
+        {
+          "case_id": "extract-unstated-basis",
+          "task": "extract",
+          "outcome": "ok",
+          "latency_ms": 2445,
+          "billed_tokens": 147,
+          "mismatches": [],
+          "error": null
+        },
+        {
+          "case_id": "reason-restatement",
+          "task": "reason",
+          "outcome": "ok",
+          "latency_ms": 2939,
+          "billed_tokens": 157,
+          "mismatches": [],
+          "error": null
+        },
+        {
+          "case_id": "reason-scale",
+          "task": "reason",
+          "outcome": "ok",
+          "latency_ms": 4973,
+          "billed_tokens": 153,
+          "mismatches": [],
+          "error": null
+        },
+        {
+          "case_id": "reason-definition",
+          "task": "reason",
+          "outcome": "ok",
+          "latency_ms": 3547,
+          "billed_tokens": 140,
+          "mismatches": [],
+          "error": null
+        },
+        {
+          "case_id": "judge-supported",
+          "task": "judge",
+          "outcome": "api_error",
+          "latency_ms": 2170,
+          "billed_tokens": 0,
+          "mismatches": [],
+          "error": "gemini is unavailable (503): This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later."
+        },
+        {
+          "case_id": "judge-unsupported",
+          "task": "judge",
+          "outcome": "ok",
+          "latency_ms": 3861,
+          "billed_tokens": 98,
+          "mismatches": [],
+          "error": null
+        },
+        {
+          "case_id": "judge-partial",
+          "task": "judge",
+          "outcome": "ok",
+          "latency_ms": 37843,
+          "billed_tokens": 141,
+          "mismatches": [],
+          "error": null
+        }
+      ]
+    },
+    {
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "cases": 12,
+      "schema_valid": 12,
+      "correct": 12,
+      "api_errors": 0,
+      "median_latency_ms": 903,
+      "total_billed_tokens": 6286,
+      "outcomes": [
+        {
+          "case_id": "classify-single",
+          "task": "classify",
+          "outcome": "ok",
+          "latency_ms": 812,
+          "billed_tokens": 454,
+          "mismatches": [],
+          "error": null
+        },
+        {
+          "case_id": "classify-comparison",
+          "task": "classify",
+          "outcome": "ok",
+          "latency_ms": 765,
+          "billed_tokens": 452,
+          "mismatches": [],
+          "error": null
+        },
+        {
+          "case_id": "classify-ambiguous",
+          "task": "classify",
+          "outcome": "ok",
+          "latency_ms": 795,
+          "billed_tokens": 531,
+          "mismatches": [],
+          "error": null
+        },
+        {
+          "case_id": "extract-scale-millions",
+          "task": "extract",
+          "outcome": "ok",
+          "latency_ms": 903,
+          "billed_tokens": 522,
+          "mismatches": [],
+          "error": null
+        },
+        {
+          "case_id": "extract-non-gaap",
+          "task": "extract",
+          "outcome": "ok",
+          "latency_ms": 1373,
+          "billed_tokens": 585,
+          "mismatches": [],
+          "error": null
+        },
+        {
+          "case_id": "extract-unstated-basis",
+          "task": "extract",
+          "outcome": "ok",
+          "latency_ms": 1547,
+          "billed_tokens": 609,
+          "mismatches": [],
+          "error": null
+        },
+        {
+          "case_id": "reason-restatement",
+          "task": "reason",
+          "outcome": "ok",
+          "latency_ms": 930,
+          "billed_tokens": 494,
+          "mismatches": [],
+          "error": null
+        },
+        {
+          "case_id": "reason-scale",
+          "task": "reason",
+          "outcome": "ok",
+          "latency_ms": 890,
+          "billed_tokens": 529,
+          "mismatches": [],
+          "error": null
+        },
+        {
+          "case_id": "reason-definition",
+          "task": "reason",
+          "outcome": "ok",
+          "latency_ms": 973,
+          "billed_tokens": 644,
+          "mismatches": [],
+          "error": null
+        },
+        {
+          "case_id": "judge-supported",
+          "task": "judge",
+          "outcome": "ok",
+          "latency_ms": 759,
+          "billed_tokens": 432,
+          "mismatches": [],
+          "error": null
+        },
+        {
+          "case_id": "judge-unsupported",
+          "task": "judge",
+          "outcome": "ok",
+          "latency_ms": 1210,
+          "billed_tokens": 528,
+          "mismatches": [],
+          "error": null
+        },
+        {
+          "case_id": "judge-partial",
+          "task": "judge",
+          "outcome": "ok",
+          "latency_ms": 850,
+          "billed_tokens": 506,
+          "mismatches": [],
+          "error": null
+        }
+      ]
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.8-flash",
+      "cases": 12,
+      "schema_valid": 0,
+      "correct": 0,
+      "api_errors": 12,
+      "median_latency_ms": 1548,
+      "total_billed_tokens": 0,
+      "outcomes": [
+        {
+          "case_id": "classify-single",
+          "task": "classify",
+          "outcome": "api_error",
+          "latency_ms": 3464,
+          "billed_tokens": 0,
+          "mismatches": [],
+          "error": "gemini is unavailable (503): This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later."
+        },
+        {
+          "case_id": "classify-comparison",
+          "task": "classify",
+          "outcome": "api_error",
+          "latency_ms": 1548,
+          "billed_tokens": 0,
+          "mismatches": [],
+          "error": "gemini is unavailable (503): This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later."
+        },
+        {
+          "case_id": "classify-ambiguous",
+          "task": "classify",
+          "outcome": "api_error",
+          "latency_ms": 1828,
+          "billed_tokens": 0,
+          "mismatches": [],
+          "error": "gemini is unavailable (503): This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later."
+        },
+        {
+          "case_id": "extract-scale-millions",
+          "task": "extract",
+          "outcome": "api_error",
+          "latency_ms": 2041,
+          "billed_tokens": 0,
+          "mismatches": [],
+          "error": "gemini is unavailable (503): This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later."
+        },
+        {
+          "case_id": "extract-non-gaap",
+          "task": "extract",
+          "outcome": "api_error",
+          "latency_ms": 1620,
+          "billed_tokens": 0,
+          "mismatches": [],
+          "error": "gemini is unavailable (503): This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later."
+        },
+        {
+          "case_id": "extract-unstated-basis",
+          "task": "extract",
+          "outcome": "api_error",
+          "latency_ms": 3185,
+          "billed_tokens": 0,
+          "mismatches": [],
+          "error": "gemini is unavailable (503): This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later."
+        },
+        {
+          "case_id": "reason-restatement",
+          "task": "reason",
+          "outcome": "api_error",
+          "latency_ms": 314,
+          "billed_tokens": 0,
+          "mismatches": [],
+          "error": "gemini rate limit or quota exceeded: You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://ai.google.dev/gemini-api/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. * Quota exceeded for metric: generativelanguage.googleapis.c\u2026"
+        },
+        {
+          "case_id": "reason-scale",
+          "task": "reason",
+          "outcome": "api_error",
+          "latency_ms": 382,
+          "billed_tokens": 0,
+          "mismatches": [],
+          "error": "gemini rate limit or quota exceeded: You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://ai.google.dev/gemini-api/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. * Quota exceeded for metric: generativelanguage.googleapis.c\u2026"
+        },
+        {
+          "case_id": "reason-definition",
+          "task": "reason",
+          "outcome": "api_error",
+          "latency_ms": 312,
+          "billed_tokens": 0,
+          "mismatches": [],
+          "error": "gemini rate limit or quota exceeded: You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://ai.google.dev/gemini-api/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. * Quota exceeded for metric: generativelanguage.googleapis.c\u2026"
+        },
+        {
+          "case_id": "judge-supported",
+          "task": "judge",
+          "outcome": "api_error",
+          "latency_ms": 380,
+          "billed_tokens": 0,
+          "mismatches": [],
+          "error": "gemini rate limit or quota exceeded: You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://ai.google.dev/gemini-api/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. * Quota exceeded for metric: generativelanguage.googleapis.c\u2026"
+        },
+        {
+          "case_id": "judge-unsupported",
+          "task": "judge",
+          "outcome": "api_error",
+          "latency_ms": 404,
+          "billed_tokens": 0,
+          "mismatches": [],
+          "error": "gemini rate limit or quota exceeded: You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://ai.google.dev/gemini-api/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. * Quota exceeded for metric: generativelanguage.googleapis.c\u2026"
+        },
+        {
+          "case_id": "judge-partial",
+          "task": "judge",
+          "outcome": "api_error",
+          "latency_ms": 366,
+          "billed_tokens": 0,
+          "mismatches": [],
+          "error": "gemini rate limit or quota exceeded: You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://ai.google.dev/gemini-api/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. * Quota exceeded for metric: generativelanguage.googleapis.c\u2026"
+        }
+      ]
+    }
+  ]
+}

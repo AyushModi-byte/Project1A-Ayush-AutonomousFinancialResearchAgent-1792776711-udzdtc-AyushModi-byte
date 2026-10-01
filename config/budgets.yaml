@@ -1,0 +1,84 @@
+# Free-tier budgets (ADR-006) and logical tool-call caps (ADR-007).
+#
+# EVERY number here was verified on 2026-10-01 and is sourced in docs/API_VIABILITY.md, which
+# records the URL and the evidence type (DOC = provider documentation, LIVE = observed response).
+# None of it comes from the source project document (CLAUDE.md §0.4).
+#
+# A null limit means "the provider does not publish this number" — NOT "unlimited". The governor
+# treats null as unmeasurable: it relies on error reaction plus the global call cap, and the
+# report discloses that the remaining quota could not be determined.
+
+version: 1
+verified_on: "2026-10-01"
+
+providers:
+  # docs/API_VIABILITY.md §4. Confirmed first-hand: a live chat/completions response carried
+  # x-ratelimit-limit-requests: 1000 (RPD) and x-ratelimit-limit-tokens: 8000 (TPM).
+  # 8000 TPM is the binding constraint, not the 1000 RPD.
+  groq:
+    requests_per_minute: 30
+    requests_per_day: 1000
+    tokens_per_minute: 8000
+    tokens_per_day: 200000
+    evidence: "API_VIABILITY.md §4 (DOC console.groq.com/docs/rate-limits + LIVE headers)"
+
+  # docs/API_VIABILITY.md §3. Google stopped publishing per-model free-tier RPM/TPM/RPD; limits
+  # are per project and visible only in AI Studio. Everything is therefore null, and we pace
+  # client-side at a deliberately cautious rate instead of pretending to know the ceiling.
+  gemini:
+    requests_per_minute: 10
+    requests_per_day: null
+    tokens_per_minute: null
+    tokens_per_day: null
+    evidence: "API_VIABILITY.md §3 (DOC ai.google.dev rate-limits: not published; RPM is our own cap)"
+
+  # docs/API_VIABILITY.md §5. No rate-limit headers are returned, so this is counted locally.
+  fmp:
+    requests_per_day: 250
+    evidence: "API_VIABILITY.md §5 (DOC FMP site; LIVE endpoint probes)"
+
+  # docs/API_VIABILITY.md §6. Credits, not requests: one search costs at least one credit.
+  tavily:
+    requests_per_minute: 100
+    credits_per_month: 1000
+    evidence: "API_VIABILITY.md §6 (DOC docs.tavily.com + LIVE GET /usage)"
+
+  # docs/API_VIABILITY.md §2. SEC's published ceiling is 10 requests/second; we use half of it,
+  # because the policy counts across all machines sharing an IP and penalises overshoot.
+  sec:
+    requests_per_second: 5
+    evidence: "API_VIABILITY.md §2 (DOC sec.gov Internet Security Policy: 10/s ceiling, we use 5)"
+
+  # docs/API_VIABILITY.md §7. Too small to be a real fallback tier; no key configured.
+  alphavantage:
+    requests_per_day: 25
+    enabled: false
+    evidence: "API_VIABILITY.md §7 (DOC alphavantage.co/support)"
+
+  # docs/API_VIABILITY.md §9. Licence restricts the free plan to development and testing, and
+  # articles are delayed 24 h, so it stays off.
+  newsapi:
+    requests_per_day: 100
+    enabled: false
+    evidence: "API_VIABILITY.md §9 (DOC newsapi.org/pricing)"
+
+  # docs/API_VIABILITY.md §8. Documented free at 1 request / 5 s, but every probe from this host
+  # returned HTTP 429, so it is disabled until P11 re-tests it from the runtime host.
+  gdelt:
+    requests_per_minute: 12
+    enabled: false
+    evidence: "API_VIABILITY.md §8 (DOC 1 req/5 s; LIVE 429 on every attempt)"
+
+# ADR-007: these count LOGICAL tool calls (one per distinct intent). Retries and fallback
+# attempts are budgeted separately via attempt_multiplier, so a flaky API cannot consume the
+# research budget. The source document's flat cap of 20 is kept for the single-company brief and
+# raised, with justification, for the multi-company and failure-heavy report types.
+logical_call_caps:
+  single_company_brief: 20
+  single_company_full: 30
+  multi_company_comparison: 45
+  thematic_sector: 40
+  contradiction_investigation: 35
+  resilience_demo: 30
+
+attempt_multiplier: 2.0

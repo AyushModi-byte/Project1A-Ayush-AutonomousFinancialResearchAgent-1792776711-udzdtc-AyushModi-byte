@@ -12,15 +12,57 @@ Record every important decision here. Do not change an accepted decision without
 - **Date:** (set on acceptance)
 - **Status:** Accepted
 
-## ADR-002 — LLM: provider-agnostic wrapper with free-tier providers
-- **Context:** User constraint: good and free. Free quotas/models change often.
-- **Options considered:** Single provider; wrapper with ≥2 providers
-- **Selected option:** Wrapper; concrete default chosen in P02 after live verification
-- **Reason:** Avoids lock-in; survives quota/model churn
-- **Trade-offs:** Extra abstraction; per-provider quirks
-- **Consequences:** Model routing by task class; recorded-output tests
-- **Date:** (set on acceptance)
-- **Status:** Proposed (finalize P02)
+## ADR-002 — LLM: provider-agnostic wrapper over Gemini and Groq, routed by task class
+- **Context:** User constraint: good and free. Free quotas and model line-ups change often, and
+  P02's verification showed exactly that: Groq's free plan no longer carries any Llama-class chat
+  model, `gemini-2.5-flash` answers 404 "no longer available to new users", and Google has stopped
+  publishing per-model free-tier rate limits (`docs/API_VIABILITY.md` §3, §4).
+- **Options considered:** Single provider; wrapper with two or more providers; wrapper with a
+  hosted aggregator (OpenRouter) as the only backend.
+- **Selected option:** One `LLMClient` interface (`agent/llm/base.py`) with two adapters —
+  `GeminiClient` and `GroqClient` — behind an `LLMRouter` that dispatches on the task class
+  `classify | extract | reason | judge`, with the candidate list per class in `config/models.yaml`.
+  OpenRouter and Mistral are accepted by configuration but have no adapter (TD-016).
+- **How the defaults were chosen (resolves OQ1):** `scripts/llm_reliability.py` ran 12
+  schema-constrained cases (three per task class) at temperature 0 against every candidate, scoring
+  both schema validity and answer correctness. The recorded run is
+  `results/llm_reliability_2026-10-01.json`:
+
+  | provider | model | schema | correct | API errors | median | tokens/case |
+  |---|---|---|---|---|---|---|
+  | groq | openai/gpt-oss-20b | 12/12 | **12/12** | 0 | 605 ms | 487 |
+  | gemini | gemini-3.5-flash-lite | 12/12 | **12/12** | 0 | 960 ms | 122 |
+  | groq | openai/gpt-oss-120b | 12/12 | **12/12** | 0 | 903 ms | 524 |
+  | groq | qwen/qwen3.8-27b | 12/12 | 10/12 | 0 | 200 ms | 140 |
+  | gemini | gemini-3.1-flash-lite | 10/12 | 10/12 | 2 | 3608 ms | 108 |
+  | gemini | gemini-3.8-flash | 0/12 | **0/12** | 12 | 1548 ms | – |
+
+  Four findings, two of them against expectation:
+  1. **`gemini-3.8-flash` is unusable on the free tier** — all twelve cases failed, six with HTTP
+     503 "high demand" and six with HTTP 429 "quota exceeded". The Flash-**Lite** models served
+     every case, so the newest flagship model is the worst available choice here.
+  2. **The bigger Groq model buys nothing**: `gpt-oss-120b` matched `gpt-oss-20b` at 12/12 while
+     being slower and spending more tokens against the 8000 TPM cap, so 20b leads.
+  3. `qwen/qwen3.8-27b` is three times faster than anything else, but it misread a single-company
+     request as a comparison and called a restatement irreconcilable: a fallback, not a lead.
+  4. The older Flash-Lite generation is not a like-for-like spare: `gemini-3.1-flash-lite` took two
+     503s and is 3.7 times slower.
+
+  Routing therefore follows the binding constraint, which is Groq's 8000 tokens/minute: Groq takes
+  the short prompts (`classify`, `judge`) and Gemini Flash-Lite takes the long-context work
+  (`extract`, `reason`). `judge` leads with a different provider family from `reason`, per
+  Blueprint §11 (R8, judge bias).
+- **Reason:** Avoids lock-in; survives quota and model churn, which P02 observed happening inside a
+  single day; lets a measured ranking replace guesswork.
+- **Trade-offs:** Extra abstraction and per-provider quirks. The most visible one: Groq rejects a
+  strict `json_schema` unless every object sets `additionalProperties: false`, so schemas are
+  rewritten centrally in `strict_json_schema`, which also removes the notion of an optional field
+  (TD-014).
+- **Consequences:** Model ids live only in `config/models.yaml`; the router falls through on
+  transient, permanent and schema failures alike; the reliability harness must be re-run whenever a
+  provider changes its free tier, and `config/models.yaml` updated with it.
+- **Date:** 2026-10-01
+- **Status:** Accepted
 
 ## ADR-003 — Vector DB: Chroma persistent local
 - **Context:** Free tiers only; source recommends Chroma for development.
@@ -33,14 +75,23 @@ Record every important decision here. Do not change an accepted decision without
 - **Status:** Accepted
 
 ## ADR-004 — Embeddings, re-ranker, sentiment run locally
-- **Context:** No paid API budget; avoid quota coupling.
+- **Context:** No paid API budget; avoid quota coupling. P02 confirmed the coupling risk is real:
+  Gemini's per-request free-tier quota is not published at all, and the only free-tier embedding
+  figure Google still publishes is a batch enqueued-token cap (`docs/API_VIABILITY.md` §3).
 - **Options considered:** Hosted embeddings; local sentence-transformers
-- **Selected option:** Local (model chosen by P15 benchmark); dimension read at runtime
-- **Reason:** Free, deterministic, offline-testable
-- **Trade-offs:** CPU latency; model download size
-- **Consequences:** Embedder interface keeps swap open
-- **Date:** (set on acceptance)
-- **Status:** Accepted (model TBD P15)
+- **Selected option:** Local (`memory/embeddings.py`). The concrete model is chosen by the P15
+  benchmark; until then the default is `sentence-transformers/all-MiniLM-L6-v2`, overridable with
+  `EMBEDDING_MODEL`.
+- **Reason:** Free, deterministic, offline-testable, and no quota to exhaust mid-run.
+- **Trade-offs:** CPU latency; the first load downloads the model, so it needs network once.
+- **Consequences:** `Embedder` is a protocol, so a hosted adapter can be added without touching
+  callers. **The dimension is read from the loaded model** via
+  `get_sentence_embedding_dimension()`, and a model that reports none raises rather than falling
+  back to a guess: the vector-store collection records the dimension it was built with, so a
+  silently wrong constant would corrupt retrieval. The model loads lazily through an injected
+  loader, which is what lets the offline suite test the contract with a stub and no download.
+- **Date:** 2026-10-01
+- **Status:** Accepted (embedding model benchmarked in P15)
 
 ## ADR-005 — SQLite for checkpoints, budgets, cache, episodic store
 - **Context:** Simple, embedded, free; multi-process safe with WAL.
@@ -150,6 +201,66 @@ Record every important decision here. Do not change an accepted decision without
 - **Trade-offs:** Two run modes
 - **Consequences:** Tested in P50
 - **Date:** (set on acceptance)
+- **Status:** Accepted
+
+## ADR-014 — Providers are called over plain HTTP (httpx), not through provider SDKs
+- **Context:** Gemini and Groq both ship Python SDKs. ARA-1 already depends on `httpx` for every
+  other external call and on `respx` for cassette tests.
+- **Options considered:** (a) the `google-genai` and `groq` SDKs; (b) one `httpx` client for
+  everything.
+- **Selected option:** (b). Each adapter builds the request body itself against the documented REST
+  endpoint (`models/{model}:generateContent`, `/openai/v1/chat/completions`).
+- **Reason:** One transport means one timeout model, one retry-policy injection point, one
+  redaction path and one cassette mechanism across LLM and data-tool calls alike. Two more SDKs
+  would add two more upgrade surfaces for no capability we use, since both requests are a handful
+  of JSON fields. It also keeps ADR-010's "no unused dependencies" rule intact.
+- **Trade-offs:** We own the request and response mapping, including provider quirks, and must
+  track endpoint changes ourselves. Mitigated by component tests built from real recorded
+  responses.
+- **Consequences:** `agent/llm/http_client.py` holds the shared plumbing and the HTTP-status to
+  `ara.errors` mapping; adapters override it only where a provider differs — Gemini's 404 for a
+  retired model is permanent, not transient.
+- **Date:** 2026-10-01
+- **Status:** Accepted
+
+## ADR-015 — News source: Tavily, not GDELT (PRD §79 deviation)
+- **Context:** PRD §79 lists GDELT as "RECOMMENDED for news" and the free alternative to NewsAPI.
+  P02 verified it: every request to the DOC 2.0 API from this host returned HTTP 429 with
+  "Please limit requests to one every 5 seconds", including the very first request of a session,
+  across five attempts spaced up to 60 s apart and two User-Agent strings.
+- **Options considered:** (a) adopt GDELT as the news fallback anyway and let it fail at runtime;
+  (b) adopt NewsAPI's free Developer plan; (c) make Tavily the news source and ship GDELT disabled.
+- **Selected option:** (c). `config/budgets.yaml` sets `gdelt.enabled: false`, and tool T05 (P11)
+  runs on Tavily plus local VADER/FinBERT, with memory as the last resort.
+- **Reason:** (a) would build a fallback chain whose links are known not to work, which is the kind
+  of fake resilience CLAUDE.md §0.2 forbids. (b) is licensed for development and testing only and
+  delays articles by 24 hours, which disqualifies it for "current news" questions
+  (`docs/API_VIABILITY.md` §9).
+- **Trade-offs:** News now draws on Tavily's 1,000 credits/month, the same budget as web search, so
+  news-heavy challenges compete with search. Disclosed in TD-004 and TD-011.
+- **Consequences:** P11 re-tests GDELT from the runtime host before building T05; if it answers, it
+  is re-enabled as a fallback with the documented 1 request / 5 s spacing enforced by the limiter.
+  Either way the report discloses which source the news came from.
+- **Date:** 2026-10-01
+- **Status:** Accepted (revisit in P11)
+
+## ADR-016 — Consensus estimates come from FMP; transcripts do not (resolves OQ2)
+- **Context:** OQ2 asked where Challenge 2's consensus estimates should come from, and Blueprint
+  §15 R2 flagged the risk that FMP's free plan excludes transcripts and consensus data.
+- **Options considered:** FMP `analyst-estimates`; parsing consensus out of 8-K press releases;
+  disclosing the absence of consensus data.
+- **Selected option:** FMP `/stable/analyst-estimates`, verified live on 2026-10-01 to return HTTP
+  200 on the free plan with `epsAvg/High/Low`, `numAnalystsEps`, `ebitAvg` and `netIncomeAvg`. In
+  the same probe `/stable/earning-call-transcript` returned **HTTP 402 "Restricted Endpoint"**, so
+  transcripts are *not* free.
+- **Reason:** First-hand evidence beats documentation for a question this specific, and it resolves
+  OQ2 without inventing a consensus figure or disclosing an absence that does not exist.
+- **Trade-offs:** The estimates endpoint counts against 250 requests/day and returns at most 5 rows
+  on the free plan, so consensus history is shallow (TD-013).
+- **Consequences:** Challenge 2 uses FMP consensus with provenance. Tool T03
+  (`earnings_transcript`) must run on its fallback chain — the SEC 8-K Exhibit 99.1 earnings release
+  plus 10-Q MD&A — and label the result as not a verbatim transcript (TD-010, P10).
+- **Date:** 2026-10-01
 - **Status:** Accepted
 
 ## ADR template
