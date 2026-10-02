@@ -21,6 +21,7 @@ FACT / CALCULATION / INTERPRETATION / UNCERTAINTY.
 | `ERROR_LOG.md` | The seven confirmed errors in the source document, with evidence and guards |
 | `docs/ERROR_AUDIT_LEDGER.md` | Every checkable claim in the source document and how it was resolved |
 | `docs/data_models.md` | Generated data dictionary: every model, field, type and constraint |
+| `docs/tool_registry.md` | How a tool call happens: the pipeline order and why, the dynamic-manifest mechanism, what is still inert |
 | `docs/schemas/` | Generated JSON Schema per model |
 | `docs/DECISIONS.md` | Architecture Decision Records |
 | `docs/REQUIREMENT_TRACEABILITY.md` | Requirement → component → file → test → status |
@@ -114,13 +115,21 @@ choice can change without touching code:
 | File | Contents |
 |---|---|
 | `config/models.yaml` | Ordered model candidates per task class (`classify`, `extract`, `reason`, `judge`) |
-| `config/budgets.yaml` | Verified free-tier quotas per provider and logical tool-call caps per report type |
+| `config/budgets.yaml` | Verified free-tier quotas per provider, logical tool-call caps per report type, and the urgency SLAs |
 | `config/ttl.yaml` | Cache lifetimes per cache class |
 | `config/source_tiers.yaml` | Source reliability tiers and conflict-resolution policy (corrected ordering, audited in P03) |
 | `config/error_audit_corrections.yaml` | The Error Audit's findings as data: wrong value, correct value, evidence, guard |
+| `tools/manifest.yaml` | Per-tool operational settings: `enabled`, `unlock_after`, fallback chain, provider, cache class, timeout, quota cost |
 
 A `null` quota in `budgets.yaml` means "the provider does not publish this number", never
-"unlimited".
+"unlimited". A `null` lifetime in `ttl.yaml` means "never cache this", which is how local
+deterministic operations opt out.
+
+`tools/manifest.yaml` is what makes capabilities configurable rather than compiled in: a tool's
+Python class declares defaults, the manifest overrides any of them, and nothing in the execution
+pipeline reads a tool class attribute. Editing the file and calling `ToolRegistry.reload_manifest()`
+changes availability, unlock rules, fallback order, timeouts, cache lifetimes and quota costs with
+no Python touched (`docs/tool_registry.md` §3).
 
 ## Repository layout
 See `ARCHITECTURE_BLUEPRINT.md` §13. Top-level packages: `ara` (shared core), `agent`, `graph`,

@@ -264,14 +264,32 @@ residual_candidates:
     claim_ids: ["A-16"]
     location: "Part A, §A2.4, p.10"
     claim: "the OpenAI function calling specification (which is also used by Anthropic's Claude tool use)"
-    assessment: "Partly wrong. Anthropic tool definitions use name/description/input_schema; OpenAI nests the schema under `parameters`. The inner JSON Schema is shared, the envelope is not."
+    assessment: >-
+      Partly wrong, and wrong in two ways rather than one. Anthropic tool definitions use
+      name/description/input_schema with no `type` for a custom tool; OpenAI nests the schema under
+      `parameters`. Re-verified on 2026-10-02 while building the P05 adapters, which also showed
+      that "the OpenAI function-calling specification" is itself ambiguous: Chat Completions nests
+      the definition under a `function` key, while the Responses API flattens the same fields onto
+      the tool object. So the source collapses THREE envelopes into one. The inner JSON Schema is
+      genuinely shared across all three, which is why the substantive advice still holds.
     confidence: high
-    evidence_quality: "strong - Anthropic's tool-use documentation shows input_schema in every example"
-    evidence_urls: ["https://platform.claude.com/docs/en/agents-and-tools/tool-use/overview"]
+    evidence_quality: >-
+      strong - each envelope read from the provider's own current documentation on 2026-10-02:
+      Anthropic's tool-use overview shows input_schema in every example, Groq's tool-use page shows
+      the nested Chat Completions shape, and OpenAI's function-calling guide now documents the flat
+      Responses shape.
+    evidence_urls:
+      - "https://platform.claude.com/docs/en/agents-and-tools/tool-use/overview"
+      - "https://console.groq.com/docs/tool-use"
+      - "https://developers.openai.com/api/docs/guides/function-calling"
+    evidence_retrieved: "2026-10-02"
     why_not_selected: >-
-      The substantive advice (write JSON Schema for your tools) is sound and the project's own tool
-      schemas are provider-agnostic (TOOL-014 ships adapters for both envelopes), so the error has
-      no implementation consequence.
+      The substantive advice (write JSON Schema for your tools) is sound, and the project's own tool
+      schemas are provider-agnostic: tools/adapters.py generates all three envelopes plus a
+      LangChain StructuredTool from one Pydantic model (ADR-022), so the error has no
+      implementation consequence. It remains the strongest substitute candidate among the residuals
+      (TD-017), being a genuine API-specification error of exactly the kind the document claims to
+      have planted.
 
   - id: R5
     claim_ids: ["A-26", "A-44"]

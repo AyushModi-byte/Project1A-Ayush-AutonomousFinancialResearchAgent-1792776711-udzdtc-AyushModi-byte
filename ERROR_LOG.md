@@ -135,7 +135,7 @@ statement of evidence quality. None received a guard beyond that record.
 | R1 | C3.2 p.40 | "Industry average hallucination rates … typically around 45-60%" | medium-high | Unsourced and implausible, but only disprovable by absence of evidence |
 | R2 | B3.1 p.33 | "scored across **five** dimensions" (the matrix has four) | medium | May be counting the Total column; all matrix arithmetic is correct |
 | R3 | E3.1 p.63 | "GPT-4o: 500 RPM, 30,000 TPM on **free tier**" | medium-high | OpenAI has no GPT-4o free tier, but provider limits drift and OpenAI is unused |
-| R4 | A2.4 p.10 | OpenAI function-calling spec "also used by Anthropic's Claude tool use" | high | Anthropic uses `input_schema`, not `parameters`; the inner JSON Schema really is shared, and the advice is sound |
+| R4 | A2.4 p.10 | OpenAI function-calling spec "also used by Anthropic's Claude tool use" | high | Anthropic uses `input_schema`, not `parameters` — and "the OpenAI spec" is itself two shapes (Chat Completions nests under `function`, Responses flattens), so the source collapses three envelopes into one. Re-verified 2026-10-02 for P05. Not counted: the inner JSON Schema really is shared and the advice is sound; `tools/adapters.py` emits all three (ADR-022) |
 | R5 | A4.3 p.16 vs A7.1 p.23 | "at least one independent source" vs "at least 2 sources" | medium | Internal inconsistency; ARA-1 adopts the stricter rule |
 | R6 | E1.2 pp.60-61 | LangGraph sample never calls `.compile()` | medium | Executed on LangGraph 1.2.12: the API usage is valid (bool path-map keys included); the omission reads as tutorial brevity |
 | R7 | E3.1 p.63 | "New accounts receive $5 in free credits" | medium | Provider-policy drift, hard to cite a dated snapshot |

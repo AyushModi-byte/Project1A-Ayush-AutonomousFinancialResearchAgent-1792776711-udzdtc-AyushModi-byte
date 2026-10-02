@@ -32,6 +32,10 @@ ttl_seconds:
   news_sentiment: 21600 # 6 h (Blueprint §6 T05)
   earnings_transcript: 7776000 # 90 d (Blueprint §6 T03) — immutable once published
 
+  # --- Derived, multi-source tools
+  peer_comparison: 86400 # 24 h (Blueprint §6 T09) — peer sets move with market cap
+  fact_check: null # a verdict is only as fresh as the evidence behind it; never reuse one
+
   # --- Local operations: caching would add staleness risk for no saving
   vector_search: null
   vector_store_write: null

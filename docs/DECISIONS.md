@@ -398,5 +398,83 @@ Record every important decision here. Do not change an accepted decision without
 - **Date:** 2026-10-02
 - **Status:** Accepted
 
+## ADR-021 — The tool pipeline is ordered by cost of refusal, and the cache sits ahead of the breaker
+- **Context:** PRD §21 fixes the pipeline as validate → cache → circuit → budget → rate limit →
+  timeout → execute → validate output → ToolResult → span. The order is given, but not its rationale,
+  and two placements are counter-intuitive enough to be "corrected" by a later maintainer.
+- **Options considered:** (a) implement the order as given without recording why; (b) consult the
+  breaker *before* the cache, on the grounds that a tool with an open circuit should be refused
+  outright; (c) count the run's logical call before checking the provider quota, so every intended
+  call appears in the budget.
+- **Selected option:** (a) as specified, with the reasoning recorded in `tools/executor.py` and
+  `docs/tool_registry.md` §2, and with two finer orderings fixed deliberately: the quota is checked
+  **before** the logical call is counted, and provider consumption is recorded in **both** the
+  success and the failure path.
+- **Reason:** each step is placed where the step before it is cheaper or more final. A cache hit
+  spends neither quota nor an attempt, so refusing a free, already-fetched answer because the live
+  source is down (option b) would be the opposite of resilience — and it is exactly the case
+  stale-if-error exists to serve. Option (c) would charge a call that never reached a provider
+  against the run's research budget, making a spent free tier look like an over-ambitious plan.
+  Recording consumption on failure is required because a 429 already moved the provider's counter.
+- **Trade-offs:** A tool whose circuit is open still incurs a cache lookup (a local SQLite read,
+  microseconds). A call refused by the quota is invisible to the call-budget metrics, so AB-1 counts
+  *attempted work*, not *intended work*.
+- **Consequences:** `tests/unit/test_tool_executor.py` asserts the orderings directly
+  (`test_a_cache_hit_does_not_consult_the_breaker_or_spend_quota`,
+  `test_a_quota_refusal_does_not_spend_the_runs_logical_call_budget`,
+  `test_a_failed_attempt_is_still_billed_to_the_provider`), so a reordering fails a test with a name
+  that explains itself.
+- **Date:** 2026-10-02
+- **Status:** Accepted
+
+## ADR-022 — Four provider envelopes are published, because the source's "one spec" claim is false
+- **Context:** Source A2.4 describes the OpenAI function-calling specification as "also used by
+  Anthropic's Claude tool use" (ERROR_LOG R4). PRD §18 asks for OpenAI-function format, Anthropic
+  `input_schema` and LangChain `StructuredTool`.
+- **Options considered:** (a) publish one envelope and adapt at the call site; (b) publish the three
+  PRD names; (c) publish four — both OpenAI-family shapes, Anthropic, and LangChain.
+- **Selected option:** (c). Verified first-hand on 2026-10-02 against the providers' own
+  documentation: OpenAI **Chat Completions** (and therefore Groq, the provider ARA-1 actually calls)
+  nests the definition under `function`; OpenAI **Responses** flattens the same fields; Anthropic
+  Messages uses `input_schema` and no `type`. The inner JSON Schema is shared in all three.
+- **Reason:** "OpenAI-function format" is ambiguous between two live shapes, and the nesting is the
+  single commonest cause of a `400` when porting a tool definition between them. Publishing one and
+  adapting at the call site (option a) would put provider-specific knowledge in every caller.
+  CLAUDE.md §0.4 forbade taking the source's claim on trust, and checking it is what surfaced the
+  second shape.
+- **Trade-offs:** One more envelope to keep tested. Mitigated by generating all of them from one
+  Pydantic model through `ara.schema.strict_json_schema`, so there is one schema and four wrappers,
+  and by validating every published schema against the JSON-Schema meta-schema in the test suite.
+- **Consequences:** `tools/adapters.py` holds a dispatch table that the tests iterate, so a new
+  envelope cannot be added without the meta-schema and strictness tests seeing it. R4's ledger entry
+  gains the dated re-verification and the previously unrecorded OpenAI two-shape finding.
+- **Date:** 2026-10-02
+- **Status:** Accepted
+
+## ADR-023 — Operational metadata is resolved from class defaults + manifest, and nothing reads the class
+- **Context:** Source B4.4 requires capabilities to unlock "without code changes" (FR-008). A tool
+  naturally declares its provider, timeouts and fallbacks in Python, next to the code that uses them.
+- **Options considered:** (a) class attributes only, with the manifest controlling `enabled` alone;
+  (b) manifest only, with no code defaults, so every tool needs a complete entry before it can run;
+  (c) class defaults resolved against manifest overrides into a frozen `ToolSpec`, with the pipeline
+  reading only the spec.
+- **Selected option:** (c). `ToolRegistry._resolve` merges the two; `None` in the manifest means
+  "keep the code default", never "clear it"; `reload_manifest()` re-resolves every spec and reports
+  which ones changed.
+- **Reason:** Option (a) would make the unlock claim false for everything except enablement —
+  retuning a timeout or a fallback order would still need a release. Option (b) makes a tool
+  unrunnable until someone writes a complete entry, which turns a missing config line into an outage.
+  Option (c) keeps the declaration next to the code *and* makes every field overridable, and the
+  indirection is what makes the FR-008 claim checkable: the tests edit YAML and assert behaviour
+  changed without touching a Python attribute.
+- **Trade-offs:** Two places to look when explaining why a tool behaved as it did. `ToolSpec` is
+  frozen and re-resolved wholesale rather than mutated, so a stale reference is a stale snapshot —
+  callers must read `registry.spec(name)` per call rather than caching it.
+- **Consequences:** A failed manifest load leaves the previous manifest in force, so a bad edit
+  cannot silently un-configure a working run. `description` is overridable too, because tool
+  descriptions are prompt engineering (Blueprint §6) and retuning one is a config change.
+- **Date:** 2026-10-02
+- **Status:** Accepted
+
 ## ADR template
 ADR ID · Decision · Context · Options considered · Selected option · Reason · Trade-offs · Consequences · Date · Status

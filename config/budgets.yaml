@@ -82,3 +82,23 @@ logical_call_caps:
   resilience_demo: 30
 
 attempt_multiplier: 2.0
+
+# Stakeholder SLA per urgency level, in seconds (source B4.1 p.35, ledger row B-16: checked and
+# found internally consistent and monotonic, so adopted unchanged). The governor turns this into a
+# wall-clock deadline at task start; a call that cannot complete before it is refused rather than
+# started, so an urgent run degrades on time instead of overrunning silently.
+urgency_sla_seconds:
+  standard: 14400 # 4 h
+  urgent: 3600 # 1 h
+  critical: 1800 # 30 min
+
+# Per-task LLM token allowance (ADR-007). Derived, not guessed: Groq's measured free-tier ceiling
+# is 200,000 tokens/day (API_VIABILITY.md §4) and a working day has to accommodate the eight
+# challenge runs, so one task may spend an eighth of it. Raising this is a budget decision, which
+# is why it is configuration rather than a constant in code.
+task_token_budget: 25000
+
+# Attempts are budgeted separately from logical calls (ADR-007), and a single logical call may not
+# consume the whole attempt allowance: without this, one tool failing in a retry loop would spend
+# every attempt the rest of the plan needs. ERR-001 allows at most 5 attempts per call (PRD §47).
+max_attempts_per_call: 5

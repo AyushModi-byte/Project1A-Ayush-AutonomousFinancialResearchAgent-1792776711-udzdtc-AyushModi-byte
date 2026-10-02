@@ -1,0 +1,170 @@
+# Tool manifest — the data that makes the registry dynamic (PRD §18, FR-008, ADR-012).
+#
+# The registry resolves each tool's Python class defaults against the entry here into a ToolSpec.
+# Nothing in the execution pipeline reads a tool class attribute directly, which is what makes
+# source B4.4's "capabilities unlock without code changes" true rather than aspirational: editing
+# this file and calling `ToolRegistry.reload_manifest()` changes availability, pacing, lifetimes
+# and fallback order with no Python touched.
+#
+# Entries for tools that do not exist yet are deliberate. The twelve tools land across P07–P17
+# while this file ships complete in P05; the registry resolves what is registered and reports the
+# rest through `declared_but_absent`. Failing on an unknown name would make the manifest unwritable
+# until the last tool existed.
+#
+# Provenance of the numbers:
+#   * timeout_s, cache_class and the fallback ordering come from ARCHITECTURE_BLUEPRINT.md §6.
+#   * provider keys and the quota costs come from config/budgets.yaml, whose every figure was
+#     verified first-hand on 2026-10-01 (docs/API_VIABILITY.md). Nothing here is taken from the
+#     source project document (CLAUDE.md §0.4).
+#   * unlock_after carries ONLY the three conflicts the Error Audit actually evidenced
+#     (ERROR_LOG E7, config/error_audit_corrections.yaml). The source's wider unlock ladder is not
+#     reproduced, because inventing unlock numbers would be exactly the fabrication §0.2 forbids.
+#
+# `fallbacks` lists REGISTRY TOOL IDS only. Blueprint §6's chains also name alternative endpoints
+# *inside* one tool — EDGAR full-text search for T01, DuckDuckGo for T02 — and those belong to the
+# tool that owns them, not here, because switching endpoint is not switching capability. ERR-002's
+# "≥2 fallbacks per primary tool" is therefore satisfied across both levels; the registry does not
+# enforce a count, since the chain walker itself lands in P34.
+
+version: 1
+
+# Whether the pipeline may serve an expired cache entry when the live call fails, and what that
+# costs in confidence. Policy, not code: a run that must not report stale figures turns it off.
+# Blueprint §9 puts stale data at −0.1 to −0.3; the low end is the default because serving a stale
+# entry is disclosed in the report either way.
+stale_if_error: true
+stale_confidence_penalty: 0.1
+
+tools:
+  # ---------------------------------------------------------------- SEC EDGAR (no key, UA required)
+  sec_filing_search:
+    enabled: true
+    provider: sec
+    cache_class: sec_filing
+    timeout_s: 45.0
+    fallbacks: [financial_data_api, web_search, vector_db_search]
+    note: >-
+      Blueprint §6 T01. 45 s because a 10-K body is megabytes. Tier-1 source, so it leads every
+      chain that needs an audited figure rather than appearing in one.
+
+  # ---------------------------------------------------------------- Tavily (credits, not requests)
+  web_search:
+    enabled: true
+    provider: tavily
+    cache_class: web_search
+    timeout_s: 15.0
+    cost_credits: 1
+    fallbacks: [news_sentiment, vector_db_search]
+    note: >-
+      Blueprint §6 T02. cost_credits is the point of this entry: Tavily bills a monthly credit pool
+      (1,000) and one search costs at least one credit, so counting requests alone would let the
+      run exhaust the allowance while reporting budget to spare (ERROR_LOG R8).
+
+  news_sentiment:
+    enabled: true
+    provider: tavily
+    cache_class: news_sentiment
+    timeout_s: 60.0
+    cost_credits: 1
+    fallbacks: [web_search, vector_db_search]
+    note: >-
+      Blueprint §6 T05. 60 s covers fetching several articles plus local VADER/FinBERT scoring.
+      Sentiment is scored locally, so only the article retrieval spends quota.
+
+  # ---------------------------------------------------------------- FMP (250 requests/day)
+  financial_data_api:
+    enabled: true
+    provider: fmp
+    cache_class: financial_statement_quarterly
+    timeout_s: 30.0
+    fallbacks: [sec_filing_search, vector_db_search]
+    note: >-
+      Blueprint §6 T04. The cache class is the conservative middle of Blueprint's "24 h market /
+      30 d annual history": a quarterly statement at 7 d. P08 selects the class per statement_type
+      instead of taking this default, which the registry supports via a per-call override (TD-021).
+
+  earnings_transcript:
+    enabled: true
+    provider: fmp
+    cache_class: earnings_transcript
+    timeout_s: 30.0
+    unlock_after: { challenge: 2 }
+    fallbacks: [sec_filing_search, web_search, vector_db_search]
+    note: >-
+      Blueprint §6 T03, 90 d TTL because a published transcript is immutable. unlock_after is an
+      ERROR_LOG E7 conflict: source §B2.1 expects this tool *in* Challenge 2 while §B4.4 grants it
+      *after* Challenge 2. Kept as data so progression mode can demonstrate the ladder; ignored in
+      the default run mode so Challenge 2 is satisfiable as specified (ADR-012).
+
+  company_profile:
+    enabled: true
+    provider: fmp
+    cache_class: company_profile
+    timeout_s: 20.0
+    fallbacks: [sec_filing_search, financial_data_api, web_search]
+    note: >-
+      Blueprint §6 T08. 7 d: sector and industry are stable, market cap goes stale sooner, which
+      the tool discloses per field rather than by shortening the whole entry's life.
+
+  peer_comparison:
+    enabled: true
+    provider: fmp
+    cache_class: peer_comparison
+    timeout_s: 60.0
+    unlock_after: { challenge: 4 }
+    fallbacks: [company_profile, financial_data_api, vector_db_search]
+    note: >-
+      Blueprint §6 T09. Composite over T08 and T04, so it is slow and its own quota cost is the
+      composition call only — the tools it calls meter themselves. Second E7 conflict: expected in
+      Challenge 4, unlocked after Challenge 4.
+
+  # ---------------------------------------------------------------- Local: no external quota
+  vector_db_search:
+    enabled: true
+    cache_class: vector_search
+    timeout_s: 5.0
+    cost_requests: 0
+    note: >-
+      Blueprint §6 T06. Never cached (ttl.yaml maps vector_search to null): the store is local and
+      already fast, so a cache would only add staleness to the one source that is supposed to
+      answer "what did we already verify". Called FIRST in planning (PRD §20 heuristic 1).
+
+  vector_db_store:
+    enabled: true
+    cache_class: vector_store_write
+    timeout_s: 10.0
+    cost_requests: 0
+    note: >-
+      Blueprint §6 T07. A write is never cached. Its fallbacks (retry, then a write-ahead JSONL
+      queue replayed later) are internal recovery, not other tools, so the chain is empty here.
+
+  calculation_engine:
+    enabled: true
+    cache_class: calculation
+    timeout_s: 10.0
+    cost_requests: 0
+    unlock_after: { challenge: 6 }
+    note: >-
+      Blueprint §6 T12. Pure and deterministic, so it needs no fallback and must not be cached —
+      recomputing is cheaper than risking a stale result keyed on a near-miss argument hash. Third
+      E7 conflict, and the widest: expected in Challenge 4, unlocked only after Challenge 6.
+
+  report_generator:
+    enabled: true
+    cache_class: report_render
+    timeout_s: 30.0
+    cost_requests: 0
+    note: >-
+      Blueprint §6 T10. Renders verified sections and never invents content; a missing required
+      section becomes a DegradationNote rather than prose. Degraded templates are internal.
+
+  fact_checker:
+    enabled: true
+    cache_class: fact_check
+    timeout_s: 60.0
+    cost_requests: 0
+    fallbacks: [sec_filing_search, financial_data_api, web_search]
+    note: >-
+      Blueprint §6 T11. provider is unset although it reaches the network: it works *through*
+      T01/T04/T02, each of which meters its own provider, so giving it a provider too would bill
+      one call twice. Never cached — a verdict is only as fresh as the evidence behind it.

@@ -3,13 +3,14 @@
 > Single source of truth. Claude Code MUST read this before every task and update it after every task (see CLAUDE.md §3). Never mark COMPLETED merely because code was written.
 
 ## Current Phase
-Phase 1 — Foundation (P01–P04 complete)
+Phase 1 — Foundation (P01–P05 complete)
 
 ## Current Task
-P04 — Core Domain Models, Structured Logging and Tracing (COMPLETED); awaiting P05
+P05 — Tool Abstraction, Registry, Execution Layer, Cache and Budget Governor (COMPLETED); awaiting
+P06
 
 ## Overall Completion
-4 / 57 prompts COMPLETED (7.0%)
+5 / 57 prompts COMPLETED (8.8%)
 
 ## Task Register
 Statuses: NOT_STARTED · IN_PROGRESS · BLOCKED · COMPLETED · NEEDS_REWORK
@@ -20,7 +21,7 @@ Statuses: NOT_STARTED · IN_PROGRESS · BLOCKED · COMPLETED · NEEDS_REWORK
 | P02 | Config, env, free-tier verification, LLM layer | COMPLETED | 2026-10-01 | 2026-10-01 | see P02 record below | 191 added (204 total offline, 5 live): config 48, llm_base 23, adapters 28, router 15, embeddings 25, verify_quotas 24, reliability 28, live 5 | `make check` green (ruff, format, mypy strict 39 files, lint-imports 2/2, 204 passed, coverage 95.03%); `ARA_LIVE=1 scripts/verify_quotas.py` all 5 configured deps OK; `ARA_LIVE=1 pytest -m live` 5 passed | ADR-002 accepted (OQ1 resolved), ADR-004 accepted, ADR-014/015/016 added; TD-010..016 |
 | P03 | Error audit scaffold & claims ledger | COMPLETED | 2026-10-01 | 2026-10-01 | docs/ERROR_AUDIT_LEDGER.md, ERROR_LOG.md, config/{source_tiers,error_audit_corrections}.yaml, scripts/check_ledger.py, tests/unit/{test_error_audit_guards,test_check_ledger}.py | 77 added (281 total offline): guards 42, checker 35 | `make check` green (281 passed, coverage 94.63%); `make ledger` unresolved = 0 | 7 errors confirmed + 10 residual candidates; ADR-009 accepted, ADR-011 filled; TD-017 |
 | P04 | Domain models, logging, tracing | COMPLETED | 2026-10-01 | 2026-10-02 | ara/models/ (10 modules), ara/{errors,logging,tracing,usage,clock,ids}.py, scripts/export_schemas.py, docs/schemas/ (47), docs/data_models.md, 5 test modules | 264 added (545 total offline): models 109, logging 47, observability support 30, state 27, tracing 27, schema export 24 | `make check` green (545 passed, coverage 93.75%, mypy strict 65 files); `make schemas --check` current | ADR-017..020; TD-015 closed, TD-018..020 added |
-| P05 | Tool abstraction, registry, cache, budget | NOT_STARTED | – | – | – | – | – | – |
+| P05 | Tool abstraction, registry, cache, budget | COMPLETED | 2026-10-02 | 2026-10-02 | `tools/{base,manifest,manifest.yaml,adapters,tool_registry,executor}.py`, `ara/{schema,http,cache,quota,ratelimit,resilience,budget}.py`, `ara/config.py`, `config/{budgets,ttl}.yaml`, `agent/llm/base.py`, `docs/tool_registry.md`, 10 test modules + `tests/fixtures/tools.py` | 341 added (886 total offline): executor 52, registry 45, budget 39, adapters 33, base 32, manifest 30, cache 29, ratelimit 28, http+resilience 28, quota 25 | `make check` green (886 passed, coverage 95.35%, mypy strict 88 files, lint-imports 2/2); `make schemas --check` current; `make ledger` unresolved = 0; integration smoke against the real manifest | ADR-021..023; TD-021..025 added, TD-001/002 re-pointed to `ara/resilience.py`; ERROR_LOG R4 re-verified |
 | P06 | Cassette infra & fault injector | NOT_STARTED | – | – | – | – | – | – |
 | P07 | T01 sec_filing_search | NOT_STARTED | – | – | – | – | – | – |
 | P08 | T04 financial_data_api | NOT_STARTED | – | – | – | – | – | – |
@@ -380,19 +381,105 @@ and hoped for. Concretely, each of these is a hard validation error rather than 
 
 **Status:** COMPLETED
 
+## P05 record — Tool Abstraction, Registry, Execution Layer, Cache and Budget Governor
+**Plan (written before coding):**
+1. Baseline `make check`: ruff/format clean, mypy strict 74 files, lint-imports 2/2 KEPT, 545 passed
+   + 5 live-skipped, coverage **78.06% → FAILS the 80% gate** because the modules a previous
+   session left uncommitted (`ara/{schema,http,cache,quota,ratelimit,resilience,budget}.py`,
+   `tools/{base,manifest}.py`) carry no tests yet. Recorded below; no other pre-existing failure.
+2. Verify the provider envelopes independently instead of copying source A2.4 (CLAUDE.md §0.4):
+   OpenAI Chat Completions nests `function:{name,description,parameters,strict}`, the Responses API
+   flattens it, Anthropic uses `input_schema`. Resolve residual candidate R4 with that evidence.
+3. Write `tools/manifest.yaml`: 12 tools from Blueprint §6 (provider, cache class, timeout, cost,
+   fallback chain), `unlock_after` only for the three tools the E7 audit actually documents.
+4. `tools/adapters.py`: emit all four envelopes from one Pydantic model, each validated against the
+   JSON-Schema meta-schema; LangChain `StructuredTool` imported lazily so `tools` stays cheap.
+5. `tools/tool_registry.py`: register/unregister/enable/disable, manifest-driven spec resolution,
+   `reload_manifest` for unlock-without-code-change, run-mode gating (ADR-012), input validation.
+6. `tools/executor.py`: the §21 pipeline — validate → cache → breaker hook → budget → rate limit →
+   timeout → execute → output validation → `ToolResult` + `Provenance` → `tool_call` trace span.
+7. Keep retry/breaker as the `ara.resilience` protocols with inert defaults; log TD refs to P32–P35.
+8. Tests: one module per unit plus a pipeline module using a tools/-only test double; fake clock and
+   fake sleeper throughout, quota persistence across a reopened database, concurrency safety.
+9. Run GATE + the task validations; restore coverage above the gate.
+10. Docs: `docs/tool_registry.md`, ADRs, TECHNICAL_DEBT, TRACEABILITY, ERROR_LOG R4, PROGRESS.
+
+**What was built.** Twelve modules: the tool contract (`tools/base.py`), the manifest and its loader,
+four provider envelopes (`tools/adapters.py`), the registry, the PRD §21 execution pipeline
+(`tools/executor.py`), and the six `ara` modules the pipeline depends on (schema, cache, quota,
+budget, ratelimit, http) plus the resilience protocols. No real tool exists yet; all twelve are
+declared in the manifest and reported through `declared_but_absent()` (TD-024).
+
+**Three decisions worth the space.**
+
+*The cache sits ahead of the circuit breaker.* The intuitive order is to refuse a call outright when
+a tool's circuit is open, but a cache hit spends neither quota nor an attempt, and the open-circuit
+case is exactly when an already-fetched answer is worth most. Two finer orderings fall out of the
+same reasoning and are each pinned by a named test: the provider quota is checked *before* the run's
+logical call is counted (a call that never reached a provider must not also spend the research
+budget), and provider consumption is recorded in *both* the success and the failure path (a 429
+already moved the provider's own counter). ADR-021.
+
+*Four envelopes, not three.* CLAUDE.md §0.4 forbade copying source A2.4's claim that the OpenAI
+function-calling spec is "also used by Anthropic's Claude tool use". Checking it against the
+providers' own documentation showed the claim is wrong in two ways, not one: Anthropic uses
+`input_schema` with no `type`, *and* "the OpenAI spec" is itself two live shapes — Chat Completions
+nests the definition under a `function` key (which is what Groq, the provider ARA-1 actually calls,
+requires), while the Responses API flattens the same fields. All four are published from one Pydantic
+model, and every published schema is validated against the JSON-Schema meta-schema in the test suite,
+so a malformed publication is a test failure rather than a provider 400 on the first live run.
+ADR-022; ERROR_LOG R4 updated with three dated evidence URLs.
+
+*Nothing in the pipeline reads a tool class attribute.* A tool declares defaults in Python;
+`tools/manifest.yaml` overrides any of them; the registry resolves the pair into a frozen `ToolSpec`.
+That indirection is the whole reason source B4.4's "capabilities unlock without code changes" is
+checkable rather than aspirational — three tests write a YAML file, call `reload_manifest()` and
+assert that availability, an unlock rule or a timeout changed, touching no Python attribute. `None`
+in the manifest means "inherit", never "clear", and a manifest that fails to load leaves the previous
+one in force so a bad edit cannot silently un-configure a working run. ADR-023.
+
+**Honesty constraints respected.** `NoRetryPolicy` and `AlwaysClosedBreaker` are *tested to be
+inert* (`test_the_placeholder_breaker_never_opens`,
+`test_the_placeholder_retry_policy_makes_exactly_one_attempt`), so this prompt claims no recovery
+behaviour it does not have; both are consulted through protocols, so P33/P35 swap them in as
+constructor arguments. A failure never becomes data: a dead tool yields `ToolStatus.ERROR` with an
+empty payload and no provenance, a successful result carrying no provenance is *rejected*, and a
+stale cache entry served under stale-if-error is flagged and penalised. Schema-validation messages
+are rebuilt from the schema side, because `jsonschema`'s own message interpolates the offending
+value and a tool argument can carry a key (SEC-001).
+
+**Two bugs the tests caught, worth recording because both would have passed a schema review.** The
+LangChain adapter originally bound `tool.run` directly; LangChain invokes a structured tool with
+*keyword arguments* while `run` takes one model, so every schema assertion passed and the first
+actual invocation raised `TypeError`. It now goes through an explicit bridge. Separately, the first
+draft of the budget step counted the logical call before checking the provider quota, which charged
+the research budget for calls that never left the process.
+
+**Scope held.** The fallback *chain walker* (P34), the real retry policy (P33) and the real breaker
+(P35) were left out deliberately, as the prompt specifies, and each is registered in
+TECHNICAL_DEBT with its prompt reference.
+
+**Status:** COMPLETED
+
 ## Completed Tasks
 - P01 Repository foundation & standards (2026-10-01)
 - P02 Configuration, environment, free-tier verification and LLM provider layer (2026-10-01)
 - P03 Error Audit: claims ledger, seven confirmed errors, guards (2026-10-01)
 - P04 Domain models, structured logging and tracing (2026-10-02)
+- P05 Tool abstraction, registry, execution layer, cache and budget governor (2026-10-02)
 
 ## In Progress
 (none)
 
 ## Pending Tasks
-P02–P57 (see register)
+P06–P57 (see register)
 
 ## Files Created
+P05: `tools/{base,manifest,adapters,tool_registry,executor}.py`, `tools/manifest.yaml`,
+`ara/{schema,http,cache,quota,ratelimit,resilience,budget}.py`, `docs/tool_registry.md`,
+`tests/fixtures/tools.py`,
+`tests/unit/{test_tool_base,test_tool_manifest,test_tool_adapters,test_tool_registry,test_tool_executor,test_cache,test_quota,test_budget,test_ratelimit,test_http_and_resilience}.py`
+
 P04: `ara/models/{__init__,base,enums,primitives,evidence,memory,synthesis,report,planning,runtime,state}.py`,
 `ara/{clock,ids,usage,logging,tracing}.py`, `scripts/export_schemas.py`, `docs/schemas/` (47 JSON
 Schema files), `docs/data_models.md`,
@@ -412,6 +499,20 @@ P02: `ara/config.py`, `ara/errors.py`, `agent/llm/{__init__,base,http_client,gem
 P01: `.gitignore`, `pyproject.toml`, `setup.py`, `requirements.txt`, `Makefile`, `README.md`, `.zetheta-project.json`, `{ara,agent,graph,tools,memory,synthesis,verification,evaluation,scripts}/__init__.py`, `tests/__init__.py`, `tests/{unit,component,integration,e2e,stress,faults,fixtures}/__init__.py`, `tests/conftest.py`, `tests/unit/test_smoke.py`, `tests/unit/test_network_guard.py`, `.gitkeep` in `config/ results/ results/traces/curated/ docs/challenges/`
 
 ## Files Modified
+P05: `ara/config.py` (`BudgetsConfig.urgency_sla_seconds`, `task_token_budget`,
+`max_attempts_per_call`, plus `logical_call_cap()` / `sla_seconds()` accessors that refuse an
+unconfigured type rather than defaulting), `config/budgets.yaml` (urgency SLAs, task token budget,
+per-call attempt ceiling), `config/ttl.yaml` (`peer_comparison`, `fact_check`),
+`agent/llm/base.py` (re-exports `TokenUsage`, `RetryPolicy`/`NoRetryPolicy` and
+`strict_json_schema` from `ara` instead of defining them — `tools` may not import `agent`),
+`pyproject.toml` + `requirements.txt` (`jsonschema`, `types-jsonschema`), `README.md`
+(`docs/tool_registry.md`, `tools/manifest.yaml`, the null-TTL rule and the FR-008 mechanism),
+`docs/DECISIONS.md` (ADR-021..023), `docs/TECHNICAL_DEBT.md` (TD-021..025; TD-001 and TD-002
+re-pointed and expanded), `docs/REQUIREMENT_TRACEABILITY.md` (FR-008, TOOL-013, TOOL-014 → DONE;
+ERR-002, ERR-003 → IN_PROGRESS; SEC-001 extended; 9 P05 capability rows),
+`ERROR_LOG.md` + `config/error_audit_corrections.yaml` (R4 re-verified with dated evidence and the
+previously unrecorded OpenAI two-envelope finding)
+
 P04: `ara/errors.py` (ErrorClass taxonomy + tool/cache/budget/memory/quality/reasoning branches,
 25 exception types — closes TD-015), `agent/llm/base.py` (imports `TokenUsage` from `ara.usage`
 instead of defining it), `Makefile` (`schemas` target), `README.md` (generated docs and the new
@@ -437,6 +538,22 @@ P02 capability rows added), `ERROR_LOG.md` (P02 API verification notes for the P
 P01: moved `docs/{PRD,ARCHITECTURE_BLUEPRINT,PROJECT_PROGRESS,ERROR_LOG}.md` → repo root (git mv); `docs/DECISIONS.md` (ADR-010 accepted, ADR-013 added); `docs/REQUIREMENT_TRACEABILITY.md` (56 rows imported); `docs/TECHNICAL_DEBT.md` (TD-006..009)
 
 ## Tests Added
+P05: 341 tests. `test_tool_executor.py` 52 (the acceptance test asserts one call end to end —
+result, provenance, quota spend, cache write, budget accounting and the `tool_call` span — then the
+step *orderings*: a cache hit skips the breaker, a quota refusal does not spend the call budget, a
+failed attempt is still billed), `test_tool_registry.py` 45 (incl. three FR-008 tests that edit a
+YAML file and assert behaviour changed with no Python touched), `test_budget.py` 39,
+`test_tool_adapters.py` 33 (every envelope validated against the JSON-Schema meta-schema),
+`test_tool_base.py` 32 (what the contract *refuses*, plus the no-value-echo guarantee for schema
+errors), `test_tool_manifest.py` 30 (loader rejections plus consistency of the shipped manifest
+against `budgets.yaml`, `ttl.yaml` and the Blueprint twelve), `test_cache.py` 29 (TTL boundaries on
+a fake clock, stale gate, corrupt rows, eight concurrent writers), `test_ratelimit.py` 28 (exact
+timing — the fake sleeper advances the fake clock, so no test waits), `test_http_and_resilience.py`
+28 (client defaults, and proof that both resilience placeholders are genuinely inert),
+`test_quota.py` 25 (UTC window labelling, per-metric counters, provider blocks that expire with
+their own window, and persistence across a reopened database).
+Doubles live in `tests/fixtures/tools.py`; `EchoTool` does no I/O and cites `DocType.CALCULATION`.
+
 P04: 264 tests — `test_models.py` 109 (what the models *refuse*, one test per prevented failure
 mode), `test_logging.py` 47 (canary secret in nested payloads, URLs, exceptions, models, tuples and
 sets; plus the token-matching regression tests both ways), `test_observability_support.py` 30
@@ -457,8 +574,8 @@ cassettes replaying real 2026-10-01 response shapes), `test_llm_router.py` 15,
 `test_live_providers.py` 5 (marked `live`)
 
 ## Tests Passing
-545 / 545 offline (13 P01 + 191 P02 + 77 P03 + 264 P04); 5 live tests pass with ARA_LIVE=1.
-Coverage 93.75% (gate 80%).
+886 / 886 offline (13 P01 + 191 P02 + 77 P03 + 264 P04 + 341 P05); 5 live tests pass with
+ARA_LIVE=1. Coverage 95.35% (gate 80%). Every module P05 touched is at 98–100%.
 
 ## Tests Failing
 0
@@ -469,8 +586,22 @@ Coverage 93.75% (gate 80%).
 ## Known Limitations
 - Windows needs GNU Make (`winget install ezwinports.make`); new shells pick it up from PATH (TD-008).
 - pytest-socket permits loopback for asyncio on Windows (ADR-013, TD-009).
-- `NoRetryPolicy` is a deliberate single-attempt placeholder until P33 (TD-001). No retry behaviour
-  is claimed anywhere.
+- `NoRetryPolicy` is a deliberate single-attempt placeholder until P33 (TD-001), and
+  `AlwaysClosedBreaker` never opens until P35 (TD-002). Both are *tested to be inert*, so no retry
+  or breaker behaviour is claimed anywhere. The executor consults them through protocols, so each
+  swap is a constructor argument.
+- Nothing walks a fallback chain yet (P34). The registry resolves and filters a chain to callable
+  tools, but a failed call does not try the next link (TD-002).
+- All twelve tools are declared in `tools/manifest.yaml` and none is implemented, so
+  `declared_but_absent()` returns twelve until P17 (TD-024).
+- `financial_data_api` needs two cache lifetimes from one tool; the executor takes a per-call
+  `cache_class` override and P08 selects it per statement type (TD-021).
+- The per-task *token* budget is recorded but nothing feeds it until LLM spend is attributed per
+  node in P21 (TD-025). The provider-side token quota is enforced.
+- The LangChain `StructuredTool` adapter bypasses the cache, governor and limiter; ARA-1's own graph
+  always goes through the executor (TD-023).
+- `ToolExecutor` re-raises anything that is not an `AraError`, on the view that a raw provider
+  exception reaching the graph is a defect in the tool rather than a data problem (TD-022).
 - `ReportDoc.markdown` is always `None` until the renderer lands in P17 (TD-018).
 - `ResearchState` is validated per field but not at the container level; `TypedDict` has no runtime
   check, so a graph-level assertion is added in P25 (TD-019).
@@ -486,7 +617,15 @@ Coverage 93.75% (gate 80%).
 - Only two of four configured LLM providers have adapters (TD-016).
 
 ## Architectural Decisions
-See docs/DECISIONS.md. P04: **ADR-017** (ResearchState as a TypedDict of Pydantic models with
+See docs/DECISIONS.md. P05: **ADR-021** (the pipeline is ordered by cost of refusal, and the cache
+sits *ahead* of the breaker - refusing a free, already-fetched answer because the live source is down
+would be the opposite of resilience; also fixes that a quota refusal must not spend the run's call
+budget, and that a failed attempt must still be billed to the provider), **ADR-022** (four provider
+envelopes, because source A2.4's "one spec" claim is false - OpenAI itself has two shapes),
+**ADR-023** (operational metadata = class defaults resolved against manifest overrides into a frozen
+`ToolSpec`, and nothing in the pipeline reads a class attribute - this is what makes the FR-008 claim
+checkable rather than aspirational).
+P04: **ADR-017** (ResearchState as a TypedDict of Pydantic models with
 dedupe-by-id reducers, and why replay idempotence matters), **ADR-018** (contextvar parent linkage
 and one JSONL file per trace), **ADR-019** (redaction matches key tokens, not raw substrings —
 a substring rule destroys a search tool's `keywords` field), **ADR-020** (one `TokenUsage`, in
@@ -522,7 +661,12 @@ tier), Alpha Vantage (25 req/day, no key configured).
 - New (P02): can GDELT be reached from the deployment host? Re-tested in P11 (TD-011, ADR-015).
 - New (P03): are the author's intended seven errors exactly the seven confirmed? Ten residual
   candidates are recorded with confidence; R1, R2 and R4 are the most likely substitutes
-  (TD-017, revisited at P56).
+  (TD-017, revisited at P56). **R4 strengthened in P05**: re-verifying it for the adapters showed the
+  source collapses *three* envelopes into one, not two, which makes it a more clear-cut
+  API-specification error than first recorded.
+- New (P05): does a burst capacity above one second's worth stay inside SEC's and Tavily's real
+  tolerance? `ProviderRateLimiter(burst=...)` exists but ships at the conservative 1.0, because a
+  burst is only safe if measured. Revisit in P51 if pacing proves to be the bottleneck.
 
 ## Error Audit Status
 **COMPLETE (P03, 2026-10-01).** `docs/ERROR_AUDIT_LEDGER.md` holds 150 claim rows covering Parts A–F
@@ -533,6 +677,16 @@ and the appendix; 130 required verification and **0 are unresolved** (`make ledg
 `ERROR_LOG.md` carries all nine PRD §86 fields per error plus the ten residual candidates with
 confidence and evidence-quality ratings. Every error has a guard, asserted on every `make check`.
 Residual classification uncertainty is recorded as TD-017 for P56 rather than papered over.
+
+**P05 addition.** Two findings were re-verified first-hand before either reached code (CLAUDE.md
+§0.4). **E7** (the unlock ladder contradicting the challenge tool lists) is carried as manifest
+*data*, so progression mode can demonstrate the ladder while the default mode keeps every challenge
+satisfiable (ADR-012); only the three conflicts the audit evidenced have an `unlock_after`. **R4**
+was re-checked against the providers' own documentation on 2026-10-02 and found worse than recorded:
+"the OpenAI function-calling specification" is itself two shapes (Chat Completions nests under
+`function`, Responses flattens), so the source collapses three envelopes into one. R4's ledger entry
+now carries three dated evidence URLs; it stays a residual candidate because the inner JSON Schema
+really is shared and the advice is sound (ADR-022).
 
 Error categories found: one formula (E1), one ranking (E2), one date/regulatory (E3), one
 regulatory form (E4), two API specifications (E5, E6), one internal logic (E7). The document's
@@ -558,16 +712,17 @@ Not started (P38–P41).
 ## Documentation Status
 | Doc | Status |
 |---|---|
-| README.md | P02: setup, API keys with verified free-tier limits, configuration, quota check, make targets, AI-tools section |
+| README.md | P02: setup, API keys with verified free-tier limits, configuration, quota check, make targets, AI-tools section. P05: `docs/tool_registry.md`, `tools/manifest.yaml`, the null-TTL rule and the manifest-reload mechanism |
 | PRD.md / ARCHITECTURE_BLUEPRINT.md | delivered (v1.0) |
 | docs/API_VIABILITY.md | P02: 12 dependencies verified with evidence links and dates |
-| docs/DECISIONS.md | ADR-001..020 (010, 013 P01; 002, 004, 014..016 P02; 009, 011 P03; 017..020 P04) |
-| docs/REQUIREMENT_TRACEABILITY.md | 56 PRD rows + 9 P02 + 6 P03 + 6 P04 capability rows; 11 rows advanced with tests named |
-| docs/TECHNICAL_DEBT.md | TD-001..020 (TD-010..016 P02, TD-017 P03, TD-018..020 P04; TD-015 closed) |
+| docs/DECISIONS.md | ADR-001..023 (010, 013 P01; 002, 004, 014..016 P02; 009, 011 P03; 017..020 P04; 021..023 P05) |
+| docs/REQUIREMENT_TRACEABILITY.md | 56 PRD rows + 9 P02 + 6 P03 + 6 P04 + 9 P05 capability rows; 16 rows advanced with tests named |
+| docs/TECHNICAL_DEBT.md | TD-001..025 (TD-010..016 P02, TD-017 P03, TD-018..020 P04, TD-021..025 P05; TD-015 closed; TD-001/002 re-pointed to `ara/resilience.py` in P05) |
 | ERROR_LOG.md | P03: 7 confirmed errors (9 fields each) + 10 residual candidates + P02 API notes |
 | docs/ERROR_AUDIT_LEDGER.md | P03: 150 claim rows, 0 unresolved |
 | docs/data_models.md | P04: generated data dictionary, 47 models |
 | docs/schemas/ | P04: generated JSON Schema per model (47 files) |
+| docs/tool_registry.md | P05: the pipeline and its ordering rationale, the FR-008 mechanism, cache/TTL and budget policy, the three source errors bearing on the prompt, and what stays inert until P33-P35 |
 | docs/architecture_specification_final.md | NOT_STARTED |
 | docs/trace_gallery.md | NOT_STARTED |
 | docs/optimization_log.md | NOT_STARTED |
@@ -587,18 +742,31 @@ Not started (P38–P41).
 - Record 10-min Loom (Challenge 4), rename/transfer repo, submit portal form — P57.
 
 ## Next Recommended Task
-P05 — Tool abstraction, registry, cache and budget governor. The models it needs now exist
-(`ToolResult`, `ToolCallRecord`, `AttemptRecord`, `Budgets`), as do the error classes that drive its
-recovery routing and the tracer it must emit `tool_call` spans to. It creates `tools/manifest.yaml`
-with the `unlock_after` data ADR-012 and ERROR_LOG E7 depend on.
+P06 — Cassette infrastructure and the fault injector. It is the right next step because every tool
+from P07 onward needs recorded fixtures to be testable offline, and because free-tier quotas cannot
+support re-running challenges during development (TD-004): the pipeline that would spend those quotas
+now exists, so the replay layer has to land before the tools that use it. P06 also gives P32-P35 the
+fault injection they need to prove the resilience hooks do something once they stop being inert.
 
 ## Last Validation
-`make check` (venv Python 3.13.3, 2026-10-02): ruff ✓, `ruff format --check` ✓ (72 files), mypy
-strict ✓ (65 files), lint-imports 2/2 KEPT, pytest **545 passed, 5 skipped (live)**, coverage
-**93.75%**. `python scripts/export_schemas.py --check` → all 47 schemas and the summary current.
-`make ledger` → unresolved claims **0**, RESULT: OK. Live (P02, unchanged):
-`ARA_LIVE=1 scripts/verify_quotas.py` → 5/5 configured dependencies ok; `ARA_LIVE=1 pytest -m live`
-→ 5 passed.
+`make check` (venv Python 3.13.3, 2026-10-02): ruff ✓, `ruff format --check` ✓ (95 files), mypy
+strict ✓ (88 files), lint-imports 2/2 KEPT, pytest **886 passed, 5 skipped (live)**, coverage
+**95.35%** (gate 80%). `python scripts/export_schemas.py --check` → all 47 schemas and the summary
+current. `make ledger` → unresolved claims **0**, RESULT: OK.
+
+Integration smoke against the *real* `tools/manifest.yaml` rather than a fixture: a tool registered
+as `web_search` resolved the shipped entry's 15 s timeout, `web_search` cache class, two-link
+fallback chain and `cost_credits: 1`; call 1 returned `ok` with one attempt, call 2 was served from
+cache with zero attempts, exactly 1 Tavily credit was recorded, two `tool_call` spans were emitted,
+and the Anthropic envelope published only the available tool.
+
+**Baseline note.** `make check` at the start of P05 failed its coverage gate at **78.06%**, because a
+previous session had left `ara/{schema,http,cache,quota,ratelimit,resilience,budget}.py` and
+`tools/{base,manifest}.py` uncommitted and untested. That was the only pre-existing failure; P05
+tested all nine modules (now 98-100% each) and the gate is green.
+
+Live (P02, unchanged): `ARA_LIVE=1 scripts/verify_quotas.py` → 5/5 configured dependencies ok;
+`ARA_LIVE=1 pytest -m live` → 5 passed.
 
 ## Last Updated
-2026-10-02 (P04)
+2026-10-02 (P05)

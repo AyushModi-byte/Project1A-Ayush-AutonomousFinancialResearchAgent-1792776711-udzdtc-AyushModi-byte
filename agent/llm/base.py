@@ -11,24 +11,28 @@ is deliberately narrow:
 Provider adapters translate HTTP reality into this contract and into :mod:`ara.errors`, flagging
 each failure transient or permanent so the retry policy (ERR-001, P33) can act on it.
 
-``strict_json_schema`` exists because of a verified provider quirk: Groq rejects a strict
-``json_schema`` request unless **every** object sets ``additionalProperties: false``
-(docs/API_VIABILITY.md §4).
-
-:class:`~ara.usage.TokenUsage` is re-exported here rather than redefined: the budget governor
-and the evaluator need the same type, so it lives in ``ara`` and this module imports it (P04).
+Three names are re-exported rather than defined here, so that one definition serves every
+layer: :class:`~ara.usage.TokenUsage` (ADR-020), the :class:`~ara.resilience.RetryPolicy` hook
+and :func:`~ara.schema.strict_json_schema`. The budget governor, the evaluator and the tool
+executor all need them, and ``tools`` may not import ``agent`` (Blueprint §13), so they live in
+``ara`` and this module imports them. ``strict_json_schema`` in particular exists because of a
+verified provider quirk — Groq rejects a strict ``json_schema`` request unless **every** object
+sets ``additionalProperties: false`` (docs/API_VIABILITY.md §4) — and the tool registry publishes
+its schemas through the same function.
 """
 
 from __future__ import annotations
 
 import json
-from collections.abc import Awaitable, Callable, Mapping, Sequence
-from typing import Any, Generic, Protocol, TypeVar, runtime_checkable
+from collections.abc import Mapping, Sequence
+from typing import Generic, Protocol, TypeVar
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from ara.config import TaskClass
 from ara.errors import LLMResponseError
+from ara.resilience import NoRetryPolicy, RetryPolicy
+from ara.schema import strict_json_schema
 from ara.usage import TokenUsage
 
 __all__ = [
@@ -44,7 +48,6 @@ __all__ = [
 ]
 
 _ModelT = TypeVar("_ModelT", bound=BaseModel)
-_T = TypeVar("_T")
 
 
 class TextResult(BaseModel):
@@ -75,37 +78,6 @@ class ModelResult(BaseModel, Generic[_ModelT]):
     #: Raw JSON text the provider returned, kept for tracing and for citation of extractions.
     raw_text: str = ""
     rate_limit: Mapping[str, str] = Field(default_factory=dict)
-
-
-@runtime_checkable
-class RetryPolicy(Protocol):
-    """Retry behaviour injected into adapters (ERR-001).
-
-    P02 ships only :class:`NoRetryPolicy`. The real exponential-backoff-with-jitter policy lands
-    in P33 (TD-001); adapters depend on this protocol so that swap needs no adapter change.
-    """
-
-    async def run(self, operation: str, call: Callable[[], Awaitable[_T]]) -> _T:
-        """Execute ``call``, applying this policy's retry behaviour.
-
-        Args:
-            operation: Short label used in logs and traces, e.g. ``"gemini.generate"``.
-            call: Zero-argument coroutine function performing one attempt.
-        """
-        ...
-
-
-class NoRetryPolicy:
-    """Placeholder policy: one attempt, no retry, no sleep.
-
-    Deliberately inert so that P02 cannot accidentally claim retry behaviour it does not have
-    (CLAUDE.md §0.2 forbids faking recovery). Registered as TD-001; replaced in P33.
-    """
-
-    async def run(self, operation: str, call: Callable[[], Awaitable[_T]]) -> _T:
-        """Execute ``call`` exactly once and return its result."""
-        del operation  # kept for interface compatibility with the P33 policy
-        return await call()
 
 
 class LLMClient(Protocol):
@@ -155,41 +127,6 @@ class LLMClient(Protocol):
     async def aclose(self) -> None:
         """Release the underlying HTTP resources."""
         ...
-
-
-def strict_json_schema(schema: type[BaseModel]) -> dict[str, Any]:
-    """Return a provider-safe JSON Schema for ``schema``.
-
-    Two rewrites are applied to Pydantic's output, both driven by verified provider behaviour
-    (docs/API_VIABILITY.md §4):
-
-    * ``additionalProperties: false`` on every object. Groq returns
-      ``400 … 'additionalProperties:false' must be set on every object`` without it.
-    * every declared property listed in ``required``. OpenAI-compatible strict mode has no notion
-      of an optional key, so a field the model may legitimately omit must be typed as nullable
-      (``X | None``) rather than given a default.
-
-    ``$defs`` and ``$ref`` are left intact: both verified providers resolve them.
-    """
-    document = schema.model_json_schema()
-    _tighten(document)
-    return document
-
-
-def _tighten(node: object) -> None:
-    """Recursively enforce the strict-mode invariants on a JSON Schema node, in place."""
-    if isinstance(node, list):
-        for item in node:
-            _tighten(item)
-        return
-    if not isinstance(node, dict):
-        return
-    properties = node.get("properties")
-    if isinstance(properties, dict):
-        node["additionalProperties"] = False
-        node["required"] = list(properties.keys())
-    for value in node.values():
-        _tighten(value)
 
 
 def parse_json_payload(

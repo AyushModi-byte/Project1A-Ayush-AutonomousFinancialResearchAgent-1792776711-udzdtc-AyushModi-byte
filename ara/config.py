@@ -335,6 +335,59 @@ class BudgetsConfig(_StrictModel):
     logical_call_caps: dict[str, int]
     #: Separate allowance for retry and fallback attempts.
     attempt_multiplier: float = Field(default=2.0, ge=1.0)
+    #: Wall-clock SLA per urgency level, in seconds (PRD §7; source B4.1, ledger B-16).
+    urgency_sla_seconds: dict[str, int] = Field(default_factory=dict)
+    #: LLM token allowance for one research task (ADR-007).
+    task_token_budget: int = Field(default=25_000, gt=0)
+    #: Ceiling on physical attempts within one logical call, so one flaky tool cannot spend the
+    #: whole attempt allowance (ERR-001 allows at most 5).
+    max_attempts_per_call: int = Field(default=5, ge=1)
+
+    @model_validator(mode="after")
+    def _check_caps(self) -> BudgetsConfig:
+        """Reject non-positive caps: a zero cap would silently forbid every call."""
+        bad = sorted(name for name, cap in self.logical_call_caps.items() if cap < 1)
+        if bad:
+            raise ValueError(
+                f"budgets.yaml: logical_call_caps must be >= 1, got 0 or less for {bad}"
+            )
+        bad_sla = sorted(name for name, sla in self.urgency_sla_seconds.items() if sla < 1)
+        if bad_sla:
+            raise ValueError(f"budgets.yaml: urgency_sla_seconds must be >= 1 for {bad_sla}")
+        return self
+
+    def logical_call_cap(self, report_type: str) -> int:
+        """Return the logical-call cap for ``report_type``.
+
+        Raises:
+            ConfigError: If the report type has no cap. Defaulting here would let a new report type
+                run with an unintended allowance, which is the opposite of what a budget is for.
+        """
+        try:
+            return self.logical_call_caps[report_type]
+        except KeyError as exc:
+            known = ", ".join(sorted(self.logical_call_caps))
+            raise ConfigError(
+                f"No logical-call cap configured for report type {report_type!r}. "
+                f"Add it to config/budgets.yaml. Known types: {known}.",
+                context={"report_type": report_type},
+            ) from exc
+
+    def sla_seconds(self, urgency: str) -> int:
+        """Return the SLA for ``urgency`` in seconds.
+
+        Raises:
+            ConfigError: If the urgency level has no SLA.
+        """
+        try:
+            return self.urgency_sla_seconds[urgency]
+        except KeyError as exc:
+            known = ", ".join(sorted(self.urgency_sla_seconds))
+            raise ConfigError(
+                f"No SLA configured for urgency {urgency!r}. Add it to config/budgets.yaml. "
+                f"Known levels: {known}.",
+                context={"urgency": urgency},
+            ) from exc
 
     def provider(self, name: str) -> ProviderBudget:
         """Return the budget for ``name``.
