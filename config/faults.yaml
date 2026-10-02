@@ -1,0 +1,77 @@
+# Failure-injection profiles (PRD §73, Blueprint §11, ERR-006).
+#
+# Read by agent/fault_injection.py::load_fault_config. Nothing loads a profile implicitly: a caller
+# names one, and a mistyped name is a ConfigError rather than a silent fall back to `off`. A
+# Challenge 8 run that quietly injected nothing would report resilience it never demonstrated.
+#
+# PROVENANCE OF THE RATES. Both numbers come from the Error Audit ledger, not from the source text
+# read directly (CLAUDE.md §0.4):
+#   * 10% baseline  - ledger row B-17 (source B4.1 p.35, "intermittent network failures on 10% of
+#     external API calls"), resolved OK as a baseline injection parameter.
+#   * 50% Challenge 8 - ledger row B-09 (source B2.1 p.32, "simulate 50% failure rate"), resolved OK:
+#     a challenge-specific rate, not a contradiction of the 10% baseline.
+# Neither is a factual claim about the world, so neither can be "wrong"; what the audit established
+# is that the two coexist deliberately. See docs/ERROR_AUDIT_LEDGER.md.
+#
+# WHY EVERY ACTIVE PROFILE CARRIES A SEED. The acceptance criterion for this harness is a
+# *reproducible* fault sequence, so FaultConfig rejects an active profile with no seed. The seeds
+# below are arbitrary constants; what matters is that they are fixed and recorded, so a challenge
+# artefact can be regenerated exactly.
+#
+# WHY EVERY FAULT IS A FAILURE. There is deliberately no "wrong value" or "plausible but incorrect
+# number" fault kind. Injecting fabricated financial data is exactly what CLAUDE.md §0.2 forbids, and
+# a report built on it would be indistinguishable from a real one. `empty_result` and `stale_data`
+# therefore model *quality* failures - the call returned nothing usable - not invented payloads.
+
+version: 1
+
+profiles:
+  # The default. No rules, so FaultInjector delegates every call untouched and needs no seed.
+  # Present as a named profile so a runner can be pointed at "off" explicitly rather than by
+  # passing None, which makes the intent visible in a command line and in a trace.
+  #
+  # The quotes are load-bearing: YAML 1.1 resolves a bare `off` to the boolean false, so an unquoted
+  # key here becomes `False` and no lookup by the string "off" can ever match it.
+  "off": {}
+
+  # ERR-006 baseline: 10% of calls to any external tool fail, with all seven fault kinds in play.
+  # `default` rather than a per-tool list, because B4.1 describes the rate as applying to external
+  # API calls generally. Local tools (calculation_engine, vector_db_*, report_generator) still reach
+  # the injector but are governed by this same rule; they have no network to fail, so injecting into
+  # them rehearses the executor's error path rather than a provider's, which is harmless and
+  # occasionally useful.
+  baseline:
+    seed: 20261002
+    default:
+      probability: 0.10
+
+  # Challenge 8 (NVIDIA full report under failure): 50% on the two tools the challenge names, and
+  # nothing injected anywhere else, so the report's degradation is attributable to those two sources.
+  challenge_8:
+    seed: 80000008
+    tools:
+      financial_data_api:
+        probability: 0.50
+      sec_filing_search:
+        probability: 0.50
+
+  # Targeted single-kind profiles, for the error-path tests and for isolating one recovery route when
+  # P33-P35 land. Each fails one tool deterministically, so a test asserts on a known outcome rather
+  # than on a sampled one.
+  always_timeout:
+    seed: 1
+    default:
+      probability: 1.0
+      kinds: [timeout]
+
+  always_rate_limited:
+    seed: 2
+    default:
+      probability: 1.0
+      kinds: [rate_limited]
+
+  always_auth_error:
+    seed: 3
+    default:
+      probability: 1.0
+      kinds: [auth_error]

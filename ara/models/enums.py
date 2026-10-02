@@ -187,6 +187,10 @@ class AttemptOutcome(StrEnum):
     CONNECTION_ERROR = "connection_error"
     CIRCUIT_OPEN = "circuit_open"
     BUDGET_EXHAUSTED = "budget_exhausted"
+    DATA_QUALITY = "data_quality"
+    """The call completed but returned nothing usable - no results, or data too old to cite. Kept
+    distinct from MALFORMED because the response was well-formed; the *content* was the problem, and
+    conflating them would make a source that is merely empty look like one that is broken."""
 
 
 class BreakerState(StrEnum):
@@ -365,6 +369,12 @@ class SpanKind(StrEnum):
     THOUGHT = "thought"
     TOOL_CALL = "tool_call"
     ATTEMPT = "attempt"
+    INJECTED_FAULT = "injected_fault"
+    """A fault deliberately injected by ``agent/fault_injection.py`` (PRD §73).
+
+    Not in the Blueprint §12 kind list, which enumerates the kinds a *production* run emits. A
+    distinct kind is what makes an injected failure separable from a real one by filtering the trace
+    rather than by matching a string in an error message, which is the Challenge 8 requirement."""
     FALLBACK = "fallback"
     BREAKER = "breaker"
     MEMORY_READ = "memory_read"

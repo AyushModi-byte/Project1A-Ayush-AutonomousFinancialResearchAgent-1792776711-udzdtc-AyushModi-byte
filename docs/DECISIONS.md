@@ -476,5 +476,70 @@ Record every important decision here. Do not change an accepted decision without
 - **Date:** 2026-10-02
 - **Status:** Accepted
 
+## ADR-024 — Cassettes are respx-based and live under `tests/`, not vcrpy and not in production
+- **Context:** PRD §69-§70 need offline replay of real integrations, and the prompt allows "vcrpy or
+  respx-based". Separately, something has to decide whether the engine is production code.
+- **Options considered:** (a) vcrpy, the conventional choice; (b) respx, already a dev dependency;
+  (c) put the engine in `ara/` so a challenge runner could replay from a script.
+- **Selected option:** (b) for the library and `tests/cassettes/` for the location.
+- **Reason:** every client in this project is an `httpx.AsyncClient` (ADR-014) and respx intercepts at
+  the httpx transport layer, where vcrpy's httpx support is a shim over a library built for
+  `requests`/`urllib3`; adopting vcrpy would have added a dependency to get a worse fit, and respx was
+  already in use by the P02 adapter tests. The location follows CLAUDE.md §0.2: a replayed response
+  must not be reachable from a production code path, or a run could report a cassette as live data.
+  PRD §70's offline challenge replay happens in `tests/e2e/`, so test-only is sufficient.
+- **Trade-offs:** record/replay is ~200 lines we own rather than a library's. That cost buys exact
+  control over scrubbing and matching, which is where the safety property lives. If a *script* ever
+  needs cassette replay, the engine is promoted deliberately at that point rather than pre-emptively.
+- **Consequences:** matching is on method + scrubbed URL in recorded order; a miss is a loud error,
+  never a passthrough. The record path's network leg is only covered by a `live` test (TD-026).
+- **Date:** 2026-10-02
+- **Status:** Accepted
+
+## ADR-025 — An injected fault is a distinct span kind, and is always a failure
+- **Context:** PRD §73 wants injected faults logged to the trace as `injected_fault`, and the P06
+  acceptance criterion is that they are distinguishable from real failures. Blueprint §12 fixes a
+  closed list of span kinds, which does not include one.
+- **Options considered:** (a) reuse `attempt`/`tool_call` and mark it with an attribute; (b) match on
+  a marker string in the error message; (c) add `SpanKind.INJECTED_FAULT`.
+- **Selected option:** (c), plus the `[INJECTED FAULT]` message marker as a secondary signal.
+- **Reason:** a distinct kind lets a reader *filter* a trace rather than scan it, and an attribute on
+  a shared kind is easy to drop in a refactor without any test noticing. Option (b) alone is the worst
+  of these: a message is prose, and matching production behaviour against prose is how a rename
+  silently breaks an analysis. Blueprint §12's list enumerates the kinds a *production* run emits, so
+  an injected fault being absent from it is expected rather than a conflict.
+- **Trade-offs:** a documented deviation from Blueprint §12, and one more enum member and schema
+  re-export. The message marker is retained because a `ToolResult` can travel away from its span.
+- **Consequences:** also decided here: **every** fault kind is a failure. There is deliberately no
+  "wrong value" kind, because injecting fabricated financial data is what CLAUDE.md §0.2 forbids and a
+  report built on it would be indistinguishable from a real one. `empty_result` and `stale_data` are
+  therefore modelled as *quality* failures, and a test asserts for all seven kinds that no `data` and
+  no `provenance` come back. `AttemptOutcome.DATA_QUALITY` was added for those two, because recording
+  them as `MALFORMED` would make a source that is merely empty look like one that is broken.
+- **Date:** 2026-10-02
+- **Status:** Accepted
+
+## ADR-026 — `get_logger` returns a lazy proxy, so module-scope loggers honour later configuration
+- **Context:** P04 implemented `ara.logging.get_logger` as `structlog.get_logger().bind(component=…)`.
+  P06 added the first production module to hold a module-scope logger
+  (`agent/fault_injection.py`), and its warnings did not appear in the configured stream.
+- **Options considered:** (a) require every call site to fetch its logger inside the function;
+  (b) return a lazy proxy from `get_logger` so binding happens at first use.
+- **Selected option:** (b).
+- **Reason:** `.bind()` on structlog's lazy proxy materialises the configuration *at bind time*. A
+  logger created during import — the natural place for one — therefore froze whatever configuration
+  existed before `configure_logging` ran, wrote unstructured output to stderr, and **bypassed the
+  redaction processor entirely**. That last part makes this a secrets-hygiene defect (SEC-001) rather
+  than a formatting one. Option (a) would work but puts the burden on every future call site and fails
+  silently when forgotten, which is the same failure mode one layer up.
+- **Trade-offs:** the returned object is a `BoundLoggerLazyProxy` rather than a `BoundLogger`; it
+  quacks identically and the annotation is kept for callers. Binding cost moves to first use, which is
+  immaterial.
+- **Consequences:** `test_a_module_scope_logger_honours_configuration_set_after_import` plants a canary
+  secret and asserts both that the line reaches the configured stream and that the canary does not.
+  Every module from P06 onward can safely hold a module-level logger.
+- **Date:** 2026-10-02
+- **Status:** Accepted
+
 ## ADR template
 ADR ID · Decision · Context · Options considered · Selected option · Reason · Trade-offs · Consequences · Date · Status

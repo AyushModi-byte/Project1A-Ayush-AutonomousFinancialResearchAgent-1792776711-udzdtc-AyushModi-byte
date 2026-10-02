@@ -29,12 +29,27 @@ from pydantic import BaseModel
 from ara.budget import BudgetGovernor, TaskBudget
 from ara.cache import SqliteCache, cache_key
 from ara.config import BudgetsConfig, ProviderBudget, TtlConfig
-from ara.errors import BudgetExhaustedError, ToolNotFoundError
+from ara.errors import (
+    AraError,
+    BudgetExhaustedError,
+    CircuitOpenError,
+    DataQualityError,
+    QuotaExhaustedError,
+    SchemaValidationError,
+    StaleDataError,
+    ToolAuthError,
+    ToolExecutionError,
+    ToolNotFoundError,
+    ToolRateLimitError,
+    ToolTimeoutError,
+    ToolUnavailableError,
+)
 from ara.ids import IdFactory
 from ara.models.enums import (
     AttemptOutcome,
     BreakerState,
     DocType,
+    ErrorClass,
     SpanKind,
     SpanStatus,
     ToolStatus,
@@ -57,7 +72,7 @@ from tests.fixtures.tools import (
     echo_class,
 )
 from tools.base import BaseTool, RunMode
-from tools.executor import ToolExecutor
+from tools.executor import ToolExecutor, ToolRunner, failure_result
 from tools.manifest import ManifestEntry, ToolManifest
 from tools.tool_registry import ToolRegistry
 
@@ -949,5 +964,102 @@ async def test_concurrent_identical_calls_all_return_the_same_answer() -> None:
         assert {result.data["echoed"] for result in results} == {"hi"}
         assert harness.cache is not None
         assert harness.cache.size() == 1
+    finally:
+        harness.close()
+
+
+# --------------------------------------------------------------------------- error classification
+async def test_a_timeout_is_classified_transient_so_it_can_be_retried() -> None:
+    """P05 recorded a timeout as *permanent*, which would stop ERR-001 ever retrying one.
+
+    ``asyncio.wait_for`` raises the builtin ``TimeoutError``, which carries no ``ErrorClass``, and
+    ``failure_result`` treats an unknown exception as permanent — correctly, since an exception that
+    never declared itself retryable must not be retried on a guess. The fix is to wrap it in
+    :class:`~ara.errors.ToolTimeoutError` at the point the timeout is detected.
+    """
+    harness = Harness(SlowTool())
+    try:
+        result = await harness.executor.execute("slow", ARGS)
+        assert result.attempts[0].outcome is AttemptOutcome.TIMEOUT
+        assert result.attempts[0].error_class == ErrorClass.TRANSIENT.value
+    finally:
+        harness.close()
+
+
+@pytest.mark.parametrize(
+    ("exception", "outcome", "error_class"),
+    [
+        (
+            ToolTimeoutError("slow", tool="t"),
+            AttemptOutcome.TIMEOUT,
+            ErrorClass.TRANSIENT,
+        ),
+        (
+            ToolRateLimitError("429", tool="t", status_code=429),
+            AttemptOutcome.RATE_LIMITED,
+            ErrorClass.TRANSIENT,
+        ),
+        (
+            ToolUnavailableError("503", tool="t", status_code=503),
+            AttemptOutcome.SERVER_ERROR,
+            ErrorClass.TRANSIENT,
+        ),
+        (
+            ToolAuthError("401", tool="t", status_code=401),
+            AttemptOutcome.AUTH_ERROR,
+            ErrorClass.PERMANENT,
+        ),
+        (
+            SchemaValidationError("bad shape"),
+            AttemptOutcome.MALFORMED,
+            ErrorClass.PERMANENT,
+        ),
+        (StaleDataError("too old"), AttemptOutcome.DATA_QUALITY, ErrorClass.QUALITY),
+        (DataQualityError("nothing usable"), AttemptOutcome.DATA_QUALITY, ErrorClass.QUALITY),
+        (
+            QuotaExhaustedError("spent", tool="t"),
+            AttemptOutcome.BUDGET_EXHAUSTED,
+            ErrorClass.QUOTA,
+        ),
+        (
+            CircuitOpenError("open", tool="t"),
+            AttemptOutcome.CIRCUIT_OPEN,
+            ErrorClass.TRANSIENT,
+        ),
+    ],
+)
+def test_each_error_type_classifies_to_its_own_outcome(
+    exception: AraError, outcome: AttemptOutcome, error_class: ErrorClass
+) -> None:
+    """Classification is by exception *type*, so each type must reach a distinct outcome.
+
+    A 429 reported as a generic server error would make the rate-limit metrics under-count and would
+    send the P33 backoff policy down the wrong branch.
+    """
+    result = failure_result("t", exception, latency_ms=5)
+    assert result.attempts[0].outcome is outcome
+    assert result.attempts[0].error_class == error_class.value
+
+
+def test_an_unrecognised_exception_is_treated_as_permanent() -> None:
+    """Retrying an exception that never declared itself retryable would be a guess."""
+    result = failure_result("t", RuntimeError("something else"), latency_ms=1)
+    assert result.attempts[0].error_class == ErrorClass.PERMANENT.value
+    assert result.attempts[0].outcome is AttemptOutcome.SERVER_ERROR
+
+
+def test_a_subclass_is_classified_before_its_base() -> None:
+    """``ToolTimeoutError`` subclasses ``ToolExecutionError``, so table order decides the result."""
+    specific = failure_result("t", ToolTimeoutError("slow", tool="t"), latency_ms=1)
+    general = failure_result("t", ToolExecutionError("other", tool="t"), latency_ms=1)
+    assert specific.attempts[0].outcome is AttemptOutcome.TIMEOUT
+    assert general.attempts[0].outcome is AttemptOutcome.SERVER_ERROR
+
+
+def test_the_executor_satisfies_the_tool_runner_protocol() -> None:
+    """So the fault injector can wrap it without the graph knowing which one it holds."""
+    harness = Harness(EchoTool())
+    try:
+        assert isinstance(harness.executor, ToolRunner)
     finally:
         harness.close()

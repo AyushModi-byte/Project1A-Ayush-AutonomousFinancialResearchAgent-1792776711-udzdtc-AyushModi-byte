@@ -3,14 +3,14 @@
 > Single source of truth. Claude Code MUST read this before every task and update it after every task (see CLAUDE.md §3). Never mark COMPLETED merely because code was written.
 
 ## Current Phase
-Phase 1 — Foundation (P01–P05 complete)
+Phase 1 — Foundation complete (P01–P06). Next phase: the twelve tools (P07–P17).
 
 ## Current Task
-P05 — Tool Abstraction, Registry, Execution Layer, Cache and Budget Governor (COMPLETED); awaiting
-P06
+P06 — Recorded-Fixture (Cassette) Infrastructure and Fault-Injection Harness (COMPLETED); awaiting
+P07
 
 ## Overall Completion
-5 / 57 prompts COMPLETED (8.8%)
+6 / 57 prompts COMPLETED (10.5%)
 
 ## Task Register
 Statuses: NOT_STARTED · IN_PROGRESS · BLOCKED · COMPLETED · NEEDS_REWORK
@@ -22,7 +22,7 @@ Statuses: NOT_STARTED · IN_PROGRESS · BLOCKED · COMPLETED · NEEDS_REWORK
 | P03 | Error audit scaffold & claims ledger | COMPLETED | 2026-10-01 | 2026-10-01 | docs/ERROR_AUDIT_LEDGER.md, ERROR_LOG.md, config/{source_tiers,error_audit_corrections}.yaml, scripts/check_ledger.py, tests/unit/{test_error_audit_guards,test_check_ledger}.py | 77 added (281 total offline): guards 42, checker 35 | `make check` green (281 passed, coverage 94.63%); `make ledger` unresolved = 0 | 7 errors confirmed + 10 residual candidates; ADR-009 accepted, ADR-011 filled; TD-017 |
 | P04 | Domain models, logging, tracing | COMPLETED | 2026-10-01 | 2026-10-02 | ara/models/ (10 modules), ara/{errors,logging,tracing,usage,clock,ids}.py, scripts/export_schemas.py, docs/schemas/ (47), docs/data_models.md, 5 test modules | 264 added (545 total offline): models 109, logging 47, observability support 30, state 27, tracing 27, schema export 24 | `make check` green (545 passed, coverage 93.75%, mypy strict 65 files); `make schemas --check` current | ADR-017..020; TD-015 closed, TD-018..020 added |
 | P05 | Tool abstraction, registry, cache, budget | COMPLETED | 2026-10-02 | 2026-10-02 | `tools/{base,manifest,manifest.yaml,adapters,tool_registry,executor}.py`, `ara/{schema,http,cache,quota,ratelimit,resilience,budget}.py`, `ara/config.py`, `config/{budgets,ttl}.yaml`, `agent/llm/base.py`, `docs/tool_registry.md`, 10 test modules + `tests/fixtures/tools.py` | 341 added (886 total offline): executor 52, registry 45, budget 39, adapters 33, base 32, manifest 30, cache 29, ratelimit 28, http+resilience 28, quota 25 | `make check` green (886 passed, coverage 95.35%, mypy strict 88 files, lint-imports 2/2); `make schemas --check` current; `make ledger` unresolved = 0; integration smoke against the real manifest | ADR-021..023; TD-021..025 added, TD-001/002 re-pointed to `ara/resilience.py`; ERROR_LOG R4 re-verified |
-| P06 | Cassette infra & fault injector | NOT_STARTED | – | – | – | – | – | – |
+| P06 | Cassette infra & fault injector | COMPLETED | 2026-10-02 | 2026-10-02 | `tests/cassettes/{__init__,cassette,scrub}.py`, `agent/fault_injection.py`, `config/faults.yaml`, `tests/faults/{helpers,test_fault_injection}.py`, `tests/unit/test_cassettes.py`, `tests/integration/test_cassette_recording.py`, `tests/conftest.py`, `ara/{errors,logging}.py`, `ara/models/enums.py`, `tools/executor.py`, `docs/testing.md` | 103 added (989 total offline, 7 live): fault injection 53, cassettes 36, executor classification 13, logging regression 1 | `make check` green (989 passed, 7 live-skipped, coverage 95.58%, mypy strict 96 files, lint-imports 2/2); `make schemas --check` current; `make ledger` unresolved = 0 | ADR-024..026; TD-026..029 added; fixed two defects in P04/P05 (timeout classified permanent; module-scope logger bypassed redaction) |
 | P07 | T01 sec_filing_search | NOT_STARTED | – | – | – | – | – | – |
 | P08 | T04 financial_data_api | NOT_STARTED | – | – | – | – | – | – |
 | P09 | T02 web_search | NOT_STARTED | – | – | – | – | – | – |
@@ -381,6 +381,99 @@ and hoped for. Concretely, each of these is a hard validation error rather than 
 
 **Status:** COMPLETED
 
+## P06 record — Recorded-Fixture (Cassette) Infrastructure and Fault-Injection Harness
+**Plan (written before coding):**
+1. Baseline `make check`: green — ruff/format clean, mypy strict 88 files, lint-imports 2/2,
+   886 passed + 5 live-skipped, coverage 95.35%. No pre-existing failures.
+2. Cassette engine on **respx**, not vcrpy: every client in this project is httpx (ADR-014), respx is
+   already a dev dependency, and vcrpy's httpx support is a shim. Record under `ARA_RECORD=1`,
+   replay-only by default, fixtures at `tests/fixtures/<tool>/<name>.json`.
+3. Scrubber: strip request/response auth headers, key query parameters and any registered secret
+   before a cassette is written; a canary-secret test proves it, and replay asserts the stored file
+   is clean so a hand-edited cassette cannot reintroduce a key.
+4. Fix two P05 defects this prompt exposes: `asyncio.wait_for`'s builtin `TimeoutError` is recorded
+   with `error_class="permanent"`, so ERR-001 would never retry a timeout; and there are no typed
+   tool errors for 429/503/auth, so every one classifies as `SERVER_ERROR`. Add
+   `ToolTimeoutError`/`ToolRateLimitError`/`ToolUnavailableError`/`ToolAuthError` mirroring the
+   existing LLM hierarchy, and wrap the timeout.
+5. Add `AttemptOutcome.DATA_QUALITY` and `SpanKind.INJECTED_FAULT`; re-run `make schemas`.
+6. Refactor `ToolExecutor._failure` to a module-level `failure_result()` so the injector reuses one
+   classification path rather than duplicating it (CLAUDE.md §2 forbids duplicated logic).
+7. `agent/fault_injection.py`: `FaultKind` (7 kinds), `FaultConfig`, `FaultInjector` wrapping any
+   `ToolRunner`. Seeded RNG, per-tool probability, `injected_fault` span, off unless configured,
+   warned loudly on construction. Every fault produces a *failure*, never a fabricated success.
+8. `config/faults.yaml`: profiles `off` (default), `baseline` (10%, ledger B-17) and `challenge_8`
+   (50% on T01+T04, ledger B-09) — both rates cited to audited ledger rows, not copied from source.
+9. `tests/faults/` helpers + `fake_clock`, `seeded_rng`, `injected_registry` fixtures; move the P05
+   doubles into them so there is one set. Tests: replay determinism, scrubber canary, measured rate
+   within tolerance over N seeded trials, fault→ErrorClass mapping, identical sequence across runs
+   at 50%/fixed seed, injected vs real failures distinguishable in a trace.
+10. GATE + `make schemas --check` + `make ledger`; docs `docs/testing.md`, ADRs, TECHNICAL_DEBT,
+    REQUIREMENT_TRACEABILITY, README, PROGRESS.
+
+**What was built.** A respx-based cassette engine under `tests/cassettes/` (record under
+`ARA_RECORD=1`, replay by default, scrub before write), the production-visible
+`agent/fault_injection.py` with six profiles in `config/faults.yaml`, and the shared determinism
+fixtures (`fake_clock`, `fake_sleeper`, `seeded_rng`, `injected_registry`). 103 offline tests plus 2
+live ones.
+
+**Three decisions worth the space.**
+
+*respx over vcrpy, and `tests/` over `ara/`.* Every client here is an `httpx.AsyncClient` (ADR-014)
+and respx intercepts at that transport; vcrpy's httpx support is a shim over a library built for
+`requests`. Keeping the engine in `tests/` follows CLAUDE.md §0.2 — a replayed response must not be
+reachable from a production code path, or a run could report a cassette as live data. ADR-024.
+
+*Every injected fault is a failure.* It would have been easy to add a "wrong value" kind that returned
+plausible-but-incorrect financial data, and it would have made for a more dramatic Challenge 8. It is
+also exactly the fabrication CLAUDE.md §0.2 forbids, and a report built on it would be
+indistinguishable from a real one. So `empty_result` and `stale_data` model *quality* failures — the
+call completed and returned nothing usable — and a parametrised test asserts for all seven kinds that
+neither `data` nor `provenance` ever comes back. ADR-025.
+
+*A distinct span kind, not a marker string.* The acceptance criterion is that injected faults are
+distinguishable from real ones. `SpanKind.INJECTED_FAULT` lets a reader *filter* a trace; a marker in
+an error message would mean matching production behaviour against prose, which a rename silently
+breaks. This is a documented deviation from Blueprint §12's closed kind list, on the grounds that §12
+enumerates what a *production* run emits. The message marker is kept as a secondary signal, for a
+`ToolResult` that has travelled away from its span.
+
+**Two defects in earlier prompts, found by building this.** Both are fixed with regression tests, and
+both are the kind that a passing test suite would never have surfaced on its own.
+
+*A timeout was classified permanent (P05).* `asyncio.wait_for` raises the builtin `TimeoutError`,
+which carries no `ErrorClass`, and `failure_result` treats an unknown exception as permanent —
+correctly, since an exception that never declared itself retryable must not be retried on a guess. The
+consequence was that ERR-001 would never retry a timeout, the single most retryable thing a provider
+does. The executor now wraps it in `ToolTimeoutError`. P05 also had no typed errors for 429/503/auth,
+so all three classified as a generic `server_error`; `ToolRateLimitError`, `ToolUnavailableError` and
+`ToolAuthError` now mirror the existing LLM hierarchy, and there is one test per type asserting both
+its `ErrorClass` and its `AttemptOutcome`.
+
+*A module-scope logger bypassed redaction (P04).* `structlog.get_logger().bind(...)` materialises the
+configuration at bind time, so a logger created during import froze whatever existed before
+`configure_logging` ran — writing unstructured output to stderr **and skipping the redaction
+processor**. `agent/fault_injection.py` was the first production module to hold one, which is how this
+came to light. That makes it a secrets-hygiene fix (SEC-001), not a formatting one. `get_logger` now
+returns a lazy proxy; the regression test plants a canary and asserts both that the line reaches the
+configured stream and that the canary does not appear in it. ADR-026.
+
+**Rates traced to the audit, not the source.** The 10% baseline and the 50% Challenge-8 rate are cited
+to ledger rows B-17 and B-09, both resolved `OK` as deliberately coexisting parameters, and
+`config/faults.yaml` records that provenance inline (CLAUDE.md §0.4).
+
+**One YAML trap worth recording.** The `off` profile key is quoted, because YAML 1.1 resolves a bare
+`off` to the boolean `false` — an unquoted key becomes `False` and no lookup by the string `"off"` can
+ever match it. Caught by running the loader rather than by reading it.
+
+**Honest scope limits.** An injected fault currently demonstrates the *failure* path, not recovery:
+retry and the breaker are still inert (TD-001, TD-002) and nothing walks a fallback chain until P34, so
+a pre-P33 Challenge 8 run must not be read as evidence of resilience (TD-029). No tool cassettes exist
+because no tool exists (TD-027), and the injector is not wired into a graph because the graph lands in
+P25 (TD-028).
+
+**Status:** COMPLETED
+
 ## P05 record — Tool Abstraction, Registry, Execution Layer, Cache and Budget Governor
 **Plan (written before coding):**
 1. Baseline `make check`: ruff/format clean, mypy strict 74 files, lint-imports 2/2 KEPT, 545 passed
@@ -467,14 +560,19 @@ TECHNICAL_DEBT with its prompt reference.
 - P03 Error Audit: claims ledger, seven confirmed errors, guards (2026-10-01)
 - P04 Domain models, structured logging and tracing (2026-10-02)
 - P05 Tool abstraction, registry, execution layer, cache and budget governor (2026-10-02)
+- P06 Cassette infrastructure and the fault-injection harness (2026-10-02)
 
 ## In Progress
 (none)
 
 ## Pending Tasks
-P06–P57 (see register)
+P07–P57 (see register)
 
 ## Files Created
+P06: `tests/cassettes/{__init__,cassette,scrub}.py`, `agent/fault_injection.py`,
+`config/faults.yaml`, `tests/faults/helpers.py`, `tests/faults/test_fault_injection.py`,
+`tests/unit/test_cassettes.py`, `tests/integration/test_cassette_recording.py`, `docs/testing.md`
+
 P05: `tools/{base,manifest,adapters,tool_registry,executor}.py`, `tools/manifest.yaml`,
 `ara/{schema,http,cache,quota,ratelimit,resilience,budget}.py`, `docs/tool_registry.md`,
 `tests/fixtures/tools.py`,
@@ -499,6 +597,19 @@ P02: `ara/config.py`, `ara/errors.py`, `agent/llm/{__init__,base,http_client,gem
 P01: `.gitignore`, `pyproject.toml`, `setup.py`, `requirements.txt`, `Makefile`, `README.md`, `.zetheta-project.json`, `{ara,agent,graph,tools,memory,synthesis,verification,evaluation,scripts}/__init__.py`, `tests/__init__.py`, `tests/{unit,component,integration,e2e,stress,faults,fixtures}/__init__.py`, `tests/conftest.py`, `tests/unit/test_smoke.py`, `tests/unit/test_network_guard.py`, `.gitkeep` in `config/ results/ results/traces/curated/ docs/challenges/`
 
 ## Files Modified
+P06: `ara/errors.py` (`ToolTimeoutError`, `ToolRateLimitError`, `ToolUnavailableError`,
+`ToolAuthError` — mirroring the existing LLM hierarchy, so a 429 no longer classifies as a generic
+server error), `ara/logging.py` (`get_logger` returns a lazy proxy — ADR-026, a secrets-hygiene fix),
+`ara/models/enums.py` (`AttemptOutcome.DATA_QUALITY`, `SpanKind.INJECTED_FAULT`),
+`tools/executor.py` (wraps the asyncio timeout in `ToolTimeoutError`; `_failure` extracted to a
+module-level `failure_result` the injector reuses; `ToolRunner` protocol added),
+`tests/conftest.py` (`fake_clock`, `fake_sleeper`, `seeded_rng`, `injected_registry`),
+`tests/unit/test_tool_executor.py` + `tests/unit/test_logging.py` (regression tests for the two
+defects), `docs/schemas/{AttemptRecord,Span,ToolCallRecord,ToolResult}.json` + `docs/data_models.md`
+(re-exported for the two new enum members), `docs/DECISIONS.md` (ADR-024..026),
+`docs/TECHNICAL_DEBT.md` (TD-026..029), `docs/REQUIREMENT_TRACEABILITY.md` (8 P06 capability rows),
+`README.md` (`docs/testing.md`, `config/faults.yaml`)
+
 P05: `ara/config.py` (`BudgetsConfig.urgency_sla_seconds`, `task_token_budget`,
 `max_attempts_per_call`, plus `logical_call_cap()` / `sla_seconds()` accessors that refuse an
 unconfigured type rather than defaulting), `config/budgets.yaml` (urgency SLAs, task token budget,
@@ -538,6 +649,17 @@ P02 capability rows added), `ERROR_LOG.md` (P02 API verification notes for the P
 P01: moved `docs/{PRD,ARCHITECTURE_BLUEPRINT,PROJECT_PROGRESS,ERROR_LOG}.md` → repo root (git mv); `docs/DECISIONS.md` (ADR-010 accepted, ADR-013 added); `docs/REQUIREMENT_TRACEABILITY.md` (56 rows imported); `docs/TECHNICAL_DEBT.md` (TD-006..009)
 
 ## Tests Added
+P06: 154 tests. `test_fault_injection.py` 53 — including the two acceptance criteria
+(`test_a_fixed_seed_produces_an_identical_fault_sequence`,
+`test_an_injected_fault_is_distinguishable_from_a_real_one_in_a_trace`), one parametrised case per
+fault kind asserting its `ErrorClass` *and* `AttemptOutcome`, a measured-rate test whose band is four
+binomial standard deviations rather than a tuned constant, and a test that **no** fault kind ever
+returns `data` or `provenance`. `test_cassettes.py` 36 — replay determinism and closure, every loader
+rejection path, and the canary-absent guarantee asserted against the bytes on disk. 13 executor
+classification tests and 1 logging regression test for the two defects below.
+`test_cassette_recording.py` 2 (`live`) for the record path's network leg — not counted in the 103,
+which are the offline additions.
+
 P05: 341 tests. `test_tool_executor.py` 52 (the acceptance test asserts one call end to end —
 result, provenance, quota spend, cache write, budget accounting and the `tool_call` span — then the
 step *orderings*: a cache hit skips the breaker, a quota refusal does not spend the call budget, a
@@ -574,8 +696,10 @@ cassettes replaying real 2026-10-01 response shapes), `test_llm_router.py` 15,
 `test_live_providers.py` 5 (marked `live`)
 
 ## Tests Passing
-886 / 886 offline (13 P01 + 191 P02 + 77 P03 + 264 P04 + 341 P05); 5 live tests pass with
-ARA_LIVE=1. Coverage 95.35% (gate 80%). Every module P05 touched is at 98–100%.
+989 / 989 offline (13 P01 + 191 P02 + 77 P03 + 264 P04 + 341 P05 + 103 P06); 7 live tests (5 P02
+providers + 2 P06 recording) skipped unless ARA_LIVE=1. Coverage 95.58% (gate 80%).
+`agent/fault_injection.py` is at 100%; the cassette engine lives under `tests/`, so it is exercised
+by its own 36 tests rather than measured by the coverage gate.
 
 ## Tests Failing
 0
@@ -602,6 +726,16 @@ ARA_LIVE=1. Coverage 95.35% (gate 80%). Every module P05 touched is at 98–100%
   always goes through the executor (TD-023).
 - `ToolExecutor` re-raises anything that is not an `AraError`, on the view that a raw provider
   exception reaching the graph is a defect in the tool rather than a data problem (TD-022).
+- No tool cassettes exist yet, because no tool exists yet: `tests/fixtures/<tool>/` fills up across
+  P07–P17 from real recorded responses. The engine is complete, the corpus is not (TD-027).
+- The cassette *record* path's network leg is covered only by a `live`-marked test; everything else
+  about recording is covered offline (TD-026).
+- `FaultInjector` is not wired into a graph, because the graph lands in P25; Challenge 8 (P49) is what
+  first constructs one from `config/faults.yaml` (TD-028).
+- **An injected fault currently demonstrates the failure path, not recovery.** With retry and the
+  breaker still inert (TD-001, TD-002) and no fallback-chain walker until P34, an injected failure
+  degrades the step rather than being recovered from. Stated explicitly so a pre-P33 Challenge 8 run
+  is not read as evidence of resilience (TD-029).
 - `ReportDoc.markdown` is always `None` until the renderer lands in P17 (TD-018).
 - `ResearchState` is validated per field but not at the container level; `TypedDict` has no runtime
   check, so a graph-level assertion is added in P25 (TD-019).
@@ -617,7 +751,13 @@ ARA_LIVE=1. Coverage 95.35% (gate 80%). Every module P05 touched is at 98–100%
 - Only two of four configured LLM providers have adapters (TD-016).
 
 ## Architectural Decisions
-See docs/DECISIONS.md. P05: **ADR-021** (the pipeline is ordered by cost of refusal, and the cache
+See docs/DECISIONS.md. P06: **ADR-024** (cassettes are respx-based and live under `tests/` — every
+client here is httpx, and a replayed response must not be reachable from production code),
+**ADR-025** (an injected fault is a distinct `injected_fault` span kind, and *every* fault kind is a
+failure — there is deliberately no "wrong value" kind, because injecting fabricated financial data is
+what CLAUDE.md §0.2 forbids), **ADR-026** (`get_logger` returns a lazy proxy, so a module-scope logger
+honours configuration set after import instead of silently bypassing redaction).
+P05: **ADR-021** (the pipeline is ordered by cost of refusal, and the cache
 sits *ahead* of the breaker - refusing a free, already-fetched answer because the live source is down
 would be the opposite of resilience; also fixes that a quota refusal must not spend the run's call
 budget, and that a failed attempt must still be billed to the provider), **ADR-022** (four provider
@@ -667,6 +807,12 @@ tier), Alpha Vantage (25 req/day, no key configured).
 - New (P05): does a burst capacity above one second's worth stay inside SEC's and Tavily's real
   tolerance? `ProviderRateLimiter(burst=...)` exists but ships at the conservative 1.0, because a
   burst is only safe if measured. Revisit in P51 if pacing proves to be the bottleneck.
+- New (P06): is the 10% baseline injection rate (ledger B-17) representative of what the free tiers
+  actually do? The recorded cassettes from P07–P17 will carry the real error distribution, so P50 can
+  compare the injected mix against observed reality rather than assuming the source's figure.
+- New (P06): does cassette matching on method + URL hold for every tool, or does one need body
+  matching? FMP and Tavily take parameters in the query string, so URL matching should suffice; a
+  POST-heavy provider would need revisiting. Settled per tool across P07–P17.
 
 ## Error Audit Status
 **COMPLETE (P03, 2026-10-01).** `docs/ERROR_AUDIT_LEDGER.md` holds 150 claim rows covering Parts A–F
@@ -677,6 +823,12 @@ and the appendix; 130 required verification and **0 are unresolved** (`make ledg
 `ERROR_LOG.md` carries all nine PRD §86 fields per error plus the ten residual candidates with
 confidence and evidence-quality ratings. Every error has a guard, asserted on every `make check`.
 Residual classification uncertainty is recorded as TD-017 for P56 rather than papered over.
+
+**P06 addition.** The two failure-injection rates were taken from **audited ledger rows**, not from
+the source text: 10% baseline is row B-17 (source B4.1) and 50% for Challenge 8 is row B-09 (source
+B2.1), both resolved `OK` as deliberately coexisting parameters. `config/faults.yaml` records that
+provenance inline, so a reviewer can trace each number to the row that cleared it. No new error was
+found; no ledger row changed.
 
 **P05 addition.** Two findings were re-verified first-hand before either reached code (CLAUDE.md
 §0.4). **E7** (the unlock ladder contradicting the challenge tool lists) is carried as manifest
@@ -715,14 +867,15 @@ Not started (P38–P41).
 | README.md | P02: setup, API keys with verified free-tier limits, configuration, quota check, make targets, AI-tools section. P05: `docs/tool_registry.md`, `tools/manifest.yaml`, the null-TTL rule and the manifest-reload mechanism |
 | PRD.md / ARCHITECTURE_BLUEPRINT.md | delivered (v1.0) |
 | docs/API_VIABILITY.md | P02: 12 dependencies verified with evidence links and dates |
-| docs/DECISIONS.md | ADR-001..023 (010, 013 P01; 002, 004, 014..016 P02; 009, 011 P03; 017..020 P04; 021..023 P05) |
-| docs/REQUIREMENT_TRACEABILITY.md | 56 PRD rows + 9 P02 + 6 P03 + 6 P04 + 9 P05 capability rows; 16 rows advanced with tests named |
-| docs/TECHNICAL_DEBT.md | TD-001..025 (TD-010..016 P02, TD-017 P03, TD-018..020 P04, TD-021..025 P05; TD-015 closed; TD-001/002 re-pointed to `ara/resilience.py` in P05) |
+| docs/DECISIONS.md | ADR-001..026 (010, 013 P01; 002, 004, 014..016 P02; 009, 011 P03; 017..020 P04; 021..023 P05; 024..026 P06) |
+| docs/REQUIREMENT_TRACEABILITY.md | 56 PRD rows + 9 P02 + 6 P03 + 6 P04 + 9 P05 + 8 P06 capability rows; 16 rows advanced with tests named |
+| docs/TECHNICAL_DEBT.md | TD-001..029 (TD-010..016 P02, TD-017 P03, TD-018..020 P04, TD-021..025 P05, TD-026..029 P06; TD-015 closed) |
 | ERROR_LOG.md | P03: 7 confirmed errors (9 fields each) + 10 residual candidates + P02 API notes |
 | docs/ERROR_AUDIT_LEDGER.md | P03: 150 claim rows, 0 unresolved |
 | docs/data_models.md | P04: generated data dictionary, 47 models |
 | docs/schemas/ | P04: generated JSON Schema per model (47 files) |
 | docs/tool_registry.md | P05: the pipeline and its ordering rationale, the FR-008 mechanism, cache/TTL and budget policy, the three source errors bearing on the prompt, and what stays inert until P33-P35 |
+| docs/testing.md | P06: the test pyramid and what each layer proves, cassette mechanics and the scrubbing rationale, the fault-kind classification table, and the two defects P06 surfaced in P04/P05 |
 | docs/architecture_specification_final.md | NOT_STARTED |
 | docs/trace_gallery.md | NOT_STARTED |
 | docs/optimization_log.md | NOT_STARTED |
@@ -742,17 +895,25 @@ Not started (P38–P41).
 - Record 10-min Loom (Challenge 4), rename/transfer repo, submit portal form — P57.
 
 ## Next Recommended Task
-P06 — Cassette infrastructure and the fault injector. It is the right next step because every tool
-from P07 onward needs recorded fixtures to be testable offline, and because free-tier quotas cannot
-support re-running challenges during development (TD-004): the pipeline that would spend those quotas
-now exists, so the replay layer has to land before the tools that use it. P06 also gives P32-P35 the
-fault injection they need to prove the resilience hooks do something once they stop being inert.
+P07 — T01 `sec_filing_search`. Everything it needs is now in place: the tool contract and registry
+(P05), the SEC-compliant HTTP client with its mandated User-Agent (P05), the cache with a 30-day
+filing TTL, the quota governor and the per-second pacing SEC publishes, and the cassette engine to
+record its responses once and replay them offline forever (P06). It is also the right *first* tool
+because EDGAR needs no API key, so the recording session costs nothing and cannot be blocked by a
+spent allowance — and because Tier-1 filings lead most fallback chains in the manifest.
 
 ## Last Validation
-`make check` (venv Python 3.13.3, 2026-10-02): ruff ✓, `ruff format --check` ✓ (95 files), mypy
-strict ✓ (88 files), lint-imports 2/2 KEPT, pytest **886 passed, 5 skipped (live)**, coverage
-**95.35%** (gate 80%). `python scripts/export_schemas.py --check` → all 47 schemas and the summary
-current. `make ledger` → unresolved claims **0**, RESULT: OK.
+`make check` (venv Python 3.13.3, 2026-10-02): ruff ✓, `ruff format --check` ✓ (103 files), mypy
+strict ✓ (96 files), lint-imports 2/2 KEPT, pytest **989 passed, 7 skipped (live)**, coverage
+**95.58%** (gate 80%). `python scripts/export_schemas.py --check` → all 47 schemas and the summary
+current (re-exported for `AttemptOutcome.DATA_QUALITY` and `SpanKind.INJECTED_FAULT`).
+`make ledger` → unresolved claims **0**, RESULT: OK.
+
+P06 verifications beyond the gate: all six shipped fault profiles load and report the expected
+rates; `agent/fault_injection.py` at **100%** statement and branch coverage; the determinism
+criterion asserted by comparing two independently constructed 50%/fixed-seed runs element for
+element; the canary-absent guarantee asserted against the bytes written to disk, not against an
+in-memory value.
 
 Integration smoke against the *real* `tools/manifest.yaml` rather than a fixture: a tool registered
 as `web_search` resolved the shipped entry's 15 s timeout, `web_search` cache class, two-link
@@ -769,4 +930,4 @@ Live (P02, unchanged): `ARA_LIVE=1 scripts/verify_quotas.py` → 5/5 configured 
 `ARA_LIVE=1 pytest -m live` → 5 passed.
 
 ## Last Updated
-2026-10-02 (P05)
+2026-10-02 (P06)

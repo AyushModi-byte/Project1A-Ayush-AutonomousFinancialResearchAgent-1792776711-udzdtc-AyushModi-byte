@@ -281,3 +281,27 @@ def test_clear_secrets_removes_protection() -> None:
     register_secret(CANARY)
     clear_secrets()
     assert redact({"note": CANARY})["note"] == CANARY
+
+
+# --------------------------------------------------------------------------- late configuration
+def test_a_module_scope_logger_honours_configuration_set_after_import() -> None:
+    """A logger bound at import time must not freeze the configuration that existed then.
+
+    This is the realistic shape: a module creates its logger during import, and
+    :func:`configure_logging` runs later at application start. An eagerly-bound logger would keep
+    writing unstructured output to stderr *and bypass the redaction processor* — so this is a
+    secrets-hygiene regression test, not a formatting one (SEC-001).
+    """
+    clear_secrets()
+    module_scope_logger = get_logger("imported.early")
+
+    stream = io.StringIO()
+    register_secret(CANARY)
+    configure_logging(level="DEBUG", json_output=True, stream=stream)
+    module_scope_logger.warning("late_config", api_key=CANARY)
+    clear_secrets()
+
+    lines = emitted(stream)
+    assert len(lines) == 1, "the logger must write to the stream configured after it was created"
+    assert lines[0]["component"] == "imported.early"
+    assert CANARY not in stream.getvalue()

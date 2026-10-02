@@ -42,7 +42,7 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import Mapping
-from typing import Any, Final
+from typing import Any, Final, Protocol, runtime_checkable
 
 from pydantic import BaseModel
 
@@ -54,8 +54,14 @@ from ara.errors import (
     BudgetExhaustedError,
     CacheError,
     CircuitOpenError,
+    DataQualityError,
     QuotaExhaustedError,
     SchemaValidationError,
+    StaleDataError,
+    ToolAuthError,
+    ToolRateLimitError,
+    ToolTimeoutError,
+    ToolUnavailableError,
 )
 from ara.models.enums import AttemptOutcome, SpanKind, ToolStatus
 from ara.models.evidence import AttemptRecord, ToolResult
@@ -65,17 +71,23 @@ from ara.tracing import Span, Tracer
 from tools.base import BaseTool, ToolSpec
 from tools.tool_registry import ToolRegistry
 
-__all__ = ["ToolExecutor"]
+__all__ = ["ToolExecutor", "ToolRunner", "failure_result"]
 
 #: Attempt outcome per exception type. Keyed on the type, never on a string match against the
 #: message, so a provider rewording its 429 body cannot silently reclassify a rate limit as a
 #: server error. Order matters: the first match wins, so subclasses precede their bases.
 _OUTCOME_BY_ERROR: Final[tuple[tuple[type[BaseException], AttemptOutcome], ...]] = (
+    (ToolTimeoutError, AttemptOutcome.TIMEOUT),
     (TimeoutError, AttemptOutcome.TIMEOUT),
+    (ToolRateLimitError, AttemptOutcome.RATE_LIMITED),
+    (ToolAuthError, AttemptOutcome.AUTH_ERROR),
+    (ToolUnavailableError, AttemptOutcome.SERVER_ERROR),
     (CircuitOpenError, AttemptOutcome.CIRCUIT_OPEN),
     (QuotaExhaustedError, AttemptOutcome.BUDGET_EXHAUSTED),
     (BudgetExhaustedError, AttemptOutcome.BUDGET_EXHAUSTED),
     (SchemaValidationError, AttemptOutcome.MALFORMED),
+    (StaleDataError, AttemptOutcome.DATA_QUALITY),
+    (DataQualityError, AttemptOutcome.DATA_QUALITY),
 )
 
 
@@ -279,14 +291,26 @@ class ToolExecutor:
         """Call the tool under its timeout and validate what came back.
 
         Raises:
-            TimeoutError: If the tool exceeds ``spec.timeout_s``.
+            ara.errors.ToolTimeoutError: If the tool exceeds ``spec.timeout_s``. The builtin
+                ``TimeoutError`` that :func:`asyncio.wait_for` raises is wrapped, because an
+                exception outside the ``ara.errors`` hierarchy carries no
+                :class:`~ara.models.enums.ErrorClass` and would therefore be recorded as
+                *permanent* - which would stop ERR-001 from ever retrying the single most
+                retryable thing a provider does.
             ara.errors.SchemaValidationError: If the payload does not match the output model, or a
                 successful result carries no provenance.
             ara.errors.ToolError: Whatever the tool itself raised.
         """
 
         async def attempt() -> ToolResult:
-            return await asyncio.wait_for(tool.run(args), timeout=spec.timeout_s)
+            try:
+                return await asyncio.wait_for(tool.run(args), timeout=spec.timeout_s)
+            except TimeoutError as exc:
+                raise ToolTimeoutError(
+                    f"{name} exceeded its {spec.timeout_s:g}s timeout",
+                    tool=name,
+                    context={"timeout_s": spec.timeout_s},
+                ) from exc
 
         result = await self._retry.run(f"tool.{name}", attempt)
         if result.succeeded:
@@ -426,30 +450,79 @@ class ToolExecutor:
         self, name: str, exc: BaseException, started: float, *, delay_ms: int = 0
     ) -> ToolResult:
         """Build an error result with a redacted message and a classified attempt record."""
-        message = exc.message if isinstance(exc, AraError) else str(exc)
-        error_class = exc.error_class.value if isinstance(exc, AraError) else "permanent"
-        elapsed = self._elapsed_ms(started)
-        return ToolResult(
-            tool=name,
-            status=ToolStatus.ERROR,
-            error=message[:500],
-            latency_ms=elapsed,
-            attempts=(
-                AttemptRecord(
-                    attempt=1,
-                    tool=name,
-                    outcome=_classify(exc),
-                    delay_ms=delay_ms,
-                    latency_ms=elapsed,
-                    error_class=error_class,
-                    message=message[:500],
-                ),
-            ),
-        )
+        return failure_result(name, exc, latency_ms=self._elapsed_ms(started), delay_ms=delay_ms)
 
     def _elapsed_ms(self, started: float) -> int:
         """Return milliseconds elapsed since ``started`` on the monotonic clock."""
         return max(0, int((self._clock.monotonic() - started) * 1000))
+
+
+@runtime_checkable
+class ToolRunner(Protocol):
+    """Anything that can run a logical tool call and return its :class:`ToolResult`.
+
+    Exists so that a caller can be wrapped. :class:`ToolExecutor` is the real implementation and
+    ``agent.fault_injection.FaultInjector`` is a decorator over one; the graph depends on this
+    protocol, so inserting the injector for Challenge 8 changes a constructor argument rather than
+    any call site.
+    """
+
+    async def execute(
+        self,
+        name: str,
+        args: Mapping[str, Any],
+        *,
+        cache_class: str | None = None,
+        bypass_cache: bool = False,
+    ) -> ToolResult:
+        """Run one logical call to ``name``."""
+        ...
+
+
+def failure_result(
+    tool: str,
+    exc: BaseException,
+    *,
+    latency_ms: int,
+    delay_ms: int = 0,
+    attempt: int = 1,
+) -> ToolResult:
+    """Build an error :class:`ToolResult` from ``exc``, with a classified attempt record.
+
+    Module-level rather than a method, because two callers need this exact translation and a second
+    copy would drift: :class:`ToolExecutor` uses it for real failures and
+    ``agent.fault_injection.FaultInjector`` for injected ones, so an injected 429 and a real 429
+    produce the same shape. That is what makes a fault-injected run a rehearsal rather than a
+    different code path.
+
+    Args:
+        tool: Tool the failure is attributed to.
+        exc: The failure. An :class:`~ara.errors.AraError` supplies its own redacted message and
+            :class:`~ara.models.enums.ErrorClass`; anything else is treated as permanent, because an
+            exception that never declared itself retryable must not be retried on a guess.
+        latency_ms: Wall time already spent.
+        delay_ms: Backoff or pacing delay that preceded the attempt.
+        attempt: 1-based attempt number.
+    """
+    message = exc.message if isinstance(exc, AraError) else str(exc)
+    error_class = exc.error_class.value if isinstance(exc, AraError) else "permanent"
+    return ToolResult(
+        tool=tool,
+        status=ToolStatus.ERROR,
+        error=message[:500],
+        latency_ms=latency_ms,
+        attempts=(
+            AttemptRecord(
+                attempt=attempt,
+                tool=tool,
+                outcome=_classify(exc),
+                delay_ms=delay_ms,
+                latency_ms=latency_ms,
+                error_class=error_class,
+                message=message[:500],
+            ),
+        ),
+    )
 
 
 def _classify(exc: BaseException) -> AttemptOutcome:

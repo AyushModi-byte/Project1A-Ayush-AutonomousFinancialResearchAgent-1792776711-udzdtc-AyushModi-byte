@@ -22,6 +22,7 @@ FACT / CALCULATION / INTERPRETATION / UNCERTAINTY.
 | `docs/ERROR_AUDIT_LEDGER.md` | Every checkable claim in the source document and how it was resolved |
 | `docs/data_models.md` | Generated data dictionary: every model, field, type and constraint |
 | `docs/tool_registry.md` | How a tool call happens: the pipeline order and why, the dynamic-manifest mechanism, what is still inert |
+| `docs/testing.md` | The test pyramid, recording and replaying cassettes, and the fault-injection harness |
 | `docs/schemas/` | Generated JSON Schema per model |
 | `docs/DECISIONS.md` | Architecture Decision Records |
 | `docs/REQUIREMENT_TRACEABILITY.md` | Requirement → component → file → test → status |
@@ -120,6 +121,7 @@ choice can change without touching code:
 | `config/source_tiers.yaml` | Source reliability tiers and conflict-resolution policy (corrected ordering, audited in P03) |
 | `config/error_audit_corrections.yaml` | The Error Audit's findings as data: wrong value, correct value, evidence, guard |
 | `tools/manifest.yaml` | Per-tool operational settings: `enabled`, `unlock_after`, fallback chain, provider, cache class, timeout, quota cost |
+| `config/faults.yaml` | Failure-injection profiles (`off`, `baseline`, `challenge_8`, plus single-kind profiles) |
 
 A `null` quota in `budgets.yaml` means "the provider does not publish this number", never
 "unlimited". A `null` lifetime in `ttl.yaml` means "never cache this", which is how local

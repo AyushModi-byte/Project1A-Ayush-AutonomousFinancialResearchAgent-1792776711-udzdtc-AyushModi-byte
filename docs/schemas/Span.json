@@ -35,6 +35,7 @@
         "thought",
         "tool_call",
         "attempt",
+        "injected_fault",
         "fallback",
         "breaker",
         "memory_read",

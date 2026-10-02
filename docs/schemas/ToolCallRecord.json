@@ -11,7 +11,8 @@
         "malformed",
         "connection_error",
         "circuit_open",
-        "budget_exhausted"
+        "budget_exhausted",
+        "data_quality"
       ],
       "title": "AttemptOutcome",
       "type": "string"

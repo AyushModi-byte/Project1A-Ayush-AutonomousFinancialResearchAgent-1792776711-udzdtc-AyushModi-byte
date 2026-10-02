@@ -44,9 +44,13 @@ __all__ = [
     "SchemaValidationError",
     "StaleDataError",
     "SynthesisError",
+    "ToolAuthError",
     "ToolError",
     "ToolExecutionError",
     "ToolNotFoundError",
+    "ToolRateLimitError",
+    "ToolTimeoutError",
+    "ToolUnavailableError",
     "UngroundedClaimError",
     "VerificationError",
 ]
@@ -239,9 +243,54 @@ class ToolNotFoundError(ToolError):
 
 
 class ToolExecutionError(ToolError):
-    """A tool failed transiently: timeout, 5xx, connection reset."""
+    """A tool failed transiently for a reason with no more specific subclass below.
+
+    Prefer a subclass when the cause is known: the attempt record's ``outcome`` is derived from the
+    exception *type* (``tools/executor.py``), so a 429 reported as a bare
+    ``ToolExecutionError`` lands in the trace as a generic server error and the rate-limit metrics
+    under-count.
+    """
 
     error_class = ErrorClass.TRANSIENT
+
+
+class ToolTimeoutError(ToolExecutionError):
+    """A tool exceeded its per-call timeout (Blueprint §6 "Limits/timeout").
+
+    Transient, and that classification is load-bearing: ERR-001 retries transient failures, and a
+    timeout recorded as permanent would never be retried even though a slow provider is the single
+    most retryable thing that happens.
+    """
+
+    error_class = ErrorClass.TRANSIENT
+
+
+class ToolRateLimitError(ToolExecutionError):
+    """A provider returned 429. Distinct from :class:`QuotaExhaustedError`.
+
+    A rate limit says *too fast* and clears in seconds, so the right response is to back off and
+    retry; an exhausted quota says *too many* and clears when the provider's window rolls over, so
+    the right response is the fallback chain. Collapsing the two would make the governor wait out a
+    window that will not move.
+    """
+
+    error_class = ErrorClass.TRANSIENT
+
+
+class ToolUnavailableError(ToolExecutionError):
+    """A provider returned 5xx, or the connection failed."""
+
+    error_class = ErrorClass.TRANSIENT
+
+
+class ToolAuthError(ToolError):
+    """A provider rejected the credentials (401/403).
+
+    Permanent: retrying with the same key cannot succeed, and SEC's 403-without-User-Agent is a
+    configuration fault rather than a transient one (docs/API_VIABILITY.md §2).
+    """
+
+    error_class = ErrorClass.PERMANENT
 
 
 class CircuitOpenError(ToolError):

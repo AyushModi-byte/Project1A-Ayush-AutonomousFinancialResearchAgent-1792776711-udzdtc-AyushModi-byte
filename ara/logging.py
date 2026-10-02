@@ -298,6 +298,13 @@ def get_logger(component: str) -> structlog.stdlib.BoundLogger:
 
     Args:
         component: Dotted name of the emitting module or node, e.g. ``tool_runner``.
+
+    Returns a **lazy** proxy, which matters at module scope. ``structlog.get_logger().bind(...)``
+    materialises the configuration *at bind time*, so a logger created during import — the natural
+    place for one — would freeze whatever configuration existed before :func:`configure_logging`
+    ran, and then write unstructured output to stderr while bypassing the redaction processor
+    entirely. Passing the initial value to ``get_logger`` instead defers binding to the first log
+    call, so late configuration is honoured and every line goes through redaction (SEC-001).
     """
-    logger: structlog.stdlib.BoundLogger = structlog.get_logger().bind(component=component)
+    logger: structlog.stdlib.BoundLogger = structlog.get_logger(component=component)
     return logger
