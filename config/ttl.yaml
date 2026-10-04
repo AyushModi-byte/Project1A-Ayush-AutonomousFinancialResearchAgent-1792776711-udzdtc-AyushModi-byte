@@ -17,6 +17,7 @@ ttl_seconds:
   # --- SEC EDGAR: an accepted filing never changes, only later filings supersede it. 30 days
   # keeps the cache useful without hiding a restatement for a whole quarter.
   sec_filing: 2592000 # 30 d
+  sec_company_tickers: 604800 # 7 d — the ticker→CIK map changes only on listings and delistings
   sec_submissions_index: 86400 # 24 h — a new filing appears any business day
   sec_xbrl_companyfacts: 86400 # 24 h — amended facts land with new filings
 

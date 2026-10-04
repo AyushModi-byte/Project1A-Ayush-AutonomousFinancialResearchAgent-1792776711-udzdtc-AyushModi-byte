@@ -176,3 +176,13 @@ These eight rows concern `PRD.md` §79, which flags its own figures as needing r
 stale entries there are disclosed drift rather than planted errors. Only the FMP transcript claim is
 also made as plain fact in the source document (§E4.2, page 64), which is why it alone became a
 numbered error.
+
+## P07 verification note (2026-10-04)
+No new source error. The source/PRD claim "mandatory descriptive User-Agent, 10 requests/second"
+(PRD section 79) was re-verified first-hand before being enforced in code:
+<https://www.sec.gov/search-filings/edgar-search-assistance/accessing-edgar-data> states "Current
+max request rate: 10 requests/second" and "Please declare your user agent in request headers" (page
+updated 2024-06-26). **Confirmed correct**, as in API_VIABILITY.md section 2. Two EDGAR facts used by
+P07 were measured from live responses rather than taken from the source text: `fy`/`fp` in XBRL
+facts describe the *filing*, not the period (grouping by `fy` mixes years), and 38 of 356 us-gaap
+concepts in Palantir's `companyfacts` carry two different values for one period.

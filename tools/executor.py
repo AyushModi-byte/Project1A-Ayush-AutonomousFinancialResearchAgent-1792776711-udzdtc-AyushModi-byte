@@ -55,6 +55,8 @@ from ara.errors import (
     CacheError,
     CircuitOpenError,
     DataQualityError,
+    EntityNotFoundError,
+    FilingNotFoundError,
     QuotaExhaustedError,
     SchemaValidationError,
     StaleDataError,
@@ -88,6 +90,8 @@ _OUTCOME_BY_ERROR: Final[tuple[tuple[type[BaseException], AttemptOutcome], ...]]
     (SchemaValidationError, AttemptOutcome.MALFORMED),
     (StaleDataError, AttemptOutcome.DATA_QUALITY),
     (DataQualityError, AttemptOutcome.DATA_QUALITY),
+    (EntityNotFoundError, AttemptOutcome.DATA_QUALITY),
+    (FilingNotFoundError, AttemptOutcome.DATA_QUALITY),
 )
 
 

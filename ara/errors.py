@@ -31,7 +31,9 @@ __all__ = [
     "CircularReasoningError",
     "ConfigError",
     "DataQualityError",
+    "EntityNotFoundError",
     "EvaluationError",
+    "FilingNotFoundError",
     "LLMAuthError",
     "LLMError",
     "LLMRateLimitError",
@@ -291,6 +293,30 @@ class ToolAuthError(ToolError):
     """
 
     error_class = ErrorClass.PERMANENT
+
+
+class EntityNotFoundError(ToolError):
+    """The company the caller named does not resolve to an identifier (Blueprint §6 T01).
+
+    Raised for an unknown ticker and also for the private and newly-listed cases (FR-009): a company
+    with no EDGAR registration looks identical to a typo from the tool's side, and the honest answer
+    to both is "no such filer", never a guessed CIK. Classed ``QUALITY`` rather than ``PERMANENT``
+    because nothing is wrong with the call: the *data* does not exist, and the response is a
+    disclosed gap or a different source, never a retry.
+    """
+
+    error_class = ErrorClass.QUALITY
+
+
+class FilingNotFoundError(ToolError):
+    """The company resolved, but no filing matches the requested form, year or accession.
+
+    Distinct from :class:`EntityNotFoundError` because the recovery differs: an unknown company
+    needs disambiguation, whereas a missing filing for a known one usually means a neighbouring year
+    or the XBRL fallback. ``QUALITY`` for the same reason.
+    """
+
+    error_class = ErrorClass.QUALITY
 
 
 class CircuitOpenError(ToolError):

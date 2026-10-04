@@ -541,5 +541,85 @@ Record every important decision here. Do not change an accepted decision without
 - **Date:** 2026-10-02
 - **Status:** Accepted
 
+## ADR-027 - Filings are parsed with the standard library, by formatting, with the evidence deciding
+- **Context:** A 10-K is megabytes of inline-XBRL HTML whose structure is formatting, not tags: risk
+  factor headlines are ordinary divs that happen to be bold. Real filings (five 10-Ks, an older 10-K,
+  a 10-Q checked on 2026-10-04) disagree: Microsoft prints a bare "Item 1A" running header on every
+  page; Palantir repeats a bold "Table of Contents" link; NVIDIA answers Item 8 with a pointer and
+  prints the statements under Item 15; Microsoft prints some headlines as a bold lead-in sentence.
+- **Options considered:** (a) BeautifulSoup/lxml with a CSS-selector parser; (b) an LLM to segment the
+  filing; (c) stdlib `html.parser` producing text blocks with an emphasis fraction, then rules whose
+  choices are made by measured evidence (longest governed span, canonical order, title anchoring).
+- **Selected option:** (c).
+- **Reason:** no new dependency is needed (CLAUDE.md section 2); parsing is deterministic, so a
+  citation's `char_span` can be re-verified by re-parsing; an LLM would make a Tier-1 source's
+  *boundaries* non-reproducible. The heuristics were each added because a real filing broke the
+  previous version, and each is pinned by a synthetic test naming the filing that motivated it.
+- **Trade-offs:** heuristic, not a grammar. A filing styled only by CSS classes cannot be split into
+  risk factors; the tool then returns the section whole with `split_method: "none"` and says so
+  (TD-032). `html.parser` is slower than lxml (a 9 MB filing parses in about 1 s here, in a thread).
+- **Consequences:** `PARSER_VERSION` is returned with every span and must be bumped with any change to
+  the extracted text.
+- **Date:** 2026-10-04
+- **Status:** Accepted
+
+## ADR-028 - T01 is a small family of modules, not one file
+- **Context:** The prompt names `tools/sec_edgar.py`; the work (client, parser, sections, XBRL,
+  models) is about 2,000 lines against CLAUDE.md's 400-line guideline (600 hard).
+- **Options considered:** (a) one file; (b) a `tools/sec/` sub-package; (c) sibling modules prefixed
+  `sec_` in `tools/`.
+- **Selected option:** (c): `sec_edgar` (tool), `sec_client`, `sec_index`, `sec_html`, `sec_sections`,
+  `sec_select`, `sec_xbrl`, `sec_models`.
+- **Reason:** keeps Blueprint section 13's flat `tools/` layout and the named entry point, adds no
+  package the blueprint does not document, and each module has one reason to change; the pure ones
+  have no network.
+- **Trade-offs:** eight files for one tool; the `sec_` prefix is the grouping.
+- **Date:** 2026-10-04
+- **Status:** Accepted
+
+## ADR-029 - "year" means the period's year for 10-K/10-Q and the filing year otherwise
+- **Context:** A December-year-end 10-K is filed the following February; a January year-end
+  (NVIDIA, period ending 2026-01-25) is "fiscal 2026". The source's schema says only `year?`.
+- **Selected option:** period-of-report year for 10-K/10-Q (falling back to filing year if EDGAR gives
+  no period); filing year for 8-K and DEF 14A. Both dates are always returned, and alternatives are
+  listed.
+- **Reason:** it matches how analysts name a report and keeps `year=2025` meaning one 10-K. Where
+  several filings share a year (10-Qs, 8-Ks) the newest is returned with the rest in
+  `other_filings`, selectable by `accession`.
+- **Trade-offs:** an unusual 52/53-week year ending in early January can be labelled by the next
+  year; disclosed by returning `period_of_report`. XBRL `DocumentFiscalYearFocus` would be exact
+  (TD-034).
+- **Date:** 2026-10-04
+- **Status:** Accepted
+
+## ADR-030 - Sections are paged by chunk, not truncated
+- **Context:** Tesla's risk factors are 83 k characters and Palantir's 297 k; a response budget is
+  needed, but a silently truncated list would make 24 of Tesla's 40 risk factors unreachable.
+- **Selected option:** every section is cut into citable chunks (one per risk factor; otherwise
+  paragraph-aligned windows of about 6,000 characters), a `max_chars` budget keeps whole chunks, and
+  `next_chunk_offset` says where to resume. The first chunk is always returned.
+- **Reason:** completeness is reachable and stated (`truncated`, `omitted_chunks`), and each chunk is
+  a separately citable span. The filing is parsed once per accession and held (4 documents)
+  in-process, so paging costs no further download.
+- **Trade-offs:** a caller must loop to read a long section; P15's semantic chunking is separate.
+- **Date:** 2026-10-04
+- **Status:** Accepted
+
+## ADR-031 - Recording captures at the httpx transport; cassettes are composed
+- **Context:** The first recording session produced empty cassettes. respx `pass_through()` forwards
+  a request but yields a call with no response, so P06's recorder (its `call.has_response` guard)
+  captured nothing; its only test was live-marked and skipped.
+- **Selected option:** `play(..., RECORD)` wraps `httpx.AsyncHTTPTransport.handle_async_request`,
+  reads and captures the real response; `capture` stores the body decoded, drops
+  `content-encoding`/`content-length`/`transfer-encoding`, and refuses a non-UTF-8 body rather than
+  store it lossily. Offline regression tests run it against a loopback server. Fixtures are one
+  cassette per scenario plus a shared `registry` (the 900 KB ticker file); tests compose them
+  (`tests/component/sec_support.py::replay`). SEC bodies are stored as sent; the operator's contact
+  address in recorded request headers is replaced by `sec-contact@example.invalid`.
+- **Trade-offs:** 26 MB of fixtures (MSFT's 10-K alone is 9.9 MB; about 2 MB compressed in git,
+  TD-033).
+- **Date:** 2026-10-04
+- **Status:** Accepted
+
 ## ADR template
 ADR ID · Decision · Context · Options considered · Selected option · Reason · Trade-offs · Consequences · Date · Status

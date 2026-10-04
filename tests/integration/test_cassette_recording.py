@@ -54,13 +54,13 @@ async def test_recording_captures_a_real_response_and_it_replays(temp_fixtures: 
             live = await client.get(EDGAR_URL)
 
     assert live.status_code == 200
-    assert live.json()["cik"] == "789019"
+    assert live.json()["cik"] == "0000789019"
     assert len(recorder.interactions) == 1
 
     replayed = Cassette("sec_filing_search", "live_submissions", mode=CassetteMode.REPLAY)
     response = replayed.match(httpx.Request("GET", EDGAR_URL))
     assert response.status_code == 200
-    assert response.json()["cik"] == "789019"
+    assert response.json()["cik"] == "0000789019"
 
 
 async def test_a_recorded_cassette_keeps_the_mandated_user_agent_and_no_credential(

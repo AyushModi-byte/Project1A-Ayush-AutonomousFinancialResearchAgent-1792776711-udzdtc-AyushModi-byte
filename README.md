@@ -23,6 +23,7 @@ FACT / CALCULATION / INTERPRETATION / UNCERTAINTY.
 | `docs/data_models.md` | Generated data dictionary: every model, field, type and constraint |
 | `docs/tool_registry.md` | How a tool call happens: the pipeline order and why, the dynamic-manifest mechanism, what is still inert |
 | `docs/testing.md` | The test pyramid, recording and replaying cassettes, and the fault-injection harness |
+| `docs/tools/sec_filing_search.md` | Tool T01 spec: input, output, provenance, parsing, errors, SEC compliance |
 | `docs/schemas/` | Generated JSON Schema per model |
 | `docs/DECISIONS.md` | Architecture Decision Records |
 | `docs/REQUIREMENT_TRACEABILITY.md` | Requirement → component → file → test → status |

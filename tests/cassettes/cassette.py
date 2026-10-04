@@ -30,6 +30,7 @@ from dataclasses import dataclass, field
 from enum import StrEnum
 from pathlib import Path
 from typing import Any, Final, Self
+from unittest.mock import patch
 
 import httpx
 import respx
@@ -50,6 +51,12 @@ __all__ = [
 
 #: Set to ``1`` to record. Anything else, including unset, replays.
 RECORD_ENV_VAR: Final[str] = "ARA_RECORD"
+
+#: Headers that describe how a body travelled, not what it contains. Dropped on capture because the
+#: stored body is already decoded.
+_WIRE_ENCODING_HEADERS: Final[frozenset[str]] = frozenset(
+    {"content-encoding", "content-length", "transfer-encoding"}
+)
 
 #: Cassette file format version, so a later format change can be detected rather than mis-parsed.
 CASSETTE_VERSION: Final[int] = 1
@@ -265,12 +272,34 @@ class Cassette:
 
     # ------------------------------------------------------------------ record
     def capture(self, request: httpx.Request, response: httpx.Response) -> CassetteInteraction:
-        """Scrub and append a live interaction. Record mode only."""
+        """Scrub and append a live interaction. Record mode only.
+
+        The body is stored *decoded* (``response.text``), so the headers that describe its wire
+        encoding are dropped: leaving ``content-encoding: gzip`` beside a plain-text body would make
+        replay try to gunzip text and fail. A body that is not valid UTF-8 is refused, because
+        storing it as text would silently replace bytes (a Windows-1252 apostrophe becomes U+FFFD)
+        and the fixture would no longer be what the provider sent.
+
+        Raises:
+            CassetteMissError: If the response body cannot be stored losslessly as text.
+        """
+        try:
+            response.content.decode("utf-8")
+        except UnicodeDecodeError as exc:
+            raise CassetteMissError(
+                f"{request.method} {scrub_url(str(request.url))} returned a body that is not valid "
+                "UTF-8, so it cannot be recorded as text without altering it."
+            ) from exc
+        headers = {
+            name: value
+            for name, value in scrub_headers(response.headers).items()
+            if name not in _WIRE_ENCODING_HEADERS
+        }
         interaction = CassetteInteraction(
             method=request.method.upper(),
             url=scrub_url(str(request.url)),
             status_code=response.status_code,
-            response_headers=scrub_headers(response.headers),
+            response_headers=headers,
             response_body=scrub_body(response.text),
             request_headers=scrub_headers(request.headers),
             request_body=scrub_body(_request_text(request)),
@@ -315,17 +344,34 @@ def _request_text(request: httpx.Request) -> str:
 
 
 @contextmanager
+def _recording(cassette: Cassette) -> Iterator[None]:
+    """Capture real traffic by wrapping :class:`httpx.AsyncHTTPTransport` for the block's duration.
+
+    respx's own ``pass_through`` cannot do this: it forwards the request but hands back a call with
+    no response, so nothing is ever captured (found in P07 - the only test of that path was
+    live-marked and skipped, so P06 shipped it unexercised). Wrapping the transport sees the real
+    response as it is produced. The body is read here so it can be stored; httpx then serves the
+    already-read content to the caller, which is why a streamed download still works.
+    """
+    original = httpx.AsyncHTTPTransport.handle_async_request
+
+    async def recording(self: httpx.AsyncHTTPTransport, request: httpx.Request) -> httpx.Response:
+        response = await original(self, request)
+        await response.aread()
+        cassette.capture(request, response)
+        return response
+
+    with patch.object(httpx.AsyncHTTPTransport, "handle_async_request", recording):
+        yield
+
+
+@contextmanager
 def play(tool: str, name: str, *, mode: CassetteMode | None = None) -> Iterator[Cassette]:
     """Route httpx traffic through cassette ``name`` for ``tool``.
 
     In replay mode every request is answered from the file and nothing reaches the network. In
-    record mode requests pass through to the real provider, and every observed call is scrubbed and
-    captured when the block exits, then written by the cassette's own exit.
-
-    Capture happens on the way out rather than per request because respx's ``pass_through`` records
-    the real response itself; reading it from ``router.calls`` means the recorder never has to
-    re-issue a request, which would both double the quota spend and risk recording a *second*,
-    different response.
+    record mode requests pass through to the real provider, each response is scrubbed and captured
+    as it arrives, and the cassette's own exit writes the file - only if the block did not raise.
 
     Args:
         tool: Cassette directory under ``tests/fixtures``.
@@ -336,15 +382,11 @@ def play(tool: str, name: str, *, mode: CassetteMode | None = None) -> Iterator[
         The :class:`Cassette`, so a test can assert on what was replayed or captured.
     """
     cassette = Cassette(tool, name, mode=mode)
-    with cassette, respx.mock(assert_all_called=False) as router:
-        if cassette.mode is CassetteMode.REPLAY:
+    with cassette:
+        if cassette.mode is CassetteMode.RECORD:
+            with _recording(cassette):
+                yield cassette
+            return
+        with respx.mock(assert_all_called=False) as router:
             router.route().mock(side_effect=cassette.match)
             yield cassette
-            return
-        router.route().pass_through()
-        try:
-            yield cassette
-        finally:
-            for call in router.calls:
-                if call.has_response:
-                    cassette.capture(call.request, call.response)

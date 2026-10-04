@@ -45,7 +45,10 @@ tools:
     fallbacks: [financial_data_api, web_search, vector_db_search]
     note: >-
       Blueprint §6 T01. 45 s because a 10-K body is megabytes. Tier-1 source, so it leads every
-      chain that needs an audited figure rather than appearing in one.
+      chain that needs an audited figure rather than appearing in one. Blueprint chain: (1) EDGAR
+      full-text search (efts) - T01-internal, declared not yet implemented (TD-034); (2) XBRL
+      numerics - served by financial_data_api, which owns the SEC XBRL path (P08); (3) web_search
+      restricted to sec.gov; (4) memory. The links above are the tool-level ones; P34 walks them.
 
   # ---------------------------------------------------------------- Tavily (credits, not requests)
   web_search:

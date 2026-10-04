@@ -243,6 +243,27 @@ one, which is how this came to light. `get_logger` now returns a lazy proxy, so 
 the first log call. This is a secrets-hygiene fix (SEC-001), not a formatting one, and
 `test_a_module_scope_logger_honours_configuration_set_after_import` plants a canary to prove it.
 
+## 4a. A third defect, found by P07's first recording
+
+**The recorder captured nothing.** `play(..., RECORD)` used respx's `pass_through()` and read
+`router.calls`, but a pass-through call has *no response*, so `call.has_response` was always false and
+every cassette was written with an empty `interactions` list. P06's only test of that path was
+`live`-marked and skipped, so it shipped unexercised; P07's first recording session produced two
+empty files. Fixed (ADR-031): recording now wraps `httpx.AsyncHTTPTransport.handle_async_request`,
+reads the real response, and `capture` stores the body decoded, drops the wire-encoding headers
+(`content-encoding: gzip` beside a decoded body made replay try to gunzip text) and refuses a body
+that is not valid UTF-8 rather than store it lossily. `tests/unit/test_cassette_recording_offline.py`
+now proves all of it against a loopback server - no real network, but the real httpx transport,
+gzip and streaming - which is what P06 should have had.
+
+**Composed cassettes.** A tool's traffic may be split across cassettes (SEC's 900 KB ticker file is
+recorded once in `registry`; each filing set has its own). `tests/component/sec_support.py::replay`
+answers each request from the first cassette holding an unconsumed match, records the requests the
+code under test really sent (for User-Agent and rate assertions), and can timestamp them on a fake
+clock. `scripts/record_sec_cassettes.py` records by running the real tool, refuses to overwrite an
+existing cassette, and replaces the operator's contact address in recorded request headers with
+`sec-contact@example.invalid`.
+
 ---
 
 ## 5. Running the suite

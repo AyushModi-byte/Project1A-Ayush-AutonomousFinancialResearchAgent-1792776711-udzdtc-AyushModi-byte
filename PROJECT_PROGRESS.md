@@ -3,14 +3,13 @@
 > Single source of truth. Claude Code MUST read this before every task and update it after every task (see CLAUDE.md §3). Never mark COMPLETED merely because code was written.
 
 ## Current Phase
-Phase 1 — Foundation complete (P01–P06). Next phase: the twelve tools (P07–P17).
+Phase 2 — The twelve tools (P07–P17). T01 `sec_filing_search` complete (P07); next: T04 (P08).
 
 ## Current Task
-P06 — Recorded-Fixture (Cassette) Infrastructure and Fault-Injection Harness (COMPLETED); awaiting
-P07
+P07 — Tool T01 `sec_filing_search` (COMPLETED); awaiting P08
 
 ## Overall Completion
-6 / 57 prompts COMPLETED (10.5%)
+7 / 57 prompts COMPLETED (12.3%)
 
 ## Task Register
 Statuses: NOT_STARTED · IN_PROGRESS · BLOCKED · COMPLETED · NEEDS_REWORK
@@ -23,7 +22,7 @@ Statuses: NOT_STARTED · IN_PROGRESS · BLOCKED · COMPLETED · NEEDS_REWORK
 | P04 | Domain models, logging, tracing | COMPLETED | 2026-10-01 | 2026-10-02 | ara/models/ (10 modules), ara/{errors,logging,tracing,usage,clock,ids}.py, scripts/export_schemas.py, docs/schemas/ (47), docs/data_models.md, 5 test modules | 264 added (545 total offline): models 109, logging 47, observability support 30, state 27, tracing 27, schema export 24 | `make check` green (545 passed, coverage 93.75%, mypy strict 65 files); `make schemas --check` current | ADR-017..020; TD-015 closed, TD-018..020 added |
 | P05 | Tool abstraction, registry, cache, budget | COMPLETED | 2026-10-02 | 2026-10-02 | `tools/{base,manifest,manifest.yaml,adapters,tool_registry,executor}.py`, `ara/{schema,http,cache,quota,ratelimit,resilience,budget}.py`, `ara/config.py`, `config/{budgets,ttl}.yaml`, `agent/llm/base.py`, `docs/tool_registry.md`, 10 test modules + `tests/fixtures/tools.py` | 341 added (886 total offline): executor 52, registry 45, budget 39, adapters 33, base 32, manifest 30, cache 29, ratelimit 28, http+resilience 28, quota 25 | `make check` green (886 passed, coverage 95.35%, mypy strict 88 files, lint-imports 2/2); `make schemas --check` current; `make ledger` unresolved = 0; integration smoke against the real manifest | ADR-021..023; TD-021..025 added, TD-001/002 re-pointed to `ara/resilience.py`; ERROR_LOG R4 re-verified |
 | P06 | Cassette infra & fault injector | COMPLETED | 2026-10-02 | 2026-10-02 | `tests/cassettes/{__init__,cassette,scrub}.py`, `agent/fault_injection.py`, `config/faults.yaml`, `tests/faults/{helpers,test_fault_injection}.py`, `tests/unit/test_cassettes.py`, `tests/integration/test_cassette_recording.py`, `tests/conftest.py`, `ara/{errors,logging}.py`, `ara/models/enums.py`, `tools/executor.py`, `docs/testing.md` | 103 added (989 total offline, 7 live): fault injection 53, cassettes 36, executor classification 13, logging regression 1 | `make check` green (989 passed, 7 live-skipped, coverage 95.58%, mypy strict 96 files, lint-imports 2/2); `make schemas --check` current; `make ledger` unresolved = 0 | ADR-024..026; TD-026..029 added; fixed two defects in P04/P05 (timeout classified permanent; module-scope logger bypassed redaction) |
-| P07 | T01 sec_filing_search | NOT_STARTED | – | – | – | – | – | – |
+| P07 | T01 sec_filing_search | COMPLETED | 2026-10-04 | 2026-10-04 | `tools/sec_{edgar,client,index,html,sections,select,xbrl,models}.py`, `scripts/record_sec_cassettes.py`, `tests/fixtures/sec_filing_search/` (12 cassettes), `tests/cassettes/cassette.py`, `ara/errors.py`, `tools/executor.py`, `tools/manifest.yaml`, `config/ttl.yaml`, `docs/tools/sec_filing_search.md`, 12 test modules | 419 added (1408 total offline, 13 live-skipped): html 44, sections 43, xbrl 36, index 16, select 32, client 72, tool 54, component 53, pipeline 18, offline recording 9, recorder script and fixtures 42 | `make check` green (1408 passed, coverage 96.12%, mypy strict 119 files, lint-imports 2/2); every new `tools/sec_*` module at 100%; `ARA_LIVE=1 pytest -m live tests/component/test_sec_live.py` 6 passed; 10/10 mutations caught | ADR-027..031; TD-026 closed, TD-027 partly, TD-030..034 added; fixed a P06 defect (recorder captured nothing) |
 | P08 | T04 financial_data_api | NOT_STARTED | – | – | – | – | – | – |
 | P09 | T02 web_search | NOT_STARTED | – | – | – | – | – | – |
 | P10 | T03 earnings_transcript | NOT_STARTED | – | – | – | – | – | – |
@@ -474,6 +473,42 @@ P25 (TD-028).
 
 **Status:** COMPLETED
 
+## P07 record — Tool T01 `sec_filing_search` (SEC EDGAR)
+**Plan (written before coding):**
+1. Baseline: `make check` green (989 passed, 95.58%). Read the contract: `BaseTool`, executor, cache,
+   limiter, cassettes, `Provenance`, API_VIABILITY §2.
+2. Probe real EDGAR first (tickers file, submissions, five 10-Ks, `companyfacts`) to see the shapes.
+3. HTML→blocks with emphasis (stdlib), then Item / risk-factor / segment-note location; iterate
+   against all five real filings until each real variance is handled.
+4. XBRL helper keyed on period, keeping every `filed` observation.
+5. EDGAR client: per-request User-Agent, shared pacing, ceiling check, status→typed error mapping.
+6. Tool: select filing, parse once per accession, chunk and page, provenance per chunk.
+7. Record cassettes by running the real tool; build composed replay; write unit, component,
+   integration and live tests; mutation-check the compliance rules.
+8. Docs, ADRs, debt, traceability; GATE; live validation; commit.
+
+**Outcome.** Acceptance met: TSLA 10-K risk factors return as 40 separate chunks with accession,
+URL, period, hash and verifiable `char_span` provenance; no request is sent without the descriptive
+User-Agent (asserted on the requests the tool really made); input schema matches the source table
+(`ticker`, `filing_type` required, `year` optional; four-form enum); GATE green.
+Risk factors found per filing (real recordings): TSLA 40, AAPL 27, NVDA 24, MSFT 21, PLTR 83;
+segment note located in all five (four different layouts).
+
+**Defects found and fixed outside T01** (reported, not hidden):
+- **P06 recorder captured nothing.** respx `pass_through` yields calls with no response; the only test
+  was live-marked and skipped. Fixed at the httpx transport (ADR-031); now tested offline. P06's own
+  live test also had a wrong `cik` expectation and now passes.
+- **A design bug of mine, caught by the tests:** `XbrlSeries` dumped computed fields its own model
+  forbade on re-validation, which the executor does on every result; fixed and round-trip tested.
+- `budget_section` produced a negative count for an offset past the end (caught by a unit test).
+
+**Verified, not assumed:** SEC's 10 requests/second and User-Agent requirement re-read on
+sec.gov on 2026-10-04 (ERROR_LOG P07 note). XBRL `fy`/`fp` describe the filing, not the period.
+
+**Not done / disclosed:** EDGAR full-text search (declared in the manifest, not implemented — TD-034);
+SEC's 403 wording not observed live (TD-030); cache hits carry no provenance, a P05 property T01
+works around (TD-031); CSS-class-styled filings fall back to whole-section (TD-032).
+
 ## P05 record — Tool Abstraction, Registry, Execution Layer, Cache and Budget Governor
 **Plan (written before coding):**
 1. Baseline `make check`: ruff/format clean, mypy strict 74 files, lint-imports 2/2 KEPT, 545 passed
@@ -867,13 +902,14 @@ Not started (P38–P41).
 | README.md | P02: setup, API keys with verified free-tier limits, configuration, quota check, make targets, AI-tools section. P05: `docs/tool_registry.md`, `tools/manifest.yaml`, the null-TTL rule and the manifest-reload mechanism |
 | PRD.md / ARCHITECTURE_BLUEPRINT.md | delivered (v1.0) |
 | docs/API_VIABILITY.md | P02: 12 dependencies verified with evidence links and dates |
-| docs/DECISIONS.md | ADR-001..026 (010, 013 P01; 002, 004, 014..016 P02; 009, 011 P03; 017..020 P04; 021..023 P05; 024..026 P06) |
+| docs/DECISIONS.md | ADR-001..031 (027..031 P07; 010, 013 P01; 002, 004, 014..016 P02; 009, 011 P03; 017..020 P04; 021..023 P05; 024..026 P06) |
 | docs/REQUIREMENT_TRACEABILITY.md | 56 PRD rows + 9 P02 + 6 P03 + 6 P04 + 9 P05 + 8 P06 capability rows; 16 rows advanced with tests named |
-| docs/TECHNICAL_DEBT.md | TD-001..029 (TD-010..016 P02, TD-017 P03, TD-018..020 P04, TD-021..025 P05, TD-026..029 P06; TD-015 closed) |
+| docs/TECHNICAL_DEBT.md | TD-001..034 (TD-030..034 P07; TD-026 closed; TD-010..016 P02, TD-017 P03, TD-018..020 P04, TD-021..025 P05, TD-026..029 P06; TD-015 closed) |
 | ERROR_LOG.md | P03: 7 confirmed errors (9 fields each) + 10 residual candidates + P02 API notes |
 | docs/ERROR_AUDIT_LEDGER.md | P03: 150 claim rows, 0 unresolved |
 | docs/data_models.md | P04: generated data dictionary, 47 models |
 | docs/schemas/ | P04: generated JSON Schema per model (47 files) |
+| docs/tools/sec_filing_search.md | P07: T01 spec — input/output, provenance, parsing method, errors, SEC compliance, known limits |
 | docs/tool_registry.md | P05: the pipeline and its ordering rationale, the FR-008 mechanism, cache/TTL and budget policy, the three source errors bearing on the prompt, and what stays inert until P33-P35 |
 | docs/testing.md | P06: the test pyramid and what each layer proves, cassette mechanics and the scrubbing rationale, the fault-kind classification table, and the two defects P06 surfaced in P04/P05 |
 | docs/architecture_specification_final.md | NOT_STARTED |
@@ -895,7 +931,12 @@ Not started (P38–P41).
 - Record 10-min Loom (Challenge 4), rename/transfer repo, submit portal form — P57.
 
 ## Next Recommended Task
-P07 — T01 `sec_filing_search`. Everything it needs is now in place: the tool contract and registry
+P08 — T04 `financial_data_api`. It consumes the XBRL helper P07 exposes (`tools/sec_xbrl.py`:
+`parse_company_facts`, `parse_company_concept`, `select_series`, `EdgarClient.company_facts`) as its first
+fallback, and the composed-cassette replay (`tests/component/sec_support.py`) is the pattern for FMP.
+Record FMP cassettes with `scripts/record_sec_cassettes.py` as the model (it refuses to overwrite).
+
+(Superseded recommendation, kept for the record) P07 — T01 `sec_filing_search`. Everything it needs is now in place: the tool contract and registry
 (P05), the SEC-compliant HTTP client with its mandated User-Agent (P05), the cache with a 30-day
 filing TTL, the quota governor and the per-second pacing SEC publishes, and the cassette engine to
 record its responses once and replay them offline forever (P06). It is also the right *first* tool
@@ -903,23 +944,17 @@ because EDGAR needs no API key, so the recording session costs nothing and canno
 spent allowance — and because Tier-1 filings lead most fallback chains in the manifest.
 
 ## Last Validation
-`make check` (venv Python 3.13.3, 2026-10-02): ruff ✓, `ruff format --check` ✓ (103 files), mypy
-strict ✓ (96 files), lint-imports 2/2 KEPT, pytest **989 passed, 7 skipped (live)**, coverage
-**95.58%** (gate 80%). `python scripts/export_schemas.py --check` → all 47 schemas and the summary
-current (re-exported for `AttemptOutcome.DATA_QUALITY` and `SpanKind.INJECTED_FAULT`).
-`make ledger` → unresolved claims **0**, RESULT: OK.
+`make check` (venv Python 3.13.3, 2026-10-04): ruff ✓, `ruff format --check` ✓ (126 files), mypy
+strict ✓ (119 files), lint-imports 2/2 KEPT, pytest **1408 passed, 13 skipped (live)**, coverage
+**96.12%** (gate 80%). `export_schemas.py --check` current; `make ledger` unresolved 0.
+Live: `ARA_LIVE=1 pytest -m live tests/component/test_sec_live.py tests/integration/test_cassette_recording.py`
+→ **8 passed** against real EDGAR (TSLA risk factors, AAPL outline, unknown ticker, absent year,
+XBRL revenue, measured pacing, and P06's record/replay round trip).
 
-P06 verifications beyond the gate: all six shipped fault profiles load and report the expected
-rates; `agent/fault_injection.py` at **100%** statement and branch coverage; the determinism
-criterion asserted by comparing two independently constructed 50%/fixed-seed runs element for
-element; the canary-absent guarantee asserted against the bytes written to disk, not against an
-in-memory value.
-
-Integration smoke against the *real* `tools/manifest.yaml` rather than a fixture: a tool registered
-as `web_search` resolved the shipped entry's 15 s timeout, `web_search` cache class, two-link
-fallback chain and `cost_credits: 1`; call 1 returned `ok` with one attempt, call 2 was served from
-cache with zero attempts, exactly 1 Tavily credit was recorded, two `tool_call` spans were emitted,
-and the Anthropic envelope published only the available tool.
+Beyond the gate: every `tools/sec_*` module at 100% statement and branch coverage; a 10-mutation
+check (drop the User-Agent, misclassify the rate 403, remove pacing, lift the ceiling, unanchor titles,
+first-candidate instead of longest span, restated always true, wrong year rule, paging never advances,
+off-by-one snippet span) — **10/10 caught**. Baseline before P07: 989 passed, 95.58%.
 
 **Baseline note.** `make check` at the start of P05 failed its coverage gate at **78.06%**, because a
 previous session had left `ara/{schema,http,cache,quota,ratelimit,resilience,budget}.py` and
@@ -930,4 +965,4 @@ Live (P02, unchanged): `ARA_LIVE=1 scripts/verify_quotas.py` → 5/5 configured 
 `ARA_LIVE=1 pytest -m live` → 5 passed.
 
 ## Last Updated
-2026-10-02 (P06)
+2026-10-04 (P07)
