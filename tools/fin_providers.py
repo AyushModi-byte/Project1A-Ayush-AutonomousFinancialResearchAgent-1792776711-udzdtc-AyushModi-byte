@@ -25,19 +25,11 @@ from typing import Any, Final, Protocol
 
 import httpx
 
-from ara.budget import BudgetGovernor
-from ara.errors import (
-    SchemaValidationError,
-    ToolAuthError,
-    ToolError,
-    ToolRateLimitError,
-    ToolTimeoutError,
-    ToolUnavailableError,
-)
 from ara.models.enums import Scale, Unit
-from ara.ratelimit import ProviderRateLimiter
 from tools.fin_metrics import MetricDef
 from tools.fin_models import PeriodKind, ProviderName, StatementType
+from tools.provider_http import ProviderGuard
+from tools.provider_http import ProviderHttp as _GenericProviderHttp
 
 __all__ = [
     "PROFILES",
@@ -227,60 +219,11 @@ def canonical_value(
     )
 
 
-class ProviderGuard:
-    """Meters one provider: quota check and pacing before a request, consumption after.
+class ProviderHttp(_GenericProviderHttp):
+    """Metered HTTP for the financial-data providers.
 
-    Both collaborators are optional. With neither, the guard is a no-op, which is correct for a unit
-    test of a parser and wrong for production — the tool's factory wires both.
-
-    Args:
-        provider: Key in ``config/budgets.yaml``.
-        governor: Persisted quota counters.
-        limiter: Shared per-provider pacing.
-    """
-
-    def __init__(
-        self,
-        provider: str,
-        *,
-        governor: BudgetGovernor | None = None,
-        limiter: ProviderRateLimiter | None = None,
-    ) -> None:
-        self.provider = provider
-        self._governor = governor
-        self._limiter = limiter
-
-    async def before(self) -> None:
-        """Refuse when the allowance is spent; otherwise wait for a pacing permit.
-
-        Raises:
-            ara.errors.QuotaExhaustedError: The provider's published allowance is used up.
-            ara.errors.ConfigError: The provider is disabled in ``config/budgets.yaml``.
-        """
-        if self._governor is not None:
-            self._governor.check(self.provider)
-        if self._limiter is not None:
-            await self._limiter.acquire(self.provider)
-
-    def after(self) -> None:
-        """Record that a request was made, whether or not it succeeded."""
-        if self._governor is not None:
-            self._governor.consume(self.provider)
-
-    def mark_exhausted(self, reason: str) -> None:
-        """Remember that the provider itself said its allowance is spent."""
-        if self._governor is not None:
-            self._governor.mark_exhausted(self.provider, reason)
-
-
-class ProviderHttp:
-    """GET with metering, transport-error mapping and default status handling.
-
-    Args:
-        provider: Provider name, used in messages.
-        guard: Metering for that provider.
-        client: The :class:`httpx.AsyncClient` (injected so cassettes replay).
-        headers: Headers sent on every request - notably the descriptive ``User-Agent``.
+    :class:`tools.provider_http.ProviderHttp` with this tool's id stamped on every error, kept so
+    T04's call sites are unchanged.
     """
 
     def __init__(
@@ -291,84 +234,4 @@ class ProviderHttp:
         *,
         headers: Mapping[str, str] | None = None,
     ) -> None:
-        self.provider = provider
-        self.guard = guard
-        self._client = client
-        self._headers = dict(headers or {})
-
-    async def get(self, url: str, params: Mapping[str, str] | None = None) -> httpx.Response:
-        """Perform a metered GET and return the response (status not yet interpreted).
-
-        Raises:
-            ara.errors.ToolTimeoutError: On timeout.
-            ara.errors.ToolUnavailableError: On a connection failure.
-        """
-        await self.guard.before()
-        try:
-            response = await self._client.get(url, params=params, headers=self._headers)
-        except httpx.TimeoutException as exc:
-            self.guard.after()
-            raise ToolTimeoutError(
-                f"{self.provider} did not answer in time for {_where(url)}", tool=TOOL_NAME
-            ) from exc
-        except httpx.TransportError as exc:
-            self.guard.after()
-            raise ToolUnavailableError(
-                f"could not reach {self.provider} for {_where(url)}: {type(exc).__name__}",
-                tool=TOOL_NAME,
-            ) from exc
-        self.guard.after()
-        return response
-
-    def check(self, response: httpx.Response) -> None:
-        """Raise the typed error for a non-200 response; return for 200.
-
-        Handles only what is true of every provider; an adapter interprets its own special cases
-        (FMP's 402, Alpha Vantage's 200-with-a-message) *before* calling this.
-        """
-        status = response.status_code
-        if status == 200:
-            return
-        where = _where(str(response.request.url))
-        retry_after = response.headers.get("retry-after", "")
-        hint = float(retry_after) if retry_after.strip().isdigit() else None
-        if status == 429:
-            raise ToolRateLimitError(
-                f"{self.provider} rate-limited the request for {where} (HTTP 429)",
-                tool=TOOL_NAME,
-                status_code=429,
-                retry_after_s=hint,
-            )
-        if status in {401, 403}:
-            raise ToolAuthError(
-                f"{self.provider} rejected the credentials for {where} (HTTP {status})",
-                tool=TOOL_NAME,
-                status_code=status,
-            )
-        if status >= 500:
-            raise ToolUnavailableError(
-                f"{self.provider} returned HTTP {status} for {where}",
-                tool=TOOL_NAME,
-                status_code=status,
-                retry_after_s=hint,
-            )
-        raise ToolError(
-            f"unexpected HTTP {status} from {self.provider} for {where}",
-            tool=TOOL_NAME,
-            status_code=status,
-        )
-
-    def json(self, response: httpx.Response) -> Any:
-        """Parse a JSON body, reporting a non-JSON one as a schema error (never a crash)."""
-        try:
-            return response.json()
-        except ValueError as exc:
-            raise SchemaValidationError(
-                f"{self.provider} returned a non-JSON body for {_where(str(response.request.url))}",
-                context={"provider": self.provider},
-            ) from exc
-
-
-def _where(url: str) -> str:
-    """The URL without host query: a credential in a query string must never reach a message."""
-    return _SECRET_QUERY.sub(r"\1=***", url.split("//", 1)[-1]).split("?", 1)[0]
+        super().__init__(provider, guard, client, tool=TOOL_NAME, headers=headers)

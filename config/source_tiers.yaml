@@ -81,3 +81,87 @@ policy:
   averaging_allowed: false
   # A numeric claim resting only on tier 5 is reported as unverified, whatever the tier weight is.
   min_tier_for_numeric_claim: 4
+
+# ---------------------------------------------------------------------------------------------------
+# Publisher -> tier mapping for web search results (P09; PRD section 34; ADR-038).
+#
+# `tiers` above says what each tier MEANS; this section says which web publishers belong to which, so
+# that every search result carries a tier instead of leaving the question to the model. Matching is on
+# the domain suffix (`reuters.com` matches `www.reuters.com` and `uk.reuters.com`); the longest match
+# wins, so a specific host can be mapped differently from its parent.
+#
+# POLICY, stated once: a domain that is NOT listed gets `default_tier` with basis "unclassified".
+# That is deliberately the conservative end (tier 5 = unverified): an unknown site has not earned
+# editorial-oversight status, and PRD section 34 says a numeric claim resting only on tier 5 is
+# reported as unverified. The result says it was a default, not a judgement, so a reviewer can add the
+# domain here and raise it. Nothing is ever promoted by guesswork.
+#
+# The ordering below preserves the corrected E2 hierarchy: major news (tier 4) outranks social and
+# forums (tier 5); `tests/unit/test_search_tiers.py` asserts it so the inversion cannot return.
+
+web_publishers:
+  default_tier: 5
+  default_basis: unclassified
+  # Hosts beginning with one of these are a company's own investor-relations site: management
+  # commentary (tier 3), identified by a pattern rather than a list because every issuer has its own.
+  management_host_prefixes: ["investor.", "investors.", "ir."]
+  domains:
+    1:  # regulatory filings
+      - sec.gov
+    2:  # structured financial data providers
+      - financialmodelingprep.com
+      - alphavantage.co
+    3:  # company-issued: press-release wires (the issuer wrote it)
+      - businesswire.com
+      - prnewswire.com
+      - globenewswire.com
+      - accesswire.com
+    4:  # major outlets with editorial oversight and a corrections policy
+      - reuters.com
+      - bloomberg.com
+      - ft.com
+      - wsj.com
+      - nytimes.com
+      - washingtonpost.com
+      - cnbc.com
+      - apnews.com
+      - barrons.com
+      - economist.com
+      - bbc.com
+      - bbc.co.uk
+      - theguardian.com
+      - marketwatch.com
+      - fortune.com
+      - businessinsider.com
+      - axios.com
+      - techcrunch.com
+      - theverge.com
+      - arstechnica.com
+      - wired.com
+      - politico.com
+      - npr.org
+      - usatoday.com
+      - latimes.com
+      - morningstar.com
+      - theglobeandmail.com
+      - cbsnews.com
+      - nbcnews.com
+      - abcnews.go.com
+      - time.com
+      # An aggregator, but of edited wire and staff copy; a judgement call recorded in ADR-038.
+      - finance.yahoo.com
+    5:  # social media, forums and contributor platforms: unverified, never a sole source
+      - reddit.com
+      - x.com
+      - twitter.com
+      - facebook.com
+      - instagram.com
+      - tiktok.com
+      - youtube.com
+      - stocktwits.com
+      - quora.com
+      - medium.com
+      - substack.com
+      - linkedin.com
+      - seekingalpha.com
+

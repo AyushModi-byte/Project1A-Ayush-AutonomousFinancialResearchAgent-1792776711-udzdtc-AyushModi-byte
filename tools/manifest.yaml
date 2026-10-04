@@ -50,18 +50,17 @@ tools:
       numerics - served by financial_data_api, which owns the SEC XBRL path (P08); (3) web_search
       restricted to sec.gov; (4) memory. The links above are the tool-level ones; P34 walks them.
 
-  # ---------------------------------------------------------------- Tavily (credits, not requests)
+  # ------------------------------------------- Tavily (credits) -> DuckDuckGo -> GDELT, per adapter
   web_search:
     enabled: true
-    provider: tavily
     cache_class: web_search
-    timeout_s: 15.0
-    cost_credits: 1
+    timeout_s: 45.0
+    cost_requests: 0
     fallbacks: [news_sentiment, vector_db_search]
     note: >-
-      Blueprint §6 T02. cost_credits is the point of this entry: Tavily bills a monthly credit pool
-      (1,000) and one search costs at least one credit, so counting requests alone would let the
-      run exhaust the allowance while reporting budget to spare (ERROR_LOG R8).
+      Blueprint §6 T02. provider is unset (ADR-033): one call may try Tavily, DuckDuckGo then GDELT,
+      and the executor can charge only one provider, so each adapter meters its own - Tavily in
+      credits (ERROR_LOG R8). 45 s covers three providers and one broadened retry.
 
   news_sentiment:
     enabled: true

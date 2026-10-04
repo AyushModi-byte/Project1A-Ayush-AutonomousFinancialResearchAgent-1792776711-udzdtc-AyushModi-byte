@@ -1,0 +1,40 @@
+{
+  "interactions": [
+    {
+      "method": "GET",
+      "request_body": "",
+      "request_headers": {
+        "accept": "text/html,text/plain;q=0.8",
+        "accept-encoding": "gzip, deflate",
+        "connection": "keep-alive",
+        "host": "www.reddit.com",
+        "user-agent": "ARA-1"
+      },
+      "response_body": "# Welcome to Reddit's robots.txt\n# Reddit believes in an open internet, but not the misuse of public content.\n# See https://support.reddithelp.com/hc/en-us/articles/26410290525844-Public-Content-Policy Reddit's Public Content Policy for access and use restrictions to Reddit content.\n# See https://www.reddit.com/r/reddit4researchers/ for details on how Reddit continues to support research and non-commercial use.\n# policy: https://support.reddithelp.com/hc/en-us/articles/26410290525844-Public-Content-Policy\n\nUser-agent: *\nDisallow: /\n",
+      "response_headers": {
+        "accept-ranges": "bytes",
+        "cache-control": "private, max-age=3600",
+        "connection": "keep-alive",
+        "content-type": "text/plain; charset=utf-8",
+        "date": "Sun, 04 Oct 2026 23:21:05 GMT",
+        "etag": "\"a5b1d58461921030de3e19b689980842\"",
+        "last-modified": "Mon, 01 Jul 2024 13:36:16 GMT",
+        "nel": "{\"report_to\": \"w3-reporting-nel\", \"max_age\": 14400, \"include_subdomains\": false, \"success_fraction\": 1.0, \"failure_fraction\": 1.0}",
+        "report-to": "{\"group\": \"w3-reporting-nel\", \"max_age\": 14400, \"include_subdomains\": true,  \"endpoints\": [{ \"url\": \"https://w3-reporting-nel.reddit.com/reports\" }]}, {\"group\": \"w3-reporting\", \"max_age\": 14400, \"include_subdomains\": true, \"endpoints\": [{ \"url\": \"https://w3-reporting.reddit.com/reports\" }]}, {\"group\": \"w3-reporting-csp\", \"max_age\": 14400, \"include_subdomains\": true, \"endpoints\": [{ \"url\": \"https://w3-reporting-csp.reddit.com/reports\" }]}",
+        "server": "snooserv",
+        "server-timing": "reddit-ct;desc=\"dn=FT,p=QAG,cs=HIT\"",
+        "strict-transport-security": "max-age=31536000; includeSubdomains",
+        "via": "1.1 varnish",
+        "x-amz-server-side-encryption": "AES256",
+        "x-content-type-options": "nosniff",
+        "x-frame-options": "SAMEORIGIN",
+        "x-xss-protection": "1; mode=block"
+      },
+      "status_code": 200,
+      "url": "https://www.reddit.com/robots.txt"
+    }
+  ],
+  "name": "fetch__reddit_disallowed",
+  "tool": "web_search",
+  "version": 1
+}

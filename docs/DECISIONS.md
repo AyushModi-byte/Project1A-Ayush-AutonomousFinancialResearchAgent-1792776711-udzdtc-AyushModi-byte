@@ -701,5 +701,63 @@ Record every important decision here. Do not change an accepted decision without
 - **Date:** 2026-10-05
 - **Status:** Accepted
 
+## ADR-038 - Publisher tiers are data, matched by domain suffix, and an unlisted domain says it is a default
+- **Context:** Every search result must carry a source tier (PRD §34), but the web has no registry of
+  publisher reliability. Recorded searches (2026-10-05) returned 8 of 10 DuckDuckGo hits and 9 of 9
+  Tavily news hits from domains no short list would contain, and four hits from `microsoft.com`, which
+  is the *subject's own site* (management commentary) - something a domain table cannot know.
+- **Options considered:** (a) let the model assign tiers; (b) a hard-coded dict in Python; (c) a
+  validated section of `config/source_tiers.yaml`, longest domain-suffix match, with an explicit
+  `basis` (`mapped` / `heuristic` / `unclassified`) on every result.
+- **Selected option:** (c). Unlisted -> tier 5 (the conservative end, "unverified"), basis
+  `unclassified`. Hosts beginning `investor.`/`investors.`/`ir.` -> tier 3, basis `heuristic`.
+- **Reason:** tiers drive confidence (PRD §38), so they must be deterministic, reviewable and
+  changeable without code (a). The basis lets a reader tell a *judgement* from a *default*, and a
+  reviewer add a domain to raise it; nothing is promoted by guesswork. Suffix (not substring) matching
+  stops `notreuters.com` inheriting Reuters' tier. Validation at load stops a hand-edit silently
+  placing a domain in two tiers. The E2 ordering (news outranks social) is asserted by test.
+- **Trade-offs:** coverage is partial and conservative: reputable outlets outside the table are tier 5
+  until added, and issuer-owned sites are unknowable here (TD-045; the subject company arrives with
+  T08/synthesis).
+- **Date:** 2026-10-05
+- **Status:** Accepted
+
+## ADR-039 - DuckDuckGo through its HTML endpoint and the stdlib; page text through `html.parser`; fetches metered as `webfetch`
+- **Context:** P09 names "the DuckDuckGo library" and `httpx` + `bs4`. The `duckduckgo-search`/`ddgs`
+  package wraps an unofficial endpoint and `bs4` is not a dependency (ADR-027 chose the stdlib parser
+  for filings). Both would also bypass the shared client, governor, limiter and cassettes.
+- **Options considered:** (a) add `ddgs` and `beautifulsoup4`; (b) call `html.duckduckgo.com/html/`
+  through the shared `httpx` client and parse with `html.parser`.
+- **Selected option:** (b). The adapter reads three class names and fails loudly
+  (`SchemaValidationError`) when result markup is present but unparseable; a bot challenge (HTTP 202)
+  is *unavailable*, not "no results". Page fetching adds one budget entry, `webfetch` (30/min, our own
+  cap, robots reads included), because the targets are arbitrary hosts with no provider quota.
+- **Reason:** no new dependency (CLAUDE.md §2); everything goes through the budget governor and cache
+  (§0.5); a package's silent retries and fallbacks would hide exactly the failures `attempts` reports.
+  Verified live 2026-10-05: ten organic results, no key, no dates.
+- **Trade-offs:** the endpoint has no contract or published terms (TD-042); a layout change breaks the
+  parser (caught by a live early-warning test and a fail-loud guard rather than an empty list).
+- **Date:** 2026-10-05
+- **Status:** Accepted
+
+## ADR-040 - An empty search is a typed error, not an empty success; the shared metering moves to `provider_http.py`
+- **Context:** The prompt says "empty results -> broaden once ... then report empty". The pipeline
+  demands provenance of every success, caches `data` of anything that returns (and replays it as `ok`,
+  TD-031), and a chain walker needs a signal to move on. P09 also needed T04's per-provider metering a
+  second time.
+- **Options considered:** (a) return `status=partial` with no results; (b) return `status=error` with
+  the data attached; (c) raise `DataQualityError` stating what was tried; for metering, copy T04's
+  code or extract it.
+- **Selected option:** (c) and extract. Found by the first end-to-end test: (a) was converted to an
+  ERROR by the executor ("successful result with no provenance"), and would otherwise have been cached
+  as an empty `ok`. `ProviderGuard`/`ProviderHttp` moved to `tools/provider_http.py` with a `settle`
+  option (so Tavily can record credits) and a per-request `headers` option (so the bearer key never
+  lives on the shared client); T04 keeps a thin subclass, and its tests were unchanged.
+- **Reason:** "nothing found" has no source to cite, so it must not be dressed as a result; the error
+  message carries the full account (providers, statuses, drops) within the executor's 500 characters.
+- **Trade-offs:** the structured `attempts` of an empty search are in the message, not in `data`.
+- **Date:** 2026-10-05
+- **Status:** Accepted
+
 ## ADR template
 ADR ID · Decision · Context · Options considered · Selected option · Reason · Trade-offs · Consequences · Date · Status

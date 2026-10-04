@@ -313,3 +313,36 @@ remaining quota could not be determined.
   datapoint `official=False`, caps itself at one request per second (its own number, recorded in
   `config/budgets.yaml` as such), and never lets it outrank FMP or SEC. The `yfinance` package was
   not adopted (ADR-032). Terms-of-service status is unverified (TD-035).
+
+---
+
+## 15. Tavily search request shape and DuckDuckGo HTML fallback (P09)
+
+**Tavily** (`POST https://api.tavily.com/search`, `Authorization: Bearer <key>`), `LIVE` 2026-10-05:
+
+- Body `{"query", "max_results", "topic": "general"|"news", "search_depth": "basic",
+  "start_date", "end_date"}`. A `basic` search costs **1 credit**; `advanced` costs 2 and is never
+  requested. Results carry `url`, `title`, `content`, `score` and, for `topic: "news"`,
+  `published_date` in **RFC 822** form (`Thu, 01 Oct 2026 08:55:42 GMT`); `general` results are
+  usually undated.
+- A bad key answers **HTTP 401** with `{"detail": {"error": "Unauthorized: missing or invalid API
+  key."}}`.
+- A nonsense query does **not** return an empty list: it returns the closest semantic matches
+  (`asdkjhqwe zzzxcv ...` returned a QWERTY article). "Empty" is therefore rare on Tavily, and a
+  low `score` is the only signal; ARA-1 reports Tavily's score and does not threshold it.
+- Plan-limit statuses **432** and **433** are `DOC` only (not provoked, to avoid spending the
+  allowance); the adapter treats them as a spent allowance.
+
+**DuckDuckGo HTML endpoint** (`GET https://html.duckduckgo.com/html/?q=...`), `LIVE` 2026-10-05:
+
+- Keyless; returns 10 organic results per page as HTML (`result__a` link, `result__snippet`
+  excerpt). **No publication dates.** No documented rate limit, schema or terms for programmatic
+  use (TD-042). ARA-1 caps itself at 30 requests/minute (own number, `config/budgets.yaml`).
+- The `duckduckgo-search`/`ddgs` package wraps this endpoint; it was not adopted (ADR-039).
+
+## 16. Page fetching (P09)
+
+`fetch_page` requests pages that a search surfaced, from arbitrary hosts, so there is no provider
+quota to verify. ARA-1 applies its own cap of 30 requests/minute across all hosts (`webfetch` in
+`config/budgets.yaml`; **our own number, not a provider limit**), honours each origin's
+`robots.txt` (RFC 9309) and does not retry or work around a block.

@@ -30,6 +30,7 @@ ttl_seconds:
 
   # --- Search, news, sentiment
   web_search: 86400 # 24 h (Blueprint §6 T02)
+  web_page: 86400 # 24 h - a page fetched because a search surfaced it, same lifetime as the search
   news_sentiment: 21600 # 6 h (Blueprint §6 T05)
   earnings_transcript: 7776000 # 90 d (Blueprint §6 T03) — immutable once published
 

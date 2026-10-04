@@ -1,0 +1,57 @@
+{
+  "interactions": [
+    {
+      "method": "GET",
+      "request_body": "",
+      "request_headers": {
+        "accept": "text/html,text/plain;q=0.8",
+        "accept-encoding": "gzip, deflate",
+        "connection": "keep-alive",
+        "host": "example.com",
+        "user-agent": "ARA-1"
+      },
+      "response_body": "<!doctype html><html lang=en><head><meta charset=utf-8><link rel=icon href=data:,><meta name=viewport content=\"width=device-width,initial-scale=1\"><title>Example Domain</title><style>html{color-scheme:light dark;background:light-dark(#eee,#222)}body{font:16px/1.6 system-ui,sans-serif;max-width:26em;margin:auto;padding:25vh 2em 2em;text-align:center}</style></head><body><p>This domain is for use in documentation examples without needing permission. This is not a service; avoid relying on it for testing and monitoring purposes.</p><script src=/s.js></script></body></html>\n",
+      "response_headers": {
+        "age": "11122",
+        "alt-svc": "h3=\":443\"; ma=86400",
+        "cf-cache-status": "HIT",
+        "cf-ray": "a457eba7eb3ce9c4-IXC",
+        "connection": "keep-alive",
+        "content-type": "text/html; charset=utf-8",
+        "date": "Sun, 04 Oct 2026 23:21:01 GMT",
+        "server": "cloudflare"
+      },
+      "status_code": 404,
+      "url": "https://example.com/robots.txt"
+    },
+    {
+      "method": "GET",
+      "request_body": "",
+      "request_headers": {
+        "accept": "text/html,text/plain;q=0.8",
+        "accept-encoding": "gzip, deflate",
+        "connection": "keep-alive",
+        "host": "example.com",
+        "user-agent": "ARA-1"
+      },
+      "response_body": "<!doctype html><html lang=en><head><meta charset=utf-8><link rel=icon href=data:,><meta name=viewport content=\"width=device-width,initial-scale=1\"><title>Example Domain</title><style>html{color-scheme:light dark;background:light-dark(#eee,#222)}body{font:16px/1.6 system-ui,sans-serif;max-width:26em;margin:auto;padding:25vh 2em 2em;text-align:center}</style></head><body><p>This domain is for use in documentation examples without needing permission. This is not a service; avoid relying on it for testing and monitoring purposes.</p><script src=/s.js></script></body></html>\n",
+      "response_headers": {
+        "age": "11315",
+        "allow": "GET, HEAD",
+        "alt-svc": "h3=\":443\"; ma=86400",
+        "cf-cache-status": "HIT",
+        "cf-ray": "a457ebb409b1e9c4-IXC",
+        "connection": "keep-alive",
+        "content-type": "text/html; charset=utf-8",
+        "date": "Sun, 04 Oct 2026 23:21:03 GMT",
+        "last-modified": "Sun, 04 Oct 2026 07:03:47 GMT",
+        "server": "cloudflare"
+      },
+      "status_code": 200,
+      "url": "https://example.com/"
+    }
+  ],
+  "name": "fetch__example",
+  "tool": "web_search",
+  "version": 1
+}

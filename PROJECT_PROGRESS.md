@@ -3,13 +3,13 @@
 > Single source of truth. Claude Code MUST read this before every task and update it after every task (see CLAUDE.md §3). Never mark COMPLETED merely because code was written.
 
 ## Current Phase
-Phase 2 — The twelve tools (P07–P17). T01 `sec_filing_search` (P07) and T04 `financial_data_api` (P08) complete; next: T02 `web_search` (P09).
+Phase 2 — The twelve tools (P07–P17). T01 `sec_filing_search` (P07), T04 `financial_data_api` (P08) and T02 `web_search` (P09) complete; next: T03 `earnings_transcript` (P10).
 
 ## Current Task
-P08 — Tool T04 `financial_data_api` (COMPLETED); awaiting P09
+P09 — Tool T02 `web_search` (COMPLETED); awaiting P10
 
 ## Overall Completion
-8 / 57 prompts COMPLETED (14.0%)
+9 / 57 prompts COMPLETED (15.8%)
 
 ## Task Register
 Statuses: NOT_STARTED · IN_PROGRESS · BLOCKED · COMPLETED · NEEDS_REWORK
@@ -24,7 +24,7 @@ Statuses: NOT_STARTED · IN_PROGRESS · BLOCKED · COMPLETED · NEEDS_REWORK
 | P06 | Cassette infra & fault injector | COMPLETED | 2026-10-02 | 2026-10-02 | `tests/cassettes/{__init__,cassette,scrub}.py`, `agent/fault_injection.py`, `config/faults.yaml`, `tests/faults/{helpers,test_fault_injection}.py`, `tests/unit/test_cassettes.py`, `tests/integration/test_cassette_recording.py`, `tests/conftest.py`, `ara/{errors,logging}.py`, `ara/models/enums.py`, `tools/executor.py`, `docs/testing.md` | 103 added (989 total offline, 7 live): fault injection 53, cassettes 36, executor classification 13, logging regression 1 | `make check` green (989 passed, 7 live-skipped, coverage 95.58%, mypy strict 96 files, lint-imports 2/2); `make schemas --check` current; `make ledger` unresolved = 0 | ADR-024..026; TD-026..029 added; fixed two defects in P04/P05 (timeout classified permanent; module-scope logger bypassed redaction) |
 | P07 | T01 sec_filing_search | COMPLETED | 2026-10-04 | 2026-10-04 | `tools/sec_{edgar,client,index,html,sections,select,xbrl,models}.py`, `scripts/record_sec_cassettes.py`, `tests/fixtures/sec_filing_search/` (12 cassettes), `tests/cassettes/cassette.py`, `ara/errors.py`, `tools/executor.py`, `tools/manifest.yaml`, `config/ttl.yaml`, `docs/tools/sec_filing_search.md`, 12 test modules | 419 added (1408 total offline, 13 live-skipped): html 44, sections 43, xbrl 36, index 16, select 32, client 72, tool 54, component 53, pipeline 18, offline recording 9, recorder script and fixtures 42 | `make check` green (1408 passed, coverage 96.12%, mypy strict 119 files, lint-imports 2/2); every new `tools/sec_*` module at 100%; `ARA_LIVE=1 pytest -m live tests/component/test_sec_live.py` 6 passed; 10/10 mutations caught | ADR-027..031; TD-026 closed, TD-027 partly, TD-030..034 added; fixed a P06 defect (recorder captured nothing) |
 | P08 | T04 financial_data_api | COMPLETED | 2026-10-05 | 2026-10-05 | `tools/{financial_api,fin_models,fin_metrics,fin_normalize,fin_providers,fin_fmp,fin_xbrl,fin_yahoo,fin_alphavantage,fin_assemble,fin_reconcile}.py`, `scripts/record_fin_cassettes.py`, `tests/fixtures/financial_data_api/` (26 cassettes), `tools/{base,executor}.py`, `tools/manifest.yaml`, `config/budgets.yaml`, `docs/tools/financial_data_api.md`, 12 test modules | 518 added (1926 total offline, 18 live-skipped): normalize 109, metrics 21, reconcile 37, assemble 18, providers 23, fmp 44, yahoo+AV 45, xbrl adapter 19, tool 47, recorder/fixtures 110, component 29, pipeline 16 | `make check` green (1926 passed, coverage 96.36%, mypy strict 145 files, lint-imports 2/2); every new `tools/fin_*` module 98-100%; `ARA_LIVE=1 pytest -m live tests/component/test_fin_live.py` 5 passed (+6 T01); 15/15 mutations caught | ADR-032..037; TD-021 closed, TD-035..040 added; two defects found in my own first design and fixed (below) |
-| P09 | T02 web_search | NOT_STARTED | – | – | – | – | – | – |
+| P09 | T02 web_search | COMPLETED | 2026-10-05 | 2026-10-05 | `tools/{web_search,search_models,search_providers,search_ddg,search_gdelt,search_normalize,search_tiers,search_urls,web_fetch,provider_http}.py`, `scripts/record_search_cassettes.py`, `tests/fixtures/web_search/` (8 cassettes), `config/{source_tiers,budgets,ttl}.yaml`, `tools/manifest.yaml`, `docs/tools/web_search.md` | 219 added: 7 test modules (urls 57, tiers 48, normalize 28, providers 33, fetch 43, tool 39, component 18) + 6 live | gate: ruff/format/mypy/lint-imports green; 2194 passed, 24 live skipped, 95.35%; `ARA_LIVE=1` 6/6; 27 mutation checks killed | Tavily, DuckDuckGo, GDELT (disabled, TD-041); ADR-038..040; TD-041..046 |
 | P10 | T03 earnings_transcript | NOT_STARTED | – | – | – | – | – | – |
 | P11 | T05 news_sentiment | NOT_STARTED | – | – | – | – | – | – |
 | P12 | T08 company_profile | NOT_STARTED | – | – | – | – | – | – |
@@ -473,6 +473,41 @@ P25 (TD-028).
 
 **Status:** COMPLETED
 
+## P09 record — Tool T02 `web_search` (Tavily + DuckDuckGo + GDELT, `fetch_page`)
+**Plan (written before coding):**
+1. Baseline from P08 (1926 passed, 96.36%). Read PRD §19/§34, Blueprint T02, API_VIABILITY §6/§8.
+2. Probe Tavily (cost, dates, bad key, nonsense), DuckDuckGo HTML, GDELT and candidate pages first.
+3. Extract T04's metering into `provider_http.py` so a second tool does not copy it.
+4. Canonical URLs, dates and snippets; publisher tiers as validated config; normaliser and one-shot
+   broadening; adapters; `fetch_page`; the tool.
+5. Record cassettes by running the real tool; unit, component, pipeline and live tests.
+6. Mutation-check the rules that matter; docs, ADRs, debt, traceability; gate; live; commit.
+
+**Outcome.** Acceptance met: every result carries `retrieved_at`, URL and tier (with basis);
+robots.txt disallows are respected on every redirect hop (reddit.com and reuters.com refused from
+real recordings). Live run 6/6.
+
+**Findings that shaped the code** (docs/API_VIABILITY.md §15-16): a Tavily `basic` search costs 1
+credit; a nonsense query returns semantic neighbours, not an empty list; DuckDuckGo returns no dates
+and answers a challenge with HTTP 202; a quoted nonsense phrase gives a real "No results found" page;
+every news site that walled the client also disallowed it in robots.txt.
+
+**Defects found by my own tests and fixed** (reported, not hidden):
+- Canonical URLs corrupted non-ASCII percent-escapes (`%C3%A9`) and dropped non-default ports.
+- A DuckDuckGo 202 challenge hit the generic status check and surfaced as "unexpected HTTP 202".
+- Broadening turned "safety recall" into "safety safety recall".
+- An empty search returned as `partial` was turned into an ERROR by the executor (no provenance) and
+  would otherwise have been cached as `ok`; now a typed `DataQualityError` (ADR-040).
+- Two mutation survivors: the parser's ad flag was stored but unused, and the page request's own
+  allowance check was untested; both fixed and re-killed.
+- My first TD numbers collided with the existing TD-040; renumbered to TD-041..046.
+
+**Not done / disclosed:** GDELT disabled and unverified (TD-041); DuckDuckGo unofficial (TD-042); no
+real bot-wall recording (TD-043); Brave/SerpAPI not implemented (TD-044); publisher table partial and
+issuer-owned sites unclassified (TD-045); failed Tavily calls counted as spent credits (TD-046). The
+full gate was first killed by a memory-pressure reaper, then run per test directory with appended
+coverage (same tests, same gate threshold).
+
 ## P08 record — Tool T04 `financial_data_api` (FMP + XBRL + Yahoo + Alpha Vantage)
 **Plan (written before coding):**
 1. Baseline `make check` green (1408 passed, 96.12%). Read PRD §35/§36/§52, Blueprint T04, API_VIABILITY §5/§7.
@@ -634,14 +669,22 @@ TECHNICAL_DEBT with its prompt reference.
 - P04 Domain models, structured logging and tracing (2026-10-02)
 - P05 Tool abstraction, registry, execution layer, cache and budget governor (2026-10-02)
 - P06 Cassette infrastructure and the fault-injection harness (2026-10-02)
+- P07 Tool T01 `sec_filing_search` (2026-10-04)
+- P08 Tool T04 `financial_data_api` (2026-10-05)
+- P09 Tool T02 `web_search` (2026-10-05)
 
 ## In Progress
 (none)
 
 ## Pending Tasks
-P07–P57 (see register)
+P10–P57 (see register)
 
 ## Files Created
+P09: `tools/{web_search,search_models,search_providers,search_ddg,search_gdelt,search_normalize,search_tiers,search_urls,web_fetch,provider_http}.py`,
+`scripts/record_search_cassettes.py`, `tests/fixtures/web_search/` (8 cassettes), `docs/tools/web_search.md`,
+`tests/component/{search_support,test_search_tool,test_search_live}.py`,
+`tests/unit/{test_search_urls,test_search_tiers,test_search_normalize,test_search_providers,test_web_fetch,test_web_search_tool}.py`
+
 P06: `tests/cassettes/{__init__,cassette,scrub}.py`, `agent/fault_injection.py`,
 `config/faults.yaml`, `tests/faults/helpers.py`, `tests/faults/test_fault_injection.py`,
 `tests/unit/test_cassettes.py`, `tests/integration/test_cassette_recording.py`, `docs/testing.md`
@@ -670,6 +713,11 @@ P02: `ara/config.py`, `ara/errors.py`, `agent/llm/{__init__,base,http_client,gem
 P01: `.gitignore`, `pyproject.toml`, `setup.py`, `requirements.txt`, `Makefile`, `README.md`, `.zetheta-project.json`, `{ara,agent,graph,tools,memory,synthesis,verification,evaluation,scripts}/__init__.py`, `tests/__init__.py`, `tests/{unit,component,integration,e2e,stress,faults,fixtures}/__init__.py`, `tests/conftest.py`, `tests/unit/test_smoke.py`, `tests/unit/test_network_guard.py`, `.gitkeep` in `config/ results/ results/traces/curated/ docs/challenges/`
 
 ## Files Modified
+P09: `tools/fin_providers.py` (metering extracted to `provider_http.py`; thin subclass), `tools/manifest.yaml`
+(`web_search`: no executor-level provider), `config/{source_tiers,budgets,ttl}.yaml` (`web_publishers`,
+`duckduckgo`/`webfetch`, `web_page`), `tests/unit/test_tool_manifest.py`, `docs/{API_VIABILITY,DECISIONS,TECHNICAL_DEBT,REQUIREMENT_TRACEABILITY}.md`,
+`ERROR_LOG.md`, `README.md`
+
 P06: `ara/errors.py` (`ToolTimeoutError`, `ToolRateLimitError`, `ToolUnavailableError`,
 `ToolAuthError` — mirroring the existing LLM hierarchy, so a 429 no longer classifies as a generic
 server error), `ara/logging.py` (`get_logger` returns a lazy proxy — ADR-026, a secrets-hygiene fix),
@@ -722,6 +770,9 @@ P02 capability rows added), `ERROR_LOG.md` (P02 API verification notes for the P
 P01: moved `docs/{PRD,ARCHITECTURE_BLUEPRINT,PROJECT_PROGRESS,ERROR_LOG}.md` → repo root (git mv); `docs/DECISIONS.md` (ADR-010 accepted, ADR-013 added); `docs/REQUIREMENT_TRACEABILITY.md` (56 rows imported); `docs/TECHNICAL_DEBT.md` (TD-006..009)
 
 ## Tests Added
+P09: 219 offline + 6 live. Mutation checks (27) killed every behaviour that matters: dedupe, date filter,
+tier matching, robots (first hop, redirects, 5xx), bot walls, caps, credits, chain, broadening, empty-as-error.
+
 P06: 154 tests. `test_fault_injection.py` 53 — including the two acceptance criteria
 (`test_a_fixed_seed_produces_an_identical_fault_sequence`,
 `test_an_injected_fault_is_distinguishable_from_a_real_one_in_a_trace`), one parametrised case per
@@ -769,6 +820,9 @@ cassettes replaying real 2026-10-01 response shapes), `test_llm_router.py` 15,
 `test_live_providers.py` 5 (marked `live`)
 
 ## Tests Passing
+P09 gate (per directory, coverage appended): 2194 passed (1975 unit, 132 component, 53 faults, 34 integration),
+24 live skipped, coverage 95.35% (gate 80%). `ARA_LIVE=1 pytest -m live tests/component/test_search_live.py`: 6/6.
+
 989 / 989 offline (13 P01 + 191 P02 + 77 P03 + 264 P04 + 341 P05 + 103 P06); 7 live tests (5 P02
 providers + 2 P06 recording) skipped unless ARA_LIVE=1. Coverage 95.58% (gate 80%).
 `agent/fault_injection.py` is at 100%; the cassette engine lives under `tests/`, so it is exercised
@@ -781,6 +835,8 @@ by its own 36 tests rather than measured by the coverage gate.
 (none)
 
 ## Known Limitations
+- T02: GDELT disabled/unverified (TD-041), DuckDuckGo unofficial (TD-042), publisher table partial (TD-045),
+  no Brave/SerpAPI (TD-044), no real bot-wall recording (TD-043).
 - Windows needs GNU Make (`winget install ezwinports.make`); new shells pick it up from PATH (TD-008).
 - pytest-socket permits loopback for asyncio on Windows (ADR-013, TD-009).
 - `NoRetryPolicy` is a deliberate single-attempt placeholder until P33 (TD-001), and
@@ -970,21 +1026,19 @@ Not started (P38–P41).
 - Record 10-min Loom (Challenge 4), rename/transfer repo, submit portal form — P57.
 
 ## Next Recommended Task
-P09 — T02 `web_search` (Tavily). It is the first tool metered in **credits** (1,000/month), so it
-exercises `cost_credits` and the governor's monthly window for real; the recorder
-(`scripts/record_*_cassettes.py`) and the composed-cassette replay (`tests/component/{sec,fin}_support.py`)
-are the pattern, including recording failure shapes on purpose. T04 leaves two things P09 can rely on:
-`BaseTool.cache_class_for` (a per-call cache class) and `ProviderGuard` (per-provider metering inside a
-tool, if one call can touch several providers).
+P10 — Tool T03 `earnings_transcript` (read PRD §19/§52, API_VIABILITY §5: FMP transcripts are paywalled, so
+plan the SEC 8-K substitute and disclose it; reuse `tools/provider_http.py`, `web_search` and the cassette recorder pattern).
 
 ## Last Validation
-`make check` (venv Python 3.13.3, 2026-10-05): ruff ✓, `ruff format --check` ✓ (152 files), mypy strict
-✓ (145 files), lint-imports 2/2 KEPT, pytest **1926 passed, 18 skipped (live)**, coverage **96.36%**
-(gate 80%). `export_schemas.py --check` current; `make ledger` unresolved 0. Baseline before P08: 1408
-passed, 95.96%.
-Live: `ARA_LIVE=1 pytest -m live tests/component/test_fin_live.py tests/component/test_sec_live.py` →
-**11 passed** against the real services (MSFT three-provider reconciliation, SEC XBRL alone with no FMP
-spend, Yahoo's current shape, an unknown ticker, Alpha Vantage's demo key for IBM).
+P09 gate (venv Python 3.13.3, 2026-10-05): `ruff check` ✓, `ruff format --check` ✓ (172 files), mypy
+strict ✓ (165 files), lint-imports 2/2 KEPT, pytest run per directory with appended coverage (a single
+run was killed by a memory-pressure reaper): **2194 passed, 24 skipped (live)**, coverage **95.35%**
+(gate 80%). Baseline before P09: 1926 passed, 96.36%.
+Live: `ARA_LIVE=1 pytest -m live tests/component/test_search_live.py` → **6 passed** (Tavily search and
+news window, DuckDuckGo layout, bad-key fallback, permissive fetch, robots refusal).
+Mutation check: 27 mutations of the P09 rules, all caught (two survivors found and fixed).
+
+P08 gate (2026-10-05): pytest 1926 passed, 18 skipped, 96.36%; live 11 passed.
 
 Beyond the gate: every `tools/fin_*` module at 98-100% (the remaining lines are two defensive
 branches); a 15-mutation check (outflow sign, match tolerance, scale detection, period tolerance, FMP
@@ -1001,4 +1055,4 @@ Live (P02, unchanged): `ARA_LIVE=1 scripts/verify_quotas.py` → 5/5 configured 
 `ARA_LIVE=1 pytest -m live` → 5 passed.
 
 ## Last Updated
-2026-10-05 (P08)
+2026-10-05 (P09)

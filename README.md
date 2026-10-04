@@ -25,6 +25,7 @@ FACT / CALCULATION / INTERPRETATION / UNCERTAINTY.
 | `docs/testing.md` | The test pyramid, recording and replaying cassettes, and the fault-injection harness |
 | `docs/tools/sec_filing_search.md` | Tool T01 spec: input, output, provenance, parsing, errors, SEC compliance |
 | `docs/tools/financial_data_api.md` | Tool T04 spec: four providers, normalisation rules, reconciliation, errors, metering |
+| `docs/tools/web_search.md` | Tool T02 spec: Tavily/DuckDuckGo/GDELT chain, canonical dedupe, publisher tiers, `fetch_page` and robots.txt, errors, metering |
 | `docs/schemas/` | Generated JSON Schema per model |
 | `docs/DECISIONS.md` | Architecture Decision Records |
 | `docs/REQUIREMENT_TRACEABILITY.md` | Requirement → component → file → test → status |
@@ -65,7 +66,7 @@ limit quoted below was verified on 2026-10-01 and is sourced in `docs/API_VIABIL
 | `GROQ_API_KEY` | Groq, the other LLM provider | 30 req/min, 1,000 req/day, 8,000 tokens/min per model | <https://console.groq.com/keys> |
 | `SEC_CONTACT_EMAIL` | SEC EDGAR (mandatory) | free, no key; 10 req/s per IP | your own address |
 | `FMP_API_KEY` | financial statements, profile, consensus estimates | 250 req/day, US data, personal use | <https://site.financialmodelingprep.com/developer/docs> |
-| `TAVILY_API_KEY` | web search and news | 1,000 credits/month | <https://app.tavily.com/> |
+| `TAVILY_API_KEY` | web search and news (T02; falls back to keyless DuckDuckGo without it) | 1,000 credits/month | <https://app.tavily.com/> |
 | `ALPHAVANTAGE_API_KEY` | optional last-resort market data | 25 req/day | <https://www.alphavantage.co/support/#api-key> |
 | `OPENROUTER_API_KEY`, `MISTRAL_API_KEY`, `NEWSAPI_KEY` | optional; accepted by config, no adapter yet | see `docs/API_VIABILITY.md` | – |
 

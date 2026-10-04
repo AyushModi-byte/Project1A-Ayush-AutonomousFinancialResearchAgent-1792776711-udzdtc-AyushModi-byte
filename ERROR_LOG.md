@@ -197,3 +197,16 @@ recorded payloads (FMP `dividendYield` vs `dividendYieldPercentage`; capex sign;
 millions" vs Palantir "in thousands" against the same API values) and is guarded by a test. PRD
 section 52's chain (FMP, SEC XBRL, yfinance, web summary, memory) is implemented as members of
 `financial_data_api`; Alpha Vantage is an extra, disabled member (TD-036).
+
+## P09 verification note (2026-10-05)
+No new source error. Facts used by P09 were measured from live responses before being coded
+(CLAUDE.md section 0.4): a Tavily `basic` search costs 1 credit and `advanced` 2 (the credit pool, not
+the request count, is the allowance - **R8 re-confirmed**); a bad key answers HTTP 401; Tavily news
+results carry RFC 822 `published_date` and general results carry none; Tavily returns the closest
+semantic matches even for gibberish, so a query is rarely "empty" there; DuckDuckGo's HTML endpoint
+returns ten dated-less results, answers a quoted nonsense phrase with a real "No results found" page
+and a bot challenge with HTTP 202; GDELT still answers HTTP 429 from this host. PRD section 34's tier
+order (major news above social media - the **E2 correction**) is asserted by
+`tests/unit/test_search_tiers.py::test_major_news_outranks_social_media_the_corrected_e2_hierarchy`.
+Page fetching honours robots.txt: reddit.com, reuters.com, marketwatch.com, barrons.com and wsj.com all
+disallow the client, which is why no real bot-wall response could be recorded (TD-043).

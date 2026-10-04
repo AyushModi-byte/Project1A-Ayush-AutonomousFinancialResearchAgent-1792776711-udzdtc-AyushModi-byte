@@ -69,6 +69,18 @@ providers:
     enabled: false
     evidence: "API_VIABILITY.md §9 (DOC newsapi.org/pricing)"
 
+  # Keyless HTML endpoint: no published quota, schema or terms for programmatic use (TD-042), so
+  # one request per ~2 s is OUR cap, chosen to stay polite; not a provider limit.
+  duckduckgo:
+    requests_per_minute: 30
+    evidence: "API_VIABILITY.md §15 (LIVE html.duckduckgo.com/html; no documented limit)"
+
+  # Our own politeness cap on page fetches and robots.txt reads (tools/web_fetch.py) across all
+  # hosts; there is no single provider behind it, so this is not a provider limit.
+  webfetch:
+    requests_per_minute: 30
+    evidence: "API_VIABILITY.md §16 (own cap, not a provider limit)"
+
   # docs/API_VIABILITY.md §8. Documented free at 1 request / 5 s, but every probe from this host
   # returned HTTP 429, so it is disabled until P11 re-tests it from the runtime host.
   gdelt:

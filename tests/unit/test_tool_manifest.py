@@ -236,13 +236,24 @@ def test_the_local_tools_declare_no_provider_and_cost_no_requests() -> None:
         assert entry.cost_requests == 0, f"{name} should cost no provider requests"
 
 
-def test_the_tavily_tools_are_billed_in_credits_not_only_requests() -> None:
+def test_news_sentiment_is_billed_in_credits_not_only_requests() -> None:
     """ERROR_LOG R8: counting requests alone exhausts the credit pool while reporting room."""
-    manifest = load_manifest()
-    for name in ("web_search", "news_sentiment"):
-        entry = manifest.tools[name]
-        assert entry.provider == "tavily"
-        assert entry.cost_credits == 1, f"{name} must declare its credit cost"
+    entry = load_manifest().tools["news_sentiment"]
+    assert entry.provider == "tavily"
+    assert entry.cost_credits == 1, "news_sentiment must declare its credit cost"
+
+
+def test_web_search_meters_per_adapter_so_the_executor_charges_nothing() -> None:
+    """ADR-033: one call may try three providers, and the executor can charge only one.
+
+    ``web_search`` therefore declares no executor-level provider and zero cost; its Tavily adapter
+    spends credits at the moment a Tavily request is made (pinned in
+    ``tests/unit/test_web_search_tool.py``), so R8 is honoured where it can be true.
+    """
+    entry = load_manifest().tools["web_search"]
+    assert entry.provider is None
+    assert entry.cost_requests == 0
+    assert not entry.cost_credits
 
 
 def test_only_the_three_audited_tools_carry_an_unlock_rule() -> None:

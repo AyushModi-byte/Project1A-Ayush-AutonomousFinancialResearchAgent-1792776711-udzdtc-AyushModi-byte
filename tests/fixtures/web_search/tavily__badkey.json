@@ -1,0 +1,30 @@
+{
+  "interactions": [
+    {
+      "method": "POST",
+      "request_body": "{\"max_results\":10,\"query\":\"Microsoft Azure growth fiscal 2026\",\"search_depth\":\"basic\",\"topic\":\"general\"}",
+      "request_headers": {
+        "accept": "*/*",
+        "accept-encoding": "gzip, deflate",
+        "authorization": "***",
+        "connection": "keep-alive",
+        "content-length": "104",
+        "content-type": "application/json",
+        "host": "api.tavily.com",
+        "user-agent": "ARA-1/0.1.0 (sec-contact@example.invalid)"
+      },
+      "response_body": "{\"detail\":{\"error\":\"Unauthorized: missing or invalid API key.\"}}",
+      "response_headers": {
+        "connection": "keep-alive",
+        "content-type": "application/json",
+        "date": "Sun, 04 Oct 2026 23:20:57 GMT",
+        "server": "awselb/2.0"
+      },
+      "status_code": 401,
+      "url": "https://api.tavily.com/search"
+    }
+  ],
+  "name": "tavily__badkey",
+  "tool": "web_search",
+  "version": 1
+}
