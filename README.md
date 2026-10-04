@@ -24,6 +24,7 @@ FACT / CALCULATION / INTERPRETATION / UNCERTAINTY.
 | `docs/tool_registry.md` | How a tool call happens: the pipeline order and why, the dynamic-manifest mechanism, what is still inert |
 | `docs/testing.md` | The test pyramid, recording and replaying cassettes, and the fault-injection harness |
 | `docs/tools/sec_filing_search.md` | Tool T01 spec: input, output, provenance, parsing, errors, SEC compliance |
+| `docs/tools/financial_data_api.md` | Tool T04 spec: four providers, normalisation rules, reconciliation, errors, metering |
 | `docs/schemas/` | Generated JSON Schema per model |
 | `docs/DECISIONS.md` | Architecture Decision Records |
 | `docs/REQUIREMENT_TRACEABILITY.md` | Requirement → component → file → test → status |

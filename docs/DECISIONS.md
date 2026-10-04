@@ -621,5 +621,85 @@ Record every important decision here. Do not change an accepted decision without
 - **Date:** 2026-10-04
 - **Status:** Accepted
 
+## ADR-032 - Yahoo Finance via its raw endpoint, not the yfinance package
+- **Context:** The prompt names yfinance as a fallback to be marked unofficial/low tier. The package
+  is a synchronous scraper that depends on pandas, numpy and a browser-impersonating HTTP stack.
+- **Options considered:** (a) add `yfinance`; (b) call the unauthenticated
+  `fundamentals-timeseries` endpoint it wraps with `httpx`; (c) skip Yahoo.
+- **Selected option:** (b), with an honest `ARA-1` User-Agent (a generic one is throttled, observed).
+- **Reason:** every client here is an `httpx.AsyncClient` (ADR-014), which is what gives us the
+  User-Agent, the pacing, the quota counters and the cassette recording; the package would bypass all
+  four and add heavy dependencies for one JSON request. The endpoint worked unauthenticated on
+  2026-10-05 (API_VIABILITY §14).
+- **Trade-offs:** we own the parsing and the breakage risk of an unofficial endpoint; mitigated by a
+  live early-warning test, `official=False` on every datapoint and the fallback chain.
+- **Date:** 2026-10-05
+- **Status:** Accepted
+
+## ADR-033 - T04 meters each provider inside its adapter, not at the executor
+- **Context:** One `financial_data_api` call may touch FMP (250/day), SEC XBRL, Yahoo and Alpha
+  Vantage. The executor charges one `provider` per tool call.
+- **Options considered:** (a) `provider: fmp` in the manifest; (b) one tool per provider; (c) no
+  executor-level provider, each adapter asks the shared governor and limiter itself.
+- **Selected option:** (c): `provider: null`, `cost_requests: 0`; `ProviderGuard` checks the
+  governor before each request and counts it after (including a timed-out one).
+- **Reason:** (a) bills FMP for an XBRL-only call and refuses it once FMP is spent - the opposite of a
+  fallback. (b) contradicts the source's single `financial_data_api` tool. (c) charges exactly when a
+  request is made, with the same governor, limiter and counters.
+- **Trade-offs:** the executor's quota step is inert for this tool, so the per-adapter guard is
+  the only enforcement; it is tested at 100%.
+- **Date:** 2026-10-05
+- **Status:** Accepted
+
+## ADR-034 - One canonical form: base units, spend-is-positive, ratios as fractions, periods by end date
+- **Context:** The four providers disagree about sign, scale, period end dates and labelling (all
+  observed in recorded payloads).
+- **Selected option:** values are exact `Decimal` in base units (`Quantity`, scale `units`, the
+  displayed scale kept as `reported_scale`); `CapitalExpenditure`, `DividendsPaid` and
+  `StockRepurchased` are positive when cash is spent; ratios are fractions; periods join across
+  providers by end date within 7 days with the canonical end from the most trusted provider; the
+  fiscal convention is inferred from exact-date providers only; a currency figure with no known
+  currency is dropped and noted.
+- **Reason:** each rule removes a failure that otherwise shows up as a false discrepancy or, worse, a
+  silently wrong report (source A4.2 "unit confusion").
+- **Trade-offs:** the fiscal label rule (year the fiscal year ends in) is wrong for retailers that
+  name a year by its start; a provider's own label wins where given (TD-037).
+- **Date:** 2026-10-05
+- **Status:** Accepted
+
+## ADR-035 - Reconciliation is a classified report on audited thresholds
+- **Context:** The prompt asks for "discrepancy % per metric/period for later synthesis".
+- **Selected option:** each comparison is classified before it is measured - scale (a power of
+  1,000), sign, definition-sensitive, or an ordinary difference - against the most trusted provider
+  present, with the audited 1% conflict and 5% flag thresholds (PRD §35, ledger A-27). Values are
+  listed, never averaged; metrics one provider lacks produce no row.
+- **Reason:** a raw percentage misleads three ways (units, sign convention, definitions); classifying
+  first makes the report usable by P28 without re-deriving why two numbers differ.
+- **Trade-offs:** the definition-sensitive list is exactly the metrics marked non-GAAP; extending it
+  means editing the metric table.
+- **Date:** 2026-10-05
+- **Status:** Accepted
+
+## ADR-036 - A tool may choose its cache class per call (closes TD-021)
+- **Context:** An annual statement changes only on restatement; a quarterly one sooner. The manifest
+  carries one class per tool and TD-021 left the caller to override per call.
+- **Selected option:** `BaseTool.cache_class_for(args)`, consulted by the executor after validation;
+  an explicit `cache_class` argument still wins, then the hook, then the spec.
+- **Reason:** the tool knows its data's lifetimes; the caller (a graph node) should not.
+- **Date:** 2026-10-05
+- **Status:** Accepted
+
+## ADR-037 - The provider chain is an argument; failures are isolated, not recovered
+- **Context:** ERR-002 wants fallback *members*; the chain walker is P34. Yahoo, XBRL and Alpha
+  Vantage are not tool ids, so a tool-level chain cannot express them.
+- **Selected option:** `providers` names the members in preference order. Every named provider is
+  attempted concurrently; a failed one is reported (error class, message) while the others still
+  answer; if all fail, the first one's own typed error is raised so the executor classifies a spent
+  quota as a skip and an unknown ticker as data quality. A non-`AraError` is a defect and propagates.
+- **Reason:** P34 can call the tool with one provider at a time, or a caller can ask for several to
+  reconcile them; both use the same code. Nothing pretends to recover (CLAUDE.md §0.2).
+- **Date:** 2026-10-05
+- **Status:** Accepted
+
 ## ADR template
 ADR ID · Decision · Context · Options considered · Selected option · Reason · Trade-offs · Consequences · Date · Status

@@ -342,3 +342,16 @@ cannot act on.
 Test doubles live in `tests/fixtures/tools.py` (CLAUDE.md §0.2 permits fixtures only under
 `tests/`). `EchoTool` performs no I/O and cites `DocType.CALCULATION`, so nothing it produces can be
 mistaken for retrieved data.
+
+## 11. Added in P08: per-call cache classes and per-adapter metering
+
+**`BaseTool.cache_class_for(args)`** (ADR-036). The executor resolves a call's cache class after
+validation as: an explicit `cache_class` argument, else the tool's own choice for *these* arguments,
+else the spec's default. `financial_data_api` uses it to keep an annual statement for 30 days and a
+quarterly one for 7 (closes TD-021).
+
+**A tool may declare no executor-level provider** (`provider: null`, `cost_requests: 0`) when one call
+can touch several providers (ADR-033). The executor then neither checks nor charges a quota for it, so
+the tool must meter each provider itself with the same `BudgetGovernor` and `ProviderRateLimiter`
+(`tools/fin_providers.py::ProviderGuard`). Only do this deliberately: it moves the enforcement into the
+tool, and the tool's tests must prove it.

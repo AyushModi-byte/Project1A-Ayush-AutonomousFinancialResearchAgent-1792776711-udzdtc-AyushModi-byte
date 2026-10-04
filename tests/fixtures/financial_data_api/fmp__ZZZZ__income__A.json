@@ -1,0 +1,35 @@
+{
+  "interactions": [
+    {
+      "method": "GET",
+      "request_body": "",
+      "request_headers": {
+        "accept": "*/*",
+        "accept-encoding": "gzip, deflate",
+        "connection": "keep-alive",
+        "host": "financialmodelingprep.com",
+        "user-agent": "ARA-1/0.1.0 (sec-contact@example.invalid)"
+      },
+      "response_body": "Premium Query Parameter: 'Special Endpoint : This value set for 'symbol' is not available under your current subscription please visit our subscription page to upgrade your plan at https://financialmodelingprep.com/",
+      "response_headers": {
+        "access-control-allow-credentials": "***",
+        "access-control-allow-headers": "X-Requested-With, content-type, apikey, auth-token, Authorization, stripe-signature, APPS, publicauthkey, privateauthkey, Mcp-Session-Id",
+        "access-control-allow-methods": "GET, POST, DELETE, OPTIONS",
+        "access-control-allow-origin": "*",
+        "access-control-expose-headers": "Mcp-Session-Id",
+        "access-control-max-age": "3600",
+        "connection": "keep-alive",
+        "content-type": "application/json; charset=utf-8",
+        "date": "Sun, 04 Oct 2026 21:59:04 GMT",
+        "etag": "W/\"d7-YAQhSNrpwJEDPL5qgU0RzPlwsKs\"",
+        "server": "nginx",
+        "x-frame-options": "SAMEORIGIN"
+      },
+      "status_code": 402,
+      "url": "https://financialmodelingprep.com/stable/income-statement?symbol=ZZZZ&period=annual&limit=5&apikey=%2A%2A%2A"
+    }
+  ],
+  "name": "fmp__ZZZZ__income__A",
+  "tool": "financial_data_api",
+  "version": 1
+}

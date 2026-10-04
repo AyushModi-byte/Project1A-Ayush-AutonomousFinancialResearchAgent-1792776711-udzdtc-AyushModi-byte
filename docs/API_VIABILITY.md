@@ -32,7 +32,8 @@ file whenever a number changes.
 | Financial Modeling Prep | RECOMMENDED / REPLACEABLE | 250 requests/day, US data only, personal use, `limit` max 5, 5 y / 5 q history | yes | no — count locally | SEC XBRL companyfacts |
 | Tavily | RECOMMENDED / REPLACEABLE | 1,000 credits/month ("Researcher"), 100 RPM dev key | yes | **yes** — `GET /usage` | scoped sec.gov / web fetch, then memory |
 | GDELT DOC 2.0 | **NOT USABLE from this host** (PRD suggested RECOMMENDED) | documented 1 request / 5 s; returned HTTP 429 on every attempt | no | no | not used; Tavily instead |
-| Alpha Vantage | OPTIONAL | 25 requests/day | yes (none configured) | no | not adopted |
+| Alpha Vantage | OPTIONAL | 25 requests/day | yes (none configured) | no | adapter built, disabled (TD-036) |
+| Yahoo Finance fundamentals | UNOFFICIAL | none published | no | no | low-tier fallback (§14) |
 | NewsAPI.org | OPTIONAL — **not adopted** | 100 requests/day, 24 h article delay, 1-month window, development/testing only | yes (none configured) | no | Tavily |
 | OpenRouter | OPTIONAL — not adopted | free-model RPM/RPD published only as client-side constants | yes (none configured) | **yes** — `GET /api/v1/key` | – |
 | Mistral La Plateforme | OPTIONAL — not adopted | **no API free tier documented on 2026-10-01** | yes (none configured) | unknown | – |
@@ -157,6 +158,16 @@ facts come from live probes with the project key — the stronger evidence eithe
   | `/stable/earning-call-transcript?symbol=MSFT&year=2025&quarter=1` | **402** | "Restricted Endpoint: This endpoint is not available under your current subscription" |
 
 - No rate-limit headers are returned, so the 250/day budget must be counted locally.
+- Evidence `LIVE` (2026-10-05, P08 - failure shapes the adapter is built against):
+  - `limit=10` → **HTTP 402** "Premium Query Parameter: ... 'limit' must be between 0 and 5" (the
+    cap is re-verified, not just documented).
+  - An unknown or uncovered symbol (`ZZZZ`, `7203.T`) → **HTTP 402** "...'symbol' is not available
+    under your current subscription" - *not* 404 and not an empty list, so 402 alone cannot
+    distinguish a typo from a non-US or premium-only company.
+  - A missing or invalid key → **HTTP 401** `{"Error Message": "Invalid API KEY..."}`.
+  - Values are raw currency units; cash outflows are **negative** (`capitalExpenditure:
+    -115948000000`); `/ratios` publishes both `dividendYield` (a fraction) and
+    `dividendYieldPercentage` in one payload.
 - **Consequences for ARA-1:**
   - **Blueprint §15 R2 confirmed.** Earnings-call transcripts are *not* free, so tool T03
     (`earnings_transcript`) must run on its documented fallback chain — SEC 8-K Exhibit 99.1
@@ -194,6 +205,13 @@ facts come from live probes with the project key — the stronger evidence eithe
 - **Consequence:** 25/day is too small to be a meaningful fallback tier. No key is configured; the
   config field exists so the P08 fallback chain can use it if a key is ever added. PRD §79's "very
   low free quota" is **correct**.
+- Evidence `LIVE` (2026-10-05, P08): the public key `apikey=demo` answers **IBM only**; every other
+  symbol gets HTTP 200 `{"Information": "The **demo** API key is for demo purposes only..."}`.
+  Errors are always HTTP 200 with a one-key body (`Information`, `Note`, `Error Message`), figures
+  are strings and a missing one is the string `"None"`, and capital expenditure and dividends are
+  **positive**. Each statement is a separate request, so a ratios request costs two of the 25.
+  The adapter works as soon as a key is configured and `enabled: true` is set in
+  `config/budgets.yaml`; until then it raises a typed error the chain treats as a skip (TD-036).
 
 ## 8. GDELT DOC 2.0 — documented free, but NOT USABLE from this host
 
@@ -274,3 +292,24 @@ facts come from live probes with the project key — the stronger evidence eithe
 A `null` limit means "unknown, not unlimited": the governor treats the quota as unmeasurable,
 relies on error reaction plus the global call cap, and the report discloses that the provider's
 remaining quota could not be determined.
+
+---
+
+## 14. Yahoo Finance fundamentals — unofficial, adopted as a low-tier fallback (P08)
+
+- Evidence `LIVE` (2026-10-05): `GET https://query2.finance.yahoo.com/ws/fundamentals-timeseries/
+  v1/finance/timeseries/{SYMBOL}?type=annualTotalRevenue,...&period1=...&period2=...` returns JSON
+  with **no key and no cookie/crumb**, which is the endpoint the `yfinance` package wraps. The
+  older `v10/finance/quoteSummary` endpoint, by contrast, answers `401 Invalid Crumb`.
+- It answers the honest `ARA-1/0.1.0 (<contact>)` User-Agent with data, and a generic
+  `python-httpx` one with **HTTP 429 "Edge: Too Many Requests"** immediately.
+- Coverage: about **4 annual** and **5 quarterly** periods. Each value has `raw` and a display
+  string (`"331.84B"`) that rounds to two decimals.
+- **Period ends are snapped to the month end** (Apple 2025-09-27 → `2025-09-30`; NVIDIA 2026-01-25
+  → `2026-01-31`).
+- An **unknown symbol is an empty HTTP 200** (series carrying only a `meta`); so is a `period2`
+  far in the future (year 2100). A window ending in 2050 is accepted.
+- No published terms, rate limit or schema: **unofficial**. ARA-1 therefore marks every Yahoo
+  datapoint `official=False`, caps itself at one request per second (its own number, recorded in
+  `config/budgets.yaml` as such), and never lets it outrank FMP or SEC. The `yfinance` package was
+  not adopted (ADR-032). Terms-of-service status is unverified (TD-035).

@@ -198,7 +198,7 @@ class ToolExecutor:
 
         if self._tracer is None:
             return await self._pipeline(
-                name, args, spec, tool, effective_class, bypass_cache, started, span=None
+                name, args, spec, tool, cache_class, bypass_cache, started, span=None
             )
         with self._tracer.span(
             SpanKind.TOOL_CALL,
@@ -207,7 +207,7 @@ class ToolExecutor:
             attrs={"tool": name, "cache_class": effective_class, "provider": spec.provider},
         ) as span:
             result = await self._pipeline(
-                name, args, spec, tool, effective_class, bypass_cache, started, span=span
+                name, args, spec, tool, cache_class, bypass_cache, started, span=span
             )
             span.attrs.update(
                 {
@@ -239,6 +239,15 @@ class ToolExecutor:
         except SchemaValidationError as exc:
             return self._failure(name, exc, started)
 
+        # An explicit override wins; otherwise the tool may pick a class for these arguments (an
+        # annual statement outlives a quarterly one); otherwise the spec's default applies.
+        cache_class = (
+            cache_class
+            if cache_class is not None
+            else (tool.cache_class_for(validated) or spec.cache_class)
+        )
+        if span is not None:
+            span.attrs["cache_class"] = cache_class
         key = cache_key(name, _canonical_args(validated))
 
         # 2. Cache. A hit spends no quota and makes no attempt.

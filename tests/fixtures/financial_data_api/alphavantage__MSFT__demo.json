@@ -1,0 +1,39 @@
+{
+  "interactions": [
+    {
+      "method": "GET",
+      "request_body": "",
+      "request_headers": {
+        "accept": "*/*",
+        "accept-encoding": "gzip, deflate",
+        "connection": "keep-alive",
+        "host": "www.alphavantage.co",
+        "user-agent": "ARA-1/0.1.0 (sec-contact@example.invalid)"
+      },
+      "response_body": "{\"Information\":\"The **demo** API key is for demo purposes only. Please claim your free API key at (https://www.alphavantage.co/support/#api-key) to explore our full API offerings. It takes fewer than 20 seconds.\"}",
+      "response_headers": {
+        "allow": "GET, HEAD, OPTIONS",
+        "cf-cache-status": "DYNAMIC",
+        "cf-ray": "a45774ee3c6dcead-IXC",
+        "connection": "keep-alive",
+        "content-type": "application/json",
+        "cross-origin-opener-policy": "same-origin",
+        "date": "Sun, 04 Oct 2026 21:59:58 GMT",
+        "nel": "{\"report_to\":\"heroku-nel\",\"response_headers\":[\"Via\"],\"max_age\":3600,\"success_fraction\":0.01,\"failure_fraction\":0.1}",
+        "referrer-policy": "same-origin",
+        "report-to": "{\"group\":\"heroku-nel\",\"endpoints\":[{\"url\":\"https://nel.heroku.com/reports?s=%2Fhf9wxR%2FZOksfzp2wH3jRb9sg4lj69VmIWIOliAnoKs%3D\\u0026sid=1b10b0ff-8a76-4548-befa-353fc6c6c045\\u0026ts=1791151198\"}],\"max_age\":3600}",
+        "reporting-endpoints": "heroku-nel=\"https://nel.heroku.com/reports?s=%2Fhf9wxR%2FZOksfzp2wH3jRb9sg4lj69VmIWIOliAnoKs%3D&sid=1b10b0ff-8a76-4548-befa-353fc6c6c045&ts=1791151198\"",
+        "server": "cloudflare",
+        "vary": "Cookie, Origin",
+        "via": "2.0 heroku-router",
+        "x-content-type-options": "nosniff",
+        "x-frame-options": "DENY"
+      },
+      "status_code": 200,
+      "url": "https://www.alphavantage.co/query?function=INCOME_STATEMENT&symbol=MSFT&apikey=%2A%2A%2A"
+    }
+  ],
+  "name": "alphavantage__MSFT__demo",
+  "tool": "financial_data_api",
+  "version": 1
+}

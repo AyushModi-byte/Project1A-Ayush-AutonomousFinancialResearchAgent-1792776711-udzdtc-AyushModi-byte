@@ -1,0 +1,38 @@
+{
+  "interactions": [
+    {
+      "method": "GET",
+      "request_body": "",
+      "request_headers": {
+        "accept": "*/*",
+        "accept-encoding": "gzip, deflate",
+        "connection": "keep-alive",
+        "host": "query2.finance.yahoo.com",
+        "user-agent": "ARA-1/0.1.0 (sec-contact@example.invalid)"
+      },
+      "response_body": "{\"timeseries\":{\"error\":null,\"result\":[{\"meta\":{\"symbol\":[\"ZZZZ\"],\"type\":[\"annualPretaxIncome\"]}},{\"meta\":{\"symbol\":[\"ZZZZ\"],\"type\":[\"annualOperatingExpense\"]}},{\"meta\":{\"symbol\":[\"ZZZZ\"],\"type\":[\"annualEBITDA\"]}},{\"meta\":{\"symbol\":[\"ZZZZ\"],\"type\":[\"annualTaxProvision\"]}},{\"meta\":{\"symbol\":[\"ZZZZ\"],\"type\":[\"annualOperatingIncome\"]}},{\"meta\":{\"symbol\":[\"ZZZZ\"],\"type\":[\"annualBasicEPS\"]}},{\"meta\":{\"symbol\":[\"ZZZZ\"],\"type\":[\"annualDilutedAverageShares\"]}},{\"meta\":{\"symbol\":[\"ZZZZ\"],\"type\":[\"annualSellingGeneralAndAdministration\"]}},{\"meta\":{\"symbol\":[\"ZZZZ\"],\"type\":[\"annualGrossProfit\"]}},{\"meta\":{\"symbol\":[\"ZZZZ\"],\"type\":[\"annualResearchAndDevelopment\"]}},{\"meta\":{\"symbol\":[\"ZZZZ\"],\"type\":[\"annualCostOfRevenue\"]}},{\"meta\":{\"symbol\":[\"ZZZZ\"],\"type\":[\"annualTotalRevenue\"]}},{\"meta\":{\"symbol\":[\"ZZZZ\"],\"type\":[\"annualInterestExpense\"]}},{\"meta\":{\"symbol\":[\"ZZZZ\"],\"type\":[\"annualNetIncome\"]}},{\"meta\":{\"symbol\":[\"ZZZZ\"],\"type\":[\"annualDilutedEPS\"]}},{\"meta\":{\"symbol\":[\"ZZZZ\"],\"type\":[\"annualDepreciationAndAmortization\"]}},{\"meta\":{\"symbol\":[\"ZZZZ\"],\"type\":[\"annualBasicAverageShares\"]}}]}}",
+      "response_headers": {
+        "age": "1",
+        "cache-control": "public, max-age=60, stale-while-revalidate=30",
+        "connection": "keep-alive",
+        "content-type": "application/json;charset=utf-8",
+        "date": "Sun, 04 Oct 2026 21:59:38 GMT",
+        "referrer-policy": "no-referrer-when-downgrade",
+        "server": "ATS",
+        "strict-transport-security": "max-age=31536000",
+        "vary": "Origin,Accept-Encoding",
+        "x-content-type-options": "nosniff",
+        "x-envoy-decorator-operation": "finance-company-fundamentals-api--mtls-canary-production-sg3.finance-k8s:4080/*",
+        "x-envoy-upstream-service-time": "6",
+        "x-frame-options": "SAMEORIGIN",
+        "x-xss-protection": "1; mode=block",
+        "y-rid": "5n02fq5lc5j2b"
+      },
+      "status_code": 200,
+      "url": "https://query2.finance.yahoo.com/ws/fundamentals-timeseries/v1/finance/timeseries/ZZZZ?type=annualTotalRevenue%2CannualCostOfRevenue%2CannualGrossProfit%2CannualResearchAndDevelopment%2CannualSellingGeneralAndAdministration%2CannualOperatingExpense%2CannualOperatingIncome%2CannualInterestExpense%2CannualPretaxIncome%2CannualTaxProvision%2CannualNetIncome%2CannualBasicEPS%2CannualDilutedEPS%2CannualBasicAverageShares%2CannualDilutedAverageShares%2CannualDepreciationAndAmortization%2CannualEBITDA&period1=1420070400&period2=2524608000"
+    }
+  ],
+  "name": "yahoo__ZZZZ__income__A",
+  "tool": "financial_data_api",
+  "version": 1
+}

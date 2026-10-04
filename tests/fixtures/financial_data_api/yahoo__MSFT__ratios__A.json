@@ -1,0 +1,38 @@
+{
+  "interactions": [
+    {
+      "method": "GET",
+      "request_body": "",
+      "request_headers": {
+        "accept": "*/*",
+        "accept-encoding": "gzip, deflate",
+        "connection": "keep-alive",
+        "host": "query2.finance.yahoo.com",
+        "user-agent": "ARA-1/0.1.0 (sec-contact@example.invalid)"
+      },
+      "response_body": "{\"timeseries\":{\"error\":null,\"result\":[{\"annualNetIncome\":[{\"asOfDate\":\"2023-06-30\",\"currencyCode\":\"USD\",\"dataId\":20091,\"periodType\":\"12M\",\"reportedValue\":{\"fmt\":\"72.36B\",\"raw\":72361000000.0}},{\"asOfDate\":\"2024-06-30\",\"currencyCode\":\"USD\",\"dataId\":20091,\"periodType\":\"12M\",\"reportedValue\":{\"fmt\":\"88.14B\",\"raw\":88136000000.0}},{\"asOfDate\":\"2025-06-30\",\"currencyCode\":\"USD\",\"dataId\":20091,\"periodType\":\"12M\",\"reportedValue\":{\"fmt\":\"101.83B\",\"raw\":101832000000.0}},{\"asOfDate\":\"2026-06-30\",\"currencyCode\":\"USD\",\"dataId\":20091,\"periodType\":\"12M\",\"reportedValue\":{\"fmt\":\"133.75B\",\"raw\":133749000000.0}}],\"meta\":{\"symbol\":[\"MSFT\"],\"type\":[\"annualNetIncome\"]},\"timestamp\":[1688083200,1719705600,1751241600,1782777600]},{\"annualOperatingIncome\":[{\"asOfDate\":\"2023-06-30\",\"businessSegmentData\":[{\"dataValue\":28411000000.0,\"isPrimarySegment\":0,\"segmentName\":\"Intelligent Cloud\",\"segmentType\":\"Business\"},{\"dataValue\":10038000000.0,\"isPrimarySegment\":0,\"segmentName\":\"More Personal Computing\",\"segmentType\":\"Business\"},{\"dataValue\":50074000000.0,\"isPrimarySegment\":1,\"segmentName\":\"Productivity and Business Processes\",\"segmentType\":\"Business\"}],\"currencyCode\":\"USD\",\"dataId\":20109,\"periodType\":\"12M\",\"reportedValue\":{\"fmt\":\"88.52B\",\"raw\":88523000000.0}},{\"asOfDate\":\"2024-06-30\",\"businessSegmentData\":[{\"dataValue\":49584000000.0,\"isPrimarySegment\":1,\"segmentName\":\"Intelligent Cloud\",\"segmentType\":\"Business\"},{\"dataValue\":19309000000.0,\"isPrimarySegment\":0,\"segmentName\":\"More Personal Computing\",\"segmentType\":\"Business\"},{\"dataValue\":40540000000.0,\"isPrimarySegment\":0,\"segmentName\":\"Productivity and Business Processes\",\"segmentType\":\"Business\"}],\"currencyCode\":\"USD\",\"dataId\":20109,\"periodType\":\"12M\",\"reportedValue\":{\"fmt\":\"109.43B\",\"raw\":109433000000.0}},{\"asOfDate\":\"2025-06-30\",\"businessSegmentData\":[{\"dataValue\":44589000000.0,\"isPrimarySegment\":0,\"segmentName\":\"Intelligent Cloud\",\"segmentType\":\"Business\"},{\"dataValue\":14166000000.0,\"isPrimarySegment\":0,\"segmentName\":\"More Personal Computing\",\"segmentType\":\"Business\"},{\"dataValue\":69773000000.0,\"isPrimarySegment\":1,\"segmentName\":\"Productivity and Business Processes\",\"segmentType\":\"Business\"}],\"currencyCode\":\"USD\",\"dataId\":20109,\"periodType\":\"12M\",\"reportedValue\":{\"fmt\":\"128.53B\",\"raw\":128528000000.0}},{\"asOfDate\":\"2026-06-30\",\"currencyCode\":\"USD\",\"dataId\":20109,\"periodType\":\"12M\",\"reportedValue\":{\"fmt\":\"155.24B\",\"raw\":155237000000.0}}],\"meta\":{\"symbol\":[\"MSFT\"],\"type\":[\"annualOperatingIncome\"]},\"timestamp\":[1688083200,1719705600,1751241600,1782777600]},{\"annualCurrentAssets\":[{\"asOfDate\":\"2023-06-30\",\"currencyCode\":\"USD\",\"dataId\":23044,\"periodType\":\"12M\",\"reportedValue\":{\"fmt\":\"184.26B\",\"raw\":184257000000.0}},{\"asOfDate\":\"2024-06-30\",\"currencyCode\":\"USD\",\"dataId\":23044,\"periodType\":\"12M\",\"reportedValue\":{\"fmt\":\"159.73B\",\"raw\":159734000000.0}},{\"asOfDate\":\"2025-06-30\",\"currencyCode\":\"USD\",\"dataId\":23044,\"periodType\":\"12M\",\"reportedValue\":{\"fmt\":\"191.13B\",\"raw\":191131000000.0}},{\"asOfDate\":\"2026-06-30\",\"currencyCode\":\"USD\",\"dataId\":23044,\"periodType\":\"12M\",\"reportedValue\":{\"fmt\":\"207.71B\",\"raw\":207710000000.0}}],\"meta\":{\"symbol\":[\"MSFT\"],\"type\":[\"annualCurrentAssets\"]},\"timestamp\":[1688083200,1719705600,1751241600,1782777600]},{\"annualGrossProfit\":[{\"asOfDate\":\"2023-06-30\",\"currencyCode\":\"USD\",\"dataId\":20046,\"periodType\":\"12M\",\"reportedValue\":{\"fmt\":\"146.05B\",\"raw\":146052000000.0}},{\"asOfDate\":\"2024-06-30\",\"currencyCode\":\"USD\",\"dataId\":20046,\"periodType\":\"12M\",\"reportedValue\":{\"fmt\":\"171.01B\",\"raw\":171008000000.0}},{\"asOfDate\":\"2025-06-30\",\"currencyCode\":\"USD\",\"dataId\":20046,\"periodType\":\"12M\",\"reportedValue\":{\"fmt\":\"193.89B\",\"raw\":193893000000.0}},{\"asOfDate\":\"2026-06-30\",\"currencyCode\":\"USD\",\"dataId\":20046,\"periodType\":\"12M\",\"reportedValue\":{\"fmt\":\"225.47B\",\"raw\":225465000000.0}}],\"meta\":{\"symbol\":[\"MSFT\"],\"type\":[\"annualGrossProfit\"]},\"timestamp\":[1688083200,1719705600,1751241600,1782777600]},{\"annualCurrentLiabilities\":[{\"asOfDate\":\"2023-06-30\",\"currencyCode\":\"USD\",\"dataId\":23047,\"periodType\":\"12M\",\"reportedValue\":{\"fmt\":\"104.15B\",\"raw\":104149000000.0}},{\"asOfDate\":\"2024-06-30\",\"currencyCode\":\"USD\",\"dataId\":23047,\"periodType\":\"12M\",\"reportedValue\":{\"fmt\":\"125.29B\",\"raw\":125286000000.0}},{\"asOfDate\":\"2025-06-30\",\"currencyCode\":\"USD\",\"dataId\":23047,\"periodType\":\"12M\",\"reportedValue\":{\"fmt\":\"141.22B\",\"raw\":141218000000.0}},{\"asOfDate\":\"2026-06-30\",\"currencyCode\":\"USD\",\"dataId\":23047,\"periodType\":\"12M\",\"reportedValue\":{\"fmt\":\"168.82B\",\"raw\":168825000000.0}}],\"meta\":{\"symbol\":[\"MSFT\"],\"type\":[\"annualCurrentLiabilities\"]},\"timestamp\":[1688083200,1719705600,1751241600,1782777600]},{\"annualTotalRevenue\":[{\"asOfDate\":\"2023-06-30\",\"currencyCode\":\"USD\",\"dataId\":20100,\"periodType\":\"12M\",\"reportedValue\":{\"fmt\":\"211.91B\",\"raw\":211915000000.0}},{\"asOfDate\":\"2024-06-30\",\"currencyCode\":\"USD\",\"dataId\":20100,\"periodType\":\"12M\",\"reportedValue\":{\"fmt\":\"245.12B\",\"raw\":245122000000.0}},{\"asOfDate\":\"2025-06-30\",\"currencyCode\":\"USD\",\"dataId\":20100,\"periodType\":\"12M\",\"reportedValue\":{\"fmt\":\"281.72B\",\"raw\":281724000000.0}},{\"asOfDate\":\"2026-06-30\",\"currencyCode\":\"USD\",\"dataId\":20100,\"periodType\":\"12M\",\"reportedValue\":{\"fmt\":\"331.84B\",\"raw\":331839000000.0}}],\"meta\":{\"symbol\":[\"MSFT\"],\"type\":[\"annualTotalRevenue\"]},\"timestamp\":[1688083200,1719705600,1751241600,1782777600]}]}}",
+      "response_headers": {
+        "age": "1",
+        "cache-control": "public, max-age=60, stale-while-revalidate=30",
+        "connection": "keep-alive",
+        "content-type": "application/json;charset=utf-8",
+        "date": "Sun, 04 Oct 2026 21:59:34 GMT",
+        "referrer-policy": "no-referrer-when-downgrade",
+        "server": "ATS",
+        "strict-transport-security": "max-age=31536000",
+        "vary": "Origin,Accept-Encoding",
+        "x-content-type-options": "nosniff",
+        "x-envoy-decorator-operation": "finance-company-fundamentals-api--mtls-canary-production-sg3.finance-k8s:4080/*",
+        "x-envoy-upstream-service-time": "6",
+        "x-frame-options": "SAMEORIGIN",
+        "x-xss-protection": "1; mode=block",
+        "y-rid": "432vpbllc5j27"
+      },
+      "status_code": 200,
+      "url": "https://query2.finance.yahoo.com/ws/fundamentals-timeseries/v1/finance/timeseries/MSFT?type=annualTotalRevenue%2CannualGrossProfit%2CannualOperatingIncome%2CannualNetIncome%2CannualCurrentAssets%2CannualCurrentLiabilities&period1=1420070400&period2=2524608000"
+    }
+  ],
+  "name": "yahoo__MSFT__ratios__A",
+  "tool": "financial_data_api",
+  "version": 1
+}

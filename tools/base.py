@@ -211,6 +211,16 @@ class BaseTool(ABC):
         """
 
     # ----------------------------------------------------------------- declaration hooks
+    def cache_class_for(self, args: BaseModel) -> str | None:
+        """Return the cache class for *these* arguments, or None to use the spec's.
+
+        One tool can return data with different lifetimes: an annual statement changes only on
+        restatement, a quarterly one sooner (TD-021). The executor consults this hook after
+        validation, so the caller does not have to know the tool's caching rules; an explicit
+        ``cache_class`` passed to :meth:`~tools.executor.ToolExecutor.execute` still wins.
+        """
+        return None
+
     def fallback_chain(self) -> tuple[str, ...]:
         """Return this tool's declared fallbacks (ERR-002).
 

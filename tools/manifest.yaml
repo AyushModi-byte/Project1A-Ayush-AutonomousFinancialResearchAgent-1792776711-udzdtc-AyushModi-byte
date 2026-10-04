@@ -77,14 +77,15 @@ tools:
   # ---------------------------------------------------------------- FMP (250 requests/day)
   financial_data_api:
     enabled: true
-    provider: fmp
     cache_class: financial_statement_quarterly
     timeout_s: 30.0
+    cost_requests: 0
     fallbacks: [sec_filing_search, vector_db_search]
     note: >-
-      Blueprint §6 T04. The cache class is the conservative middle of Blueprint's "24 h market /
-      30 d annual history": a quarterly statement at 7 d. P08 selects the class per statement_type
-      instead of taking this default, which the registry supports via a per-call override (TD-021).
+      Blueprint §6 T04. No executor-level provider: one call can touch FMP, SEC XBRL, Yahoo and
+      Alpha Vantage, so each adapter meters its own (ADR-033). Cache class is chosen per call by
+      the tool (annual 30 d, quarterly 7 d; closes TD-021). The provider chain is the `providers`
+      argument; P34 walks it.
 
   earnings_transcript:
     enabled: true

@@ -186,3 +186,14 @@ updated 2024-06-26). **Confirmed correct**, as in API_VIABILITY.md section 2. Tw
 P07 were measured from live responses rather than taken from the source text: `fy`/`fp` in XBRL
 facts describe the *filing*, not the period (grouping by `fy` mixes years), and 38 of 356 us-gaap
 concepts in Palantir's `companyfacts` carry two different values for one period.
+
+## P08 verification note (2026-10-05)
+No new source error. Facts used by P08 were measured from live responses before being coded
+(CLAUDE.md section 0.4): FMP's `limit` cap of 5 (HTTP 402 at 10, re-verified), FMP's 402 for an
+unknown symbol, FMP's negative cash outflows, Yahoo's month-end snapping of 52/53-week period ends,
+Yahoo's empty 200 for both an unknown symbol and an out-of-range window, and Alpha Vantage's
+demo-key behaviour. Each source-document warning about "unit confusion" (A4.2) was reproduced in
+recorded payloads (FMP `dividendYield` vs `dividendYieldPercentage`; capex sign; Microsoft "in
+millions" vs Palantir "in thousands" against the same API values) and is guarded by a test. PRD
+section 52's chain (FMP, SEC XBRL, yfinance, web summary, memory) is implemented as members of
+`financial_data_api`; Alpha Vantage is an extra, disabled member (TD-036).

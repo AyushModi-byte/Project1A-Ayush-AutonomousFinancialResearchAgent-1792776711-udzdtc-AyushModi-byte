@@ -301,3 +301,14 @@ Helpers: `tests/faults/helpers.py` (`CountingRunner`, `binomial_tolerance`) and
 The rate test's acceptance band is four binomial standard deviations, stated as a formula rather than
 a tuned constant so it scales with the trial count: a tolerance generous enough for 200 trials would
 be meaningless at 20,000, and one tuned for 20,000 would make the suite flaky at 200.
+
+## P08 addendum: cassettes across tools, and a recorder that records failures on purpose
+
+`tests/component/fin_support.py::replay` composes cassettes from any tool directory (`"tool/name"`
+reaches another tool's), so T04's XBRL tests reuse T01's SEC ticker file and Palantir `companyfacts`
+instead of re-recording them. `scripts/record_fin_cassettes.py` records one cassette per provider,
+ticker and statement, and records four real *failures* - FMP's 402 for an unknown symbol and 401 for a
+bad key, Yahoo's empty 200, Alpha Vantage's 200-with-a-message - by catching the typed error *inside*
+the recording block (a block that raises writes nothing, ADR-031). Alpha Vantage is recorded through its
+public `demo` key, so no personal key is stored. `test_record_fin_cassettes.py` checks every committed
+cassette for a leaked key or address.

@@ -55,6 +55,13 @@ providers:
     enabled: false
     evidence: "API_VIABILITY.md §7 (DOC alphavantage.co/support)"
 
+  # docs/API_VIABILITY.md §14. Unofficial endpoint: Yahoo publishes no terms, limit or schema, so
+  # one request per second is OUR cap, chosen to stay polite (a generic client is throttled with
+  # 429 almost at once, observed 2026-10-05) - not a verified provider limit.
+  yahoo:
+    requests_per_second: 1
+    evidence: "API_VIABILITY.md §14 (LIVE 2026-10-05: unofficial, no published limits; own cap)"
+
   # docs/API_VIABILITY.md §9. Licence restricts the free plan to development and testing, and
   # articles are delayed 24 h, so it stays off.
   newsapi:
