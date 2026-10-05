@@ -3,13 +3,13 @@
 > Single source of truth. Claude Code MUST read this before every task and update it after every task (see CLAUDE.md §3). Never mark COMPLETED merely because code was written.
 
 ## Current Phase
-Phase 2 — The twelve tools (P07–P17). T01 `sec_filing_search` (P07), T04 `financial_data_api` (P08), T02 `web_search` (P09) and T03 `earnings_transcript` (P10) complete; next: T05 `news_sentiment` (P11).
+Phase 2 — The twelve tools (P07–P17). T01 `sec_filing_search` (P07), T04 `financial_data_api` (P08), T02 `web_search` (P09), T03 `earnings_transcript` (P10) and T05 `news_sentiment` (P11) complete; next: T08 `company_profile` (P12).
 
 ## Current Task
-P10 — Tool T03 `earnings_transcript` (COMPLETED); awaiting P11
+P11 — Tool T05 `news_sentiment` (COMPLETED); awaiting P12
 
 ## Overall Completion
-10 / 57 prompts COMPLETED (17.5%)
+11 / 57 prompts COMPLETED (19.3%)
 
 ## Task Register
 Statuses: NOT_STARTED · IN_PROGRESS · BLOCKED · COMPLETED · NEEDS_REWORK
@@ -26,7 +26,7 @@ Statuses: NOT_STARTED · IN_PROGRESS · BLOCKED · COMPLETED · NEEDS_REWORK
 | P08 | T04 financial_data_api | COMPLETED | 2026-10-05 | 2026-10-05 | `tools/{financial_api,fin_models,fin_metrics,fin_normalize,fin_providers,fin_fmp,fin_xbrl,fin_yahoo,fin_alphavantage,fin_assemble,fin_reconcile}.py`, `scripts/record_fin_cassettes.py`, `tests/fixtures/financial_data_api/` (26 cassettes), `tools/{base,executor}.py`, `tools/manifest.yaml`, `config/budgets.yaml`, `docs/tools/financial_data_api.md`, 12 test modules | 518 added (1926 total offline, 18 live-skipped): normalize 109, metrics 21, reconcile 37, assemble 18, providers 23, fmp 44, yahoo+AV 45, xbrl adapter 19, tool 47, recorder/fixtures 110, component 29, pipeline 16 | `make check` green (1926 passed, coverage 96.36%, mypy strict 145 files, lint-imports 2/2); every new `tools/fin_*` module 98-100%; `ARA_LIVE=1 pytest -m live tests/component/test_fin_live.py` 5 passed (+6 T01); 15/15 mutations caught | ADR-032..037; TD-021 closed, TD-035..040 added; two defects found in my own first design and fixed (below) |
 | P09 | T02 web_search | COMPLETED | 2026-10-05 | 2026-10-05 | `tools/{web_search,search_models,search_providers,search_ddg,search_gdelt,search_normalize,search_tiers,search_urls,web_fetch,provider_http}.py`, `scripts/record_search_cassettes.py`, `tests/fixtures/web_search/` (8 cassettes), `config/{source_tiers,budgets,ttl}.yaml`, `tools/manifest.yaml`, `docs/tools/web_search.md` | 219 added: 7 test modules (urls 57, tiers 48, normalize 28, providers 33, fetch 43, tool 39, component 18) + 6 live | gate: ruff/format/mypy/lint-imports green; 2194 passed, 24 live skipped, 95.35%; `ARA_LIVE=1` 6/6; 27 mutation checks killed | Tavily, DuckDuckGo, GDELT (disabled, TD-041); ADR-038..040; TD-041..046 |
 | P10 | T03 earnings_transcript | COMPLETED | 2026-10-05 | 2026-10-05 | `tools/{earnings_transcript,transcript_models,transcript_parse,transcript_guidance,transcript_fmp,transcript_web,transcript_sec,transcript_assemble,transcript_rights}.py`, `ara/{fiscal,fallbacks}.py`, `synthesis/temporal.py`, `config/{transcript_sources,fallbacks}.yaml`, `scripts/record_transcript_cassettes.py`, `tests/fixtures/earnings_transcript/` (4 cassettes + 3 synthetic layouts), `docs/tools/earnings_transcript.md` | 300 offline added (286 unit, 14 component) + 5 live | gate: ruff/format/mypy/lint-imports/schemas/ledger green; 2494 passed, 36 live skipped, ~95%; `ARA_LIVE=1` 5/5 incl. a real LLM; 38 mutation checks killed | FMP (paid; 402), issuer page (MSFT), SEC 8-K/10-Q substitute, memory (P15); ADR-041..044; TD-047..054 |
-| P11 | T05 news_sentiment | NOT_STARTED | – | – | – | – | – | – |
+| P11 | T05 news_sentiment | COMPLETED | 2026-10-05 | 2026-10-05 | `tools/{news_sentiment,sentiment_models,sentiment_scorers,sentiment_text,sentiment_summary,sentiment_aggregate,sentiment_assemble}.py`, `config/sentiment_lexicon.yaml`, `config/fallbacks.yaml`, `ara/config.py` (`sentiment_backend`), `tools/manifest.yaml`, `docs/tools/news_sentiment.md` | 168 offline added (163 unit, 5 component over a recorded Tavily news response) + 2 live | gate: ruff/format/mypy strict/lint-imports/schemas/ledger green; 2662 passed, ~95%; `ARA_LIVE=1` 2/2 incl. real FinBERT weights and a real LLM; 20 mutation checks killed | Retrieval via `web_search`; FinBERT (lazy) -> VADER+finance lexicon, one model per call; grounded summaries; ADR-045..047; TD-055..060 |
 | P12 | T08 company_profile | NOT_STARTED | – | – | – | – | – | – |
 | P13 | T09 peer_comparison | NOT_STARTED | – | – | – | – | – | – |
 | P14 | T12 calculation_engine | NOT_STARTED | – | – | – | – | – | – |
@@ -473,6 +473,55 @@ P25 (TD-028).
 
 **Status:** COMPLETED
 
+## P11 record — Tool T05 `news_sentiment` (web_search retrieval + local FinBERT/VADER)
+**Plan (written before coding):**
+1. Baseline = P10 gate (2494 passed, ~95%). Read PRD §19/§34/§40, Blueprint T05, the T02/T03 patterns.
+2. Probe first: stock VADER on finance headlines (it mis-scores them), whether FinBERT loads under the
+   installed transformers 5.x, what the recorded Tavily news response holds.
+3. Retrieval = `WebSearchTool` (news topic, date window) + `PageFetcher`; no new provider; no
+   executor-level provider, since T02's adapter already bills the Tavily credit (ADR-045).
+4. Scorers on one signed scale: `FinBertScorer` (lazy, thread, injectable pipeline factory) and
+   `VaderScorer` + a small finance lexicon; whole-batch fallback so a call never mixes models.
+5. Text rules: confident-only non-English filter, syndication de-duplication, extractive lead.
+6. Aggregation by hand-checkable maths: mean, median, sample stdev, source mix, half-window trend.
+7. Summaries: extractive lead + LLM two-sentence summary kept only with a verbatim quote and
+   supported numbers (the ADR-044 rule), flat wire schema.
+8. Tests (golden phrases, aggregation maths, dedupe, fallback, cassette), live run, mutation check;
+   docs, ADRs, debt, traceability; GATE; commit.
+
+**Outcome.** Acceptance met. *Deterministic scores on fixtures:* the same inputs give byte-identical
+`data` (tested twice over the recorded Tavily news response and over scripted articles); the golden
+finance headlines have exact VADER compounds pinned; FinBERT's arithmetic is pinned through a fake
+pipeline and its direction on the real weights by a live test. *Low-sample flag:* flips at exactly 5
+survivors (parametrised 1/4/5/6), makes the call `partial` and discloses it, while still reporting
+the statistics with their `n`. Live "Microsoft earnings": 6 scored with real FinBERT, 3 pages read, 11
+of 11 proposed summary sentences verified against their quotes, one Tavily credit.
+
+**Findings that shaped the code:** stock VADER scores "Tesla misses delivery targets as profit
+plunges" as **+0.25** and "Apple beats ... raises guidance" as 0.00 -> a finance lexicon (ADR-046);
+the P05 manifest billed T05 at `provider: tavily` before any search existed, which would have charged
+one search twice -> provider unset (ADR-045) and the P05 manifest test rewritten to say why; a live
+Tavily news search returns tier-5 publishers almost throughout (T02's table, TD-045), so the source
+mix is reported rather than hidden.
+
+**Defects found by my own tests and live runs, and fixed** (reported, not hidden):
+- The aggregate label was wrong at the band edge: `(-0.8-0.2+0.2+0.6)/4` is `-0.05000000000000001`
+  in binary floating point, so a mean *on* the neutral band read as negative. `label_for` now rounds
+  to 9 places first, and the aggregate uses it.
+- The real-weights test failed under the socket guard: the Hugging Face hub check is a *blocking*
+  connect (the guard only misses asyncio's Windows connect), so that one live test is `enable_socket`.
+- The first live run's "lead" for one page was just its headline repeated; a line that repeats the
+  title is now skipped, with a test.
+- Dead code removed: a query-validator branch and a slope-is-undefined branch that the preceding
+  checks make unreachable.
+- Mutation checks: 20 mutations, one survivor (a "too short" quote test whose quote was not in the
+  article at all, so it was rejected for the wrong reason) - a test gap, closed.
+
+**Not done / disclosed:** GDELT tone fallback not implemented (TD-056); lexicon unvalidated and blind
+to phrases (TD-055); no relevance check (TD-057); article text sits in two local caches (TD-058);
+FinBERT resources not probed in advance, inputs truncated to 512 tokens (TD-059); thresholds are
+policy defaults (TD-060). The full gate was run per test directory with appended coverage.
+
 ## P10 record — Tool T03 `earnings_transcript` (FMP + web + SEC 8-K/10-Q fallbacks)
 **Plan (written before coding):**
 1. Baseline = P09 gate (2194 passed, 95.35%). Read PRD §19/§28/§52, Blueprint T03/R2/R9,
@@ -735,14 +784,20 @@ TECHNICAL_DEBT with its prompt reference.
 - P08 Tool T04 `financial_data_api` (2026-10-05)
 - P09 Tool T02 `web_search` (2026-10-05)
 - P10 Tool T03 `earnings_transcript` (2026-10-05)
+- P11 Tool T05 `news_sentiment` (2026-10-05)
 
 ## In Progress
 (none)
 
 ## Pending Tasks
-P11–P57 (see register)
+P12–P57 (see register)
 
 ## Files Created
+P11: `tools/{news_sentiment,sentiment_models,sentiment_scorers,sentiment_text,sentiment_summary,sentiment_aggregate,sentiment_assemble}.py`,
+`config/sentiment_lexicon.yaml`, `docs/tools/news_sentiment.md`,
+`tests/unit/{test_sentiment_scorers,test_sentiment_text,test_sentiment_aggregate,test_sentiment_summary,test_news_sentiment_tool}.py`,
+`tests/component/{test_news_sentiment_component,test_sentiment_live}.py`
+
 P10: `tools/{earnings_transcript,transcript_models,transcript_parse,transcript_guidance,transcript_fmp,transcript_web,transcript_sec,transcript_assemble,transcript_rights}.py`,
 `ara/{fiscal,fallbacks}.py`, `synthesis/temporal.py`, `config/{transcript_sources,fallbacks}.yaml`,
 `scripts/record_transcript_cassettes.py`, `tests/fixtures/earnings_transcript/` (4 cassettes, 3 synthetic layouts),
@@ -782,6 +837,10 @@ P02: `ara/config.py`, `ara/errors.py`, `agent/llm/{__init__,base,http_client,gem
 P01: `.gitignore`, `pyproject.toml`, `setup.py`, `requirements.txt`, `Makefile`, `README.md`, `.zetheta-project.json`, `{ara,agent,graph,tools,memory,synthesis,verification,evaluation,scripts}/__init__.py`, `tests/__init__.py`, `tests/{unit,component,integration,e2e,stress,faults,fixtures}/__init__.py`, `tests/conftest.py`, `tests/unit/test_smoke.py`, `tests/unit/test_network_guard.py`, `.gitkeep` in `config/ results/ results/traces/curated/ docs/challenges/`
 
 ## Files Modified
+P11: `ara/config.py` (`sentiment_backend`), `config/fallbacks.yaml` (`news_sentiment` chain), `tools/manifest.yaml` (`news_sentiment`: no executor-level
+provider), `tests/unit/test_tool_manifest.py` (the P05 credit assertion, rewritten: ADR-045), `pyproject.toml` + `requirements.txt` (`vaderSentiment`;
+mypy override), `.env.example` (`SENTIMENT_BACKEND`), `docs/{DECISIONS,TECHNICAL_DEBT,REQUIREMENT_TRACEABILITY}.md`, `README.md`
+
 P10: `tools/web_fetch.py` (`fetch_allowlisted`, a target type), `tools/manifest.yaml` (`earnings_transcript`: per-source metering, 60 s),
 `docs/{API_VIABILITY,DECISIONS,TECHNICAL_DEBT,REQUIREMENT_TRACEABILITY}.md`, `ERROR_LOG.md`, `README.md`
 
@@ -842,6 +901,11 @@ P02 capability rows added), `ERROR_LOG.md` (P02 API verification notes for the P
 P01: moved `docs/{PRD,ARCHITECTURE_BLUEPRINT,PROJECT_PROGRESS,ERROR_LOG}.md` → repo root (git mv); `docs/DECISIONS.md` (ADR-010 accepted, ADR-013 added); `docs/REQUIREMENT_TRACEABILITY.md` (56 rows imported); `docs/TECHNICAL_DEBT.md` (TD-006..009)
 
 ## Tests Added
+P11: 168 offline (163 unit, 5 component) + 2 live. Mutation checks (20) kill every behaviour that matters: stdev vs population, flat-band
+edge, mean vs median, trend half minimum, neutral-band edge, FinBERT signed score, fallback flag, Jaccard threshold, tier-preferring survivor,
+language minimum, number support, quote minimum and cap, low-sample edge, window-enforcement flag, fallback penalty, search headroom, window
+filter, headline-only labelling, slope sign. One survivor (a mis-aimed short-quote test) found and closed.
+
 P10: 300 offline (286 unit, 14 component) + 5 live. Mutation checks (38) kill every behaviour that matters: fiscal naming and
 offsets, speaker confirmation, IR detection, pair splitting, footer handling, guidance exclusions, LLM verification (verbatim,
 figures, role), quarter/date/redirect verification, FMP period check and 402, release/10-Q selection, penalty, the
@@ -897,6 +961,10 @@ cassettes replaying real 2026-10-01 response shapes), `test_llm_router.py` 15,
 `test_live_providers.py` 5 (marked `live`)
 
 ## Tests Passing
+P11 gate (per directory, coverage appended): 2662 passed (2424 unit, 151 component, 34 integration, 53 faults), live skipped, coverage 95%
+(gate 80%); every new `tools/sentiment_*` / `news_sentiment` module 98-100% (the 2 uncovered lines are the real transformers
+`pipeline(...)` call, which only the live test exercises). `ARA_LIVE=1 pytest -m live tests/component/test_sentiment_live.py`: 2/2.
+
 P10 gate (per directory, coverage appended): 2494 passed (2261 unit, 146 component, 53 faults, 34 integration), 36 live skipped,
 coverage ~95% (gate 80%). `ARA_LIVE=1 pytest -m live tests/component/test_transcript_live.py`: 5/5.
 
@@ -915,6 +983,8 @@ by its own 36 tests rather than measured by the coverage gate.
 (none)
 
 ## Known Limitations
+- T05: GDELT tone fallback not implemented (TD-056); VADER lexicon unvalidated, phrase-blind (TD-055); no relevance check (TD-057); article
+  text in local caches (TD-058); FinBERT resources unprobed, 512-token truncation (TD-059); thresholds are policy defaults (TD-060).
 - T03: only Microsoft has a reviewed issuer page (TD-051); no real transcript recorded (TD-050); FMP success shape unobserved (TD-048);
   fallback penalties are policy defaults (TD-049); memory source is an interface until P15 (TD-054).
 - T02: GDELT disabled/unverified (TD-041), DuckDuckGo unofficial (TD-042), publisher table partial (TD-045),
@@ -962,7 +1032,10 @@ by its own 36 tests rather than measured by the coverage gate.
 - Only two of four configured LLM providers have adapters (TD-016).
 
 ## Architectural Decisions
-See docs/DECISIONS.md. P06: **ADR-024** (cassettes are respx-based and live under `tests/` — every
+See docs/DECISIONS.md. P11: **ADR-045** (T05 retrieves through `web_search` and declares no executor-level provider, so one call bills exactly one Tavily
+credit), **ADR-046** (one sentiment model per call: FinBERT lazy, whole-batch VADER floor with a finance lexicon), **ADR-047** (what T05 removes it
+counts and says; what it cannot judge it flags).
+P06: **ADR-024** (cassettes are respx-based and live under `tests/` — every
 client here is httpx, and a replayed response must not be reachable from production code),
 **ADR-025** (an injected fault is a distinct `injected_fault` span kind, and *every* fault kind is a
 failure — there is deliberately no "wrong value" kind, because injecting fabricated financial data is
@@ -1078,13 +1151,14 @@ Not started (P38–P41).
 | README.md | P02: setup, API keys with verified free-tier limits, configuration, quota check, make targets, AI-tools section. P05: `docs/tool_registry.md`, `tools/manifest.yaml`, the null-TTL rule and the manifest-reload mechanism |
 | PRD.md / ARCHITECTURE_BLUEPRINT.md | delivered (v1.0) |
 | docs/API_VIABILITY.md | P02: 12 dependencies verified with evidence links and dates |
-| docs/DECISIONS.md | ADR-001..037 (032..037 P08; 027..031 P07; 010, 013 P01; 002, 004, 014..016 P02; 009, 011 P03; 017..020 P04; 021..023 P05; 024..026 P06) |
+| docs/DECISIONS.md | ADR-001..047 (045..047 P11; 038..044 P09-P10; 032..037 P08; 027..031 P07; 010, 013 P01; 002, 004, 014..016 P02; 009, 011 P03; 017..020 P04; 021..023 P05; 024..026 P06) |
 | docs/REQUIREMENT_TRACEABILITY.md | 56 PRD rows + 9 P02 + 6 P03 + 6 P04 + 9 P05 + 8 P06 capability rows; 16 rows advanced with tests named |
-| docs/TECHNICAL_DEBT.md | TD-001..040 (TD-035..040 P08; TD-021 closed; TD-030..034 P07; TD-026 closed; TD-010..016 P02, TD-017 P03, TD-018..020 P04, TD-021..025 P05, TD-026..029 P06; TD-015 closed) |
+| docs/TECHNICAL_DEBT.md | TD-001..060 (TD-055..060 P11; TD-041..054 P09-P10; TD-035..040 P08; TD-021 closed; TD-030..034 P07; TD-026 closed; TD-010..016 P02, TD-017 P03, TD-018..020 P04, TD-021..025 P05, TD-026..029 P06; TD-015 closed) |
 | ERROR_LOG.md | P03: 7 confirmed errors (9 fields each) + 10 residual candidates + P02 API notes |
 | docs/ERROR_AUDIT_LEDGER.md | P03: 150 claim rows, 0 unresolved |
 | docs/data_models.md | P04: generated data dictionary, 47 models |
 | docs/schemas/ | P04: generated JSON Schema per model (47 files) |
+| docs/tools/news_sentiment.md | P11: T05 spec — pipeline, the two models and why one per call, the finance lexicon and its evidence, aggregation maths, grounded summaries, status table, rights, verified behaviour, known limits |
 | docs/tools/financial_data_api.md | P08: T04 spec — providers and tiers, input/output, normalisation rules with the real payload behind each, reconciliation statuses and the observed divergences, errors, metering, limits |
 | docs/tools/sec_filing_search.md | P07: T01 spec — input/output, provenance, parsing method, errors, SEC compliance, known limits |
 | docs/tool_registry.md | P05: the pipeline and its ordering rationale, the FR-008 mechanism, cache/TTL and budget policy, the three source errors bearing on the prompt, and what stays inert until P33-P35 |
@@ -1108,13 +1182,19 @@ Not started (P38–P41).
 - Record 10-min Loom (Challenge 4), rename/transfer repo, submit portal form — P57.
 
 ## Next Recommended Task
-P11 — Tool T05 `news_sentiment`. Read PRD §19/§40 and Blueprint T05: Tavily credits again (reuse `tools/provider_http.py`
-and the `web_search` tool's `fetch_page`, which already obeys robots.txt), plus LOCAL sentiment scoring (VADER / FinBERT, no
-quota). Reuse the P10 lessons: never present a substitute as the real thing (`not_a_transcript`-style flags), keep the wire
-schema flat for any LLM call, and make test doubles return the real result types. Consider whether news text needs the same
-rights notice (`tools/transcript_rights.py`) before it is stored.
+P12 — Tool T08 `company_profile` (FMP profile, SEC submissions fallback). Pattern to reuse from P11: compose existing tools in-process and leave
+the executor-level provider unset so one call is billed once (ADR-045). A company profile is also where two open gaps get their entity: T05's
+missing relevance check (TD-057) and T02's issuer-domain recognition (TD-045). Keep P11's rule that nothing a tool cannot establish is guessed.
 
 ## Last Validation
+P11 gate (venv Python 3.13.3, 2026-10-05): `ruff check` ✓, `ruff format --check` ✓ (208 files), mypy strict ✓ (201 files),
+lint-imports 2/2 KEPT, `export_schemas.py --check` current, `check_ledger.py` OK; pytest per directory with appended coverage:
+**2662 passed** (2424 unit, 151 component, 34 integration, 53 faults), coverage ~**95%** (gate 80%). Baseline before P11: 2494 passed.
+Live: `ARA_LIVE=1 pytest -m live tests/component/test_sentiment_live.py` → **2 passed** (real `ProsusAI/finbert` weights score finance
+headlines in the right direction and identically twice; real "Microsoft earnings" news end to end, one Tavily credit). A one-off live run
+with a real LLM: 6 scored, 3 pages read, 11 of 11 proposed summary sentences verified against their quotes.
+Mutation check: 20 mutations of the P11 rules, all caught (one survivor found and closed).
+
 P10 gate (venv Python 3.13.3, 2026-10-05): `ruff check` ✓, `ruff format --check` ✓ (194 files), mypy strict ✓ (187 files),
 lint-imports 2/2 KEPT, `export_schemas.py --check` current, `check_ledger.py` OK; pytest per directory with appended coverage:
 **2494 passed, 36 skipped (live)**, coverage ~**95%** (gate 80%). Baseline before P10: 2194 passed.
@@ -1148,4 +1228,4 @@ Live (P02, unchanged): `ARA_LIVE=1 scripts/verify_quotas.py` → 5/5 configured 
 `ARA_LIVE=1 pytest -m live` → 5 passed.
 
 ## Last Updated
-2026-10-05 (P10)
+2026-10-05 (P11)

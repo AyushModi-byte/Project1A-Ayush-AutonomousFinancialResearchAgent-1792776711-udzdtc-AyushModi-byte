@@ -142,6 +142,12 @@ class Settings(BaseSettings):
         description="Local sentence-transformers model; final choice benchmarked in P15 (ADR-004).",
     )
 
+    sentiment_backend: Literal["finbert", "vader"] = Field(
+        default="finbert",
+        description="Preferred local sentiment model for news_sentiment. 'finbert' loads lazily "
+        "and falls back to VADER, disclosed, if it cannot; 'vader' skips FinBERT entirely.",
+    )
+
     @field_validator("sec_contact_email")
     @classmethod
     def _validate_email(cls, value: str | None) -> str | None:

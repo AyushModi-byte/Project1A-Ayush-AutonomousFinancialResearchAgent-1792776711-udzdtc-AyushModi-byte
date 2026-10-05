@@ -1,0 +1,70 @@
+# Finance additions to the VADER lexicon (news_sentiment, P11).
+#
+# WHY THIS EXISTS. Stock VADER is built on social-media text and scores several everyday finance
+# verbs as neutral or the wrong way round. Observed on vaderSentiment 3.3.2 (2026-10-05):
+#   "Apple beats earnings estimates and raises full-year guidance"  ->  0.00   (should be positive)
+#   "Tesla misses delivery targets as profit plunges"               -> +0.25   (should be negative)
+#   "Analyst downgrades stock to sell"                              ->  0.00
+#   "Firm announces layoffs of 5,000 workers"                       ->  0.00
+# Each entry below is a word VADER lacks or gets wrong on that kind of headline.
+#
+# THIS IS A SMALL, HAND-CHOSEN LIST, NOT A VALIDATED LEXICON. The valences are judgement on VADER's
+# -4..+4 scale, kept moderate; they have not been tuned against labelled data (TD-055). Entries were
+# chosen from the failures above and from common earnings-news vocabulary, and each is tested in
+# tests/unit/test_sentiment_scorers.py. FinBERT is the preferred model; this only improves the
+# fallback. Words are lower-case single tokens (VADER's lexicon is token-level).
+version: 1
+entries:
+  # positive
+  beat: 1.8
+  beats: 1.8
+  topped: 1.8
+  tops: 1.8
+  surpasses: 1.8
+  surpassed: 1.8
+  exceeds: 1.6
+  exceeded: 1.6
+  raises: 1.2
+  raised: 1.2
+  upgrade: 2.0
+  upgrades: 2.0
+  upgraded: 2.0
+  outperform: 2.0
+  outperforms: 2.0
+  record: 1.4
+  buyback: 1.2
+  accretive: 1.5
+  rebounds: 1.6
+  rebounded: 1.6
+  # negative
+  miss: -1.8
+  misses: -2.0
+  missed: -2.0
+  shortfall: -2.0
+  downgrade: -2.2
+  downgrades: -2.2
+  downgraded: -2.2
+  underperform: -2.0
+  underperforms: -2.0
+  layoff: -2.0
+  layoffs: -2.0
+  probe: -1.8
+  investigation: -1.8
+  subpoena: -2.0
+  recall: -1.5
+  recalls: -1.5
+  plunge: -2.5
+  plunges: -2.5
+  plunged: -2.5
+  slump: -2.2
+  slumps: -2.2
+  writedown: -2.0
+  impairment: -1.8
+  delisting: -2.5
+  headwinds: -1.5
+  cuts: -1.2
+  slashes: -1.8
+  warns: -1.6
+  warning: -1.4
+  fraud: -3.0
+  lawsuit: -1.8

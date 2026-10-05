@@ -27,6 +27,7 @@ FACT / CALCULATION / INTERPRETATION / UNCERTAINTY.
 | `docs/tools/financial_data_api.md` | Tool T04 spec: four providers, normalisation rules, reconciliation, errors, metering |
 | `docs/tools/web_search.md` | Tool T02 spec: Tavily/DuckDuckGo/GDELT chain, canonical dedupe, publisher tiers, `fetch_page` and robots.txt, errors, metering |
 | `docs/tools/earnings_transcript.md` | Tool T03 spec: fiscal-quarter mapping, parser, guidance, the transcript-or-substitute chain, copyright hygiene |
+| `docs/tools/news_sentiment.md` | Tool T05 spec: retrieval via web_search, syndication dedupe, FinBERT-or-VADER scoring on one scale, aggregation maths, grounded summaries, low-sample and fallback flags |
 | `docs/schemas/` | Generated JSON Schema per model |
 | `docs/DECISIONS.md` | Architecture Decision Records |
 | `docs/REQUIREMENT_TRACEABILITY.md` | Requirement → component → file → test → status |

@@ -236,11 +236,18 @@ def test_the_local_tools_declare_no_provider_and_cost_no_requests() -> None:
         assert entry.cost_requests == 0, f"{name} should cost no provider requests"
 
 
-def test_news_sentiment_is_billed_in_credits_not_only_requests() -> None:
-    """ERROR_LOG R8: counting requests alone exhausts the credit pool while reporting room."""
+def test_news_sentiment_declares_no_executor_charge_because_web_search_bills_the_credit() -> None:
+    """ERROR_LOG R8 + ADR-045: the Tavily credit is spent by the ``web_search`` call inside T05.
+
+    P05 declared ``provider: tavily`` / ``cost_credits: 1`` here, before T05 existed. T05 now
+    retrieves through ``WebSearchTool``, whose Tavily adapter already charges one credit, so an
+    executor-level charge as well would bill one search twice. R8 is honoured where the credit is
+    spent; ``tests/component/test_news_sentiment_component.py`` pins exactly one credit per call.
+    """
     entry = load_manifest().tools["news_sentiment"]
-    assert entry.provider == "tavily"
-    assert entry.cost_credits == 1, "news_sentiment must declare its credit cost"
+    assert entry.provider is None
+    assert entry.cost_requests == 0
+    assert not entry.cost_credits
 
 
 def test_web_search_meters_per_adapter_so_the_executor_charges_nothing() -> None:

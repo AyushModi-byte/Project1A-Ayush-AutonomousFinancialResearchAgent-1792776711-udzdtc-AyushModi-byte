@@ -26,3 +26,13 @@ chains:
     memory:
       penalty: 0.15
       note: "Something ARA-1 stored earlier; its own staleness and rights notes apply."
+
+  # news_sentiment scores every article in a call with ONE model (the scales differ), so the model
+  # is the chain. Retrieval degradation is reported by web_search's own attempts, not penalised here.
+  news_sentiment:
+    finbert:
+      penalty: 0.00
+      note: "Primary: ProsusAI/finbert, a finance-tuned classifier, run locally."
+    vader:
+      penalty: 0.10
+      note: "VADER with a small finance lexicon: a general-purpose, lexicon-based scorer. Used when FinBERT cannot load or run; coarser on finance phrasing."

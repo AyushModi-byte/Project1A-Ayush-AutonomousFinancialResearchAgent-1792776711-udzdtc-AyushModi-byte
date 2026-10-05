@@ -64,14 +64,15 @@ tools:
 
   news_sentiment:
     enabled: true
-    provider: tavily
     cache_class: news_sentiment
     timeout_s: 60.0
-    cost_credits: 1
+    cost_requests: 0
     fallbacks: [web_search, vector_db_search]
     note: >-
-      Blueprint §6 T05. 60 s covers fetching several articles plus local VADER/FinBERT scoring.
-      Sentiment is scored locally, so only the article retrieval spends quota.
+      Blueprint §6 T05. provider is unset (ADR-033, ADR-045): retrieval is a web_search call whose
+      Tavily adapter meters its own credits and scoring is local, so a provider here would bill one
+      search twice. Blueprint step 1 (GDELT tone) is not implemented (TD-056); step 2 (headline-only
+      VADER) is done per article; step 3 (memory) arrives in P15.
 
   # ---------------------------------------------------------------- FMP (250 requests/day)
   financial_data_api:

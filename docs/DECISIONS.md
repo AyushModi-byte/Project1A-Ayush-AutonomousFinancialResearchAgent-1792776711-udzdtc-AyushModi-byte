@@ -828,5 +828,61 @@ Record every important decision here. Do not change an accepted decision without
 - **Date:** 2026-10-05
 - **Status:** Accepted
 
+## ADR-045 - `news_sentiment` retrieves through `web_search` and declares no executor-level provider
+- **Context:** the P05 manifest billed T05 at `provider: tavily`, `cost_credits: 1`, written before
+  any search existed. T05 needs news articles; T02 already retrieves them, ranks them, tiers them by
+  publisher and meters Tavily in credits (ADR-033, ERROR_LOG R8).
+- **Options considered:** (a) T05 calls Tavily itself; (b) T05 calls `WebSearchTool` and the executor
+  also charges Tavily for T05; (c) T05 calls `WebSearchTool` and charges nothing itself.
+- **Selected option:** (c). `provider: null`, `cost_requests: 0` in the manifest; the one credit is
+  spent by the Tavily adapter inside the search, so a call costs exactly one (pinned in
+  `tests/component/test_news_sentiment_component.py`). The P05 manifest test is updated to say so.
+- **Reason:** (b) bills one search twice and would exhaust the 1,000-credit pool at half speed; (a)
+  duplicates T02's provider chain, tiering and date handling. Scoring is local and spends nothing.
+- **Trade-offs:** T05 depends on T02's contract; the T02 chain order, not T05, decides whether an
+  answer came from Tavily, and T05 reports `partial` when it did not.
+- **Date:** 2026-10-05
+- **Status:** Accepted
+
+## ADR-046 - One sentiment model per call: FinBERT (lazy) with VADER as the whole-batch floor
+- **Context:** "Local FinBERT (if resources allow; lazy load) with VADER fallback." FinBERT is ~440
+  MB and seconds of `torch` import; VADER is instant but built on social-media text and, observed,
+  scores "misses delivery targets as profit plunges" as +0.25.
+- **Options considered:** (a) VADER only; (b) FinBERT only; (c) FinBERT with per-article VADER
+  fallback; (d) FinBERT with a whole-batch VADER fallback and a finance lexicon over VADER.
+- **Selected option:** (d). Both models are put on one signed `[-1, 1]` scale (FinBERT
+  `P(pos) - P(neg)`, VADER compound) but are *not* the same quantity, so a call is scored by exactly
+  one: if FinBERT cannot load or run, every article is rescored with VADER, `model_fallback` is set,
+  the call is `partial` with a 0.10 penalty and a disclosure naming the reason. `settings
+  .sentiment_backend` can select VADER only. A 50-word finance lexicon (`config/sentiment_lexicon.yaml`)
+  repairs the observed misreadings; each entry is tested.
+- **Reason:** a mean over a mix of two scales is not interpretable, and "resources allow" is only
+  knowable by trying, so the load is attempted lazily and its failure is the signal.
+- **Trade-offs:** the lexicon is hand-chosen and unvalidated (TD-055); a token lexicon cannot read
+  phrases ("fall short of estimates" stays neutral); FinBERT's resource needs are not probed in
+  advance (TD-059).
+- **Date:** 2026-10-05
+- **Status:** Accepted
+
+## ADR-047 - What `news_sentiment` removes, it counts and says; what it cannot judge, it flags
+- **Context:** PRD error handling: few articles -> low-sample flag; non-English filtered; duplicate
+  syndication. Each is a place to quietly shrink or skew the sample.
+- **Selected option:** non-English is removed only when *confident* (a stop-word heuristic that
+  answers `unknown` for short text, which is kept); syndicated copies collapse to the best-tier copy
+  with a `syndicated_copies` count, so one wire story is one vote in the mean; articles outside the
+  window are dropped; every count is in `dropped` and a disclosure. Fewer than 5 survivors sets
+  `low_sample` and `partial` but still reports the statistics with their `n`; zero survivors raises
+  `DataQualityError`, since an empty success has no provenance and would be cached and replayed as
+  `ok`. If only undated results exist the window cannot be enforced; the call says so
+  (`lookback_enforced: false`) and keeps undated articles out of the trend rather than dating them.
+  A page that cannot be read is scored on its excerpt or headline, labelled, not dropped.
+  Model summaries are kept only with a verbatim quote and supported numbers (the ADR-044 rule).
+- **Reason:** a sentiment figure is easy to move by deleting inconvenient articles; every deletion is
+  therefore visible, and the thresholds are data in one place.
+- **Trade-offs:** the thresholds (5 articles, Jaccard 0.8, flat band 0.10, two per trend half) are
+  policy defaults, not measurements (TD-060).
+- **Date:** 2026-10-05
+- **Status:** Accepted
+
 ## ADR template
 ADR ID · Decision · Context · Options considered · Selected option · Reason · Trade-offs · Consequences · Date · Status
