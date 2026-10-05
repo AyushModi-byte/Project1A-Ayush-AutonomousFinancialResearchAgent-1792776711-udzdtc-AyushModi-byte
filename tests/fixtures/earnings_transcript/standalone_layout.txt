@@ -1,0 +1,62 @@
+SYNTHETIC TEST FIXTURE - invented text, not a real transcript. Northwind Instruments is a fictional company. The layout (a label on a line of its own with the paragraphs beneath it, capitalised names, an analyst's firm given only on the first turn, a paragraph beginning "Priya, two related questions:" that is not a speaker label, site navigation before and after) imitates an issuer investor-relations page observed on 2026-10-05. See docs/tools/earnings_transcript.md.
+Skip to main content
+Investor Relations
+Press Release & Webcast
+Overview
+Board of Directors
+Policies and Guidelines
+Support
+Contact
+Northwind Instruments Fiscal Year 2027 Second Quarter Earnings Conference Call
+Thursday, July 29, 2027
+Transcript
+Northwind Instruments FY27 Second Quarter Earnings Conference Call
+Dana Whitfield, Marcus Ellery, Priya Raman
+DANA WHITFIELD:
+Good afternoon, and thank you for joining us today.
+On the Investor Relations website you can find our earnings presentation and the press release.
+Some statements on this call are forward-looking statements, which involve risks and uncertainties. Actual results could differ materially.
+And with that, I will turn the call over to Marcus.
+MARCUS ELLERY:
+Thank you, Dana.
+It was a strong quarter. Revenue was $412.0 million, up 9%, and our backlog reached a record $1.2 billion.
+We began shipping the Series 9 controller ahead of plan.
+Our Penang expansion remains on track to open in the fourth quarter.
+PRIYA RAMAN:
+Thanks, Marcus.
+Gross margin was 51.8%, and operating income was $74.2 million.
+Now to our outlook. For the third quarter, we expect revenue to be between $425 million and $445 million.
+We expect third quarter gross margin to be approximately 52.5%.
+For the full year, we continue to expect operating margin of about 18%.
+And finally, we expect our fiscal 2027 effective tax rate to be approximately 21%.
+With that, Dana, let's go to Q&A.
+DANA WHITFIELD: Thanks, Priya. We will now move over to Q&A. Operator, can you please give the instructions?
+(Operator Direction.)
+OPERATOR: And our first question comes from the line of Elena Voss with Harbor Securities. Please proceed.
+ELENA VOSS, Harbor Securities: Thanks, and congratulations. Two questions.
+First, how much of the third quarter guide is covered by backlog today?
+And second, what is the Series 9 share of that backlog?
+MARCUS ELLERY: Thanks, Elena. About two thirds of the midpoint is covered by backlog. Series 9 is a small share, under 10 percent.
+PRIYA RAMAN: Backlog converts in about 90 days, so visibility is good.
+ELENA VOSS: Great, thank you.
+DANA WHITFIELD: Thank you. Operator, next question please.
+OPERATOR: The next question comes from the line of Tomas Brandt with Delta Capital. Please proceed.
+TOMAS BRANDT, Delta Capital: Thanks for taking my question. Pricing first.
+Priya, two related questions: what is the price increase on legacy products, and how much of the margin guide depends on it?
+PRIYA RAMAN: Legacy price increases averaged low single digits, and they are included in the margin outlook we gave.
+MARCUS ELLERY: We have not seen pushback on Series 9 pricing.
+TOMAS BRANDT: Understood, thank you.
+DANA WHITFIELD: Thank you.
+OPERATOR: And the last question will come from the line of Ravi Menon with Orchard Research. Please proceed.
+RAVI MENON, Orchard Research: Can you update us on capital spending for the year?
+PRIYA RAMAN: We expect capital expenditures of roughly $60 million this fiscal year, with most of it in Penang.
+OPERATOR: This concludes our question-and-answer session. Thank you for attending today's call.
+Investors
+Diversity and inclusion
+Accessibility
+Sustainability
+Sitemap
+Contact Northwind
+Privacy
+Terms of use
+Trademarks

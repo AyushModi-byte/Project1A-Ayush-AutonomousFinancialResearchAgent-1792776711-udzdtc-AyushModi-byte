@@ -346,3 +346,28 @@ remaining quota could not be determined.
 quota to verify. ARA-1 applies its own cap of 30 requests/minute across all hosts (`webfetch` in
 `config/budgets.yaml`; **our own number, not a provider limit**), honours each origin's
 `robots.txt` (RFC 9309) and does not retry or work around a block.
+
+---
+
+## 17. Earnings-call transcripts and the SEC substitute (P10)
+
+- **FMP transcript endpoint** (`GET /stable/earning-call-transcript?symbol=&year=&quarter=` and
+  `/earning-call-transcript-dates`), `LIVE` 2026-10-05: **HTTP 402** "Restricted Endpoint: This
+  endpoint is not available under your current subscription" - a *plain-text* body, not JSON -
+  re-confirming §5. The free plan cannot supply a transcript (Blueprint R2).
+- **SEC `fiscalYearEnd`** in the submissions JSON, `LIVE`: Microsoft `0630`, Apple `0926`, NVIDIA
+  `0131`. All three differ from the calendar year, and the real earnings 8-Ks fall where the
+  fiscal mapping says (Apple's FY2026 Q3 release filed 2026-07-30; NVIDIA's FY2026 Q2 on 2025-08-27).
+  The submissions `items` field carries `2.02` for an earnings release.
+- **EDGAR filing index** (`.../{accession}-index.htm`) lists each document with its **Type**
+  (`EX-99.1`); `index.json` does not. Microsoft's Ex-99.1 is ~900 KB (statement tables included),
+  Apple's ~170 KB.
+- **Public transcript pages**, `LIVE`: Microsoft's investor-relations page and a third-party site
+  both allow ARA-1 under robots.txt; Seeking Alpha answers HTTP 403 and Yahoo Finance's transcript
+  URL 404. Microsoft's page places the label on its own line and gives an analyst's firm only on the
+  first turn; the third-party page uses inline labels and gives firms only in the operator's
+  introduction. Both sit inside navigation and "read next" furniture (`docs/tools/earnings_transcript.md`).
+- **Structured-output schema limits** (found during P10, `LIVE`): Gemini's `responseJsonSchema`
+  answers **HTTP 400** to `maxLength`/`maxItems`/`minLength` on objects reached through `$ref`; Groq's
+  strict mode answers HTTP 400 "Failed to validate JSON" unless every property is required. A wire
+  model for either provider must be flat and unconstrained; apply limits after parsing (ADR-044).

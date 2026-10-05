@@ -1,0 +1,48 @@
+SYNTHETIC TEST FIXTURE - invented text, not a real transcript. Northwind Instruments is a fictional company. The layout (inline "Name: text" labels, a participants roster, a takeaways list, a glossary, operator introductions that name each analyst's firm, trailing "read next" links) imitates a public transcript page observed on 2026-10-05. See docs/tools/earnings_transcript.md.
+Northwind Instruments (NWND) Q2 fiscal 2027 earnings call transcript
+DATE
+Thursday, July 29, 2027 at 5:00 p.m. ET
+CALL PARTICIPANTS
+Vice President of Investor Relations - Dana Whitfield
+Chief Executive Officer - Marcus Ellery
+Chief Financial Officer - Priya Raman
+TAKEAWAYS
+Revenue -- $412.0 million, up 9% year over year.
+Backlog -- a record $1.2 billion.
+INDUSTRY GLOSSARY
+Backlog: Orders received but not yet shipped to customers.
+Book-to-bill: The ratio of orders received to units shipped and billed.
+Full Conference Call Transcript
+Dana Whitfield: Good afternoon, and welcome to the Northwind Instruments second quarter fiscal 2027 earnings call. Joining me are Marcus Ellery, our CEO, and Priya Raman, our CFO.
+Some of today's statements are forward-looking statements. These statements involve risks and uncertainties that may cause actual results to differ materially. We assume no obligation to update any forward-looking statements.
+With that, I will turn the call over to Marcus.
+Marcus Ellery: Thank you, Dana. Good afternoon, everyone. Revenue for the quarter was $412.0 million, up 9% from a year ago, and we ended the quarter with a record backlog of $1.2 billion.
+Demand for our precision sensors remained strong in the industrial and medical markets. We shipped our first production units of the Series 9 controller this quarter, ahead of plan.
+We continue to invest in our Ohio and Penang facilities, and we are on track to open the Penang expansion in the fourth quarter.
+Priya Raman: Thanks, Marcus. Gross margin was 51.8%, up 120 basis points from last year, driven by mix and manufacturing efficiency. Operating income was $74.2 million.
+Turning to our outlook. For the third quarter, we expect revenue between $425 million and $445 million. We expect gross margin of approximately 52.5%.
+We now expect full-year fiscal 2027 operating margin to be about 18%. We anticipate capital expenditures of roughly $60 million for the year.
+We do not provide guidance on foreign exchange, but we note that a stronger dollar would reduce reported revenue.
+With that, operator, we are ready for questions.
+Operator: Certainly. We will go ahead and take our first question from Elena Voss from Harbor Securities. Please go ahead.
+Elena Voss: Thanks for taking my question. Your backlog is a record, so how much of the third quarter guide is already covered by backlog? And what is the mix of Series 9 in that number?
+Marcus Ellery: Good question, Elena. Roughly two thirds of the midpoint of our third quarter range is covered by backlog today. Series 9 is a small share of that, under 10 percent, because production only just started.
+Priya Raman: I would add that backlog conversion has been stable at about 90 days, so we have good visibility into the quarter.
+Elena Voss: Helpful. And on gross margin, is 52.5% sustainable once Penang opens?
+Priya Raman: We expect some start-up cost in the fourth quarter, so we would not extrapolate the third quarter margin, but the long-term direction is up.
+Dana Whitfield: Thank you, Elena. Operator, the next question please.
+Operator: Our next question is from Tomas Brandt of Delta Capital. Please go ahead.
+Tomas Brandt: Thanks. Can you talk about pricing? Are you seeing any pushback on the Series 9 list price?
+Marcus Ellery: We have raised prices modestly on legacy products and held Series 9 at launch pricing. We have not seen pushback so far, and customers are mostly asking about delivery dates.
+Operator: Our next question is from Ravi Menon of Orchard Research. Please go ahead.
+Ravi Menon: Priya, on capital allocation, do you plan to buy back stock this year?
+Priya Raman: We repurchased $15 million of stock in the quarter. We expect to continue repurchases at a similar pace, subject to market conditions and our capital needs.
+Operator: Once again, this concludes today's conference. Thank you for your participation.
+Read Next
+May 13, 2026 By A. Writer
+7 Stocks to Watch This Month
+May 12, 2026 By B. Writer
+How to Read a Balance Sheet
+Stocks Mentioned
+Northwind Instruments
+NASDAQ: NWND

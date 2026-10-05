@@ -1,0 +1,28 @@
+# Fallback chains and the confidence each step costs (PRD §52; ToolResult.confidence_penalty).
+#
+# A fallback is never silent: the tool says which step served the answer and the result carries the
+# penalty below, which the confidence model (Blueprint §8 step 5) subtracts.
+#
+# THE PENALTIES ARE POLICY DEFAULTS, NOT MEASUREMENTS. Nothing has yet been measured about how
+# much less a substitute is worth; they encode only the ORDER of trust (a verbatim transcript from
+# another source costs little, a different kind of document costs a lot, a remembered answer sits
+# between). Calibrating them against evaluation data is P30/P53's job (docs/TECHNICAL_DEBT.md TD-049).
+#
+# Steps are listed in the tool's default chain order. A step with penalty 0 is the primary.
+
+version: 1
+
+chains:
+  earnings_transcript:
+    fmp:
+      penalty: 0.00
+      note: "Primary: a licensed verbatim transcript (a paid endpoint; HTTP 402 on the free plan)."
+    web:
+      penalty: 0.05
+      note: "A verbatim transcript from the issuer's own published page: same kind of evidence, different route."
+    sec_filings:
+      penalty: 0.30
+      note: "NOT a transcript: the Ex-99.1 earnings release and the 10-Q/10-K MD&A. No analyst Q&A; prose is edited."
+    memory:
+      penalty: 0.15
+      note: "Something ARA-1 stored earlier; its own staleness and rights notes apply."

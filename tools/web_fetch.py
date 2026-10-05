@@ -28,6 +28,7 @@ from __future__ import annotations
 
 import asyncio
 import re
+from dataclasses import dataclass
 from datetime import datetime
 from html.parser import HTMLParser
 from typing import Final, Literal
@@ -43,7 +44,8 @@ from ara.models.base import AraModel
 from tools.provider_http import ProviderGuard
 from tools.search_models import SearchResult
 from tools.search_providers import TOOL_NAME
-from tools.search_tiers import TierBasis
+from tools.search_tiers import PublisherTiering, TierBasis
+from tools.search_urls import canonicalize_url, host_of
 from tools.sec_html import decode_html
 
 __all__ = [
@@ -75,6 +77,17 @@ _BLOCK_TAGS: Final[frozenset[str]] = frozenset(
     {"p", "div", "section", "article", "li", "tr", "br", "h1", "h2", "h3", "h4", "h5", "h6"}
 )
 _SPACES = re.compile(r"[ \t\r\f\v]+")
+
+
+@dataclass(frozen=True, slots=True)
+class _Target:
+    """What the fetcher needs to know about a page it was asked to read."""
+
+    url: str
+    canonical_url: str
+    publisher: str
+    tier: int
+    tier_basis: TierBasis
 
 
 class FetchedPage(AraModel):
@@ -186,6 +199,32 @@ class PageFetcher:
             ara.errors.QuotaExhaustedError: The local fetch allowance is spent.
             ara.errors.ConfigError: ``webfetch`` is disabled in ``config/budgets.yaml``.
         """
+        return await self._fetch_target(
+            _Target(
+                result.url, result.canonical_url, result.publisher, result.tier, result.tier_basis
+            )
+        )
+
+    async def fetch_allowlisted(self, url: str, *, tiering: PublisherTiering) -> FetchedPage:
+        """Fetch a URL an operator has reviewed and listed in ``config/transcript_sources.yaml``.
+
+        The one door besides :meth:`fetch`. It exists because an issuer's own transcript page is
+        known in advance from a reviewed template, not surfaced by a search, and spending a search
+        credit to rediscover it would be waste. **Callers must pass only URLs from reviewed
+        configuration**; everything else - robots.txt, caps, metering, caching - is identical.
+
+        Raises:
+            ValueError: ``url`` is not an ``http(s)`` URL with a host.
+            ara.errors.QuotaExhaustedError: The local fetch allowance is spent.
+            ara.errors.ConfigError: ``webfetch`` is disabled in ``config/budgets.yaml``.
+        """
+        host = host_of(url)
+        decision = tiering.tier_for(host)
+        return await self._fetch_target(
+            _Target(url, canonicalize_url(url), host, decision.tier, decision.basis)
+        )
+
+    async def _fetch_target(self, result: _Target) -> FetchedPage:
         key = cache_key(TOOL_NAME + ".fetch", {"url": result.canonical_url})
         if self._cache is not None:
             hit = self._cache.get(key)
@@ -206,7 +245,7 @@ class PageFetcher:
         return page
 
     # ------------------------------------------------------------------ internals
-    async def _fetch(self, result: SearchResult) -> FetchedPage:
+    async def _fetch(self, result: _Target) -> FetchedPage:
         url = result.url
         for _hop in range(MAX_REDIRECTS + 1):
             allowed, why = await self._allowed(url)
@@ -230,7 +269,7 @@ class PageFetcher:
                 )
         return self._page(result, "http_error", note=f"more than {MAX_REDIRECTS} redirects")
 
-    async def _read(self, result: SearchResult, response: httpx.Response, url: str) -> FetchedPage:
+    async def _read(self, result: _Target, response: httpx.Response, url: str) -> FetchedPage:
         status = response.status_code
         if status in _BLOCK_STATUSES:
             return self._page(
@@ -307,7 +346,7 @@ class PageFetcher:
 
     def _page(
         self,
-        result: SearchResult,
+        result: _Target,
         status: PageStatus,
         http_status: int | None = None,
         note: str | None = None,

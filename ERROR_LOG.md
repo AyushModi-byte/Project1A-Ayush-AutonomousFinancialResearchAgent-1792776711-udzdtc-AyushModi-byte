@@ -210,3 +210,14 @@ order (major news above social media - the **E2 correction**) is asserted by
 `tests/unit/test_search_tiers.py::test_major_news_outranks_social_media_the_corrected_e2_hierarchy`.
 Page fetching honours robots.txt: reddit.com, reuters.com, marketwatch.com, barrons.com and wsj.com all
 disallow the client, which is why no real bot-wall response could be recorded (TD-043).
+
+## P10 verification note (2026-10-05)
+No new source error. Facts used by P10 were measured from live responses before being coded
+(CLAUDE.md section 0.4): FMP's transcript endpoint is a paid feature (**Blueprint R2 and ERROR_LOG
+section "FMP transcripts" re-confirmed**: HTTP 402, plain-text body); Microsoft, Apple and NVIDIA
+fiscal years end in June, September and January (`fiscalYearEnd` `0630`/`0926`/`0131`), so the source
+document's warning that fiscal calendars differ from calendar quarters is **true** and is guarded by
+`tests/unit/test_fiscal.py`; an earnings release is the Ex-99.1 of an Item 2.02 8-K. Real transcript
+pages were read in memory to build the parser and were not stored (copyright). The first live LLM call
+exposed a provider schema limit (API_VIABILITY section 17) and a wrong field name that a look-alike
+test double had hidden - both fixed and guarded.

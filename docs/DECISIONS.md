@@ -759,5 +759,74 @@ Record every important decision here. Do not change an accepted decision without
 - **Date:** 2026-10-05
 - **Status:** Accepted
 
+## ADR-041 - The default chain tries a verbatim web page before the SEC substitute; fallbacks cost configured confidence
+- **Context:** Blueprint §6 T03 and the P10 prompt list the SEC 8-K/10-Q substitute first, then a
+  public transcript page, then memory. The substitute is *not a transcript*: no analyst questions,
+  edited prose. A verbatim transcript is strictly better evidence for Q&A and guidance, and the SEC
+  documents exist for every quarter regardless.
+- **Options considered:** (a) the documented order; (b) verbatim first; (c) a model chooses.
+- **Selected option:** (b) as the default - `fmp, web, sec_filings, memory` - with the documented
+  order one argument away (`sources=["fmp","sec_filings","web","memory"]`). The web step fires only
+  for reviewed issuer pages (ADR-043), so it costs nothing for other companies. Each step has a
+  penalty in the new `config/fallbacks.yaml` (PRD §52): 0.00 / 0.05 / 0.30 / 0.15.
+- **Reason:** returning the weaker document first when a verbatim one is available would spend SEC
+  requests to deliver less. The penalties encode only the *order* of trust; they are policy defaults,
+  not measurements, and say so (TD-049).
+- **Trade-offs:** a deviation from the prompt's literal order, recorded here and reversible per call.
+- **Date:** 2026-10-05
+- **Status:** Accepted
+
+## ADR-042 - Fiscal-calendar logic lives in `ara/fiscal.py`; `synthesis/temporal.py` is the stub interface
+- **Context:** P10 wants fiscal-quarter mapping "via `synthesis/temporal.py` stub interface (full in
+  P27)". The import contract (Blueprint §13) makes `tools | synthesis` independent siblings, so a tool
+  cannot import `synthesis`.
+- **Options considered:** (a) put the logic in `synthesis/` and let `tools` import it (breaks the
+  contract); (b) duplicate it in `tools/`; (c) put the pure core in `ara/` and re-export it from
+  `synthesis/temporal.py`.
+- **Selected option:** (c). `ara/fiscal.py` is pure and dependency-free (SEC `fiscalYearEnd` -> month,
+  naming, quarter bounds, `locate`); `synthesis/temporal.py` re-exports it (tested identical) as the
+  interface P27's engine extends.
+- **Reason:** keeps the contract, one implementation, and the stub the prompt asked for. T04's
+  `derive_label` already holds a private copy of the same convention; P27 replaces it (TD-047).
+- **Trade-offs:** the "stub" is a re-export, not a place the logic lives.
+- **Date:** 2026-10-05
+- **Status:** Accepted
+
+## ADR-043 - Copyright hygiene is data, issuer pages are allowlisted, and no transcript is committed
+- **Context:** Transcripts are copyrighted. FMP sells them; third-party sites publish them under
+  their own terms. The prompt allows recording a real transcript only if permitted, and asks to
+  "store only what is permitted" and limit quotation.
+- **Options considered:** (a) record and commit real transcripts; (b) scrape any site robots.txt
+  allows; (c) fetch only issuer-published pages a person reviewed; test on invented text.
+- **Selected option:** (c). `config/transcript_sources.yaml` holds per-source rights (store whole?
+  quote limit?) and a ticker-scoped allowlist of issuer URL templates (today Microsoft's); third-party
+  sites are recorded as *not cleared* with reasons. `excerpt()` enforces the quote limit with a
+  citation; `storable_chunks()` yields nothing where whole storage is not allowed. The tests use
+  invented text in the layouts observed on real pages; the real pages were parsed in memory only.
+- **Reason:** the issuer wrote and publishes its call for investors; robots.txt is still obeyed.
+  Nothing a person has not reviewed is fetched, and nothing copyrighted is redistributed.
+- **Trade-offs:** coverage is one company until more are reviewed (TD-051); the 75-word limit is
+  ARA-1 policy, not law; the executor's local 90-day cache still holds fetched text (TD-052).
+- **Date:** 2026-10-05
+- **Status:** Accepted
+
+## ADR-044 - An LLM may annotate or add guidance only with a verbatim quote it cannot fake; the wire schema is flat
+- **Context:** "Guidance extractor: pure rules + LLM-assisted with span citations." A model that
+  cites is a model that can fabricate a citation.
+- **Options considered:** (a) trust model-reported spans; (b) rules only; (c) let the model propose
+  quotes, verify each against the transcript, and compute the span ourselves.
+- **Selected option:** (c). A proposal is kept only if its quote is a verbatim substring inside a
+  *management* turn with every listed figure in the quote; a rules statement is annotated, never
+  removed; everything else is counted and dropped. Found going live: the wire schema must carry no
+  length constraints (Gemini answered HTTP 400 to `maxLength`/`maxItems` on a nested object), so the
+  limits are applied after parsing; and the first test double mirrored a wrong field name, so doubles
+  now return the real `ModelResult`.
+- **Reason:** the worst a bad model can do is be ignored. Live, it added one verified statement the
+  rules missed.
+- **Trade-offs:** the model sees only the first 6,000 characters of management text (the free-tier
+  token ceiling), so later guidance is rules-only, which the result notes (TD-053).
+- **Date:** 2026-10-05
+- **Status:** Accepted
+
 ## ADR template
 ADR ID · Decision · Context · Options considered · Selected option · Reason · Trade-offs · Consequences · Date · Status

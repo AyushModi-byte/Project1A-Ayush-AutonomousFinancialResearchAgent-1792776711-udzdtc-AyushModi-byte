@@ -26,6 +26,7 @@ FACT / CALCULATION / INTERPRETATION / UNCERTAINTY.
 | `docs/tools/sec_filing_search.md` | Tool T01 spec: input, output, provenance, parsing, errors, SEC compliance |
 | `docs/tools/financial_data_api.md` | Tool T04 spec: four providers, normalisation rules, reconciliation, errors, metering |
 | `docs/tools/web_search.md` | Tool T02 spec: Tavily/DuckDuckGo/GDELT chain, canonical dedupe, publisher tiers, `fetch_page` and robots.txt, errors, metering |
+| `docs/tools/earnings_transcript.md` | Tool T03 spec: fiscal-quarter mapping, parser, guidance, the transcript-or-substitute chain, copyright hygiene |
 | `docs/schemas/` | Generated JSON Schema per model |
 | `docs/DECISIONS.md` | Architecture Decision Records |
 | `docs/REQUIREMENT_TRACEABILITY.md` | Requirement → component → file → test → status |
@@ -122,6 +123,8 @@ choice can change without touching code:
 | `config/budgets.yaml` | Verified free-tier quotas per provider, logical tool-call caps per report type, and the urgency SLAs |
 | `config/ttl.yaml` | Cache lifetimes per cache class |
 | `config/source_tiers.yaml` | Source reliability tiers and conflict-resolution policy (corrected ordering, audited in P03) |
+| `config/transcript_sources.yaml` | Per-source rights (what may be stored, quote limits) and the reviewed issuer-page allowlist for transcripts |
+| `config/fallbacks.yaml` | Fallback chains and the confidence each step costs (policy defaults) |
 | `config/error_audit_corrections.yaml` | The Error Audit's findings as data: wrong value, correct value, evidence, guard |
 | `tools/manifest.yaml` | Per-tool operational settings: `enabled`, `unlock_after`, fallback chain, provider, cache class, timeout, quota cost |
 | `config/faults.yaml` | Failure-injection profiles (`off`, `baseline`, `challenge_8`, plus single-kind profiles) |

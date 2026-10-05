@@ -1,0 +1,64 @@
+# Where earnings-call text may come from, and what ARA-1 may do with it (P10; PRD §52, Blueprint R9).
+#
+# Everything here is OPERATOR POLICY, reviewed by a person, not a legal opinion and not something a
+# model decides at run time. A source is usable only if it is listed; the default for anything
+# unlisted is "do not fetch".
+#
+# `rights` -> what the tool tells a caller it may do with the text:
+#   store_full_text  May the full text be kept beyond this run (long-term memory, P15)? When false,
+#                    only short cited excerpts may be stored.
+#   max_quote_words  The longest excerpt a report may quote, with its citation. 75 is a deliberately
+#                    conservative ARA-1 convention, not a statutory or licence figure.
+#
+# `web.allow` -> issuer-published transcript pages ARA-1 may fetch, scoped to ONE ticker each. The
+# company wrote the call and publishes it for investors on its own site; robots.txt is still read
+# and obeyed on every fetch (tools/web_fetch.py) and the page is checked to be the requested quarter.
+# `url_templates` use {fy} (the fiscal year as the company names it) and {q} (1-4).
+#
+# Adding a company is a reviewed edit to this file, never a code change: confirm the page is the
+# issuer's own, that its robots.txt permits the path, and what its terms say about reuse.
+
+version: 1
+
+rights:
+  fmp:
+    basis: licensed_api
+    store_full_text: false
+    max_quote_words: 75
+    note: "Financial Modeling Prep's free plan is for personal use; transcripts are a paid endpoint, so nothing is stored beyond cited excerpts."
+  web:
+    basis: issuer_published
+    store_full_text: false
+    max_quote_words: 75
+    note: "The issuer's own page, published for investors; copyright remains the issuer's, so only short cited excerpts may be stored or quoted."
+  sec_filings:
+    basis: public_record
+    store_full_text: true
+    max_quote_words: null
+    note: "SEC filings are public records; a press release furnished under Item 2.02 and a filed 10-Q/10-K may be stored and quoted."
+  memory:
+    basis: as_stored
+    store_full_text: false
+    max_quote_words: 75
+    note: "Memory returns what ARA-1 stored earlier, under the rights recorded when it was stored; the conservative limit applies."
+
+web:
+  enabled: true
+  allow:
+    - ticker: MSFT
+      label: "Microsoft investor relations"
+      host: www.microsoft.com
+      path_prefix: /en-us/investor/events/
+      basis: issuer_published
+      url_templates:
+        - "https://www.microsoft.com/en-us/investor/events/fy-{fy}/earnings-fy-{fy}-q{q}"
+
+  # Recorded so the decision is visible. robots.txt permits some of these, but a third party's
+  # commercial transcript is not ours to copy, so none is fetched until a reviewer clears it.
+  review_needed:
+    - domain: fool.com
+      reason: "Third-party editorial transcripts under a site licence; robots.txt allows the path (2026-10-05) but the terms of use have not been reviewed for automated retrieval or reuse."
+    - domain: seekingalpha.com
+      reason: "Answers an automated client with HTTP 403; terms restrict automated access."
+    - domain: finance.yahoo.com
+      reason: "Transcript pages returned 404 to the client; terms of use restrict automated access."

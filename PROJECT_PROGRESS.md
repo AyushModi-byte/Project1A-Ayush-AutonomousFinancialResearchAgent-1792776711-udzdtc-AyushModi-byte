@@ -3,13 +3,13 @@
 > Single source of truth. Claude Code MUST read this before every task and update it after every task (see CLAUDE.md §3). Never mark COMPLETED merely because code was written.
 
 ## Current Phase
-Phase 2 — The twelve tools (P07–P17). T01 `sec_filing_search` (P07), T04 `financial_data_api` (P08) and T02 `web_search` (P09) complete; next: T03 `earnings_transcript` (P10).
+Phase 2 — The twelve tools (P07–P17). T01 `sec_filing_search` (P07), T04 `financial_data_api` (P08), T02 `web_search` (P09) and T03 `earnings_transcript` (P10) complete; next: T05 `news_sentiment` (P11).
 
 ## Current Task
-P09 — Tool T02 `web_search` (COMPLETED); awaiting P10
+P10 — Tool T03 `earnings_transcript` (COMPLETED); awaiting P11
 
 ## Overall Completion
-9 / 57 prompts COMPLETED (15.8%)
+10 / 57 prompts COMPLETED (17.5%)
 
 ## Task Register
 Statuses: NOT_STARTED · IN_PROGRESS · BLOCKED · COMPLETED · NEEDS_REWORK
@@ -25,7 +25,7 @@ Statuses: NOT_STARTED · IN_PROGRESS · BLOCKED · COMPLETED · NEEDS_REWORK
 | P07 | T01 sec_filing_search | COMPLETED | 2026-10-04 | 2026-10-04 | `tools/sec_{edgar,client,index,html,sections,select,xbrl,models}.py`, `scripts/record_sec_cassettes.py`, `tests/fixtures/sec_filing_search/` (12 cassettes), `tests/cassettes/cassette.py`, `ara/errors.py`, `tools/executor.py`, `tools/manifest.yaml`, `config/ttl.yaml`, `docs/tools/sec_filing_search.md`, 12 test modules | 419 added (1408 total offline, 13 live-skipped): html 44, sections 43, xbrl 36, index 16, select 32, client 72, tool 54, component 53, pipeline 18, offline recording 9, recorder script and fixtures 42 | `make check` green (1408 passed, coverage 96.12%, mypy strict 119 files, lint-imports 2/2); every new `tools/sec_*` module at 100%; `ARA_LIVE=1 pytest -m live tests/component/test_sec_live.py` 6 passed; 10/10 mutations caught | ADR-027..031; TD-026 closed, TD-027 partly, TD-030..034 added; fixed a P06 defect (recorder captured nothing) |
 | P08 | T04 financial_data_api | COMPLETED | 2026-10-05 | 2026-10-05 | `tools/{financial_api,fin_models,fin_metrics,fin_normalize,fin_providers,fin_fmp,fin_xbrl,fin_yahoo,fin_alphavantage,fin_assemble,fin_reconcile}.py`, `scripts/record_fin_cassettes.py`, `tests/fixtures/financial_data_api/` (26 cassettes), `tools/{base,executor}.py`, `tools/manifest.yaml`, `config/budgets.yaml`, `docs/tools/financial_data_api.md`, 12 test modules | 518 added (1926 total offline, 18 live-skipped): normalize 109, metrics 21, reconcile 37, assemble 18, providers 23, fmp 44, yahoo+AV 45, xbrl adapter 19, tool 47, recorder/fixtures 110, component 29, pipeline 16 | `make check` green (1926 passed, coverage 96.36%, mypy strict 145 files, lint-imports 2/2); every new `tools/fin_*` module 98-100%; `ARA_LIVE=1 pytest -m live tests/component/test_fin_live.py` 5 passed (+6 T01); 15/15 mutations caught | ADR-032..037; TD-021 closed, TD-035..040 added; two defects found in my own first design and fixed (below) |
 | P09 | T02 web_search | COMPLETED | 2026-10-05 | 2026-10-05 | `tools/{web_search,search_models,search_providers,search_ddg,search_gdelt,search_normalize,search_tiers,search_urls,web_fetch,provider_http}.py`, `scripts/record_search_cassettes.py`, `tests/fixtures/web_search/` (8 cassettes), `config/{source_tiers,budgets,ttl}.yaml`, `tools/manifest.yaml`, `docs/tools/web_search.md` | 219 added: 7 test modules (urls 57, tiers 48, normalize 28, providers 33, fetch 43, tool 39, component 18) + 6 live | gate: ruff/format/mypy/lint-imports green; 2194 passed, 24 live skipped, 95.35%; `ARA_LIVE=1` 6/6; 27 mutation checks killed | Tavily, DuckDuckGo, GDELT (disabled, TD-041); ADR-038..040; TD-041..046 |
-| P10 | T03 earnings_transcript | NOT_STARTED | – | – | – | – | – | – |
+| P10 | T03 earnings_transcript | COMPLETED | 2026-10-05 | 2026-10-05 | `tools/{earnings_transcript,transcript_models,transcript_parse,transcript_guidance,transcript_fmp,transcript_web,transcript_sec,transcript_assemble,transcript_rights}.py`, `ara/{fiscal,fallbacks}.py`, `synthesis/temporal.py`, `config/{transcript_sources,fallbacks}.yaml`, `scripts/record_transcript_cassettes.py`, `tests/fixtures/earnings_transcript/` (4 cassettes + 3 synthetic layouts), `docs/tools/earnings_transcript.md` | 300 offline added (286 unit, 14 component) + 5 live | gate: ruff/format/mypy/lint-imports/schemas/ledger green; 2494 passed, 36 live skipped, ~95%; `ARA_LIVE=1` 5/5 incl. a real LLM; 38 mutation checks killed | FMP (paid; 402), issuer page (MSFT), SEC 8-K/10-Q substitute, memory (P15); ADR-041..044; TD-047..054 |
 | P11 | T05 news_sentiment | NOT_STARTED | – | – | – | – | – | – |
 | P12 | T08 company_profile | NOT_STARTED | – | – | – | – | – | – |
 | P13 | T09 peer_comparison | NOT_STARTED | – | – | – | – | – | – |
@@ -473,6 +473,68 @@ P25 (TD-028).
 
 **Status:** COMPLETED
 
+## P10 record — Tool T03 `earnings_transcript` (FMP + web + SEC 8-K/10-Q fallbacks)
+**Plan (written before coding):**
+1. Baseline = P09 gate (2194 passed, 95.35%). Read PRD §19/§28/§52, Blueprint T03/R2/R9,
+   API_VIABILITY §5 (FMP transcripts: HTTP 402 on the free plan, re-verify), source_tiers.yaml.
+2. Probe first: SEC submissions (`fiscalYearEnd`, 8-K Item 2.02 rows), the EDGAR filing index (document
+   types, Ex-99.1), and which public transcript pages exist and what robots.txt lets ARA-1 fetch.
+3. `synthesis/temporal.py` stub interface: fiscal calendar from SEC `fiscalYearEnd`, quarter bounds and
+   labels; never calendar quarters; a quarter that has not ended or has no filing is not-found.
+4. Parser: speaker turns, prepared remarks vs Q&A, Q&A pair chunks, per-turn chunks, char spans.
+   Guidance extractor: pure rules; LLM refinement only accepted if every quote and number is a verbatim
+   substring of the source (no fabricated citation).
+5. Sources: FMP (real 402 cassette), issuer-published web page (allowlist + robots, quarter verified
+   against the 8-K date), SEC 8-K Ex-99.1 + 10-Q/10-K MD&A flagged `not_a_transcript`, memory (the store
+   is built in P15, so reported unavailable, never faked). Disclose which was used.
+6. Copyright hygiene: rights metadata per source, quote-limit helper, storable-chunk filter.
+7. Real recordings where redistribution is clear (SEC, FMP 402); transcript text only as clearly
+   labelled synthetic fixtures structurally identical to the two real layouts observed.
+8. Unit, component, pipeline, live tests; mutation checks; docs, ADRs, debt, traceability; GATE; commit.
+
+**Outcome.** Acceptance met. *Q&A pairs chunked correctly:* each analyst question with the
+management answer it drew is one chunk, a follow-up after an answer is its own pair, the operator and
+the IR moderator belong to none (run on a real Microsoft call: 6 analysts, 7 pairs). *The 8-K
+fallback returns provenance and a disclosure flag:* `not_a_transcript`, a "NOT A TRANSCRIPT."
+disclosure naming what was tried, one provenance entry per document with accession, URL, period and
+hash (release tier 3, 10-Q tier 1), `status=fallback` with the configured 0.30 penalty. *No
+fabricated transcript:* a page or FMP row for another quarter, or text with no speakers, is rejected;
+a quarter that has not ended, or that has nothing on file, raises rather than return something
+plausible; memory (built in P15) reports unavailable. Live run 5/5.
+
+**Findings that shaped the code** (docs/API_VIABILITY.md §17): FMP's transcript endpoint is HTTP 402
+on the free plan (a plain-text body); `fiscalYearEnd` is `0630`/`0926`/`0131` for Microsoft/Apple/
+NVIDIA; the EDGAR index page, not `index.json`, lists document types; Microsoft's page puts labels on
+their own line while a third-party page uses inline labels, both inside nav furniture; one page has a
+paragraph that begins `Amy, two related questions:` inside an answer.
+
+**Defects found by my own tests and live runs, and fixed** (reported, not hidden):
+- A Microsoft page was **rejected** on the first live run: `PageFetcher`'s default 20,000-character
+  cap cut a ~55,000-character call before the operator appeared. The tool now sets larger caps, and a
+  page cut at a cap is disclosed as incomplete.
+- `_verify` checked the *original* URL, so a redirect off the reviewed path slipped through.
+- The LLM guidance pass read `result.parsed` but `ModelResult` has `.value`; my scripted test double
+  mirrored the wrong name, so a green suite hid it until the first live call. The double now returns
+  the real `ModelResult`.
+- Gemini answered HTTP 400 to my nested, length-constrained schema (Groq to a non-strict one): the
+  wire schema is now flat and unconstrained, limits applied after parsing (ADR-044), with a
+  regression guard.
+- My live test passed while the LLM leg was silently unavailable; it now fails on a permanent
+  provider rejection.
+- Guidance rules over-fired on a past-tense capex sentence and "to the outlook for our first quarter"
+  lead-ins; split into verb cues and noun cues (25 statements on the real Microsoft call).
+- Mutation checks: four survivors (footer after a speaker; safe-harbour wording said by management,
+  hidden because that speaker was classed IR; a too-short verbatim quote; a wrong figure in a verbatim
+  quote) - each a test gap, closed; a first fix of mine briefly broke a test file and produced a
+  bogus "killed", caught and redone.
+
+**Not done / disclosed:** only Microsoft has a reviewed issuer page (TD-051); no real transcript is in
+the repository (copyright; TD-050); FMP's success shape is unobserved (TD-048); penalties are policy
+defaults (TD-049); the executor caches fetched text locally for 90 days (TD-052); the LLM sees the
+first 6,000 characters of management text (TD-053); memory is an interface only (TD-054); the fiscal
+convention exists twice until P27 (TD-047). The full gate was run per test directory with appended
+coverage (a single run was previously killed by memory pressure).
+
 ## P09 record — Tool T02 `web_search` (Tavily + DuckDuckGo + GDELT, `fetch_page`)
 **Plan (written before coding):**
 1. Baseline from P08 (1926 passed, 96.36%). Read PRD §19/§34, Blueprint T02, API_VIABILITY §6/§8.
@@ -672,14 +734,21 @@ TECHNICAL_DEBT with its prompt reference.
 - P07 Tool T01 `sec_filing_search` (2026-10-04)
 - P08 Tool T04 `financial_data_api` (2026-10-05)
 - P09 Tool T02 `web_search` (2026-10-05)
+- P10 Tool T03 `earnings_transcript` (2026-10-05)
 
 ## In Progress
 (none)
 
 ## Pending Tasks
-P10–P57 (see register)
+P11–P57 (see register)
 
 ## Files Created
+P10: `tools/{earnings_transcript,transcript_models,transcript_parse,transcript_guidance,transcript_fmp,transcript_web,transcript_sec,transcript_assemble,transcript_rights}.py`,
+`ara/{fiscal,fallbacks}.py`, `synthesis/temporal.py`, `config/{transcript_sources,fallbacks}.yaml`,
+`scripts/record_transcript_cassettes.py`, `tests/fixtures/earnings_transcript/` (4 cassettes, 3 synthetic layouts),
+`docs/tools/earnings_transcript.md`, `tests/component/{transcript_support,test_transcript_tool,test_transcript_live}.py`,
+`tests/unit/{test_fiscal,test_transcript_parse,test_transcript_guidance,test_transcript_rights,test_transcript_sources,test_earnings_transcript_tool}.py`
+
 P09: `tools/{web_search,search_models,search_providers,search_ddg,search_gdelt,search_normalize,search_tiers,search_urls,web_fetch,provider_http}.py`,
 `scripts/record_search_cassettes.py`, `tests/fixtures/web_search/` (8 cassettes), `docs/tools/web_search.md`,
 `tests/component/{search_support,test_search_tool,test_search_live}.py`,
@@ -713,6 +782,9 @@ P02: `ara/config.py`, `ara/errors.py`, `agent/llm/{__init__,base,http_client,gem
 P01: `.gitignore`, `pyproject.toml`, `setup.py`, `requirements.txt`, `Makefile`, `README.md`, `.zetheta-project.json`, `{ara,agent,graph,tools,memory,synthesis,verification,evaluation,scripts}/__init__.py`, `tests/__init__.py`, `tests/{unit,component,integration,e2e,stress,faults,fixtures}/__init__.py`, `tests/conftest.py`, `tests/unit/test_smoke.py`, `tests/unit/test_network_guard.py`, `.gitkeep` in `config/ results/ results/traces/curated/ docs/challenges/`
 
 ## Files Modified
+P10: `tools/web_fetch.py` (`fetch_allowlisted`, a target type), `tools/manifest.yaml` (`earnings_transcript`: per-source metering, 60 s),
+`docs/{API_VIABILITY,DECISIONS,TECHNICAL_DEBT,REQUIREMENT_TRACEABILITY}.md`, `ERROR_LOG.md`, `README.md`
+
 P09: `tools/fin_providers.py` (metering extracted to `provider_http.py`; thin subclass), `tools/manifest.yaml`
 (`web_search`: no executor-level provider), `config/{source_tiers,budgets,ttl}.yaml` (`web_publishers`,
 `duckduckgo`/`webfetch`, `web_page`), `tests/unit/test_tool_manifest.py`, `docs/{API_VIABILITY,DECISIONS,TECHNICAL_DEBT,REQUIREMENT_TRACEABILITY}.md`,
@@ -770,6 +842,11 @@ P02 capability rows added), `ERROR_LOG.md` (P02 API verification notes for the P
 P01: moved `docs/{PRD,ARCHITECTURE_BLUEPRINT,PROJECT_PROGRESS,ERROR_LOG}.md` → repo root (git mv); `docs/DECISIONS.md` (ADR-010 accepted, ADR-013 added); `docs/REQUIREMENT_TRACEABILITY.md` (56 rows imported); `docs/TECHNICAL_DEBT.md` (TD-006..009)
 
 ## Tests Added
+P10: 300 offline (286 unit, 14 component) + 5 live. Mutation checks (38) kill every behaviour that matters: fiscal naming and
+offsets, speaker confirmation, IR detection, pair splitting, footer handling, guidance exclusions, LLM verification (verbatim,
+figures, role), quarter/date/redirect verification, FMP period check and 402, release/10-Q selection, penalty, the
+not_a_transcript flag, the not-ended check, rejection of non-transcripts, rights and excerpts.
+
 P09: 219 offline + 6 live. Mutation checks (27) killed every behaviour that matters: dedupe, date filter,
 tier matching, robots (first hop, redirects, 5xx), bot walls, caps, credits, chain, broadening, empty-as-error.
 
@@ -820,6 +897,9 @@ cassettes replaying real 2026-10-01 response shapes), `test_llm_router.py` 15,
 `test_live_providers.py` 5 (marked `live`)
 
 ## Tests Passing
+P10 gate (per directory, coverage appended): 2494 passed (2261 unit, 146 component, 53 faults, 34 integration), 36 live skipped,
+coverage ~95% (gate 80%). `ARA_LIVE=1 pytest -m live tests/component/test_transcript_live.py`: 5/5.
+
 P09 gate (per directory, coverage appended): 2194 passed (1975 unit, 132 component, 53 faults, 34 integration),
 24 live skipped, coverage 95.35% (gate 80%). `ARA_LIVE=1 pytest -m live tests/component/test_search_live.py`: 6/6.
 
@@ -835,6 +915,8 @@ by its own 36 tests rather than measured by the coverage gate.
 (none)
 
 ## Known Limitations
+- T03: only Microsoft has a reviewed issuer page (TD-051); no real transcript recorded (TD-050); FMP success shape unobserved (TD-048);
+  fallback penalties are policy defaults (TD-049); memory source is an interface until P15 (TD-054).
 - T02: GDELT disabled/unverified (TD-041), DuckDuckGo unofficial (TD-042), publisher table partial (TD-045),
   no Brave/SerpAPI (TD-044), no real bot-wall recording (TD-043).
 - Windows needs GNU Make (`winget install ezwinports.make`); new shells pick it up from PATH (TD-008).
@@ -1026,10 +1108,21 @@ Not started (P38–P41).
 - Record 10-min Loom (Challenge 4), rename/transfer repo, submit portal form — P57.
 
 ## Next Recommended Task
-P10 — Tool T03 `earnings_transcript` (read PRD §19/§52, API_VIABILITY §5: FMP transcripts are paywalled, so
-plan the SEC 8-K substitute and disclose it; reuse `tools/provider_http.py`, `web_search` and the cassette recorder pattern).
+P11 — Tool T05 `news_sentiment`. Read PRD §19/§40 and Blueprint T05: Tavily credits again (reuse `tools/provider_http.py`
+and the `web_search` tool's `fetch_page`, which already obeys robots.txt), plus LOCAL sentiment scoring (VADER / FinBERT, no
+quota). Reuse the P10 lessons: never present a substitute as the real thing (`not_a_transcript`-style flags), keep the wire
+schema flat for any LLM call, and make test doubles return the real result types. Consider whether news text needs the same
+rights notice (`tools/transcript_rights.py`) before it is stored.
 
 ## Last Validation
+P10 gate (venv Python 3.13.3, 2026-10-05): `ruff check` ✓, `ruff format --check` ✓ (194 files), mypy strict ✓ (187 files),
+lint-imports 2/2 KEPT, `export_schemas.py --check` current, `check_ledger.py` OK; pytest per directory with appended coverage:
+**2494 passed, 36 skipped (live)**, coverage ~**95%** (gate 80%). Baseline before P10: 2194 passed.
+Live: `ARA_LIVE=1 pytest -m live tests/component/test_transcript_live.py` → **5 passed** (three fiscal calendars from SEC;
+Microsoft FY2026 Q4 via the issuer's page with FMP's 402 first; Apple's FY2026 Q3 SEC substitute with provenance; a quarter in
+progress refused; a real LLM whose proposals are verified verbatim).
+Mutation check: 38 mutations of the P10 rules, all caught (four survivors found and closed).
+
 P09 gate (venv Python 3.13.3, 2026-10-05): `ruff check` ✓, `ruff format --check` ✓ (172 files), mypy
 strict ✓ (165 files), lint-imports 2/2 KEPT, pytest run per directory with appended coverage (a single
 run was killed by a memory-pressure reaper): **2194 passed, 24 skipped (live)**, coverage **95.35%**
@@ -1055,4 +1148,4 @@ Live (P02, unchanged): `ARA_LIVE=1 scripts/verify_quotas.py` → 5/5 configured 
 `ARA_LIVE=1 pytest -m live` → 5 passed.
 
 ## Last Updated
-2026-10-05 (P09)
+2026-10-05 (P10)
