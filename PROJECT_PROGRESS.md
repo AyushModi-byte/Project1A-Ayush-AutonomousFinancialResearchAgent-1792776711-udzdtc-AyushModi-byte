@@ -3,13 +3,13 @@
 > Single source of truth. Claude Code MUST read this before every task and update it after every task (see CLAUDE.md §3). Never mark COMPLETED merely because code was written.
 
 ## Current Phase
-Phase 2 — The twelve tools (P07–P17). T01 `sec_filing_search` (P07), T04 `financial_data_api` (P08), T02 `web_search` (P09), T03 `earnings_transcript` (P10) and T05 `news_sentiment` (P11) complete; next: T08 `company_profile` (P12).
+Phase 2 — The twelve tools (P07–P17). T01 `sec_filing_search` (P07), T04 `financial_data_api` (P08), T02 `web_search` (P09), T03 `earnings_transcript` (P10) and T05 `news_sentiment` (P11) and T08 `company_profile` (P12) complete; next: T09 `peer_comparison` (P13).
 
 ## Current Task
-P11 — Tool T05 `news_sentiment` (COMPLETED); awaiting P12
+P12 — Tool T08 `company_profile` (COMPLETED); awaiting P13
 
 ## Overall Completion
-11 / 57 prompts COMPLETED (19.3%)
+12 / 57 prompts COMPLETED (21.1%)
 
 ## Task Register
 Statuses: NOT_STARTED · IN_PROGRESS · BLOCKED · COMPLETED · NEEDS_REWORK
@@ -27,7 +27,7 @@ Statuses: NOT_STARTED · IN_PROGRESS · BLOCKED · COMPLETED · NEEDS_REWORK
 | P09 | T02 web_search | COMPLETED | 2026-10-05 | 2026-10-05 | `tools/{web_search,search_models,search_providers,search_ddg,search_gdelt,search_normalize,search_tiers,search_urls,web_fetch,provider_http}.py`, `scripts/record_search_cassettes.py`, `tests/fixtures/web_search/` (8 cassettes), `config/{source_tiers,budgets,ttl}.yaml`, `tools/manifest.yaml`, `docs/tools/web_search.md` | 219 added: 7 test modules (urls 57, tiers 48, normalize 28, providers 33, fetch 43, tool 39, component 18) + 6 live | gate: ruff/format/mypy/lint-imports green; 2194 passed, 24 live skipped, 95.35%; `ARA_LIVE=1` 6/6; 27 mutation checks killed | Tavily, DuckDuckGo, GDELT (disabled, TD-041); ADR-038..040; TD-041..046 |
 | P10 | T03 earnings_transcript | COMPLETED | 2026-10-05 | 2026-10-05 | `tools/{earnings_transcript,transcript_models,transcript_parse,transcript_guidance,transcript_fmp,transcript_web,transcript_sec,transcript_assemble,transcript_rights}.py`, `ara/{fiscal,fallbacks}.py`, `synthesis/temporal.py`, `config/{transcript_sources,fallbacks}.yaml`, `scripts/record_transcript_cassettes.py`, `tests/fixtures/earnings_transcript/` (4 cassettes + 3 synthetic layouts), `docs/tools/earnings_transcript.md` | 300 offline added (286 unit, 14 component) + 5 live | gate: ruff/format/mypy/lint-imports/schemas/ledger green; 2494 passed, 36 live skipped, ~95%; `ARA_LIVE=1` 5/5 incl. a real LLM; 38 mutation checks killed | FMP (paid; 402), issuer page (MSFT), SEC 8-K/10-Q substitute, memory (P15); ADR-041..044; TD-047..054 |
 | P11 | T05 news_sentiment | COMPLETED | 2026-10-05 | 2026-10-05 | `tools/{news_sentiment,sentiment_models,sentiment_scorers,sentiment_text,sentiment_summary,sentiment_aggregate,sentiment_assemble}.py`, `config/sentiment_lexicon.yaml`, `config/fallbacks.yaml`, `ara/config.py` (`sentiment_backend`), `tools/manifest.yaml`, `docs/tools/news_sentiment.md` | 168 offline added (163 unit, 5 component over a recorded Tavily news response) + 2 live | gate: ruff/format/mypy strict/lint-imports/schemas/ledger green; 2662 passed, ~95%; `ARA_LIVE=1` 2/2 incl. real FinBERT weights and a real LLM; 20 mutation checks killed | Retrieval via `web_search`; FinBERT (lazy) -> VADER+finance lexicon, one model per call; grounded summaries; ADR-045..047; TD-055..060 |
-| P12 | T08 company_profile | NOT_STARTED | – | – | – | – | – | – |
+| P12 | T08 company_profile | COMPLETED | 2026-10-06 | 2026-10-06 | `tools/{company_profile,profile_models,profile_sec,profile_fmp,profile_officers,profile_conflicts,profile_assemble,profile_market,profile_execs,profile_report}.py`, `tools/{sec_index,sec_client}.py` (addresses, first filing date), `scripts/record_profile_cassettes.py`, `tests/fixtures/company_profile/` (9 cassettes), `config/fallbacks.yaml`, `tools/manifest.yaml`, `docs/tools/company_profile.md` | 244 offline added (214 unit, 30 component) + 3 live | gate: ruff/format/mypy strict/lint-imports/schemas/ledger green; 2906 passed, ~95%; `ARA_LIVE=1` 3/3; 36 mutation checks killed | SEC submissions + 10-K + proxy + XBRL cross-checked against FMP; per-field origins; real Apple CEO conflict; real IPO (ACCV); ADR-048/049; TD-061..066 |
 | P13 | T09 peer_comparison | NOT_STARTED | – | – | – | – | – | – |
 | P14 | T12 calculation_engine | NOT_STARTED | – | – | – | – | – | – |
 | P15 | Vector DB, chunkers, T06/T07 | NOT_STARTED | – | – | – | – | – | – |
@@ -473,6 +473,65 @@ P25 (TD-028).
 
 **Status:** COMPLETED
 
+## P12 record — Tool T08 `company_profile` (SEC + FMP, cross-verified)
+**Plan (written before coding):**
+1. Baseline = P11 gate (2662 passed, ~95%). Read PRD §19, Blueprint T08, FR-009; also close the stale
+   debt rows found in the pre-prompt audit (TD-010, TD-013 closed; TD-011, TD-024, TD-027 updated).
+2. Probe first, on real data: FMP profile / key-executives / market-capitalization / shares-float
+   (free? what shape? what for an unknown or brand-new symbol?), SEC submissions (addresses, first
+   filing), where officers actually appear in the 10-K and DEF 14A of MSFT, AAPL and NVDA, and a real
+   recent IPO for the new-listing fixture.
+3. Models first: a `Sourced`/`Origin` pair so a value without an origin is unrepresentable.
+4. Readers: SEC submissions (+ addresses, first filing date), 10-K Item 1 excerpt and officer table,
+   DEF 14A officer biographies (only if the 10-K has no table), XBRL cover-page share count, FMP's
+   four endpoints.
+5. Cross-checks: entity guard (CIK, else legal name), executive conflicts on people and core roles,
+   name/exchange/HQ, share counts and market cap / price.
+6. Listing status from the filing index; private company = `EntityNotFoundError`.
+7. Record only the missing cassettes (FMP, XBRL concept, ACCV submissions) and reuse P07's SEC ones.
+8. Unit, component (4 companies + private + metering + cache), live; mutation check; docs, ADRs,
+   debt, traceability; GATE; commit.
+
+**Outcome.** Acceptance met. *Profile fields all carry provenance/as_of:* every `origin` in every
+recorded profile has a source, a date, a URL or accession and a retrieval time (asserted over the
+whole dumped result for four companies); an undated FMP value is dated by retrieval and its note
+says so. *Conflicts surfaced:* Apple's proxy (2026-01-08) names Tim Cook CEO while FMP
+(2026-10-06) names John Ternus - the result returns both records, a high-severity `executive:CEO`
+conflict with each side's date, and points at the 8-K Item 5.02 of 2026-04-20; Microsoft's one flag is
+an officer in its 10-K that FMP omits. *New-IPO detection on a real IPO:* ACCV (priced 2026-10-01) is
+`recent_ipo` - first SEC filing a confidential DRS 97 days earlier, no 10-K, 8-A12B on 2026-09-30 -
+and FMP answers its profile but HTTP 402 on three endpoints, so the profile is `partial` with every
+gap named. *Private company:* `EntityNotFoundError`, FMP never asked.
+
+**Findings that shaped the code:** FMP's free plan has `key-executives`, a dated `market-capitalization`
+and `shares-float` citing the filing it read (so the share-count source is available); a symbol FMP
+does not cover answers 402 on those but 200 on `profile`, and an unknown symbol is `[]`. Apple's 10-K
+carries no officer list - it defers to the proxy, whose biographies run name and title together and
+omit the CEO (a director); Microsoft and NVIDIA publish a `Name | Age | Position` table with an
+"as of" date. SEC's `filings.files[].filingFrom` gives the first filing date without downloading
+archive pages. `Submissions.first_filing_date` can be a confidential draft registration.
+
+**Defects found by my own tests, a live run and the mutation check, and fixed** (reported, not hidden):
+- The conflict key (surname + first initial) treated Bob/Robert and Bill/William as different people;
+  a small nickname map now covers the nicknames whose initial differs (Tim/Timothy, Kate/Katherine
+  never needed it).
+- Run on the real filings the first time, no file passed the 400-line rule after formatting; the work
+  was split (`profile_market`, `profile_execs`, `profile_report`) rather than the rule bent.
+- My own arithmetic in the share-count boundary test was wrong (3.0M on 97.0M is 3.09%, not inside
+  the 3% tolerance); the test was corrected, not the tolerance.
+- Mutation checks: 36 mutations, 5 survivors - one equivalent condition (simplified, so no redundant
+  branch remains) and four test gaps (a registration-only IPO with an old first filing; an invalid
+  fiscal *day*; the 12-month window boundaries; a mutation whose text had been reformatted) - all
+  closed.
+- Not a defect but worth recording: P11's debt row TD-011 asked for a GDELT re-test before building
+  T05 and P11 did not do it. Done at the P12 hand-over (the request timed out); logged on TD-011.
+
+**Not done / disclosed:** Blueprint fallback steps 2-3 (yfinance, web) (TD-061); officers parsed from
+two layouts only, 8-Ks linked not parsed, Form 3/4 unused (TD-062); FMP's list is undated and its
+free plan thin for new listings (TD-063); heuristics and tolerances are policy defaults (TD-064);
+first filing may be a draft and SEC's ticker file lags (TD-065); a 3-9 MB filing is parsed per profile
+(TD-066). The full gate was run per test directory with appended coverage.
+
 ## P11 record — Tool T05 `news_sentiment` (web_search retrieval + local FinBERT/VADER)
 **Plan (written before coding):**
 1. Baseline = P10 gate (2494 passed, ~95%). Read PRD §19/§34/§40, Blueprint T05, the T02/T03 patterns.
@@ -785,14 +844,20 @@ TECHNICAL_DEBT with its prompt reference.
 - P09 Tool T02 `web_search` (2026-10-05)
 - P10 Tool T03 `earnings_transcript` (2026-10-05)
 - P11 Tool T05 `news_sentiment` (2026-10-05)
+- P12 Tool T08 `company_profile` (2026-10-06)
 
 ## In Progress
 (none)
 
 ## Pending Tasks
-P12–P57 (see register)
+P13–P57 (see register)
 
 ## Files Created
+P12: `tools/{company_profile,profile_models,profile_sec,profile_fmp,profile_officers,profile_conflicts,profile_assemble,profile_market,profile_execs,profile_report}.py`,
+`scripts/record_profile_cassettes.py`, `tests/fixtures/company_profile/` (9 cassettes), `docs/tools/company_profile.md`,
+`tests/unit/{test_profile_officers,test_profile_conflicts,test_profile_assemble,test_profile_fmp,test_profile_sec,test_profile_cassettes,test_company_profile_tool}.py`,
+`tests/component/{profile_support,test_company_profile_component,test_profile_live}.py`
+
 P11: `tools/{news_sentiment,sentiment_models,sentiment_scorers,sentiment_text,sentiment_summary,sentiment_aggregate,sentiment_assemble}.py`,
 `config/sentiment_lexicon.yaml`, `docs/tools/news_sentiment.md`,
 `tests/unit/{test_sentiment_scorers,test_sentiment_text,test_sentiment_aggregate,test_sentiment_summary,test_news_sentiment_tool}.py`,
@@ -837,6 +902,10 @@ P02: `ara/config.py`, `ara/errors.py`, `agent/llm/{__init__,base,http_client,gem
 P01: `.gitignore`, `pyproject.toml`, `setup.py`, `requirements.txt`, `Makefile`, `README.md`, `.zetheta-project.json`, `{ara,agent,graph,tools,memory,synthesis,verification,evaluation,scripts}/__init__.py`, `tests/__init__.py`, `tests/{unit,component,integration,e2e,stress,faults,fixtures}/__init__.py`, `tests/conftest.py`, `tests/unit/test_smoke.py`, `tests/unit/test_network_guard.py`, `.gitkeep` in `config/ results/ results/traces/curated/ docs/challenges/`
 
 ## Files Modified
+P12: `tools/sec_index.py` (`Address`, `first_filing_date`, `Submissions` fields), `tools/sec_client.py` (populates them), `config/fallbacks.yaml` (`company_profile`
+chain), `tools/manifest.yaml` (`company_profile`: no executor-level provider, 45 s), `docs/{DECISIONS,TECHNICAL_DEBT,REQUIREMENT_TRACEABILITY}.md`
+(also the stale-debt cleanup: TD-010, TD-013 closed; TD-011, TD-024, TD-027 updated), `README.md`
+
 P11: `ara/config.py` (`sentiment_backend`), `config/fallbacks.yaml` (`news_sentiment` chain), `tools/manifest.yaml` (`news_sentiment`: no executor-level
 provider), `tests/unit/test_tool_manifest.py` (the P05 credit assertion, rewritten: ADR-045), `pyproject.toml` + `requirements.txt` (`vaderSentiment`;
 mypy override), `.env.example` (`SENTIMENT_BACKEND`), `docs/{DECISIONS,TECHNICAL_DEBT,REQUIREMENT_TRACEABILITY}.md`, `README.md`
@@ -901,6 +970,13 @@ P02 capability rows added), `ERROR_LOG.md` (P02 API verification notes for the P
 P01: moved `docs/{PRD,ARCHITECTURE_BLUEPRINT,PROJECT_PROGRESS,ERROR_LOG}.md` → repo root (git mv); `docs/DECISIONS.md` (ADR-010 accepted, ADR-013 added); `docs/REQUIREMENT_TRACEABILITY.md` (56 rows imported); `docs/TECHNICAL_DEBT.md` (TD-006..009)
 
 ## Tests Added
+P12: 244 offline (214 unit, 30 component) + 3 live. Mutation checks (36) kill every behaviour that matters: role regexes (president/chair
+vs vice-), unit-CEO rule, severity by role, name suffix normalisation, nickname map, surname+initial key, membership flag, 365-day boundary,
+registration-only IPO, entity-guard CIK test, fiscal year-end bounds, undated-FMP dating, annual-report forms, Item 5.02 filter/cap/window,
+officer as_of fallback, inactive officers, share-count and implied-share tolerances, SEC-vs-FMP reference count, age bounds, single-word
+names, officer-title filter, multi-class share counts, exact-form filing choice, Item 1 excerpt threshold, proxy-fallback condition, FMP
+penalty and degraded status, quota re-raise, the 402 classification. Five survivors found and closed.
+
 P11: 168 offline (163 unit, 5 component) + 2 live. Mutation checks (20) kill every behaviour that matters: stdev vs population, flat-band
 edge, mean vs median, trend half minimum, neutral-band edge, FinBERT signed score, fallback flag, Jaccard threshold, tier-preferring survivor,
 language minimum, number support, quote minimum and cap, low-sample edge, window-enforcement flag, fallback penalty, search headroom, window
@@ -961,6 +1037,10 @@ cassettes replaying real 2026-10-01 response shapes), `test_llm_router.py` 15,
 `test_live_providers.py` 5 (marked `live`)
 
 ## Tests Passing
+P12 gate (per directory, coverage appended): 2906 passed (2638 unit, 181 component, 34 integration, 53 faults), live skipped, coverage 95%
+(gate 80%); every new `tools/profile_*` / `company_profile` module 99-100% (the one partial branch is a defensive exit in FMP parsing).
+`ARA_LIVE=1 pytest -m live tests/component/test_profile_live.py`: 3/3.
+
 P11 gate (per directory, coverage appended): 2662 passed (2424 unit, 151 component, 34 integration, 53 faults), live skipped, coverage 95%
 (gate 80%); every new `tools/sentiment_*` / `news_sentiment` module 98-100% (the 2 uncovered lines are the real transformers
 `pipeline(...)` call, which only the live test exercises). `ARA_LIVE=1 pytest -m live tests/component/test_sentiment_live.py`: 2/2.
@@ -983,6 +1063,8 @@ by its own 36 tests rather than measured by the coverage gate.
 (none)
 
 ## Known Limitations
+- T08: fallback steps yfinance/web not implemented (TD-061); two officer layouts only (TD-062); FMP list undated, thin for new listings (TD-063);
+  heuristics/tolerances are policy defaults (TD-064); first filing may be a draft, SEC ticker file lags (TD-065); 3-9 MB filing parsed per profile (TD-066).
 - T05: GDELT tone fallback not implemented (TD-056); VADER lexicon unvalidated, phrase-blind (TD-055); no relevance check (TD-057); article
   text in local caches (TD-058); FinBERT resources unprobed, 512-token truncation (TD-059); thresholds are policy defaults (TD-060).
 - T03: only Microsoft has a reviewed issuer page (TD-051); no real transcript recorded (TD-050); FMP success shape unobserved (TD-048);
@@ -1032,7 +1114,9 @@ by its own 36 tests rather than measured by the coverage gate.
 - Only two of four configured LLM providers have adapters (TD-016).
 
 ## Architectural Decisions
-See docs/DECISIONS.md. P11: **ADR-045** (T05 retrieves through `web_search` and declares no executor-level provider, so one call bills exactly one Tavily
+See docs/DECISIONS.md. P12: **ADR-048** (SEC vs FMP precedence; every value dated; disagreement returned, never settled; no executor-level provider),
+**ADR-049** (listing status from SEC's filing index; a ticker SEC does not list is not found).
+P11: **ADR-045** (T05 retrieves through `web_search` and declares no executor-level provider, so one call bills exactly one Tavily
 credit), **ADR-046** (one sentiment model per call: FinBERT lazy, whole-batch VADER floor with a finance lexicon), **ADR-047** (what T05 removes it
 counts and says; what it cannot judge it flags).
 P06: **ADR-024** (cassettes are respx-based and live under `tests/` — every
@@ -1151,13 +1235,14 @@ Not started (P38–P41).
 | README.md | P02: setup, API keys with verified free-tier limits, configuration, quota check, make targets, AI-tools section. P05: `docs/tool_registry.md`, `tools/manifest.yaml`, the null-TTL rule and the manifest-reload mechanism |
 | PRD.md / ARCHITECTURE_BLUEPRINT.md | delivered (v1.0) |
 | docs/API_VIABILITY.md | P02: 12 dependencies verified with evidence links and dates |
-| docs/DECISIONS.md | ADR-001..047 (045..047 P11; 038..044 P09-P10; 032..037 P08; 027..031 P07; 010, 013 P01; 002, 004, 014..016 P02; 009, 011 P03; 017..020 P04; 021..023 P05; 024..026 P06) |
+| docs/DECISIONS.md | ADR-001..049 (048..049 P12; 045..047 P11; 038..044 P09-P10; 032..037 P08; 027..031 P07; 010, 013 P01; 002, 004, 014..016 P02; 009, 011 P03; 017..020 P04; 021..023 P05; 024..026 P06) |
 | docs/REQUIREMENT_TRACEABILITY.md | 56 PRD rows + 9 P02 + 6 P03 + 6 P04 + 9 P05 + 8 P06 capability rows; 16 rows advanced with tests named |
-| docs/TECHNICAL_DEBT.md | TD-001..060 (TD-055..060 P11; TD-041..054 P09-P10; TD-035..040 P08; TD-021 closed; TD-030..034 P07; TD-026 closed; TD-010..016 P02, TD-017 P03, TD-018..020 P04, TD-021..025 P05, TD-026..029 P06; TD-015 closed) |
+| docs/TECHNICAL_DEBT.md | TD-001..066 (TD-061..066 P12; TD-055..060 P11; TD-041..054 P09-P10; TD-035..040 P08; TD-021 closed; TD-030..034 P07; TD-026 closed; TD-010..016 P02, TD-017 P03, TD-018..020 P04, TD-021..025 P05, TD-026..029 P06; TD-015 closed) |
 | ERROR_LOG.md | P03: 7 confirmed errors (9 fields each) + 10 residual candidates + P02 API notes |
 | docs/ERROR_AUDIT_LEDGER.md | P03: 150 claim rows, 0 unresolved |
 | docs/data_models.md | P04: generated data dictionary, 47 models |
 | docs/schemas/ | P04: generated JSON Schema per model (47 files) |
+| docs/tools/company_profile.md | P12: T08 spec — sources and precedence, per-field origins, conflict kinds with the real Apple CEO example, entity guard, new-IPO and private paths, officer-parsing limits, verified behaviour |
 | docs/tools/news_sentiment.md | P11: T05 spec — pipeline, the two models and why one per call, the finance lexicon and its evidence, aggregation maths, grounded summaries, status table, rights, verified behaviour, known limits |
 | docs/tools/financial_data_api.md | P08: T04 spec — providers and tiers, input/output, normalisation rules with the real payload behind each, reconciliation statuses and the observed divergences, errors, metering, limits |
 | docs/tools/sec_filing_search.md | P07: T01 spec — input/output, provenance, parsing method, errors, SEC compliance, known limits |
@@ -1182,11 +1267,20 @@ Not started (P38–P41).
 - Record 10-min Loom (Challenge 4), rename/transfer repo, submit portal form — P57.
 
 ## Next Recommended Task
-P12 — Tool T08 `company_profile` (FMP profile, SEC submissions fallback). Pattern to reuse from P11: compose existing tools in-process and leave
-the executor-level provider unset so one call is billed once (ADR-045). A company profile is also where two open gaps get their entity: T05's
-missing relevance check (TD-057) and T02's issuer-domain recognition (TD-045). Keep P11's rule that nothing a tool cannot establish is guessed.
+P13 — Tool T09 `peer_comparison` (peers via SIC + market-cap proximity; matrix over T04 metrics; fiscal-period alignment). It composes T08 and T04, so
+per ADR-033/045/048 leave the executor-level provider unset and let the composed tools meter themselves. T08 now supplies what it needs: `sic`,
+`industry`, `sector`, `market_cap` (dated), `fiscal_year_end`. Watch TD-038 (T04's fiscal-label alignment across peers with different year ends) and TD-045
+(publisher table is not needed here). Reuse P12's rule: where two sources or two periods disagree, return both with provenance; never average.
 
 ## Last Validation
+P12 gate (venv Python 3.13.3, 2026-10-06): `ruff check` ✓, `ruff format --check` ✓, mypy strict ✓ (222 files), lint-imports 2/2 KEPT,
+`export_schemas.py --check` current, `check_ledger.py` OK; pytest per directory with appended coverage: **2906 passed** (2638 unit, 181 component,
+34 integration, 53 faults), coverage ~**95%** (gate 80%). Baseline before P12: 2662 passed.
+Live: `ARA_LIVE=1 pytest -m live tests/component/test_profile_live.py` → **3 passed** (Microsoft established with dated fields and four FMP requests
+counted; Apple's officers from the proxy plus FMP; an unknown ticker is EntityNotFound with no FMP request). A live run of MSFT/AAPL/NVDA/ACCV
+printed the profiles recorded in the cassettes.
+Mutation check: 36 mutations of the P12 rules; 5 survivors found and closed, 0 remaining.
+
 P11 gate (venv Python 3.13.3, 2026-10-05): `ruff check` ✓, `ruff format --check` ✓ (208 files), mypy strict ✓ (201 files),
 lint-imports 2/2 KEPT, `export_schemas.py --check` current, `check_ledger.py` OK; pytest per directory with appended coverage:
 **2662 passed** (2424 unit, 151 component, 34 integration, 53 faults), coverage ~**95%** (gate 80%). Baseline before P11: 2494 passed.
@@ -1228,4 +1322,4 @@ Live (P02, unchanged): `ARA_LIVE=1 scripts/verify_quotas.py` → 5/5 configured 
 `ARA_LIVE=1 pytest -m live` → 5 passed.
 
 ## Last Updated
-2026-10-05 (P11)
+2026-10-06 (P12)

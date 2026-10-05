@@ -1,0 +1,120 @@
+{
+  "interactions": [
+    {
+      "method": "GET",
+      "request_body": "",
+      "request_headers": {
+        "accept": "*/*",
+        "accept-encoding": "gzip, deflate",
+        "connection": "keep-alive",
+        "host": "financialmodelingprep.com",
+        "user-agent": "ARA-1/0.1.0 (sec-contact@example.invalid)"
+      },
+      "response_body": "[{\"address\":\"9555 N. Springboro Pike, Suite 400\",\"averageVolume\":6710324,\"beta\":0,\"ceo\":null,\"change\":-1.26,\"changePercentage\":-7.11061,\"cik\":null,\"city\":\"Miamisburg\",\"companyName\":\"Accelevation Holdings Corp.\",\"country\":\"US\",\"currency\":\"USD\",\"cusip\":\"004966107\",\"defaultImage\":true,\"description\":\"Accelevation Holdings Corp. engages in the design, manufacture and installation of power distribution and white space infrastructure products for mission-critical environments. The company was founded by Michael Rubiera and Shawn Rubiera in 2017 and is headquartered in Miamisburg, OH.\",\"exchange\":\"NASDAQ\",\"exchangeFullName\":\"NASDAQ\",\"fullTimeEmployees\":null,\"image\":\"https://images.financialmodelingprep.com/symbol/ACCV.png\",\"industry\":\"Electrical Equipment & Parts\",\"ipoDate\":\"2026-09-30\",\"isActivelyTrading\":true,\"isAdr\":false,\"isEtf\":false,\"isFund\":false,\"isin\":\"US0049661079\",\"lastDividend\":0,\"marketCap\":493800000,\"phone\":null,\"price\":16.46,\"range\":\"15.03-18.1\",\"sector\":\"Industrials\",\"state\":\"OH\",\"symbol\":\"ACCV\",\"volume\":2417360,\"website\":\"http://www.accelevation.com\",\"zip\":\"45342\"}]",
+      "response_headers": {
+        "access-control-allow-credentials": "***",
+        "access-control-allow-headers": "X-Requested-With, content-type, apikey, auth-token, Authorization, stripe-signature, APPS, publicauthkey, privateauthkey, Mcp-Session-Id",
+        "access-control-allow-methods": "GET, POST, DELETE, OPTIONS",
+        "access-control-allow-origin": "*",
+        "access-control-expose-headers": "Mcp-Session-Id",
+        "access-control-max-age": "3600",
+        "connection": "keep-alive",
+        "content-type": "application/json; charset=utf-8",
+        "date": "Mon, 05 Oct 2026 23:23:33 GMT",
+        "etag": "W/\"522-pG6nj1fSvp9nfhfnI1263jzQH9Q\"",
+        "server": "nginx",
+        "vary": "Accept-Encoding",
+        "x-frame-options": "SAMEORIGIN"
+      },
+      "status_code": 200,
+      "url": "https://financialmodelingprep.com/stable/profile?symbol=ACCV&apikey=%2A%2A%2A"
+    },
+    {
+      "method": "GET",
+      "request_body": "",
+      "request_headers": {
+        "accept": "*/*",
+        "accept-encoding": "gzip, deflate",
+        "connection": "keep-alive",
+        "host": "financialmodelingprep.com",
+        "user-agent": "ARA-1/0.1.0 (sec-contact@example.invalid)"
+      },
+      "response_body": "Premium Query Parameter: 'Special Endpoint : This value set for 'symbol' is not available under your current subscription please visit our subscription page to upgrade your plan at https://financialmodelingprep.com/",
+      "response_headers": {
+        "access-control-allow-credentials": "***",
+        "access-control-allow-headers": "X-Requested-With, content-type, apikey, auth-token, Authorization, stripe-signature, APPS, publicauthkey, privateauthkey, Mcp-Session-Id",
+        "access-control-allow-methods": "GET, POST, DELETE, OPTIONS",
+        "access-control-allow-origin": "*",
+        "access-control-expose-headers": "Mcp-Session-Id",
+        "access-control-max-age": "3600",
+        "connection": "keep-alive",
+        "content-type": "application/json; charset=utf-8",
+        "date": "Mon, 05 Oct 2026 23:23:33 GMT",
+        "etag": "W/\"d7-YAQhSNrpwJEDPL5qgU0RzPlwsKs\"",
+        "server": "nginx",
+        "x-frame-options": "SAMEORIGIN"
+      },
+      "status_code": 402,
+      "url": "https://financialmodelingprep.com/stable/key-executives?symbol=ACCV&apikey=%2A%2A%2A"
+    },
+    {
+      "method": "GET",
+      "request_body": "",
+      "request_headers": {
+        "accept": "*/*",
+        "accept-encoding": "gzip, deflate",
+        "connection": "keep-alive",
+        "host": "financialmodelingprep.com",
+        "user-agent": "ARA-1/0.1.0 (sec-contact@example.invalid)"
+      },
+      "response_body": "Premium Query Parameter: 'Special Endpoint : This value set for 'symbol' is not available under your current subscription please visit our subscription page to upgrade your plan at https://financialmodelingprep.com/",
+      "response_headers": {
+        "access-control-allow-credentials": "***",
+        "access-control-allow-headers": "X-Requested-With, content-type, apikey, auth-token, Authorization, stripe-signature, APPS, publicauthkey, privateauthkey, Mcp-Session-Id",
+        "access-control-allow-methods": "GET, POST, DELETE, OPTIONS",
+        "access-control-allow-origin": "*",
+        "access-control-expose-headers": "Mcp-Session-Id",
+        "access-control-max-age": "3600",
+        "connection": "keep-alive",
+        "content-type": "application/json; charset=utf-8",
+        "date": "Mon, 05 Oct 2026 23:23:33 GMT",
+        "etag": "W/\"d7-YAQhSNrpwJEDPL5qgU0RzPlwsKs\"",
+        "server": "nginx",
+        "x-frame-options": "SAMEORIGIN"
+      },
+      "status_code": 402,
+      "url": "https://financialmodelingprep.com/stable/shares-float?symbol=ACCV&apikey=%2A%2A%2A"
+    },
+    {
+      "method": "GET",
+      "request_body": "",
+      "request_headers": {
+        "accept": "*/*",
+        "accept-encoding": "gzip, deflate",
+        "connection": "keep-alive",
+        "host": "financialmodelingprep.com",
+        "user-agent": "ARA-1/0.1.0 (sec-contact@example.invalid)"
+      },
+      "response_body": "Premium Query Parameter: 'Special Endpoint : This value set for 'symbol' is not available under your current subscription please visit our subscription page to upgrade your plan at https://financialmodelingprep.com/",
+      "response_headers": {
+        "access-control-allow-credentials": "***",
+        "access-control-allow-headers": "X-Requested-With, content-type, apikey, auth-token, Authorization, stripe-signature, APPS, publicauthkey, privateauthkey, Mcp-Session-Id",
+        "access-control-allow-methods": "GET, POST, DELETE, OPTIONS",
+        "access-control-allow-origin": "*",
+        "access-control-expose-headers": "Mcp-Session-Id",
+        "access-control-max-age": "3600",
+        "connection": "keep-alive",
+        "content-type": "application/json; charset=utf-8",
+        "date": "Mon, 05 Oct 2026 23:23:33 GMT",
+        "etag": "W/\"d7-YAQhSNrpwJEDPL5qgU0RzPlwsKs\"",
+        "server": "nginx",
+        "x-frame-options": "SAMEORIGIN"
+      },
+      "status_code": 402,
+      "url": "https://financialmodelingprep.com/stable/market-capitalization?symbol=ACCV&apikey=%2A%2A%2A"
+    }
+  ],
+  "name": "fmp_ACCV",
+  "tool": "company_profile",
+  "version": 1
+}

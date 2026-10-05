@@ -103,13 +103,15 @@ tools:
 
   company_profile:
     enabled: true
-    provider: fmp
     cache_class: company_profile
-    timeout_s: 20.0
+    timeout_s: 45.0
+    cost_requests: 0
     fallbacks: [sec_filing_search, financial_data_api, web_search]
     note: >-
-      Blueprint §6 T08. 7 d: sector and industry are stable, market cap goes stale sooner, which
-      the tool discloses per field rather than by shortening the whole entry's life.
+      Blueprint §6 T08. provider is unset (ADR-033, ADR-048): FMP's four requests are metered by
+      the adapter and SEC by its client. 45 s (not 20) because the 10-K is downloaded and parsed.
+      7 d TTL: sector and industry are stable, market cap goes stale sooner, so every value carries
+      its own as_of. Blueprint chain step 2 (yfinance) and 3 (web) are not implemented (TD-061).
 
   peer_comparison:
     enabled: true

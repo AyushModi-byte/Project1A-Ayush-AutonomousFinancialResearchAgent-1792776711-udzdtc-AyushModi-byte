@@ -1,0 +1,122 @@
+{
+  "interactions": [
+    {
+      "method": "GET",
+      "request_body": "",
+      "request_headers": {
+        "accept": "*/*",
+        "accept-encoding": "gzip, deflate",
+        "connection": "keep-alive",
+        "host": "financialmodelingprep.com",
+        "user-agent": "ARA-1/0.1.0 (sec-contact@example.invalid)"
+      },
+      "response_body": "[{\"address\":\"2788 San Tomas Expressway\",\"averageVolume\":135142403,\"beta\":2.217,\"ceo\":\"Jensen Huang\",\"change\":4.95,\"changePercentage\":2.11584,\"cik\":\"0001045810\",\"city\":\"Santa Clara\",\"companyName\":\"NVIDIA Corporation\",\"country\":\"US\",\"currency\":\"USD\",\"cusip\":\"67066G104\",\"defaultImage\":false,\"description\":\"NVIDIA Corporation stands as a prominent provider of advanced graphics, computational, and networking solutions, operating across the United States, Taiwan, China, and numerous international markets. Its Graphics division encompasses GeForce GPUs, central to PC gaming and personal computing experiences, along with the GeForce NOW cloud gaming service and its supporting infrastructure, as well as dedicated solutions for various gaming platforms. For professional visualization, it provides Quadro and NVIDIA RTX GPUs for enterprise workstations, further offering vGPU software designed for cloud-centric visual and virtual computing, automotive platforms for in-vehicle infotainment, and the Omniverse software suite, facilitating 3D design and virtual world creation. The Compute & Networking segment is a cornerstone for AI, high-performance computing (HPC), and accelerated data center platforms. It integrates Mellanox networking and interconnect solutions, delivers automotive AI Cockpit technologies, fosters autonomous driving development through strategic agreements, and offers comprehensive autonomous vehicle solutions. This segment also manufactures cryptocurrency mining processors, supplies Jetson platforms for robotics and other embedded applications, and offers enterprise AI software, including NVIDIA AI Enterprise. These diverse offerings find widespread application across the gaming, professional visualization, data center, and automotive sectors. NVIDIA distributes its portfolio through a broad ecosystem, engaging original equipment and device manufacturers, system integrators, add-in board makers, retail channels, software vendors, internet and cloud service providers, automotive companies (both manufacturers and tier-1 suppliers), mapping firms, nascent technology ventures, and other industry stakeholders. A notable strategic partnership exists with Kroger Co. Founded in 1993, NVIDIA Corporation maintains its corporate headquarters in Santa Clara, California.\",\"exchange\":\"NASDAQ\",\"exchangeFullName\":\"NASDAQ Global Select\",\"fullTimeEmployees\":\"42000\",\"image\":\"https://images.financialmodelingprep.com/symbol/NVDA.png\",\"industry\":\"Semiconductors\",\"ipoDate\":\"1999-01-22\",\"isActivelyTrading\":true,\"isAdr\":false,\"isEtf\":false,\"isFund\":false,\"isin\":\"US67066G1040\",\"lastDividend\":0.28,\"marketCap\":5786396900000,\"phone\":\"408 486 2000\",\"price\":238.9,\"range\":\"164.27-240.0983\",\"sector\":\"Technology\",\"state\":\"CA\",\"symbol\":\"NVDA\",\"volume\":126384437,\"website\":\"https://www.nvidia.com\",\"zip\":\"95051\"}]",
+      "response_headers": {
+        "access-control-allow-credentials": "***",
+        "access-control-allow-headers": "X-Requested-With, content-type, apikey, auth-token, Authorization, stripe-signature, APPS, publicauthkey, privateauthkey, Mcp-Session-Id",
+        "access-control-allow-methods": "GET, POST, DELETE, OPTIONS",
+        "access-control-allow-origin": "*",
+        "access-control-expose-headers": "Mcp-Session-Id",
+        "access-control-max-age": "3600",
+        "connection": "keep-alive",
+        "content-type": "application/json; charset=utf-8",
+        "date": "Mon, 05 Oct 2026 23:23:32 GMT",
+        "etag": "W/\"bee-3me35vQ014J8nIeixrvDp0Lyy1A\"",
+        "server": "nginx",
+        "vary": "Accept-Encoding",
+        "x-frame-options": "SAMEORIGIN"
+      },
+      "status_code": 200,
+      "url": "https://financialmodelingprep.com/stable/profile?symbol=NVDA&apikey=%2A%2A%2A"
+    },
+    {
+      "method": "GET",
+      "request_body": "",
+      "request_headers": {
+        "accept": "*/*",
+        "accept-encoding": "gzip, deflate",
+        "connection": "keep-alive",
+        "host": "financialmodelingprep.com",
+        "user-agent": "ARA-1/0.1.0 (sec-contact@example.invalid)"
+      },
+      "response_body": "[{\"active\":true,\"currencyPay\":\"USD\",\"gender\":\"male\",\"name\":\"Ian Buck\",\"pay\":null,\"title\":\"Vice President of Accelerated Computing Business Unit\",\"titleSince\":null,\"yearBorn\":null},{\"active\":true,\"currencyPay\":\"USD\",\"gender\":\"male\",\"name\":\"Stewart Stecker\",\"pay\":null,\"title\":\"Director of Investor Relations\",\"titleSince\":null,\"yearBorn\":null},{\"active\":true,\"currencyPay\":\"USD\",\"gender\":\"male\",\"name\":\"Charu Chaubal\",\"pay\":null,\"title\":\"Senior Manager of Datacenter Product Marketing\",\"titleSince\":null,\"yearBorn\":null},{\"active\":true,\"currencyPay\":\"USD\",\"gender\":\"female\",\"name\":\"Alison Berkley Wagonfeld\",\"pay\":null,\"title\":\"Chief Marketing Officer\",\"titleSince\":null,\"yearBorn\":1971},{\"active\":true,\"currencyPay\":\"USD\",\"gender\":\"female\",\"name\":\"Colette Kress\",\"pay\":1514979,\"title\":\"Executive Vice President & Chief Financial Officer\",\"titleSince\":null,\"yearBorn\":1967},{\"active\":true,\"currencyPay\":\"USD\",\"gender\":\"female\",\"name\":\"Karen T. Burns\",\"pay\":622882,\"title\":\"Vice President of Finance\",\"titleSince\":null,\"yearBorn\":1968},{\"active\":true,\"currencyPay\":\"USD\",\"gender\":\"female\",\"name\":\"Kimberly Powell\",\"pay\":null,\"title\":\"Vice President of Healthcare\",\"titleSince\":null,\"yearBorn\":null},{\"active\":true,\"currencyPay\":\"USD\",\"gender\":\"female\",\"name\":\"Rebecca Peters\",\"pay\":null,\"title\":\"VP of Corporate Affairs, Deputy General Counsel & Assistant Secretary\",\"titleSince\":null,\"yearBorn\":null},{\"active\":true,\"currencyPay\":\"USD\",\"gender\":\"female\",\"name\":\"Debora Shoquist\",\"pay\":1382223,\"title\":\"Executive Vice President of Operations\",\"titleSince\":null,\"yearBorn\":1955},{\"active\":true,\"currencyPay\":\"USD\",\"gender\":null,\"name\":\"William J. Dally\",\"pay\":null,\"title\":\"Chief Scientist & Senior Vice President of Research\",\"titleSince\":null,\"yearBorn\":1961},{\"active\":true,\"currencyPay\":\"USD\",\"gender\":\"male\",\"name\":\"Ajay K. Puri\",\"pay\":2298337,\"title\":\"Executive Vice President of Worldwide Field Operations\",\"titleSince\":null,\"yearBorn\":1955},{\"active\":true,\"currencyPay\":\"USD\",\"gender\":\"male\",\"name\":\"Chris A. Malachowsky\",\"pay\":320000,\"title\":\"Co-Founder\",\"titleSince\":null,\"yearBorn\":null},{\"active\":true,\"currencyPay\":\"USD\",\"gender\":\"male\",\"name\":\"Jen-Hsun Huang\",\"pay\":11543318,\"title\":\"Co-Founder, CEO & Director\",\"titleSince\":null,\"yearBorn\":1963},{\"active\":true,\"currencyPay\":\"USD\",\"gender\":\"male\",\"name\":\"Scott C. Gawel\",\"pay\":null,\"title\":\"Chief Accounting Officer\",\"titleSince\":null,\"yearBorn\":1971},{\"active\":true,\"currencyPay\":\"USD\",\"gender\":\"male\",\"name\":\"Timothy S. Teter\",\"pay\":1363896,\"title\":\"Executive Vice President, General Counsel & Secretary\",\"titleSince\":null,\"yearBorn\":1967},{\"active\":true,\"currencyPay\":\"USD\",\"gender\":\"male\",\"name\":\"Toshiya Hari\",\"pay\":null,\"title\":\"Vice President of Investor Relations & Strategic Finance\",\"titleSince\":null,\"yearBorn\":null},{\"active\":true,\"currencyPay\":\"USD\",\"gender\":\"female\",\"name\":\"Mylene Mangalindan\",\"pay\":null,\"title\":\"Vice President of Corporate Communications\",\"titleSince\":null,\"yearBorn\":null}]",
+      "response_headers": {
+        "access-control-allow-credentials": "***",
+        "access-control-allow-headers": "X-Requested-With, content-type, apikey, auth-token, Authorization, stripe-signature, APPS, publicauthkey, privateauthkey, Mcp-Session-Id",
+        "access-control-allow-methods": "GET, POST, DELETE, OPTIONS",
+        "access-control-allow-origin": "*",
+        "access-control-expose-headers": "Mcp-Session-Id",
+        "access-control-max-age": "3600",
+        "connection": "keep-alive",
+        "content-type": "application/json; charset=utf-8",
+        "date": "Mon, 05 Oct 2026 23:23:32 GMT",
+        "etag": "W/\"f31-ifpKYQCXJr9HTSiUgtWlYxR05hg\"",
+        "server": "nginx",
+        "vary": "Accept-Encoding",
+        "x-frame-options": "SAMEORIGIN"
+      },
+      "status_code": 200,
+      "url": "https://financialmodelingprep.com/stable/key-executives?symbol=NVDA&apikey=%2A%2A%2A"
+    },
+    {
+      "method": "GET",
+      "request_body": "",
+      "request_headers": {
+        "accept": "*/*",
+        "accept-encoding": "gzip, deflate",
+        "connection": "keep-alive",
+        "host": "financialmodelingprep.com",
+        "user-agent": "ARA-1/0.1.0 (sec-contact@example.invalid)"
+      },
+      "response_body": "[{\"date\":\"2026-10-05 14:49:25\",\"floatShares\":23225466000,\"freeFloat\":95.88978985178152,\"outstandingShares\":24221000000,\"source\":\"https://www.sec.gov/Archives/edgar/data/1045810/000104581026000075/nvda-20260726.htm\",\"symbol\":\"NVDA\"}]",
+      "response_headers": {
+        "access-control-allow-credentials": "***",
+        "access-control-allow-headers": "X-Requested-With, content-type, apikey, auth-token, Authorization, stripe-signature, APPS, publicauthkey, privateauthkey, Mcp-Session-Id",
+        "access-control-allow-methods": "GET, POST, DELETE, OPTIONS",
+        "access-control-allow-origin": "*",
+        "access-control-expose-headers": "Mcp-Session-Id",
+        "access-control-max-age": "3600",
+        "connection": "keep-alive",
+        "content-type": "application/json; charset=utf-8",
+        "date": "Mon, 05 Oct 2026 23:23:32 GMT",
+        "etag": "W/\"113-2Or2tAfVJGLQnwNcuaT7uLOJOIU\"",
+        "server": "nginx",
+        "vary": "Accept-Encoding",
+        "x-frame-options": "SAMEORIGIN"
+      },
+      "status_code": 200,
+      "url": "https://financialmodelingprep.com/stable/shares-float?symbol=NVDA&apikey=%2A%2A%2A"
+    },
+    {
+      "method": "GET",
+      "request_body": "",
+      "request_headers": {
+        "accept": "*/*",
+        "accept-encoding": "gzip, deflate",
+        "connection": "keep-alive",
+        "host": "financialmodelingprep.com",
+        "user-agent": "ARA-1/0.1.0 (sec-contact@example.invalid)"
+      },
+      "response_body": "[{\"date\":\"2026-10-05\",\"marketCap\":5786396900000,\"symbol\":\"NVDA\"}]",
+      "response_headers": {
+        "access-control-allow-credentials": "***",
+        "access-control-allow-headers": "X-Requested-With, content-type, apikey, auth-token, Authorization, stripe-signature, APPS, publicauthkey, privateauthkey, Mcp-Session-Id",
+        "access-control-allow-methods": "GET, POST, DELETE, OPTIONS",
+        "access-control-allow-origin": "*",
+        "access-control-expose-headers": "Mcp-Session-Id",
+        "access-control-max-age": "3600",
+        "connection": "keep-alive",
+        "content-type": "application/json; charset=utf-8",
+        "date": "Mon, 05 Oct 2026 23:23:32 GMT",
+        "etag": "W/\"5a-UaCELQhlXU34z7G9xLJWO0chyws\"",
+        "server": "nginx",
+        "x-frame-options": "SAMEORIGIN"
+      },
+      "status_code": 200,
+      "url": "https://financialmodelingprep.com/stable/market-capitalization?symbol=NVDA&apikey=%2A%2A%2A"
+    }
+  ],
+  "name": "fmp_NVDA",
+  "tool": "company_profile",
+  "version": 1
+}

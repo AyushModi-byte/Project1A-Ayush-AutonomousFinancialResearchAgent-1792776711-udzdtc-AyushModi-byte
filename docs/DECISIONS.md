@@ -884,5 +884,48 @@ Record every important decision here. Do not change an accepted decision without
 - **Date:** 2026-10-05
 - **Status:** Accepted
 
+## ADR-048 - `company_profile` cross-checks SEC against FMP, dates every value, and never settles a disagreement
+- **Context:** the prompt asks for cross-verified fields, an origin and as-of date on all of them, and
+  "return both with provenance" where sources disagree. SEC (tier 1) carries identity and filings but
+  no market data; FMP (tier 2) carries market data and a free `key-executives` list; neither is a
+  complete or current officer list, and they disagree for real (Apple's proxy of 2026-01-08 names
+  Tim Cook CEO, FMP on 2026-10-06 names John Ternus).
+- **Options considered:** (a) prefer one source per field and drop the other; (b) merge officer lists
+  into one; (c) return each source's records with their own origin and flag the disagreement.
+- **Selected option:** (c). Identity is SEC's and market facts FMP's; where both state one fact the
+  SEC value is the field and the difference is a `Conflict` carrying both sides. Executives are
+  returned **per person per source**; conflicts are detected on people (surname + initial, nicknames
+  mapped) and five core roles, never on title strings, and silence about a role is not disagreement.
+  Every value is a `Sourced` pair so a field without an origin is unrepresentable; an undated FMP
+  value is dated by retrieval and says so. FMP is used only if its CIK (or, with none, its legal
+  name) matches SEC's for the ticker. The executor-level provider is unset: FMP's four requests are
+  metered by the adapter and SEC by its client (ADR-033).
+- **Reason:** an officer list is a claim about a date; collapsing two dated claims into one would
+  hide exactly the change a reader needs to know about. The 8-K Item 5.02 filings made after the
+  earlier source are linked, not parsed, because *which* source is right is a judgement the tool
+  cannot make from structured data.
+- **Trade-offs:** a profile is larger (two executive records for one CEO); officer parsing covers two
+  layouts (TD-062); heuristics and tolerances are policy defaults (TD-064).
+- **Date:** 2026-10-06
+- **Status:** Accepted
+
+## ADR-049 - Listing status comes from SEC's filing index; a ticker SEC does not list is not found
+- **Context:** FR-009 needs a new-IPO path and a private-company path. SEC's ticker file lags a
+  listing, so a very new company, a private one and a typo are indistinguishable from the registry.
+- **Selected option:** the registry is the entity guard: a ticker it does not list is
+  `EntityNotFoundError` (naming all four possibilities, guessing none) and FMP is never asked. For a
+  listed company, `recent_ipo` means the first SEC filing is under 365 days old, or there is no
+  annual report (10-K, 10-K405, 20-F, 40-F) and a 424B4/8-A12B exists. The first filing can be a
+  confidential draft registration (ACCV's, 2026-06-30, preceded its listing by 97 days), so the
+  earliest 424B4/8-A12B is reported beside it and the reasons say so. First filing date uses the
+  index's archive `filingFrom` dates, so it is correct without downloading older index pages.
+- **Reason:** verified on a real IPO (ACCV, priced 2026-10-01): no 10-K, a DRS, an 8-A12B, and FMP
+  answering its profile but HTTP 402 on three endpoints. The profile is `partial` and says which
+  fields are absent and why.
+- **Trade-offs:** the 365-day threshold is a policy default (TD-065); no FMP fallback for a listing
+  too new for SEC's file.
+- **Date:** 2026-10-06
+- **Status:** Accepted
+
 ## ADR template
 ADR ID · Decision · Context · Options considered · Selected option · Reason · Trade-offs · Consequences · Date · Status

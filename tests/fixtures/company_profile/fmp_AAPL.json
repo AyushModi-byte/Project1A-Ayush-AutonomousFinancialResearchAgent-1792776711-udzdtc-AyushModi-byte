@@ -1,0 +1,122 @@
+{
+  "interactions": [
+    {
+      "method": "GET",
+      "request_body": "",
+      "request_headers": {
+        "accept": "*/*",
+        "accept-encoding": "gzip, deflate",
+        "connection": "keep-alive",
+        "host": "financialmodelingprep.com",
+        "user-agent": "ARA-1/0.1.0 (sec-contact@example.invalid)"
+      },
+      "response_body": "[{\"address\":\"One Apple Park Way\",\"averageVolume\":51559299,\"beta\":1.085,\"ceo\":\"John Ternus\",\"change\":-0.8,\"changePercentage\":-0.23974,\"cik\":\"0000320193\",\"city\":\"Cupertino\",\"companyName\":\"Apple Inc.\",\"country\":\"US\",\"currency\":\"USD\",\"cusip\":\"037833100\",\"defaultImage\":false,\"description\":\"Apple Inc. is a global technology corporation that specializes in the conceptualization, production, and sale of a diverse suite of electronic devices. Its comprehensive hardware lineup features the well-known iPhone smartphones, Mac personal computers, and versatile iPad tablets. The company also supplies a range of wearables, smart home products, and accessories, including AirPods, Apple TV, Apple Watch, items from the Beats brand, and HomePod speakers. Beyond its device offerings, Apple delivers essential support services like AppleCare and robust cloud solutions. It oversees key digital platforms, prominently the App Store, which acts as a central hub for customers to discover and download countless applications and digital content, from e-books and music to videos, games, and podcasts. The company also generates revenue via advertising, leveraging both its proprietary ad platforms and third-party licensing deals. Apple's ecosystem is further bolstered by a wide array of subscription-based services: Apple Arcade for gaming, Apple Fitness+ for personalized wellness, Apple Music for curated audio experiences and on-demand radio, Apple News+ for access to news and magazines, and Apple TV+ for exclusive original video programming. Its financial services portfolio includes the co-branded Apple Card and the mobile payment system, Apple Pay. Additionally, Apple strategically licenses its intellectual property. The company serves a broad clientele that spans individual consumers, small and medium-sized enterprises, as well as institutional clients in the education, corporate, and governmental sectors. Products are distributed through a multi-channel strategy, utilizing Apple's own physical retail locations and online storefronts, a dedicated direct sales team, and collaborations with external partners such as mobile network providers, wholesalers, general retailers, and authorized resellers. The App Store additionally functions as the primary conduit for third-party applications designed for its devices. Founded in 1976, Apple Inc. is headquartered in Cupertino, California.\",\"exchange\":\"NASDAQ\",\"exchangeFullName\":\"NASDAQ Global Select\",\"fullTimeEmployees\":\"166000\",\"image\":\"https://images.financialmodelingprep.com/symbol/AAPL.png\",\"industry\":\"Consumer Electronics\",\"ipoDate\":\"1980-12-12\",\"isActivelyTrading\":true,\"isAdr\":false,\"isEtf\":false,\"isFund\":false,\"isin\":\"US0378331005\",\"lastDividend\":1.06,\"marketCap\":4889273938840,\"phone\":\"(408) 996-1010\",\"price\":332.89,\"range\":\"243.42-345.34\",\"sector\":\"Technology\",\"state\":\"CA\",\"symbol\":\"AAPL\",\"volume\":34328912,\"website\":\"https://www.apple.com\",\"zip\":\"95014\"}]",
+      "response_headers": {
+        "access-control-allow-credentials": "***",
+        "access-control-allow-headers": "X-Requested-With, content-type, apikey, auth-token, Authorization, stripe-signature, APPS, publicauthkey, privateauthkey, Mcp-Session-Id",
+        "access-control-allow-methods": "GET, POST, DELETE, OPTIONS",
+        "access-control-allow-origin": "*",
+        "access-control-expose-headers": "Mcp-Session-Id",
+        "access-control-max-age": "3600",
+        "connection": "keep-alive",
+        "content-type": "application/json; charset=utf-8",
+        "date": "Mon, 05 Oct 2026 23:23:32 GMT",
+        "etag": "W/\"c4e-qshSC/oZ+/trfuTR9fdWCGbdALU\"",
+        "server": "nginx",
+        "vary": "Accept-Encoding",
+        "x-frame-options": "SAMEORIGIN"
+      },
+      "status_code": 200,
+      "url": "https://financialmodelingprep.com/stable/profile?symbol=AAPL&apikey=%2A%2A%2A"
+    },
+    {
+      "method": "GET",
+      "request_body": "",
+      "request_headers": {
+        "accept": "*/*",
+        "accept-encoding": "gzip, deflate",
+        "connection": "keep-alive",
+        "host": "financialmodelingprep.com",
+        "user-agent": "ARA-1/0.1.0 (sec-contact@example.invalid)"
+      },
+      "response_body": "[{\"date\":\"2026-10-05 23:13:15\",\"floatShares\":14576491739,\"freeFloat\":99.87879921341867,\"outstandingShares\":14594180000,\"source\":\"https://www.sec.gov/Archives/edgar/data/320193/000032019326000020/aapl-20260627.htm\",\"symbol\":\"AAPL\"}]",
+      "response_headers": {
+        "access-control-allow-credentials": "***",
+        "access-control-allow-headers": "X-Requested-With, content-type, apikey, auth-token, Authorization, stripe-signature, APPS, publicauthkey, privateauthkey, Mcp-Session-Id",
+        "access-control-allow-methods": "GET, POST, DELETE, OPTIONS",
+        "access-control-allow-origin": "*",
+        "access-control-expose-headers": "Mcp-Session-Id",
+        "access-control-max-age": "3600",
+        "connection": "keep-alive",
+        "content-type": "application/json; charset=utf-8",
+        "date": "Mon, 05 Oct 2026 23:23:32 GMT",
+        "etag": "W/\"112-U1VbieSI2AmC8daTZhyomR/J9Pg\"",
+        "server": "nginx",
+        "vary": "Accept-Encoding",
+        "x-frame-options": "SAMEORIGIN"
+      },
+      "status_code": 200,
+      "url": "https://financialmodelingprep.com/stable/shares-float?symbol=AAPL&apikey=%2A%2A%2A"
+    },
+    {
+      "method": "GET",
+      "request_body": "",
+      "request_headers": {
+        "accept": "*/*",
+        "accept-encoding": "gzip, deflate",
+        "connection": "keep-alive",
+        "host": "financialmodelingprep.com",
+        "user-agent": "ARA-1/0.1.0 (sec-contact@example.invalid)"
+      },
+      "response_body": "[{\"date\":\"2026-10-05\",\"marketCap\":4889273938840,\"symbol\":\"AAPL\"}]",
+      "response_headers": {
+        "access-control-allow-credentials": "***",
+        "access-control-allow-headers": "X-Requested-With, content-type, apikey, auth-token, Authorization, stripe-signature, APPS, publicauthkey, privateauthkey, Mcp-Session-Id",
+        "access-control-allow-methods": "GET, POST, DELETE, OPTIONS",
+        "access-control-allow-origin": "*",
+        "access-control-expose-headers": "Mcp-Session-Id",
+        "access-control-max-age": "3600",
+        "connection": "keep-alive",
+        "content-type": "application/json; charset=utf-8",
+        "date": "Mon, 05 Oct 2026 23:23:32 GMT",
+        "etag": "W/\"5a-DVoZYYW5vGo9urAZefgnp0dI5ZE\"",
+        "server": "nginx",
+        "x-frame-options": "SAMEORIGIN"
+      },
+      "status_code": 200,
+      "url": "https://financialmodelingprep.com/stable/market-capitalization?symbol=AAPL&apikey=%2A%2A%2A"
+    },
+    {
+      "method": "GET",
+      "request_body": "",
+      "request_headers": {
+        "accept": "*/*",
+        "accept-encoding": "gzip, deflate",
+        "connection": "keep-alive",
+        "host": "financialmodelingprep.com",
+        "user-agent": "ARA-1/0.1.0 (sec-contact@example.invalid)"
+      },
+      "response_body": "[{\"active\":true,\"currencyPay\":\"USD\",\"gender\":\"female\",\"name\":\"Jennifer G. Newstead\",\"pay\":null,\"title\":\"Senior VP of Government Affairs & General Counsel\",\"titleSince\":null,\"yearBorn\":1970},{\"active\":true,\"currencyPay\":\"USD\",\"gender\":\"male\",\"name\":\"Adrian Perica\",\"pay\":null,\"title\":\"Vice President of Corporate Development\",\"titleSince\":null,\"yearBorn\":1974},{\"active\":true,\"currencyPay\":\"USD\",\"gender\":\"male\",\"name\":\"Craig Federighi\",\"pay\":null,\"title\":\"Senior Vice President of Software Engineering\",\"titleSince\":null,\"yearBorn\":1969},{\"active\":true,\"currencyPay\":\"USD\",\"gender\":\"male\",\"name\":\"Eduardo H. Cue\",\"pay\":2807461,\"title\":\"Senior Vice President of Services and Health\",\"titleSince\":null,\"yearBorn\":1964},{\"active\":true,\"currencyPay\":\"USD\",\"gender\":\"male\",\"name\":\"Greg Joswiak\",\"pay\":null,\"title\":\"Senior Vice President of Worldwide Marketing\",\"titleSince\":null,\"yearBorn\":null},{\"active\":true,\"currencyPay\":\"USD\",\"gender\":\"male\",\"name\":\"John Ternus\",\"pay\":16759518,\"title\":\"Chief Executive Officer & Director\",\"titleSince\":null,\"yearBorn\":1976},{\"active\":true,\"currencyPay\":\"USD\",\"gender\":\"male\",\"name\":\"Johny Srouji\",\"pay\":4162279,\"title\":\"Chief Hardware Officer\",\"titleSince\":null,\"yearBorn\":1965},{\"active\":true,\"currencyPay\":\"USD\",\"gender\":\"male\",\"name\":\"Kevan Parekh\",\"pay\":4034174,\"title\":\"Senior Vice President & Chief Financial Officer\",\"titleSince\":null,\"yearBorn\":1972},{\"active\":true,\"currencyPay\":\"USD\",\"gender\":\"male\",\"name\":\"Michael Fenger\",\"pay\":null,\"title\":\"Vice President of Worldwide Sales\",\"titleSince\":null,\"yearBorn\":null},{\"active\":true,\"currencyPay\":\"USD\",\"gender\":\"male\",\"name\":\"Timothy D. Cook\",\"pay\":16759518,\"title\":\"Executive Chairman of the Board\",\"titleSince\":null,\"yearBorn\":1961},{\"active\":true,\"currencyPay\":\"USD\",\"gender\":\"female\",\"name\":\"Isabel Ge Mahe\",\"pay\":null,\"title\":\"VP & MD of Greater China\",\"titleSince\":null,\"yearBorn\":1974},{\"active\":true,\"currencyPay\":\"USD\",\"gender\":\"female\",\"name\":\"Katherine L. Adams\",\"pay\":5022482,\"title\":\"Secretary\",\"titleSince\":null,\"yearBorn\":1964},{\"active\":true,\"currencyPay\":\"USD\",\"gender\":\"female\",\"name\":\"Kristin Huguet Quayle\",\"pay\":null,\"title\":\"Vice President of Worldwide Communications\",\"titleSince\":null,\"yearBorn\":null},{\"active\":true,\"currencyPay\":\"USD\",\"gender\":\"female\",\"name\":\"Tara Sorensen\",\"pay\":null,\"title\":\"Head of Kid's Programming\",\"titleSince\":null,\"yearBorn\":null},{\"active\":true,\"currencyPay\":\"USD\",\"gender\":null,\"name\":\"Suhasini Chandramouli\",\"pay\":null,\"title\":\"Director of Investor Relations\",\"titleSince\":null,\"yearBorn\":null},{\"active\":true,\"currencyPay\":\"USD\",\"gender\":\"male\",\"name\":\"Ben Borders\",\"pay\":null,\"title\":\"Principal Accounting Officer\",\"titleSince\":null,\"yearBorn\":1981},{\"active\":true,\"currencyPay\":\"USD\",\"gender\":\"male\",\"name\":\"Sabih Khan\",\"pay\":5021905,\"title\":\"Senior VP & Chief Operating Officer\",\"titleSince\":null,\"yearBorn\":1967},{\"active\":true,\"currencyPay\":\"USD\",\"gender\":\"female\",\"name\":\"Deirdre O'Brien\",\"pay\":5037867,\"title\":\"Senior Vice President of Retail & People\",\"titleSince\":null,\"yearBorn\":1967}]",
+      "response_headers": {
+        "access-control-allow-credentials": "***",
+        "access-control-allow-headers": "X-Requested-With, content-type, apikey, auth-token, Authorization, stripe-signature, APPS, publicauthkey, privateauthkey, Mcp-Session-Id",
+        "access-control-allow-methods": "GET, POST, DELETE, OPTIONS",
+        "access-control-allow-origin": "*",
+        "access-control-expose-headers": "Mcp-Session-Id",
+        "access-control-max-age": "3600",
+        "connection": "keep-alive",
+        "content-type": "application/json; charset=utf-8",
+        "date": "Mon, 05 Oct 2026 23:23:32 GMT",
+        "etag": "W/\"fb0-a1mFNdY7u6aFaQJG1FcN9JnUOXk\"",
+        "server": "nginx",
+        "vary": "Accept-Encoding",
+        "x-frame-options": "SAMEORIGIN"
+      },
+      "status_code": 200,
+      "url": "https://financialmodelingprep.com/stable/key-executives?symbol=AAPL&apikey=%2A%2A%2A"
+    }
+  ],
+  "name": "fmp_AAPL",
+  "tool": "company_profile",
+  "version": 1
+}

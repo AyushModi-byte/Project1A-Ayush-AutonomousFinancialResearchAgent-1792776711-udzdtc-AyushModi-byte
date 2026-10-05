@@ -58,8 +58,10 @@ from tools.sec_index import (
     FilingRecord,
     OlderFile,
     Submissions,
+    first_filing_date,
     older_files,
     optional_text,
+    parse_address,
     parse_filing_block,
     parse_tickers,
     tickers_from_cache,
@@ -403,6 +405,15 @@ class EdgarClient:
             exchanges=tuple(str(item) for item in document.get("exchanges", []) if item),
             tickers=tuple(str(item) for item in document.get("tickers", []) if item),
             filings=tuple(filings),
+            first_filing_date=first_filing_date(document),
+            business_address=parse_address(document.get("addresses", {}).get("business")),
+            state_of_incorporation=optional_text(document.get("stateOfIncorporation")),
+            entity_type=optional_text(document.get("entityType")),
+            former_names=tuple(
+                str(item["name"])
+                for item in document.get("formerNames", [])
+                if isinstance(item, Mapping) and item.get("name")
+            ),
         )
 
     @staticmethod

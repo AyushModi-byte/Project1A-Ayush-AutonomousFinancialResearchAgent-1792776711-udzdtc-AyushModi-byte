@@ -24,12 +24,15 @@ from ara.errors import SchemaValidationError
 from ara.models.base import AraModel
 
 __all__ = [
+    "Address",
     "CompanyRef",
     "FilingRecord",
     "OlderFile",
     "Submissions",
+    "first_filing_date",
     "older_files",
     "optional_text",
+    "parse_address",
     "parse_filing_block",
     "parse_tickers",
     "tickers_from_cache",
@@ -58,6 +61,18 @@ class FilingRecord(AraModel):
     size: int | None = Field(default=None, ge=0)
 
 
+class Address(AraModel):
+    """A postal address as SEC's submissions file gives it."""
+
+    street1: str | None = None
+    street2: str | None = None
+    city: str | None = None
+    state_or_country: str | None = Field(default=None, description="Two-letter code as filed.")
+    state_or_country_description: str | None = None
+    postal_code: str | None = None
+    is_foreign: bool = False
+
+
 class Submissions(AraModel):
     """A company's identity facts plus the filings relevant to a lookup."""
 
@@ -69,6 +84,16 @@ class Submissions(AraModel):
     exchanges: tuple[str, ...] = ()
     tickers: tuple[str, ...] = ()
     filings: tuple[FilingRecord, ...] = ()
+    first_filing_date: date | None = Field(
+        default=None,
+        description="Earliest filing date SEC's index holds for the company, including archived "
+        "index pages (their ``filingFrom``) that were not downloaded. May be a confidential draft "
+        "registration (DRS), so it is not the listing date.",
+    )
+    business_address: Address | None = None
+    state_of_incorporation: str | None = None
+    entity_type: str | None = None
+    former_names: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -121,6 +146,31 @@ def tickers_from_cache(payload: Mapping[str, Any]) -> dict[str, CompanyRef]:
         ticker: CompanyRef(ticker=ticker, cik=cik, name=name)
         for ticker, (cik, name) in payload["by_ticker"].items()
     }
+
+
+def parse_address(block: Any) -> Address | None:
+    """Read one address block of a submissions document; None when absent or empty."""
+    if not isinstance(block, Mapping):
+        return None
+    address = Address(
+        street1=optional_text(block.get("street1")),
+        street2=optional_text(block.get("street2")),
+        city=optional_text(block.get("city")),
+        state_or_country=optional_text(block.get("stateOrCountry")),
+        state_or_country_description=optional_text(block.get("stateOrCountryDescription")),
+        postal_code=optional_text(block.get("zipCode")),
+        is_foreign=bool(block.get("isForeignLocation")),
+    )
+    return address if address.model_dump(exclude={"is_foreign"}, exclude_none=True) else None
+
+
+def first_filing_date(document: Mapping[str, Any]) -> date | None:
+    """Earliest date in the index: the recent block's oldest row or any archive's ``filingFrom``."""
+    candidates: list[date] = [
+        row.filing_date for row in parse_filing_block(document.get("filings", {}).get("recent", {}))
+    ]
+    candidates.extend(older.filing_from for older in older_files(document))
+    return min(candidates) if candidates else None
 
 
 def older_files(document: Mapping[str, Any]) -> list[OlderFile]:

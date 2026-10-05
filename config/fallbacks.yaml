@@ -36,3 +36,12 @@ chains:
     vader:
       penalty: 0.10
       note: "VADER with a small finance lexicon: a general-purpose, lexicon-based scorer. Used when FinBERT cannot load or run; coarser on finance phrasing."
+
+  # company_profile: SEC always supplies identity; the step is whether FMP could be used.
+  company_profile:
+    fmp:
+      penalty: 0.00
+      note: "Primary: SEC identity and filings cross-checked against FMP's market data and officers."
+    sec_only:
+      penalty: 0.20
+      note: "FMP unavailable (quota, plan, unknown symbol, or a different company): no sector, industry, market cap, employees or vendor officer list; SEC facts only."
