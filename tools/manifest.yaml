@@ -115,15 +115,15 @@ tools:
 
   peer_comparison:
     enabled: true
-    provider: fmp
     cache_class: peer_comparison
     timeout_s: 60.0
+    cost_requests: 0
     unlock_after: { challenge: 4 }
     fallbacks: [company_profile, financial_data_api, vector_db_search]
     note: >-
-      Blueprint §6 T09. Composite over T08 and T04, so it is slow and its own quota cost is the
-      composition call only — the tools it calls meter themselves. Second E7 conflict: expected in
-      Challenge 4, unlocked after Challenge 4.
+      Blueprint §6 T09. provider is unset (ADR-033, ADR-050): a composite over T08, T04 and T01, each
+      of which meters its own providers, plus FMP's peer and batch-market-cap requests (metered by
+      the adapter). Second E7 conflict: expected in Challenge 4, unlocked after Challenge 4.
 
   # ---------------------------------------------------------------- Local: no external quota
   vector_db_search:

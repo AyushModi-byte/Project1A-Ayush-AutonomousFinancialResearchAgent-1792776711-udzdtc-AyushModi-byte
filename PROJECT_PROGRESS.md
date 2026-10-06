@@ -3,13 +3,13 @@
 > Single source of truth. Claude Code MUST read this before every task and update it after every task (see CLAUDE.md §3). Never mark COMPLETED merely because code was written.
 
 ## Current Phase
-Phase 2 — The twelve tools (P07–P17). T01 `sec_filing_search` (P07), T04 `financial_data_api` (P08), T02 `web_search` (P09), T03 `earnings_transcript` (P10) and T05 `news_sentiment` (P11) and T08 `company_profile` (P12) complete; next: T09 `peer_comparison` (P13).
+Phase 2 — The twelve tools (P07–P17). T01 `sec_filing_search` (P07), T04 `financial_data_api` (P08), T02 `web_search` (P09), T03 `earnings_transcript` (P10) and T05 `news_sentiment` (P11), T08 `company_profile` (P12) and T09 `peer_comparison` (P13) complete; next: T12 `calculation_engine` (P14).
 
 ## Current Task
-P12 — Tool T08 `company_profile` (COMPLETED); awaiting P13
+P13 — Tool T09 `peer_comparison` (COMPLETED); awaiting P14
 
 ## Overall Completion
-12 / 57 prompts COMPLETED (21.1%)
+13 / 57 prompts COMPLETED (22.8%)
 
 ## Task Register
 Statuses: NOT_STARTED · IN_PROGRESS · BLOCKED · COMPLETED · NEEDS_REWORK
@@ -28,7 +28,7 @@ Statuses: NOT_STARTED · IN_PROGRESS · BLOCKED · COMPLETED · NEEDS_REWORK
 | P10 | T03 earnings_transcript | COMPLETED | 2026-10-05 | 2026-10-05 | `tools/{earnings_transcript,transcript_models,transcript_parse,transcript_guidance,transcript_fmp,transcript_web,transcript_sec,transcript_assemble,transcript_rights}.py`, `ara/{fiscal,fallbacks}.py`, `synthesis/temporal.py`, `config/{transcript_sources,fallbacks}.yaml`, `scripts/record_transcript_cassettes.py`, `tests/fixtures/earnings_transcript/` (4 cassettes + 3 synthetic layouts), `docs/tools/earnings_transcript.md` | 300 offline added (286 unit, 14 component) + 5 live | gate: ruff/format/mypy/lint-imports/schemas/ledger green; 2494 passed, 36 live skipped, ~95%; `ARA_LIVE=1` 5/5 incl. a real LLM; 38 mutation checks killed | FMP (paid; 402), issuer page (MSFT), SEC 8-K/10-Q substitute, memory (P15); ADR-041..044; TD-047..054 |
 | P11 | T05 news_sentiment | COMPLETED | 2026-10-05 | 2026-10-05 | `tools/{news_sentiment,sentiment_models,sentiment_scorers,sentiment_text,sentiment_summary,sentiment_aggregate,sentiment_assemble}.py`, `config/sentiment_lexicon.yaml`, `config/fallbacks.yaml`, `ara/config.py` (`sentiment_backend`), `tools/manifest.yaml`, `docs/tools/news_sentiment.md` | 168 offline added (163 unit, 5 component over a recorded Tavily news response) + 2 live | gate: ruff/format/mypy strict/lint-imports/schemas/ledger green; 2662 passed, ~95%; `ARA_LIVE=1` 2/2 incl. real FinBERT weights and a real LLM; 20 mutation checks killed | Retrieval via `web_search`; FinBERT (lazy) -> VADER+finance lexicon, one model per call; grounded summaries; ADR-045..047; TD-055..060 |
 | P12 | T08 company_profile | COMPLETED | 2026-10-06 | 2026-10-06 | `tools/{company_profile,profile_models,profile_sec,profile_fmp,profile_officers,profile_conflicts,profile_assemble,profile_market,profile_execs,profile_report}.py`, `tools/{sec_index,sec_client}.py` (addresses, first filing date), `scripts/record_profile_cassettes.py`, `tests/fixtures/company_profile/` (9 cassettes), `config/fallbacks.yaml`, `tools/manifest.yaml`, `docs/tools/company_profile.md` | 244 offline added (214 unit, 30 component) + 3 live | gate: ruff/format/mypy strict/lint-imports/schemas/ledger green; 2906 passed, ~95%; `ARA_LIVE=1` 3/3; 36 mutation checks killed | SEC submissions + 10-K + proxy + XBRL cross-checked against FMP; per-field origins; real Apple CEO conflict; real IPO (ACCV); ADR-048/049; TD-061..066 |
-| P13 | T09 peer_comparison | NOT_STARTED | – | – | – | – | – | – |
+| P13 | T09 peer_comparison | COMPLETED | 2026-10-06 | 2026-10-06 | `tools/{peer_comparison,peer_models,peer_config,peer_choose,peer_candidates,peer_score,peer_fmp,peer_fetch,peer_matrix,peer_rank,peer_derived,peer_segments,peer_segment_parse,peer_report}.py`, `tools/profile_fmp.py` (shared `fmp_get`), `tools/profile_conflicts.py` (`core_name_tokens`), `config/{peer_selection,peer_segments}.yaml`, `config/fallbacks.yaml`, `tools/manifest.yaml`, `scripts/record_peer_cassettes.py`, `tests/fixtures/peer_comparison/` (3 cassettes), `docs/tools/peer_comparison.md` | 253 offline added (235 unit incl. the fixture-integrity checks, 18 component) + 4 live | gate: ruff/format/mypy strict/lint-imports/schemas/ledger green; 3159 passed, ~95%; `ARA_LIVE=1` 4/4; 30 mutation checks, 4 survivors found and closed | Peers: SEC SIC + dated market cap over FMP/model/caller candidates; ranked matrix, fiscal misalignment flagged (181 and 276 days); segment mode (AWS, Intelligent Cloud proxy, Google Cloud); calculation-engine hook; ADR-050..052; TD-067..073 |
 | P14 | T12 calculation_engine | NOT_STARTED | – | – | – | – | – | – |
 | P15 | Vector DB, chunkers, T06/T07 | NOT_STARTED | – | – | – | – | – | – |
 | P16 | T11 fact_checker | NOT_STARTED | – | – | – | – | – | – |
@@ -473,6 +473,66 @@ P25 (TD-028).
 
 **Status:** COMPLETED
 
+## P13 record — Tool T09 `peer_comparison` (SIC + market-cap peers, ranked matrix, segment mode)
+**Plan (written before coding):**
+1. Baseline = P12 gate (2906 passed, ~95%). Read PRD §19/§35/§36, Blueprint T09, C4, TD-038/045/047.
+2. Probe first, on real services: how peers can be found (FMP `stock-peers`, `company-screener`,
+   `market-capitalization-batch`; SEC's SIC browse), and what the 10-K segment notes of Microsoft,
+   Amazon, Alphabet and Tesla look like.
+3. Models and policy first: per-cell provenance with a mandatory reason when a value is absent;
+   weights and thresholds as reviewed config, not constants.
+4. Selection: candidates (caller, FMP list, validated model suggestions) -> SEC registry and SIC ->
+   dated market caps -> score -> a recorded rationale; user override never filtered.
+5. Matrix via T04 (FMP first, SEC XBRL second), period choice, alignment in days, ranking with ties.
+6. Calculation engine: a contract (`compute(operation, inputs)`), derived metrics skipped with the
+   dependency named until P14.
+7. Segment mode: mapping config, parser for the two layouts, comparability on every cell.
+8. Record only the missing cassettes (hybrid replay-then-live recorder); unit, component, live;
+   mutation check; docs, ADRs, debt, traceability; GATE; commit.
+
+**Outcome.** Acceptance met. *Selection on fixtures:* over FMP's real peer list for Microsoft, SEC's
+SIC codes put Oracle (7372, exact) and Alphabet (7370, same group) forward and reject Apple, NVIDIA and
+Fortinet as other major groups, with every reason recorded. *Matrix has provenance per cell:* every
+one of 12 cells in the MSFT/GOOGL/AAPL matrix carries provider, source field, period, tier, URL and
+retrieval time, and an absent value cannot exist without a reason. *Misaligned periods flagged:*
+Microsoft FY2026 (2026-06-30), Alphabet FY2025 (2025-12-31, **181 days**) and Apple FY2025 (2025-09-27,
+**276 days**) make the matrix `misaligned` with the gaps named and the no-calendarisation caveat.
+*Segment mode with caveats rendered:* AWS FY2025 net sales $128.725 B, Intelligent Cloud FY2026
+revenue $137.791 B (a proxy: Azure is not disclosed, and its cells say so), Google Cloud FY2025
+revenue $58.705 B, read from the real 10-Ks; `like_for_like` is false and the caveats are rendered per
+member and for the group. *Engine hook:* derived metrics are skipped with `depends_on:
+calculation_engine` until P14; with a scripted engine they compute through it.
+
+**Findings that shaped the code:** SEC's SIC browse returns corrupted entries and a SIC index is ~10,000
+requests, so SIC *scores* candidates but cannot enumerate them; FMP's `company-screener` and
+`batch-quote-short` are 402 on the free plan; its batch market-cap endpoint answers for only a few
+large symbols (3 of 9 candidates) while the peer list carries a cap for all; T04's FMP route does not
+serve Oracle, Rapid7 or SPS Commerce (SEC XBRL does, minus some lines); real segment notes come in two
+layouts (Microsoft/Amazon/Tesla: header then metric rows; Alphabet: metric heading then segment rows)
+and print the dollar sign on some rows only.
+
+**Defects found by my own live runs, tests and the mutation check, and fixed** (reported, not hidden):
+- Three SIC-exact candidates with *no* market cap scored a perfect 1.0 and beat a sized one (0.84):
+  dropping the size term let missing evidence outrank known evidence. No size evidence now counts as
+  zero proximity, and FMP's peer-list cap fills in where its batch was silent.
+- The first Amazon parse returned North America's figures: a stray "AWS" heading in the prose matched
+  and its scan ran into the next block. A line with no numbers now ends a block's scan.
+- Alphabet's Google Cloud was excluded from ranking as "currency unstated" because its row has no "$";
+  currency is now read across the table region.
+- A clean run with two named peers was marked `partial` because it compared the peer count with the
+  default `num_peers`; named peers now fix the count.
+- I truncated `tools/peer_segments.py` with my own file-edit helper (opened for writing before
+  reading) and recreated it from the conversation; the file's tests all pass, none were lost.
+- Mutation checks: 30 mutations, 4 survivors - two test gaps (a SIC-level boundary; the size-distance
+  tie-break) and two redundant branches (a name check and a `kind` switch in period choice) that were
+  simplified away rather than tested around. All closed.
+
+**Not done / disclosed:** every threshold is a policy default (TD-067); two segment layouts from four
+companies' filings and one configured group (TD-068); derived metrics wait for P14 and ranking is also
+implemented here (TD-069); peers cannot be enumerated by SIC (TD-070); FMP's free plan serves few
+mid-caps (TD-071); no calendarisation (TD-072); market share is a disclosed absence (TD-073). The full
+gate was run per test directory with appended coverage.
+
 ## P12 record — Tool T08 `company_profile` (SEC + FMP, cross-verified)
 **Plan (written before coding):**
 1. Baseline = P11 gate (2662 passed, ~95%). Read PRD §19, Blueprint T08, FR-009; also close the stale
@@ -845,14 +905,20 @@ TECHNICAL_DEBT with its prompt reference.
 - P10 Tool T03 `earnings_transcript` (2026-10-05)
 - P11 Tool T05 `news_sentiment` (2026-10-05)
 - P12 Tool T08 `company_profile` (2026-10-06)
+- P13 Tool T09 `peer_comparison` (2026-10-06)
 
 ## In Progress
 (none)
 
 ## Pending Tasks
-P13–P57 (see register)
+P14–P57 (see register)
 
 ## Files Created
+P13: `tools/{peer_comparison,peer_models,peer_config,peer_choose,peer_candidates,peer_score,peer_fmp,peer_fetch,peer_matrix,peer_rank,peer_derived,peer_segments,peer_segment_parse,peer_report}.py`,
+`config/{peer_selection,peer_segments}.yaml`, `scripts/record_peer_cassettes.py`, `tests/fixtures/peer_comparison/` (3 cassettes), `docs/tools/peer_comparison.md`,
+`tests/unit/{peer_support,test_peer_rank,test_peer_score,test_peer_config,test_peer_matrix,test_peer_segment_parse,test_peer_derived,test_peer_candidates,test_peer_comparison_tool,test_peer_cassettes}.py`,
+`tests/component/{peer_support,test_peer_comparison_component,test_peer_live}.py`
+
 P12: `tools/{company_profile,profile_models,profile_sec,profile_fmp,profile_officers,profile_conflicts,profile_assemble,profile_market,profile_execs,profile_report}.py`,
 `scripts/record_profile_cassettes.py`, `tests/fixtures/company_profile/` (9 cassettes), `docs/tools/company_profile.md`,
 `tests/unit/{test_profile_officers,test_profile_conflicts,test_profile_assemble,test_profile_fmp,test_profile_sec,test_profile_cassettes,test_company_profile_tool}.py`,
@@ -902,6 +968,10 @@ P02: `ara/config.py`, `ara/errors.py`, `agent/llm/{__init__,base,http_client,gem
 P01: `.gitignore`, `pyproject.toml`, `setup.py`, `requirements.txt`, `Makefile`, `README.md`, `.zetheta-project.json`, `{ara,agent,graph,tools,memory,synthesis,verification,evaluation,scripts}/__init__.py`, `tests/__init__.py`, `tests/{unit,component,integration,e2e,stress,faults,fixtures}/__init__.py`, `tests/conftest.py`, `tests/unit/test_smoke.py`, `tests/unit/test_network_guard.py`, `.gitkeep` in `config/ results/ results/traces/curated/ docs/challenges/`
 
 ## Files Modified
+P13: `tools/profile_fmp.py` (`fmp_get` extracted so the peer adapter shares FMP's 402/limit rules), `tools/profile_conflicts.py` (`core_name_tokens`),
+`config/fallbacks.yaml` (`peer_comparison` chain), `tools/manifest.yaml` (`peer_comparison`: no executor-level provider), `docs/{DECISIONS,TECHNICAL_DEBT,REQUIREMENT_TRACEABILITY}.md`,
+`README.md`
+
 P12: `tools/sec_index.py` (`Address`, `first_filing_date`, `Submissions` fields), `tools/sec_client.py` (populates them), `config/fallbacks.yaml` (`company_profile`
 chain), `tools/manifest.yaml` (`company_profile`: no executor-level provider, 45 s), `docs/{DECISIONS,TECHNICAL_DEBT,REQUIREMENT_TRACEABILITY}.md`
 (also the stale-debt cleanup: TD-010, TD-013 closed; TD-011, TD-024, TD-027 updated), `README.md`
@@ -970,6 +1040,12 @@ P02 capability rows added), `ERROR_LOG.md` (P02 API verification notes for the P
 P01: moved `docs/{PRD,ARCHITECTURE_BLUEPRINT,PROJECT_PROGRESS,ERROR_LOG}.md` → repo root (git mv); `docs/DECISIONS.md` (ADR-010 accepted, ADR-013 added); `docs/REQUIREMENT_TRACEABILITY.md` (56 rows imported); `docs/TECHNICAL_DEBT.md` (TD-006..009)
 
 ## Tests Added
+P13: 253 offline (231 unit incl. 12 fixture-integrity checks, 18 component) + 4 live. Mutation checks (30) kill every behaviour that matters: rank direction, tie
+detection, currency exclusion, median, SIC-level prefixes, size-proximity log and weights, unsized-candidate scoring, the caller-override filter, the size
+tie-break, the 45-day boundary, the single-company case, period ordering, the fiscal-year label rule, never-override cap fill, the model-asked condition,
+the name check, the whole-block scan rule, the table-wide currency read, negative parentheses, weakest-tier inheritance, like-for-like, the proxy caveat,
+provider order, named-peer count, the model penalty, the degraded-status condition and the FMP-did-not-serve disclosure. Four survivors found and closed.
+
 P12: 244 offline (214 unit, 30 component) + 3 live. Mutation checks (36) kill every behaviour that matters: role regexes (president/chair
 vs vice-), unit-CEO rule, severity by role, name suffix normalisation, nickname map, surname+initial key, membership flag, 365-day boundary,
 registration-only IPO, entity-guard CIK test, fiscal year-end bounds, undated-FMP dating, annual-report forms, Item 5.02 filter/cap/window,
@@ -1037,6 +1113,9 @@ cassettes replaying real 2026-10-01 response shapes), `test_llm_router.py` 15,
 `test_live_providers.py` 5 (marked `live`)
 
 ## Tests Passing
+P13 gate (per directory, coverage appended): 3159 passed (2873 unit, 199 component, 34 integration, 53 faults), live skipped, coverage 95% (gate 80%); every new
+`tools/peer_*` module 96-100% (the uncovered lines are defensive parse branches). `ARA_LIVE=1 pytest -m live tests/component/test_peer_live.py`: 4/4.
+
 P12 gate (per directory, coverage appended): 2906 passed (2638 unit, 181 component, 34 integration, 53 faults), live skipped, coverage 95%
 (gate 80%); every new `tools/profile_*` / `company_profile` module 99-100% (the one partial branch is a defensive exit in FMP parsing).
 `ARA_LIVE=1 pytest -m live tests/component/test_profile_live.py`: 3/3.
@@ -1063,6 +1142,8 @@ by its own 36 tests rather than measured by the coverage gate.
 (none)
 
 ## Known Limitations
+- T09: policy-default thresholds (TD-067); two segment layouts, one group (TD-068); derived metrics wait for P14 (TD-069); no SIC enumeration (TD-070); FMP's free plan
+  serves few mid-caps (TD-071); no calendarisation (TD-072); no market share (TD-073).
 - T08: fallback steps yfinance/web not implemented (TD-061); two officer layouts only (TD-062); FMP list undated, thin for new listings (TD-063);
   heuristics/tolerances are policy defaults (TD-064); first filing may be a draft, SEC ticker file lags (TD-065); 3-9 MB filing parsed per profile (TD-066).
 - T05: GDELT tone fallback not implemented (TD-056); VADER lexicon unvalidated, phrase-blind (TD-055); no relevance check (TD-057); article
@@ -1114,7 +1195,10 @@ by its own 36 tests rather than measured by the coverage gate.
 - Only two of four configured LLM providers have adapters (TD-016).
 
 ## Architectural Decisions
-See docs/DECISIONS.md. P12: **ADR-048** (SEC vs FMP precedence; every value dated; disagreement returned, never settled; no executor-level provider),
+See docs/DECISIONS.md. P13: **ADR-050** (T09 composes T08/T04/T01 and scores peers on SEC's SIC without enumerating by it; no size evidence = zero proximity),
+**ADR-051** (fiscal misalignment flagged in days, never adjusted; derived metrics wait for the engine behind a defined contract), **ADR-052** (segment mapping
+in config, parsed from the 10-K's own table, comparability on every cell).
+P12: **ADR-048** (SEC vs FMP precedence; every value dated; disagreement returned, never settled; no executor-level provider),
 **ADR-049** (listing status from SEC's filing index; a ticker SEC does not list is not found).
 P11: **ADR-045** (T05 retrieves through `web_search` and declares no executor-level provider, so one call bills exactly one Tavily
 credit), **ADR-046** (one sentiment model per call: FinBERT lazy, whole-batch VADER floor with a finance lexicon), **ADR-047** (what T05 removes it
@@ -1235,13 +1319,14 @@ Not started (P38–P41).
 | README.md | P02: setup, API keys with verified free-tier limits, configuration, quota check, make targets, AI-tools section. P05: `docs/tool_registry.md`, `tools/manifest.yaml`, the null-TTL rule and the manifest-reload mechanism |
 | PRD.md / ARCHITECTURE_BLUEPRINT.md | delivered (v1.0) |
 | docs/API_VIABILITY.md | P02: 12 dependencies verified with evidence links and dates |
-| docs/DECISIONS.md | ADR-001..049 (048..049 P12; 045..047 P11; 038..044 P09-P10; 032..037 P08; 027..031 P07; 010, 013 P01; 002, 004, 014..016 P02; 009, 011 P03; 017..020 P04; 021..023 P05; 024..026 P06) |
+| docs/DECISIONS.md | ADR-001..052 (050..052 P13; 048..049 P12; 045..047 P11; 038..044 P09-P10; 032..037 P08; 027..031 P07; 010, 013 P01; 002, 004, 014..016 P02; 009, 011 P03; 017..020 P04; 021..023 P05; 024..026 P06) |
 | docs/REQUIREMENT_TRACEABILITY.md | 56 PRD rows + 9 P02 + 6 P03 + 6 P04 + 9 P05 + 8 P06 capability rows; 16 rows advanced with tests named |
-| docs/TECHNICAL_DEBT.md | TD-001..066 (TD-061..066 P12; TD-055..060 P11; TD-041..054 P09-P10; TD-035..040 P08; TD-021 closed; TD-030..034 P07; TD-026 closed; TD-010..016 P02, TD-017 P03, TD-018..020 P04, TD-021..025 P05, TD-026..029 P06; TD-015 closed) |
+| docs/TECHNICAL_DEBT.md | TD-001..073 (TD-067..073 P13; TD-061..066 P12; TD-055..060 P11; TD-041..054 P09-P10; TD-035..040 P08; TD-021 closed; TD-030..034 P07; TD-026 closed; TD-010..016 P02, TD-017 P03, TD-018..020 P04, TD-021..025 P05, TD-026..029 P06; TD-015 closed) |
 | ERROR_LOG.md | P03: 7 confirmed errors (9 fields each) + 10 residual candidates + P02 API notes |
 | docs/ERROR_AUDIT_LEDGER.md | P03: 150 claim rows, 0 unresolved |
 | docs/data_models.md | P04: generated data dictionary, 47 models |
 | docs/schemas/ | P04: generated JSON Schema per model (47 files) |
+| docs/tools/peer_comparison.md | P13: T09 spec — selection and its evidence, the ranked matrix and tie rules, fiscal-alignment flags, the calculation-engine contract, segment mode with caveats, status table |
 | docs/tools/company_profile.md | P12: T08 spec — sources and precedence, per-field origins, conflict kinds with the real Apple CEO example, entity guard, new-IPO and private paths, officer-parsing limits, verified behaviour |
 | docs/tools/news_sentiment.md | P11: T05 spec — pipeline, the two models and why one per call, the finance lexicon and its evidence, aggregation maths, grounded summaries, status table, rights, verified behaviour, known limits |
 | docs/tools/financial_data_api.md | P08: T04 spec — providers and tiers, input/output, normalisation rules with the real payload behind each, reconciliation statuses and the observed divergences, errors, metering, limits |
@@ -1267,12 +1352,20 @@ Not started (P38–P41).
 - Record 10-min Loom (Challenge 4), rename/transfer repo, submit portal form — P57.
 
 ## Next Recommended Task
-P13 — Tool T09 `peer_comparison` (peers via SIC + market-cap proximity; matrix over T04 metrics; fiscal-period alignment). It composes T08 and T04, so
-per ADR-033/045/048 leave the executor-level provider unset and let the composed tools meter themselves. T08 now supplies what it needs: `sic`,
-`industry`, `sector`, `market_cap` (dated), `fiscal_year_end`. Watch TD-038 (T04's fiscal-label alignment across peers with different year ends) and TD-045
-(publisher table is not needed here). Reuse P12's rule: where two sources or two periods disagree, return both with provenance; never average.
+P14 — Tool T12 `calculation_engine`. It is the dependency three tools are waiting on: T09 skips growth and segment margin until it exists
+(`tools/peer_derived.py` defines the contract it expects: `compute(operation, inputs) -> Decimal | None` with `growth` and `ratio`), T04 owes a derived
+Q4 (TD-038), and PRD §42 lists "peer rankings" and statistical summaries that T09 currently implements (TD-069). Build the engine to return result +
+formula + inputs + units + evidence ids, wire it into T09 through `PeerComparisonTool(calculator=...)`, and re-point TD-038, TD-069 and TD-072. Note ERROR_LOG
+E7: the manifest unlocks it after Challenge 6 while Challenge 4 needs it; the default run mode (ADR-012) keeps it available.
 
 ## Last Validation
+P13 gate (venv Python 3.13.3, 2026-10-06): `ruff check` ✓, `ruff format --check` ✓ (257 files), mypy strict ✓ (250 files), lint-imports 2/2 KEPT,
+`export_schemas.py --check` current, `check_ledger.py` OK; pytest per directory with appended coverage: **3159 passed** (2873 unit, 199 component, 34 integration,
+53 faults), coverage ~**95%** (gate 80%). Baseline before P13: 2906 passed.
+Live: `ARA_LIVE=1 pytest -m live tests/component/test_peer_live.py` → **4 passed** (Microsoft vs named peers: dated, cited, misaligned; selection scores candidates on
+SEC's SIC and rejects other industries; a private ticker among named peers is rejected with its reason; the cloud segments read from the real 10-Ks with Azure a proxy).
+Mutation check: 30 mutations of the P13 rules; 4 survivors found and closed, 0 remaining.
+
 P12 gate (venv Python 3.13.3, 2026-10-06): `ruff check` ✓, `ruff format --check` ✓, mypy strict ✓ (222 files), lint-imports 2/2 KEPT,
 `export_schemas.py --check` current, `check_ledger.py` OK; pytest per directory with appended coverage: **2906 passed** (2638 unit, 181 component,
 34 integration, 53 faults), coverage ~**95%** (gate 80%). Baseline before P12: 2662 passed.
@@ -1322,4 +1415,4 @@ Live (P02, unchanged): `ARA_LIVE=1 scripts/verify_quotas.py` → 5/5 configured 
 `ARA_LIVE=1 pytest -m live` → 5 passed.
 
 ## Last Updated
-2026-10-06 (P12)
+2026-10-06 (P13)

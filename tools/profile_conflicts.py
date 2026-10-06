@@ -29,6 +29,7 @@ from tools.profile_models import Address, Conflict, ConflictValue, Executive, Or
 __all__ = [
     "address_conflict",
     "company_names_agree",
+    "core_name_tokens",
     "executive_conflicts",
     "person_key",
     "roles_of",
@@ -60,13 +61,14 @@ def _tokens(value: str) -> list[str]:
     return re.findall(r"[a-z0-9]+", value.lower().replace("&", " and "))
 
 
+def core_name_tokens(name: str) -> list[str]:
+    """A company name's distinctive words: lower-cased, punctuation and corporate suffixes gone."""
+    return [t for t in _tokens(name) if t not in _SUFFIXES]
+
+
 def company_names_agree(a: str, b: str) -> bool:
     """True when two company names differ only in case, punctuation and corporate suffix."""
-
-    def core(value: str) -> list[str]:
-        return [t for t in _tokens(value) if t not in _SUFFIXES]
-
-    return core(a) == core(b) and bool(core(a))
+    return core_name_tokens(a) == core_name_tokens(b) and bool(core_name_tokens(a))
 
 
 def same_exchange(a: str, b: str) -> bool:

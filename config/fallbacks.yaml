@@ -45,3 +45,16 @@ chains:
     sec_only:
       penalty: 0.20
       note: "FMP unavailable (quota, plan, unknown symbol, or a different company): no sector, industry, market cap, employees or vendor officer list; SEC facts only."
+
+  # peer_comparison: how the peer set was found. A caller-named set is the caller's decision, so it
+  # costs nothing; peers a model suggested (validated against SEC's registry) cost some confidence.
+  peer_comparison:
+    sic_market_cap:
+      penalty: 0.00
+      note: "Primary: candidates from FMP's peer list, scored on SEC-reported SIC and dated market-cap proximity."
+    llm_peers:
+      penalty: 0.10
+      note: "At least one selected peer was suggested by a language model (validated against SEC's registry, but chosen by a model)."
+    user_supplied:
+      penalty: 0.00
+      note: "Peers named by the caller override selection; still checked against SEC and annotated."

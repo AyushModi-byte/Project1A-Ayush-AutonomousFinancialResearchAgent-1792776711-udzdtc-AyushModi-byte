@@ -927,5 +927,30 @@ Record every important decision here. Do not change an accepted decision without
 - **Date:** 2026-10-06
 - **Status:** Accepted
 
+## ADR-050 - `peer_comparison` composes T08, T04 and T01, and scores peers on SEC's SIC; it does not enumerate by SIC
+- **Context:** the prompt asks for peers chosen by "SIC code + market-cap proximity + LLM-suggested peers validated against SEC list", with a recorded rationale and a user override. Probed 2026-10-06: SEC's SIC browse returns corrupted entries; building a SIC index from every filer's submissions is ~10,000 requests; FMP's `company-screener` and `batch-quote-short` are HTTP 402 on the free plan; FMP's `stock-peers` and `market-capitalization-batch` are free (the batch only for a few large symbols, the peer list carrying a `mktCap` for all).
+- **Options considered:** (a) build and cache a SIC universe; (b) take FMP's peer list as the answer; (c) treat FMP's list, model suggestions and caller-named peers as *candidates*, read each one's SIC from SEC, and score.
+- **Selected option:** (c). A caller-named set overrides selection and is never filtered (but a different industry is noted). Candidates in a different SIC major group are not selected. Score = 0.6 x SIC match + 0.4 x size proximity, with **no size evidence counted as zero proximity** (found live: dropping the term let three unsized matches beat a sized one). A model's suggestion is accepted only if SEC lists the ticker *and* its name agrees. The selection record keeps every candidate with its evidence and verdict. The executor-level provider is unset: T08, T04 and T01 meter their own providers and the adapter meters FMP's two (ADR-033).
+- **Reason:** SIC is the only industry fact SEC states, so it is what scores; FMP's list is a black box and must not be the answer; a model's list is a hypothesis SEC can check.
+- **Trade-offs:** peers are only as good as the candidate sources (TD-070); all weights, spans and thresholds are policy defaults (TD-067); FMP's free plan serves few mid-cap companies, so their figures come from SEC XBRL (TD-071).
+- **Date:** 2026-10-06
+- **Status:** Accepted
+
+## ADR-051 - Fiscal misalignment is flagged with its gap in days and never adjusted; derived metrics wait for the calculation engine
+- **Context:** a matrix of "latest fiscal year" across June, September and December year ends compares different twelve-month spans (Microsoft FY2026 ends 181 days after Alphabet's FY2025 and 276 after Apple's). The prompt asks for "adjustments or flags". Calendarising needs quarterly data and arithmetic; growth rates and margins are PRD section 42's calculation engine (P14), which does not exist yet.
+- **Selected option:** flag, do not adjust. Each company's period end and its distance from the subject's are published; more than 45 days apart makes the matrix `misaligned` with a note naming each company and saying no calendarisation was applied. Derived metrics are *skipped with the dependency named* (`skipped_metrics`, `depends_on: calculation_engine`, status `partial`) rather than computed here; `tools/peer_derived.py` defines the two operations (`growth`, `ratio`) an engine must provide, so wiring P14 in is passing it.
+- **Reason:** a second implementation of "growth" in a second tool is how two reports come to disagree about one number; a flag stops a reader comparing unlike periods without ARA-1 inventing a calendarised figure.
+- **Trade-offs:** the matrix is less convenient than an adjusted one; the contract is mine, so P14 may need an adapter (TD-069); ranking is also done here although PRD section 42 lists "peer rankings" under the engine.
+- **Date:** 2026-10-06
+- **Status:** Accepted
+
+## ADR-052 - Segment comparison is configured, parsed from the 10-K's own table, and carries its comparability on every cell
+- **Context:** Challenge 4 compares AWS, Azure and Google Cloud, but Azure is not a reported segment, companies draw segment boundaries differently, and SEC's structured data (`companyfacts`) carries no segment-dimension values.
+- **Selected option:** `config/peer_segments.yaml` maps each company to the disclosed segment that stands in, how its table is laid out, which labels to read, its comparability (`reported_segment` or `proxy`) and its caveats. The figures are read from the segment note T01 returns (header-then-rows or heading-then-rows layouts, years from the table's own header, unit from "in millions"). A proxy member's cells carry `comparability: "proxy"` and the caveat; `like_for_like` is false whenever any member is a proxy or unavailable; the caveats are rendered per member and for the group; market share is a disclosed absence.
+- **Reason:** comparability is the whole point of the methodology note the challenge requires, so it travels with the number instead of living in a footnote. A layout the parser does not know fails for that member with what was not found; the others are still compared.
+- **Trade-offs:** two layouts from three companies' filings (TD-068); the mapping is reviewed data that must be extended per company; Microsoft's Azure growth percentage (in MD&A) is not extracted.
+- **Date:** 2026-10-06
+- **Status:** Accepted
+
 ## ADR template
 ADR ID · Decision · Context · Options considered · Selected option · Reason · Trade-offs · Consequences · Date · Status

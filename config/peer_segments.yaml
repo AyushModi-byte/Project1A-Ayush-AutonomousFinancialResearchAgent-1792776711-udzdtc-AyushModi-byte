@@ -1,0 +1,62 @@
+# Segment mapping for peer_comparison's segment mode (T09, P13; Challenge 4).
+#
+# Each group names companies and, for each, WHICH disclosed segment stands in for the business being
+# compared, WHERE it is printed (the 10-K segment note), HOW the table is laid out, and the CAVEATS a
+# reader must be told. Nothing is inferred: a company with no entry cannot be compared in segment
+# mode, and a number is only returned if it was found in the filing's own segment table.
+#
+# comparability:
+#   reported_segment - the company's own reportable segment, under its own definition. Companies
+#                      draw segment boundaries differently, so even this is not strictly like-for-like.
+#   proxy            - the business is NOT separately disclosed; the nearest disclosed segment is
+#                      shown and it contains other things. A proxy is never presented as the business.
+#
+# layouts (both read from real 10-K segment notes, 2026-10-06):
+#   blocks - a line naming the segment, then rows of metrics under it
+#            (Microsoft, Amazon, Tesla):   "AWS" / "Net sales | $ | 90,757 | ..." / "Operating income | ..."
+#   rows   - a heading naming the metric, then one row per segment
+#            (Alphabet):                   "Revenues:" / "Google Cloud | 33,088 | ..."
+#
+# Layout and labels were written from these companies' 10-Ks; a filing laid out differently fails to
+# parse and the cell says so (TD-068). Labels are matched against the whole printed line, not a
+# fragment, so "AWS" never matches "AWS (2)" or "Total AWS costs".
+
+version: 1
+
+groups:
+  cloud_infrastructure:
+    title: "Hyperscale cloud: AWS, Microsoft Azure, Google Cloud"
+    common_caveats:
+      - "Segment boundaries are each company's own. AWS and Google Cloud are reported segments; Azure is not."
+      - "Segment operating income is after each company's own cost allocations, and Alphabet's segment profit excludes Alphabet-level activities."
+      - "Fiscal years differ (Microsoft ends 30 June, Amazon and Alphabet 31 December): the periods are not the same twelve months."
+      - "Market share is not computed here: it needs a cited third-party estimate, and none is in SEC filings."
+    members:
+      - ticker: AMZN
+        segment: AWS
+        comparability: reported_segment
+        layout: blocks
+        label: "AWS"
+        revenue_label: "Net sales"
+        operating_income_label: "Operating income"
+        caveats:
+          - "AWS is a reported segment: Amazon's segment note gives its net sales and operating income."
+      - ticker: MSFT
+        segment: Intelligent Cloud
+        comparability: proxy
+        layout: blocks
+        label: "Intelligent Cloud"
+        revenue_label: "Revenue"
+        operating_income_label: "Operating income"
+        caveats:
+          - "Azure is NOT separately disclosed. Intelligent Cloud is the nearest segment and also contains on-premises server products, enterprise and partner services, GitHub and Nuance-derived health cloud services."
+          - "Microsoft discloses Azure only inside 'Server products and cloud services' revenue and as a growth percentage in MD&A; neither is a segment figure."
+      - ticker: GOOGL
+        segment: Google Cloud
+        comparability: reported_segment
+        layout: rows
+        label: "Google Cloud"
+        revenue_heading: "Revenues:"
+        operating_income_heading: "Operating income (loss):"
+        caveats:
+          - "Google Cloud is a reported segment (Google Cloud Platform and Google Workspace together)."

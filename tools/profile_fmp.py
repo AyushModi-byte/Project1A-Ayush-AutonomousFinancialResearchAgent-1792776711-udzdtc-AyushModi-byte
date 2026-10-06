@@ -35,7 +35,14 @@ from ara.errors import (
 )
 from tools.provider_http import ProviderHttp
 
-__all__ = ["BASE_URL", "TOOL_NAME", "FmpExecutive", "FmpProfile", "FmpProfileAdapter"]
+__all__ = [
+    "BASE_URL",
+    "TOOL_NAME",
+    "FmpExecutive",
+    "FmpProfile",
+    "FmpProfileAdapter",
+    "fmp_get",
+]
 
 TOOL_NAME: Final[str] = "company_profile"
 BASE_URL: Final[str] = "https://financialmodelingprep.com/stable"
@@ -79,6 +86,44 @@ class FmpProfile:
     shares_source_url: str | None = None
     executives: tuple[FmpExecutive, ...] = ()
     notes: list[str] = field(default_factory=list)
+
+
+async def fmp_get(http: ProviderHttp, endpoint: str, params: dict[str, str], subject: str) -> Any:
+    """One metered FMP ``/stable`` GET with FMP's overloaded statuses mapped to typed errors.
+
+    ``subject`` is the symbol (or symbols) the call is about, for messages. Shared with the peer
+    adapter (:mod:`tools.peer_fmp`), so the 402 and limit rules live in one place.
+
+    Raises:
+        ara.errors.EntityNotFoundError: HTTP 402 naming the symbol (unknown, non-US or premium).
+        ara.errors.ToolAuthError: Any other HTTP 402 (an endpoint the plan excludes) or a bad key.
+        ara.errors.QuotaExhaustedError: HTTP 429 or a "limit reach" body; the provider is marked
+            exhausted.
+    """
+    response = await http.get(f"{BASE_URL}/{endpoint}", params)
+    body = response.text.lower()
+    if response.status_code == 402:
+        if "symbol" in body and "subscription" in body:
+            raise EntityNotFoundError(
+                f"FMP's free plan has no {endpoint} data for {subject!r}: the symbol is "
+                "unknown, non-US, or premium-only",
+                tool=TOOL_NAME,
+                status_code=402,
+                context={"ticker": subject, "provider": "fmp"},
+            )
+        raise ToolAuthError(
+            f"FMP's free plan does not include {endpoint}", tool=TOOL_NAME, status_code=402
+        )
+    if response.status_code == 429 or "limit reach" in body:
+        http.guard.mark_exhausted("FMP reported its daily limit reached")
+        raise QuotaExhaustedError(
+            "FMP reported its allowance exhausted (250 requests/day on the free plan)",
+            tool=TOOL_NAME,
+            status_code=response.status_code,
+            context={"provider": "fmp"},
+        )
+    http.check(response)
+    return http.json(response)
 
 
 class FmpProfileAdapter:
@@ -126,30 +171,7 @@ class FmpProfileAdapter:
 
     # ------------------------------------------------------------------------- requests
     async def _get(self, endpoint: str, symbol: str, key: str) -> Any:
-        response = await self._http.get(f"{BASE_URL}/{endpoint}", {"symbol": symbol, "apikey": key})
-        body = response.text.lower()
-        if response.status_code == 402:
-            if "symbol" in body and "subscription" in body:
-                raise EntityNotFoundError(
-                    f"FMP's free plan has no {endpoint} data for {symbol!r}: the symbol is "
-                    "unknown, non-US, or premium-only",
-                    tool=TOOL_NAME,
-                    status_code=402,
-                    context={"ticker": symbol, "provider": "fmp"},
-                )
-            raise ToolAuthError(
-                f"FMP's free plan does not include {endpoint}", tool=TOOL_NAME, status_code=402
-            )
-        if response.status_code == 429 or "limit reach" in body:
-            self._http.guard.mark_exhausted("FMP reported its daily limit reached")
-            raise QuotaExhaustedError(
-                "FMP reported its allowance exhausted (250 requests/day on the free plan)",
-                tool=TOOL_NAME,
-                status_code=response.status_code,
-                context={"provider": "fmp"},
-            )
-        self._http.check(response)
-        return self._http.json(response)
+        return await fmp_get(self._http, endpoint, {"symbol": symbol, "apikey": key}, symbol)
 
     async def _profile(self, symbol: str, key: str) -> dict[str, Any]:
         payload = await self._get("profile", symbol, key)

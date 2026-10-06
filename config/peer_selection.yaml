@@ -1,0 +1,56 @@
+# Peer selection and comparison policy for peer_comparison (T09, P13).
+#
+# EVERY NUMBER HERE IS A POLICY DEFAULT, NOT A MEASUREMENT (docs/TECHNICAL_DEBT.md TD-067). They
+# encode a defensible ordering - same industry first, similar size second - and nothing has yet been
+# validated against what analysts consider peers. P53 calibrates them on the evaluation set.
+#
+# Why SIC is used to *score* candidates and not to *enumerate* them: SEC publishes no usable
+# company-by-SIC listing (EDGAR's SIC browse, probed 2026-10-06, returns corrupted entries), and
+# fetching every filer's SIC to build one is ~10,000 requests. Candidates therefore come from FMP's
+# peer list and (when a model is configured) LLM suggestions validated against SEC's registry; user
+# supplied peers override both. Each candidate's SIC is then read from SEC itself.
+
+version: 1
+
+selection:
+  # Match level of a candidate's SIC code against the subject's, best first. SIC is hierarchical:
+  # the first two digits are the major group, the first three the industry group.
+  sic_level_score:
+    exact: 1.0          # same 4-digit code
+    industry_group: 0.75   # same first 3 digits
+    major_group: 0.4    # same first 2 digits
+    different: 0.0
+    unknown: 0.0        # SEC has no SIC for the candidate
+  # A candidate whose SIC is in a different major group is not selected unless the caller named it.
+  min_sic_level: major_group
+  weights:
+    sic: 0.6
+    market_cap: 0.4
+  # Market-cap proximity = max(0, 1 - |log10(candidate cap / subject cap)| / span). With span 2 a
+  # peer 10x larger or smaller scores 0.5, 100x scores 0.
+  market_cap_span_decades: 2.0
+  # SEC and FMP are each asked about at most this many candidates per call (FMP: one batch request;
+  # SEC: one submissions request each, paced).
+  max_candidates: 14
+  # LLM suggestions are requested only when fewer than num_peers candidates qualified.
+  llm_max_suggestions: 8
+
+alignment:
+  # Two companies' reporting periods are "aligned" when their period ends are within this many days.
+  tolerance_days: 45
+
+matrix:
+  default_metrics: [Revenue, NetIncome, GrossMargin, OperatingMargin, NetMargin]
+  max_peers: 10
+  # Ranking is by value, descending (1 = highest), except these, where a lower value is the better
+  # position and the ranking is ascending (1 = lowest). The direction is published with every row.
+  ascending_metrics: [DebtToEquity, InterestExpense]
+  # Metrics that are derived from other periods or metrics and are therefore the calculation
+  # engine's (P14), not this tool's: name -> what it needs. Skipped, with the reason, until the
+  # engine is wired in.
+  derived_metrics:
+    RevenueGrowthYoY: {operation: growth, inputs: [Revenue], periods: 2}
+    NetIncomeGrowthYoY: {operation: growth, inputs: [NetIncome], periods: 2}
+    OperatingIncomeGrowthYoY: {operation: growth, inputs: [OperatingIncome], periods: 2}
+    SegmentOperatingMargin: {operation: ratio, inputs: [SegmentOperatingIncome, SegmentRevenue], periods: 1}
+    SegmentRevenueGrowthYoY: {operation: growth, inputs: [SegmentRevenue], periods: 2}
