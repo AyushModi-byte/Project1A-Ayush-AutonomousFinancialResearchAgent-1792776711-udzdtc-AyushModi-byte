@@ -24,7 +24,7 @@ and §36 (alignment, conflicts), C4 (segment comparison with a like-for-like met
 |---|---|---|
 | `ticker` | required in company mode | Subject. |
 | `num_peers` | 4 | 1–10. Ignored when `peers` is given (the caller named exactly those). |
-| `metrics` | Revenue, NetIncome, GrossMargin, OperatingMargin, NetMargin | Canonical T04 names. Growth rates and other derived metrics are accepted and reported as *not computed* until the calculation engine exists. |
+| `metrics` | Revenue, NetIncome, GrossMargin, OperatingMargin, NetMargin | Canonical T04 names. Growth rates and other derived metrics are accepted and computed through the calculation engine (T12); a tool built without an engine reports them as *not computed*. |
 | `peers` | none | Caller-named peers **override selection**. Still checked against SEC. |
 | `period` | `annual` | or `quarterly`. |
 | `fiscal_year` | latest | Compare each company's `FY<year>` label instead of its latest. |
@@ -98,8 +98,9 @@ own `FY<year>` label; it does not align them.
 ## Derived metrics and the calculation engine (P14)
 
 Growth rates and segment margins are arithmetic on reported figures, which PRD §42 gives to one
-place: the calculation engine. Until it exists, a derived metric is listed in `skipped_metrics`
-with `depends_on: calculation_engine` and the call is `partial`. `tools/peer_derived.py` is the whole
+place: the calculation engine (T12, P14). `create()` wires `DecimalCalculator` by default, so they are
+computed; a tool built **without** an engine lists a derived metric in `skipped_metrics` with
+`depends_on: calculation_engine` and the call is `partial`. `tools/peer_derived.py` is the whole
 contract: pass an object with `compute(operation, inputs) -> Decimal | None` (`growth`: `current`,
 `prior`; `ratio`: `numerator`, `denominator`) and the metrics are computed through it, with the
 formula in `source_field`, the weakest input tier, and a reason when an input is missing (TD-069).
@@ -141,7 +142,7 @@ for the engine's growth rates.
 ## Known limits
 
 Policy defaults, not measurements (TD-067); two segment layouts from three companies' filings
-(TD-068); derived metrics wait for P14 (TD-069); peer discovery depends on FMP's list, a model or the
+(TD-068); growth and segment margin run through the engine (ADR-055); ranking and statistics are still T09's own (TD-069); peer discovery depends on FMP's list, a model or the
 caller (TD-070); FMP's free plan does not serve many mid- and small-cap companies, so their figures
 come from SEC XBRL, which lacks some lines (TD-071); no calendarisation (TD-072); no market share
 (TD-073).

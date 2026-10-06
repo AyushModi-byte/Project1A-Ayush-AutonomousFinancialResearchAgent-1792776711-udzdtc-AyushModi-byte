@@ -3,13 +3,13 @@
 > Single source of truth. Claude Code MUST read this before every task and update it after every task (see CLAUDE.md §3). Never mark COMPLETED merely because code was written.
 
 ## Current Phase
-Phase 2 — The twelve tools (P07–P17). T01 `sec_filing_search` (P07), T04 `financial_data_api` (P08), T02 `web_search` (P09), T03 `earnings_transcript` (P10) and T05 `news_sentiment` (P11), T08 `company_profile` (P12) and T09 `peer_comparison` (P13) complete; next: T12 `calculation_engine` (P14).
+Phase 2 — The twelve tools (P07–P17). T01 `sec_filing_search` (P07), T04 `financial_data_api` (P08), T02 `web_search` (P09), T03 `earnings_transcript` (P10) and T05 `news_sentiment` (P11), T08 `company_profile` (P12), T09 `peer_comparison` (P13) and T12 `calculation_engine` (P14) complete; next: P15 (vector DB, chunkers, T06/T07).
 
 ## Current Task
-P13 — Tool T09 `peer_comparison` (COMPLETED); awaiting P14
+P14 — Tool T12 `calculation_engine` (COMPLETED); awaiting P15
 
 ## Overall Completion
-13 / 57 prompts COMPLETED (22.8%)
+14 / 57 prompts COMPLETED (24.6%)
 
 ## Task Register
 Statuses: NOT_STARTED · IN_PROGRESS · BLOCKED · COMPLETED · NEEDS_REWORK
@@ -29,7 +29,7 @@ Statuses: NOT_STARTED · IN_PROGRESS · BLOCKED · COMPLETED · NEEDS_REWORK
 | P11 | T05 news_sentiment | COMPLETED | 2026-10-05 | 2026-10-05 | `tools/{news_sentiment,sentiment_models,sentiment_scorers,sentiment_text,sentiment_summary,sentiment_aggregate,sentiment_assemble}.py`, `config/sentiment_lexicon.yaml`, `config/fallbacks.yaml`, `ara/config.py` (`sentiment_backend`), `tools/manifest.yaml`, `docs/tools/news_sentiment.md` | 168 offline added (163 unit, 5 component over a recorded Tavily news response) + 2 live | gate: ruff/format/mypy strict/lint-imports/schemas/ledger green; 2662 passed, ~95%; `ARA_LIVE=1` 2/2 incl. real FinBERT weights and a real LLM; 20 mutation checks killed | Retrieval via `web_search`; FinBERT (lazy) -> VADER+finance lexicon, one model per call; grounded summaries; ADR-045..047; TD-055..060 |
 | P12 | T08 company_profile | COMPLETED | 2026-10-06 | 2026-10-06 | `tools/{company_profile,profile_models,profile_sec,profile_fmp,profile_officers,profile_conflicts,profile_assemble,profile_market,profile_execs,profile_report}.py`, `tools/{sec_index,sec_client}.py` (addresses, first filing date), `scripts/record_profile_cassettes.py`, `tests/fixtures/company_profile/` (9 cassettes), `config/fallbacks.yaml`, `tools/manifest.yaml`, `docs/tools/company_profile.md` | 244 offline added (214 unit, 30 component) + 3 live | gate: ruff/format/mypy strict/lint-imports/schemas/ledger green; 2906 passed, ~95%; `ARA_LIVE=1` 3/3; 36 mutation checks killed | SEC submissions + 10-K + proxy + XBRL cross-checked against FMP; per-field origins; real Apple CEO conflict; real IPO (ACCV); ADR-048/049; TD-061..066 |
 | P13 | T09 peer_comparison | COMPLETED | 2026-10-06 | 2026-10-06 | `tools/{peer_comparison,peer_models,peer_config,peer_choose,peer_candidates,peer_score,peer_fmp,peer_fetch,peer_matrix,peer_rank,peer_derived,peer_segments,peer_segment_parse,peer_report}.py`, `tools/profile_fmp.py` (shared `fmp_get`), `tools/profile_conflicts.py` (`core_name_tokens`), `config/{peer_selection,peer_segments}.yaml`, `config/fallbacks.yaml`, `tools/manifest.yaml`, `scripts/record_peer_cassettes.py`, `tests/fixtures/peer_comparison/` (3 cassettes), `docs/tools/peer_comparison.md` | 253 offline added (235 unit incl. the fixture-integrity checks, 18 component) + 4 live | gate: ruff/format/mypy strict/lint-imports/schemas/ledger green; 3159 passed, ~95%; `ARA_LIVE=1` 4/4; 30 mutation checks, 4 survivors found and closed | Peers: SEC SIC + dated market cap over FMP/model/caller candidates; ranked matrix, fiscal misalignment flagged (181 and 276 days); segment mode (AWS, Intelligent Cloud proxy, Google Cloud); calculation-engine hook; ADR-050..052; TD-067..073 |
-| P14 | T12 calculation_engine | NOT_STARTED | – | – | – | – | – | – |
+| P14 | T12 calculation_engine | COMPLETED | 2026-10-07 | 2026-10-07 | `tools/{calculation_engine,calc_models,calc_support,calc_formulas,calc_dcf,calc_stats,calc_registry}.py`, `tools/formulas.yaml`, `ara/errors.py` (`CalcError`), `ara/models/{enums,synthesis}.py` (`CalcType.RATIO`, `CalcRecord.version/input_evidence`), `tools/peer_comparison.py` (default engine), `docs/tools/calculation_engine.md`, ERROR_LOG P14 note, ADR-053..055, TD-074..078 | tests/unit/{test_calc_formulas (72), test_calc_properties (29), test_calculation_engine_tool (16)}.py + helpers; two T09 component tests rewritten | GATE green (see Last Validation); 26-mutation check | 29 formulas documented and tested; no LLM arithmetic; T09 now computes growth and segment margin through the engine |
 | P15 | Vector DB, chunkers, T06/T07 | NOT_STARTED | – | – | – | – | – | – |
 | P16 | T11 fact_checker | NOT_STARTED | – | – | – | – | – | – |
 | P17 | T10 report_generator & Report AST | NOT_STARTED | – | – | – | – | – | – |
@@ -473,6 +473,48 @@ P25 (TD-028).
 
 **Status:** COMPLETED
 
+## P14 record — Tool T12 `calculation_engine` (deterministic finance math, verified formulas, audit trail)
+**Plan (recorded at write-up; the protocol asks for it before coding and I wrote it after - disclosed):**
+1. Baseline = P13 gate (3159 passed, ~95%); read PRD §42, Blueprint T12, ERROR_LOG, `CalcRecord`/`CalcType`, T09's `peer_derived` contract.
+2. Verify the formula definitions independently first (web references; the source text's APP-06/08/09), record findings in ERROR_LOG.
+3. Models: `CalcInput` = `Quantity` + evidence id (+ period, tier); `CalcParams` for selectors and *stated assumptions*; `CalculationData`.
+4. Validation core: names, unit family, currency, scale normalisation, percent, periods, finiteness; trapped 34-digit Decimal context.
+5. Formulas as functions that record steps; guards beside the arithmetic; DCF (Gordon, grid), statistics, ranking.
+6. Registry + `formulas.yaml` cross-checked at load; one property test per formula enforced by a meta-test.
+7. Tool (local, uncached, `CalcError` -> error result) and the `DecimalCalculator` adapter wired into T09.
+8. Tests, mutation check, docs, ADRs, debt, traceability, GATE, commit.
+
+**Outcome.** Acceptance met. *Every formula documented & tested:* 29 formula ids in `tools/formulas.yaml`, each with
+definition, guards, references and a verification record, loaded and cross-checked against the registry (drift fails),
+72 known-value/guard/unit/period tests and 29 Hypothesis properties, with a meta-test that fails if a registered formula
+has no property test. *Steps traceable:* every record carries per-input evidence (`input_evidence`), the formula text, the
+ordered steps (unit normalisation, averages, NOPAT, EV, terminal-value share), warnings, assumptions and the engine version.
+*No LLM arithmetic:* the tool description tells the model never to compute and to call it; T09's growth and segment-margin
+cells now come from the engine (two component tests rewritten to assert computed cells re-derived independently).
+Required properties: constant-series growth = 0; margins bounded by inputs and scale-free; DCF value falls with WACC and
+rises with terminal growth, and the whole sensitivity grid is monotone with the base case at its centre; Decimal agrees
+with float to 1e-9 and is exact where float is not (0.3 - 0.2); error paths for zero/negative bases, unit, currency and
+period mismatch, unknown/missing inputs, non-finite and implausible values.
+
+**Findings that shaped the code (ERROR_LOG P14 note):** no new source error; the source's FCF/ROE/DCF statements are right but
+ROE is unspecific about average vs closing equity (average used, closing falls back with a warning); CAGR `years` is periods
+between values; capex must be supplied positive (a negative one would be added back); Gordon growth needs g < WACC.
+
+**Defects found by my own tests and the mutation check, and fixed** (reported, not hidden):
+- A percent conversion applied to every input kind, so statistics over percent values would have been silently rescaled; it
+  now applies only to fraction-kind operands.
+- The pairwise unit-match check ran before the unit-family check, hiding the more useful message ("needs per_share").
+- Margin steps were labelled "margin net"; relabelled "net margin".
+- The first mutation script mutated a step's text instead of the arithmetic and mis-reported survivors; re-run by hand: all
+  real mutants caught (26 mutations, 25 caught, 1 equivalent `x * 1`).
+- Heredoc-driven edits that failed in the shell were redone with file tools; no file was truncated.
+
+**Not done / disclosed:** no derived-Q4, TTM or calendarisation operation (TD-074; TD-038 and TD-072 re-pointed to P15+);
+T09 still has its own ranking and statistics (TD-069 narrowed); the T09 adapter does no unit/period checks (TD-075); DCF is
+end-of-year/Gordon only and its warning and grid steps are policy defaults (TD-076); tolerances are policy defaults
+(TD-077); ROIC invested capital is the caller's definition and an unstated input tier yields provenance tier 1 (TD-078).
+Several textbook definitions (margins, D/E, P/E, bps, statistics) are not web-retrieved and are labelled so.
+
 ## P13 record — Tool T09 `peer_comparison` (SIC + market-cap peers, ranked matrix, segment mode)
 **Plan (written before coding):**
 1. Baseline = P12 gate (2906 passed, ~95%). Read PRD §19/§35/§36, Blueprint T09, C4, TD-038/045/047.
@@ -914,6 +956,9 @@ TECHNICAL_DEBT with its prompt reference.
 P14–P57 (see register)
 
 ## Files Created
+P14: `tools/{calculation_engine,calc_models,calc_support,calc_formulas,calc_dcf,calc_stats,calc_registry}.py`, `tools/formulas.yaml`, `docs/tools/calculation_engine.md`,
+`tests/unit/{calc_helpers,test_calc_formulas,test_calc_properties,test_calculation_engine_tool}.py`
+
 P13: `tools/{peer_comparison,peer_models,peer_config,peer_choose,peer_candidates,peer_score,peer_fmp,peer_fetch,peer_matrix,peer_rank,peer_derived,peer_segments,peer_segment_parse,peer_report}.py`,
 `config/{peer_selection,peer_segments}.yaml`, `scripts/record_peer_cassettes.py`, `tests/fixtures/peer_comparison/` (3 cassettes), `docs/tools/peer_comparison.md`,
 `tests/unit/{peer_support,test_peer_rank,test_peer_score,test_peer_config,test_peer_matrix,test_peer_segment_parse,test_peer_derived,test_peer_candidates,test_peer_comparison_tool,test_peer_cassettes}.py`,
@@ -968,6 +1013,10 @@ P02: `ara/config.py`, `ara/errors.py`, `agent/llm/{__init__,base,http_client,gem
 P01: `.gitignore`, `pyproject.toml`, `setup.py`, `requirements.txt`, `Makefile`, `README.md`, `.zetheta-project.json`, `{ara,agent,graph,tools,memory,synthesis,verification,evaluation,scripts}/__init__.py`, `tests/__init__.py`, `tests/{unit,component,integration,e2e,stress,faults,fixtures}/__init__.py`, `tests/conftest.py`, `tests/unit/test_smoke.py`, `tests/unit/test_network_guard.py`, `.gitkeep` in `config/ results/ results/traces/curated/ docs/challenges/`
 
 ## Files Modified
+P14: `ara/errors.py` (`CalcError`), `ara/models/enums.py` (`CalcType.RATIO`), `ara/models/synthesis.py` (`CalcRecord.version`, `input_evidence`), `tools/peer_comparison.py` (default engine),
+`config/peer_selection.yaml` (comment), `docs/schemas/CalcRecord.json` + `docs/data_models.md` (regenerated), `tests/component/test_peer_comparison_component.py` (two tests rewritten),
+`ERROR_LOG.md`, `docs/{DECISIONS,TECHNICAL_DEBT,REQUIREMENT_TRACEABILITY}.md`, `docs/tools/peer_comparison.md`, `README.md`
+
 P13: `tools/profile_fmp.py` (`fmp_get` extracted so the peer adapter shares FMP's 402/limit rules), `tools/profile_conflicts.py` (`core_name_tokens`),
 `config/fallbacks.yaml` (`peer_comparison` chain), `tools/manifest.yaml` (`peer_comparison`: no executor-level provider), `docs/{DECISIONS,TECHNICAL_DEBT,REQUIREMENT_TRACEABILITY}.md`,
 `README.md`
@@ -1040,6 +1089,9 @@ P02 capability rows added), `ERROR_LOG.md` (P02 API verification notes for the P
 P01: moved `docs/{PRD,ARCHITECTURE_BLUEPRINT,PROJECT_PROGRESS,ERROR_LOG}.md` → repo root (git mv); `docs/DECISIONS.md` (ADR-010 accepted, ADR-013 added); `docs/REQUIREMENT_TRACEABILITY.md` (56 rows imported); `docs/TECHNICAL_DEBT.md` (TD-006..009)
 
 ## Tests Added
+P14: `test_calc_formulas.py` 72 (hand-worked known values, guards, units, periods, traceability), `test_calc_properties.py` 29 (Hypothesis per formula + parity + meta-test),
+`test_calculation_engine_tool.py` 16 (contract, registry, executor, formula-doc drift, T09 adapter); two T09 component tests rewritten
+
 P13: 253 offline (231 unit incl. 12 fixture-integrity checks, 18 component) + 4 live. Mutation checks (30) kill every behaviour that matters: rank direction, tie
 detection, currency exclusion, median, SIC-level prefixes, size-proximity log and weights, unsized-candidate scoring, the caller-override filter, the size
 tie-break, the 45-day boundary, the single-company case, period ordering, the fiscal-year label rule, never-override cap fill, the model-asked condition,
@@ -1113,6 +1165,8 @@ cassettes replaying real 2026-10-01 response shapes), `test_llm_router.py` 15,
 `test_live_providers.py` 5 (marked `live`)
 
 ## Tests Passing
+P14 gate (per directory, coverage appended): **3276 passed** (2990 unit, 199 component, 34 integration, 53 faults; live skipped), coverage ~**95%** (gate 80%); `tools/calc_formulas` and `calc_registry` 100%, the other new modules 95-99% (the uncovered lines are defensive re-checks of conditions an earlier guard already rejects).
+
 P13 gate (per directory, coverage appended): 3159 passed (2873 unit, 199 component, 34 integration, 53 faults), live skipped, coverage 95% (gate 80%); every new
 `tools/peer_*` module 96-100% (the uncovered lines are defensive parse branches). `ARA_LIVE=1 pytest -m live tests/component/test_peer_live.py`: 4/4.
 
@@ -1142,6 +1196,7 @@ by its own 36 tests rather than measured by the coverage gate.
 (none)
 
 ## Known Limitations
+- T12: no derived-Q4, TTM or calendarisation operation (TD-074); DCF is end-of-year/Gordon only with policy-default warning and grid steps (TD-076); period tolerances are policy defaults (TD-077); ROIC invested capital is the caller's definition (TD-078); the T09 adapter does no unit checks (TD-075).
 - T09: policy-default thresholds (TD-067); two segment layouts, one group (TD-068); derived metrics wait for P14 (TD-069); no SIC enumeration (TD-070); FMP's free plan
   serves few mid-caps (TD-071); no calendarisation (TD-072); no market share (TD-073).
 - T08: fallback steps yfinance/web not implemented (TD-061); two officer layouts only (TD-062); FMP list undated, thin for new listings (TD-063);
@@ -1195,6 +1250,8 @@ by its own 36 tests rather than measured by the coverage gate.
 - Only two of four configured LLM providers have adapters (TD-016).
 
 ## Architectural Decisions
+P14: **ADR-053** (one deterministic engine: Decimal in a trapped context, fractions as ratio, failure as `CalcError`); **ADR-054** (formula documentation is data, cross-checked against the registry);
+**ADR-055** (T09 uses the engine by default through `DecimalCalculator`).
 See docs/DECISIONS.md. P13: **ADR-050** (T09 composes T08/T04/T01 and scores peers on SEC's SIC without enumerating by it; no size evidence = zero proximity),
 **ADR-051** (fiscal misalignment flagged in days, never adjusted; derived metrics wait for the engine behind a defined contract), **ADR-052** (segment mapping
 in config, parsed from the 10-K's own table, comparability on every cell).
@@ -1292,6 +1349,8 @@ was re-checked against the providers' own documentation on 2026-10-02 and found 
 now carries three dated evidence URLs; it stays a residual candidate because the inner JSON Schema
 really is shared and the advice is sound (ADR-022).
 
+P14 re-verified every formula the engine implements against independent references: no new error (ERROR_LOG "P14 verification note"); the source's FCF, ROE and DCF statements are correct, with ROE's average-vs-closing basis made explicit.
+
 Error categories found: one formula (E1), one ranking (E2), one date/regulatory (E3), one
 regulatory form (E4), two API specifications (E5, E6), one internal logic (E7). The document's
 "flawed logic in code examples" category was investigated by executing the LangGraph sample; the
@@ -1329,6 +1388,7 @@ Not started (P38–P41).
 | docs/tools/peer_comparison.md | P13: T09 spec — selection and its evidence, the ranked matrix and tie rules, fiscal-alignment flags, the calculation-engine contract, segment mode with caveats, status table |
 | docs/tools/company_profile.md | P12: T08 spec — sources and precedence, per-field origins, conflict kinds with the real Apple CEO example, entity guard, new-IPO and private paths, officer-parsing limits, verified behaviour |
 | docs/tools/news_sentiment.md | P11: T05 spec — pipeline, the two models and why one per call, the finance lexicon and its evidence, aggregation maths, grounded summaries, status table, rights, verified behaviour, known limits |
+| docs/tools/calculation_engine.md | P14: T12 spec - 29 formulas, evidence-backed inputs, validation, `CalcError`, DCF and sensitivity grid, the T09 hook, tests and mutation check |
 | docs/tools/financial_data_api.md | P08: T04 spec — providers and tiers, input/output, normalisation rules with the real payload behind each, reconciliation statuses and the observed divergences, errors, metering, limits |
 | docs/tools/sec_filing_search.md | P07: T01 spec — input/output, provenance, parsing method, errors, SEC compliance, known limits |
 | docs/tool_registry.md | P05: the pipeline and its ordering rationale, the FR-008 mechanism, cache/TTL and budget policy, the three source errors bearing on the prompt, and what stays inert until P33-P35 |
@@ -1352,13 +1412,14 @@ Not started (P38–P41).
 - Record 10-min Loom (Challenge 4), rename/transfer repo, submit portal form — P57.
 
 ## Next Recommended Task
-P14 — Tool T12 `calculation_engine`. It is the dependency three tools are waiting on: T09 skips growth and segment margin until it exists
-(`tools/peer_derived.py` defines the contract it expects: `compute(operation, inputs) -> Decimal | None` with `growth` and `ratio`), T04 owes a derived
-Q4 (TD-038), and PRD §42 lists "peer rankings" and statistical summaries that T09 currently implements (TD-069). Build the engine to return result +
-formula + inputs + units + evidence ids, wire it into T09 through `PeerComparisonTool(calculator=...)`, and re-point TD-038, TD-069 and TD-072. Note ERROR_LOG
-E7: the manifest unlocks it after Challenge 6 while Challenge 4 needs it; the default run mode (ADR-012) keeps it available.
+P15 - Vector DB, chunkers, T06/T07 (see the task register). P14's leftovers are TD-074 (derived Q4, TTM and calendarisation, which TD-038 and TD-072 wait on), TD-069 (T09 still has its own ranking and statistics, which duplicate the engine's) and TD-075 (the T09 adapter does no unit checks). Note ERROR_LOG E7: the manifest unlocks the engine after Challenge 6 although Challenge 4 needs it; the default run mode (ADR-012) keeps it available.
 
 ## Last Validation
+P14 gate (venv Python 3.13.3, 2026-10-07): `ruff check` ✓, `ruff format --check` ✓ (268 files), mypy strict ✓ (261 files), lint-imports 2/2 KEPT,
+`export_schemas.py --check` current (47 schemas), `check_ledger.py` OK; pytest per directory with appended coverage: **3276 passed** (2990 unit, 199 component, 34 integration, 53 faults; live skipped), coverage ~**95%** (gate 80%).
+Baseline before P14: 3159 passed. No live test: the tool is local and spends no quota (`ARA_LIVE` not applicable).
+Mutation check: 26 mutations of the P14 rules, 25 caught, 1 equivalent (`x * 1`).
+
 P13 gate (venv Python 3.13.3, 2026-10-06): `ruff check` ✓, `ruff format --check` ✓ (257 files), mypy strict ✓ (250 files), lint-imports 2/2 KEPT,
 `export_schemas.py --check` current, `check_ledger.py` OK; pytest per directory with appended coverage: **3159 passed** (2873 unit, 199 component, 34 integration,
 53 faults), coverage ~**95%** (gate 80%). Baseline before P13: 2906 passed.
@@ -1415,4 +1476,4 @@ Live (P02, unchanged): `ARA_LIVE=1 scripts/verify_quotas.py` → 5/5 configured 
 `ARA_LIVE=1 pytest -m live` → 5 passed.
 
 ## Last Updated
-2026-10-06 (P13)
+2026-10-07 (P14)

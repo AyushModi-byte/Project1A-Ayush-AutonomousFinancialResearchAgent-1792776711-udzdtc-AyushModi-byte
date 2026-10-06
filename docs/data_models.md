@@ -523,6 +523,8 @@ A deterministic calculation and everything needed to re-check it (PRD §42, AD-3
 | `result` | `Quantity` | yes | - |
 | `warnings` | `tuple` | no | - |
 | `assumptions` | `tuple` | no | - |
+| `input_evidence` | `dict` | no | - |
+| `version` | `str` | no | min len 1; max len 20 |
 | `entity_id` | `str | None` | no | max len 32 |
 | `period` | `ara.models.primitives.Period | None` | no | - |
 

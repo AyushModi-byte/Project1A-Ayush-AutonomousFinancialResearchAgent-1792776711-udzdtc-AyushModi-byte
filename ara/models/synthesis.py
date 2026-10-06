@@ -270,6 +270,9 @@ class CalcRecord(AraModel):
         result: The outcome, with its own unit and scale.
         warnings: Conditions the caller should know about, e.g. a negative base for CAGR.
         assumptions: Stated assumptions, required for scenario work (CLAUDE.md §0.7).
+        input_evidence: Which evidence id each named input came from, so every operand is
+            traceable individually rather than only as a set.
+        version: Calculation-engine version that produced the record; a formula change bumps it.
     """
 
     calc_id: str = Field(min_length=2, max_length=40)
@@ -281,6 +284,8 @@ class CalcRecord(AraModel):
     result: Quantity
     warnings: tuple[str, ...] = ()
     assumptions: tuple[str, ...] = ()
+    input_evidence: dict[str, str] = Field(default_factory=dict)
+    version: str = Field(default="1.0.0", min_length=1, max_length=20)
     entity_id: str | None = Field(default=None, max_length=32)
     period: Period | None = None
 

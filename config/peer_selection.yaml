@@ -46,8 +46,8 @@ matrix:
   # position and the ranking is ascending (1 = lowest). The direction is published with every row.
   ascending_metrics: [DebtToEquity, InterestExpense]
   # Metrics that are derived from other periods or metrics and are therefore the calculation
-  # engine's (P14), not this tool's: name -> what it needs. Skipped, with the reason, until the
-  # engine is wired in.
+  # engine's (T12), not this tool's: name -> what it needs. Computed through the engine; skipped,
+  # with the reason, only when the tool is built without one.
   derived_metrics:
     RevenueGrowthYoY: {operation: growth, inputs: [Revenue], periods: 2}
     NetIncomeGrowthYoY: {operation: growth, inputs: [NetIncome], periods: 2}

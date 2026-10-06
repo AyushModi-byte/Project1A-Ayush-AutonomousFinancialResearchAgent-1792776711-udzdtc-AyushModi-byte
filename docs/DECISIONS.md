@@ -952,5 +952,31 @@ Record every important decision here. Do not change an accepted decision without
 - **Date:** 2026-10-06
 - **Status:** Accepted
 
+## ADR-053 - One deterministic engine: Decimal in a trapped context, results as fractions, failure as `CalcError`
+- **Context:** PRD section 42 forbids language-model arithmetic; T09 already needs growth and ratio, T04 owes derived figures, and the verifier (P31) must recompute numbers. A second implementation anywhere is how two reports disagree about one figure.
+- **Options considered:** (a) float arithmetic; (b) `Decimal` with the default context; (c) `Decimal` in a 34-digit context with `InvalidOperation`, `DivisionByZero` and `Overflow` trapped; (d) a symbolic/units library.
+- **Selected option:** (c). Every formula is a function over a `Calc` working state that records steps as it computes; inputs are validated and normalised first (names, unit family, currency, scale, percent, periods, finiteness); fractions are returned as `ratio` fractions (0.125 = 12.5%) with a percentage step; quotients and powers keep 12 decimal places, sums and differences stay exact. Anything undefined raises `CalcError` (class QUALITY, never retried).
+- **Reason:** exactness where floats are not (0.3 - 0.2), no silent NaN/inf, and an audit trail that is a by-product of the arithmetic rather than a second description that can drift. The context is entered per call with `localcontext`, so there is no module-level mutation.
+- **Trade-offs:** a negative growth base, zero interest expense, zero denominators and non-positive EPS/EBITDA/equity are errors rather than "n/a" numbers, so callers must disclose the gap; 12 places is a presentation choice; a units library would catch more but adds a dependency.
+- **Consequences:** `CalcType.RATIO` added; `CalcRecord` gains `version` and per-input `input_evidence`; schemas regenerated.
+- **Date:** 2026-10-07
+- **Status:** Accepted
+
+## ADR-054 - Formula documentation is data, loaded and cross-checked against the registry
+- **Context:** CLAUDE.md section 0.4 requires independent verification of formulas and ERROR_LOG requires the findings; the prompt requires every formula documented and tested.
+- **Selected option:** `tools/formulas.yaml` holds, per formula, the formula text the record carries, a definition, inputs, guards, references and a verification record (method, date, the source-text claim where there was one). `load_formula_docs()` fails if a registered formula is undocumented, documentation names no formula, a calculation type disagrees, or documented inputs differ from the declared ones. A meta-test fails if a registered formula has no Hypothesis property test.
+- **Reason:** "documented and tested" becomes an invariant. References not retrieved are labelled "named reference; not retrieved" rather than presented as evidence.
+- **Trade-offs:** references are secondary web sources for several formulas (primary standards are textbooks); the YAML was generated once and is maintained by hand.
+- **Date:** 2026-10-07
+- **Status:** Accepted
+
+## ADR-055 - `peer_comparison` uses the engine by default through `DecimalCalculator`, on plain numbers
+- **Context:** ADR-051 left derived metrics waiting for the engine and said P14 might need an adapter (TD-069).
+- **Selected option:** `DecimalCalculator.compute(operation, inputs)` runs the same `growth_yoy` and `ratio` formulas and returns `None` where the tool would raise; `PeerComparisonTool.create()` wires it by default. T09 keeps its own ranking and statistics (not reconciled in P14; TD-069 narrowed).
+- **Reason:** one definition of growth; T09's cells keep their own evidence (accession, URL, tier), so the adapter needs no evidence ids.
+- **Trade-offs:** the adapter receives bare numbers, so unit and period checks stay with T09's comparability logic (TD-075); two component tests that asserted "skipped, engine does not exist" now assert computed cells re-derived independently.
+- **Date:** 2026-10-07
+- **Status:** Accepted
+
 ## ADR template
 ADR ID · Decision · Context · Options considered · Selected option · Reason · Trade-offs · Consequences · Date · Status

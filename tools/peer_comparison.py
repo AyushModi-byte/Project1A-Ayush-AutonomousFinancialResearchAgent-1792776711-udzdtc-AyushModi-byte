@@ -18,9 +18,10 @@ cell with its reason, never a blank and never a guess.
 
 **Fiscal misalignment is flagged, not adjusted.** See :mod:`tools.peer_matrix`.
 
-**Derived metrics (growth, segment margin) wait for the calculation engine** (P14): without one they
-are listed in ``skipped_metrics`` with the dependency named; with one
-(:class:`~tools.peer_derived.CalculationEngine`) they are computed through it (TD-069).
+**Derived metrics (growth, segment margin) go through the calculation engine** (T12): ``create()``
+wires :class:`~tools.calculation_engine.DecimalCalculator` in, so they are computed with the same
+formulas as the tool. A tool built without one lists them in ``skipped_metrics`` with the dependency
+named (:class:`~tools.peer_derived.CalculationEngine`; TD-069).
 
 **Segment mode** (Challenge 4) compares a configured group's segments; see
 :mod:`tools.peer_segments`.
@@ -46,6 +47,7 @@ from ara.models.evidence import ToolResult
 from ara.models.primitives import Provenance
 from ara.ratelimit import ProviderRateLimiter
 from tools.base import BaseTool
+from tools.calculation_engine import DecimalCalculator
 from tools.company_profile import CompanyProfileTool
 from tools.fin_models import FinancialData, StatementType
 from tools.financial_api import FinancialDataApiTool
@@ -164,8 +166,9 @@ class PeerComparisonTool(BaseTool):
         """Assemble the tool over the production T08, T04 and T01 and FMP's peer endpoints.
 
         Pass the *same* ``limiter`` and ``governor`` the executor uses. ``router`` (an
-        :class:`agent.llm.router.LLMRouter`) enables model peer suggestions; ``calculator`` is the
-        calculation engine once P14 exists. ``http`` and ``edgar`` are injectable for tests.
+        :class:`agent.llm.router.LLMRouter`) enables model peer suggestions; ``calculator``
+        defaults to the calculation engine (T12), so growth and segment margins are computed, not
+        skipped. ``http`` and ``edgar`` are injectable for tests.
 
         Raises:
             ara.errors.ConfigError: ``SEC_CONTACT_EMAIL`` is unset.
@@ -203,7 +206,7 @@ class PeerComparisonTool(BaseTool):
             edgar_client,
             fmp=FmpPeerAdapter(fmp_http, settings, clock=resolved_clock),
             proposer=LlmPeerProposer(router) if router is not None else None,
-            calculator=calculator,
+            calculator=calculator if calculator is not None else DecimalCalculator(),
             clock=resolved_clock,
             closers=owned,
         )

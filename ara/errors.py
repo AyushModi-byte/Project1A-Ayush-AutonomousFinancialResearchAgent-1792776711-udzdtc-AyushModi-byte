@@ -27,6 +27,7 @@ __all__ = [
     "AraError",
     "BudgetExhaustedError",
     "CacheError",
+    "CalcError",
     "CircuitOpenError",
     "CircularReasoningError",
     "ConfigError",
@@ -337,6 +338,32 @@ class CacheError(AraError):
     """
 
     error_class = ErrorClass.TRANSIENT
+
+
+class CalcError(ToolError):
+    """A deterministic calculation cannot be performed on the inputs it was given (PRD §42).
+
+    Raised instead of returning NaN, infinity or a silently wrong number: a zero denominator, a
+    negative CAGR base, mismatched units or periods, an unsourced input. Classed ``QUALITY`` because
+    the call succeeded and the *data* is what cannot be used; it is never retried, and the caller's
+    recovery is to disclose the metric as unavailable.
+
+    Args:
+        message: What was wrong and what the caller can do about it.
+        tool: Tool id; defaults to the engine.
+        context: Extra structured detail.
+    """
+
+    error_class = ErrorClass.QUALITY
+
+    def __init__(
+        self,
+        message: str,
+        *,
+        tool: str = "calculation_engine",
+        context: dict[str, object] | None = None,
+    ) -> None:
+        super().__init__(message, tool=tool, context=context)
 
 
 class QuotaExhaustedError(ToolError):

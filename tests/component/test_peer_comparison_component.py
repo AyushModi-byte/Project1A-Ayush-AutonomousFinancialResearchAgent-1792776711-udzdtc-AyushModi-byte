@@ -16,11 +16,12 @@ asserted is what the tool does with them: choose, align, rank, flag, cite.
 from __future__ import annotations
 
 from datetime import UTC, date, datetime
+from decimal import Decimal
 from typing import Any
 
 import pytest
 
-from ara.models.enums import ToolStatus
+from ara.models.enums import ToolStatus, Unit
 from tests.component.peer_support import MATRIX, SEGMENT, SELECTION, make_rig, replay
 from tests.fixtures.tools import FakeSleeper
 from tools.peer_choose import choose_peers
@@ -175,7 +176,7 @@ async def test_the_result_is_identical_on_a_second_run_over_the_same_recordings(
     assert first.data == second.data
 
 
-async def test_growth_is_skipped_with_its_dependency_because_the_engine_does_not_exist_yet(
+async def test_growth_is_computed_by_the_calculation_engine_from_the_cells_values(
     fake_sleeper: FakeSleeper,
 ) -> None:
     async with make_rig(fake_sleeper) as rig:
@@ -184,11 +185,17 @@ async def test_growth_is_skipped_with_its_dependency_because_the_engine_does_not
                 "peer_comparison", {**ARGS, "metrics": ["Revenue", "RevenueGrowthYoY"]}
             )
     d = data_of(result)
-    assert result.status is ToolStatus.PARTIAL
-    assert [s.metric for s in d.skipped_metrics] == ["RevenueGrowthYoY"]
-    assert d.skipped_metrics[0].depends_on == "calculation_engine"
-    assert d.calculation_engine_available is False
-    assert [r.metric for r in d.rows] == ["Revenue"]
+    assert d.calculation_engine_available is True
+    assert not d.skipped_metrics
+    assert [r.metric for r in d.rows] == ["Revenue", "RevenueGrowthYoY"]
+    growth = next(r for r in d.rows if r.metric == "RevenueGrowthYoY")
+    computed = [c for c in growth.cells if c.value is not None]
+    assert computed
+    for cell in computed:
+        assert cell.provider == "calculation_engine"
+        assert cell.derived is True
+        assert cell.unit is Unit.RATIO
+        assert (cell.source_field or "").startswith("derived: growth(")
 
 
 # =================================================================================== selection
@@ -379,7 +386,7 @@ async def test_the_prior_year_figures_are_kept_for_the_engines_growth_rates(
     assert by["AMZN"].fiscal_year == 2025
 
 
-async def test_segment_margin_is_skipped_without_the_engine_with_the_dependency_named(
+async def test_segment_margin_is_operating_income_over_revenue_through_the_engine(
     fake_sleeper: FakeSleeper,
 ) -> None:
     async with make_rig(fake_sleeper) as rig:
@@ -389,12 +396,27 @@ async def test_segment_margin_is_skipped_without_the_engine_with_the_dependency_
                 {
                     "mode": "segment",
                     "segment_group": "cloud_infrastructure",
-                    "metrics": ["SegmentRevenue", "SegmentOperatingMargin"],
+                    "metrics": [
+                        "SegmentRevenue",
+                        "SegmentOperatingIncome",
+                        "SegmentOperatingMargin",
+                    ],
                 },
             )
     d = data_of(result)
-    assert [s.metric for s in d.skipped_metrics] == ["SegmentOperatingMargin"]
-    assert d.skipped_metrics[0].depends_on == "calculation_engine"
+    assert not d.skipped_metrics
+    rows = {r.metric: {c.ticker: c for c in r.cells} for r in d.rows}
+    margins = [c for c in rows["SegmentOperatingMargin"].values() if c.value is not None]
+    assert margins
+    for cell in margins:
+        income = rows["SegmentOperatingIncome"][cell.ticker].value
+        revenue = rows["SegmentRevenue"][cell.ticker].value
+        assert income is not None
+        assert revenue is not None
+        assert cell.value is not None
+        # the same arithmetic checked independently; the engine keeps 12 decimal places
+        assert abs(cell.value - income / revenue) < Decimal("1e-12")
+        assert cell.provider == "calculation_engine"
 
 
 @pytest.mark.parametrize("group", ["not_a_group", "Cloud_Infrastructure"])

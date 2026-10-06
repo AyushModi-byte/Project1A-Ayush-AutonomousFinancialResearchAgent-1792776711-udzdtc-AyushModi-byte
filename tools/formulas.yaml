@@ -1,0 +1,613 @@
+# Formula documentation for the calculation engine (T12; PRD section 42).
+# Loaded and cross-checked against tools/calc_registry.py: every registered formula must appear
+# here and nothing else may. `verification` records how the DEFINITION was checked (CLAUDE.md
+# section 0.4); the arithmetic is proved by tests/unit/test_calc_*.py. References marked 'named
+# reference; not retrieved' were not opened during the audit and are cited as reading, not evidence.
+engine_version: 1.0.0
+formulas:
+- id: growth_yoy
+  title: Year-over-year growth
+  calc_type: growth_yoy
+  formula: current / prior - 1
+  definition: Percentage change of a flow or balance from the prior period to the current one, as a fraction
+    (0.10 = 10%). The two periods are one year apart.
+  inputs:
+    current: value for the later period
+    prior: value for the comparison period
+  result_unit: ratio (fraction)
+  guards: &id001
+  - prior = 0 -> CalcError (undefined)
+  - prior < 0 -> CalcError (no agreed sign convention; report the absolute change)
+  - 'periods: ends 350-380 days apart (YoY) / 75-107 (QoQ) and similar length, when both periods are supplied'
+  - unit, currency and scale must match (scale is normalised)
+  references:
+  - title: CFA Institute - Financial Statement Analysis curriculum (named reference; not retrieved in
+      this audit)
+  - title: Corporate Finance Institute - Compound growth rate
+    url: https://corporatefinanceinstitute.com/learn/resources/wealth-management/compound-growth-rate
+  verification:
+    method: Definition cross-checked on 2026-10-07 against the retrieved web references listed, which
+      agree with each other; arithmetic proved by known-value and hypothesis tests in tests/unit/test_calc_*.py.
+    date: '2026-10-07'
+- id: growth_qoq
+  title: Quarter-over-quarter growth
+  calc_type: growth_qoq
+  formula: current / prior - 1
+  definition: Percentage change of a flow or balance from the prior period to the current one, as a fraction
+    (0.10 = 10%). The two periods are consecutive quarters; no seasonal adjustment is made.
+  inputs:
+    current: value for the later quarter
+    prior: value for the preceding quarter
+  result_unit: ratio (fraction)
+  guards: *id001
+  references:
+  - title: CFA Institute - Financial Statement Analysis curriculum (named reference; not retrieved in
+      this audit)
+  verification:
+    method: Definition cross-checked on 2026-10-07 against the retrieved web references listed, which
+      agree with each other; arithmetic proved by known-value and hypothesis tests in tests/unit/test_calc_*.py.
+    date: '2026-10-07'
+- id: cagr
+  title: Compound annual growth rate
+  calc_type: cagr
+  formula: (end / begin) ** (1 / years) - 1
+  definition: Constant yearly rate that takes the beginning value to the ending value over the stated
+    number of years. `years` is the number of periods BETWEEN the two values, not the number of data points
+    (five annual figures span four years).
+  inputs:
+    begin: value at the start
+    end: value at the end
+  result_unit: ratio (fraction)
+  guards:
+  - begin <= 0 -> CalcError (a negative or zero base has no real compound rate)
+  - end < 0 -> CalcError
+  - params.years > 0 required; < 1 year warns that annualising extrapolates
+  - unit, currency and scale must match
+  references:
+  - title: Wikipedia - Compound annual growth rate
+    url: https://en.wikipedia.org/wiki/CAGR
+  - title: Corporate Finance Institute - Compound growth rate
+    url: https://corporatefinanceinstitute.com/learn/resources/wealth-management/compound-growth-rate
+  - title: Wolfram Formula Repository - Compound Annual Growth Rate
+    url: https://resources.wolframcloud.com/FormulaRepository/resources/Compound-Annual-Growth-Rate
+  verification:
+    method: Definition cross-checked on 2026-10-07 against the retrieved web references listed, which
+      agree with each other; arithmetic proved by known-value and hypothesis tests in tests/unit/test_calc_*.py.
+    date: '2026-10-07'
+- id: margin_gross
+  title: Gross margin
+  calc_type: margin
+  formula: gross_profit / revenue
+  definition: Profit measure divided by revenue, as a fraction of revenue. Gross profit is revenue less
+    cost of revenue.
+  inputs:
+    gross_profit: revenue minus cost of revenue
+    revenue: revenue for the same period
+  result_unit: ratio (fraction)
+  guards:
+  - revenue <= 0 -> CalcError
+  - margin above 100% warns (check scale)
+  - periods of numerator and revenue must match (start and end within 7 days)
+  - gross_profit > revenue -> CalcError
+  references:
+  - title: CFA Institute - Financial Statement Analysis curriculum (named reference; not retrieved in
+      this audit)
+  - title: Brealey, Myers & Allen - Principles of Corporate Finance (named textbook; not retrieved in
+      this audit)
+  verification:
+    method: Standard definition; arithmetic proved by tests. Not web-retrieved in this audit.
+    date: '2026-10-07'
+- id: margin_operating
+  title: Operating margin
+  calc_type: margin
+  formula: operating_income / revenue
+  definition: Profit measure divided by revenue, as a fraction of revenue. Operating income is revenue
+    less operating expenses, before interest and tax.
+  inputs:
+    operating_income: operating income (GAAP)
+    revenue: revenue for the same period
+  result_unit: ratio (fraction)
+  guards: &id002
+  - revenue <= 0 -> CalcError
+  - margin above 100% warns (check scale)
+  - periods of numerator and revenue must match (start and end within 7 days)
+  references:
+  - title: CFA Institute - Financial Statement Analysis curriculum (named reference; not retrieved in
+      this audit)
+  - title: Brealey, Myers & Allen - Principles of Corporate Finance (named textbook; not retrieved in
+      this audit)
+  verification:
+    method: Standard definition; arithmetic proved by tests. Not web-retrieved in this audit.
+    date: '2026-10-07'
+- id: margin_net
+  title: Net margin
+  calc_type: margin
+  formula: net_income / revenue
+  definition: Profit measure divided by revenue, as a fraction of revenue. Net income is after interest
+    and tax.
+  inputs:
+    net_income: net income per the statements
+    revenue: revenue for the same period
+  result_unit: ratio (fraction)
+  guards: *id002
+  references:
+  - title: CFA Institute - Financial Statement Analysis curriculum (named reference; not retrieved in
+      this audit)
+  - title: Brealey, Myers & Allen - Principles of Corporate Finance (named textbook; not retrieved in
+      this audit)
+  verification:
+    method: Standard definition; arithmetic proved by tests. Not web-retrieved in this audit.
+    date: '2026-10-07'
+- id: ebitda
+  title: EBITDA (built from operating income)
+  calc_type: ebitda
+  formula: operating_income + depreciation_amortization
+  definition: Earnings before interest, taxes, depreciation and amortisation, built up from operating
+    income by adding back D&A. A non-GAAP measure; companies differ in other add-backs, none of which
+    are made here.
+  inputs:
+    operating_income: operating income
+    depreciation_amortization: D&A as a positive amount
+  result_unit: currency
+  guards:
+  - depreciation_amortization < 0 -> CalcError (supply the add-back as a positive amount)
+  - always warns that EBITDA is non-GAAP
+  references:
+  - title: CFA Institute - Financial Statement Analysis curriculum (named reference; not retrieved in
+      this audit)
+  - title: Corporate Finance Institute - Enterprise Value (EV)
+    url: https://corporatefinanceinstitute.com/resources/valuation/what-is-enterprise-value-ev/
+  verification:
+    method: Build-up from operating income is the common practitioner definition; cross-checked against
+      the EV/EBITDA references. Arithmetic proved by tests.
+    date: '2026-10-07'
+- id: ebitda_margin
+  title: EBITDA margin
+  calc_type: ebitda_margin
+  formula: ebitda / revenue
+  definition: Profit measure divided by revenue, as a fraction of revenue.
+  inputs:
+    ebitda: EBITDA for the period
+    revenue: revenue for the same period
+  result_unit: ratio (fraction)
+  guards: *id002
+  references:
+  - title: CFA Institute - Financial Statement Analysis curriculum (named reference; not retrieved in
+      this audit)
+  verification:
+    method: Standard definition; arithmetic proved by tests. Not web-retrieved in this audit.
+    date: '2026-10-07'
+- id: roe
+  title: Return on equity
+  calc_type: roe
+  formula: net_income / average(equity_begin, equity_end)
+  definition: 'Net income over average shareholders'' equity. With no opening balance the closing balance
+    is used and the result says so. NOTE: the project source text states ROE as net income divided by
+    shareholders'' equity without saying average or closing; both are accepted here and the basis is recorded
+    on every result.'
+  inputs:
+    net_income: net income for the period
+    equity_end: equity at period end
+    equity_begin: equity at the start (optional; enables the average)
+  result_unit: ratio (fraction)
+  guards: &id003
+  - balances must be > 0 (a return on zero or negative equity/assets/capital is not meaningful)
+  - if the opening balance is omitted the closing balance is used and the result is warned as not average-based
+  - 'period check: balances at the flow''s end; opening balance at the day before its start (+/- 7 days)'
+  references:
+  - title: CFA Institute - Financial Statement Analysis curriculum (named reference; not retrieved in
+      this audit)
+  - title: Brealey, Myers & Allen - Principles of Corporate Finance (named textbook; not retrieved in
+      this audit)
+  verification:
+    method: Definition cross-checked on 2026-10-07 against the retrieved web references listed, which
+      agree with each other; arithmetic proved by known-value and hypothesis tests in tests/unit/test_calc_*.py.
+    date: '2026-10-07'
+    source_text_claim: 'source Appendix: ''ROE: Net Income divided by Shareholders'' Equity'' (ledger
+      APP-08) - consistent, but unspecific about the average'
+- id: roa
+  title: Return on assets
+  calc_type: roa
+  formula: net_income / average(assets_begin, assets_end)
+  definition: Net income over average total assets.
+  inputs:
+    net_income: net income for the period
+    assets_end: total assets at period end
+    assets_begin: total assets at the start (optional)
+  result_unit: ratio (fraction)
+  guards: *id003
+  references:
+  - title: CFA Institute - Financial Statement Analysis curriculum (named reference; not retrieved in
+      this audit)
+  verification:
+    method: Definition cross-checked on 2026-10-07 against the retrieved web references listed, which
+      agree with each other; arithmetic proved by known-value and hypothesis tests in tests/unit/test_calc_*.py.
+    date: '2026-10-07'
+- id: roic
+  title: Return on invested capital
+  calc_type: roic
+  formula: NOPAT / average(invested_capital_begin, invested_capital_end); NOPAT = operating_income x (1
+    - tax_rate)
+  definition: After-tax operating profit over average invested capital. Supply NOPAT directly, or operating
+    income and a tax rate. Invested capital is defined differently by different sources (debt + equity
+    - cash is common); the caller supplies it and the result warns so.
+  inputs:
+    nopat: net operating profit after tax (alternative to operating_income + tax_rate)
+    operating_income: operating income
+    tax_rate: tax rate as a fraction in [0, 1)
+    invested_capital_end: invested capital at period end
+    invested_capital_begin: invested capital at the start (optional)
+  result_unit: ratio (fraction)
+  guards:
+  - balances must be > 0 (a return on zero or negative equity/assets/capital is not meaningful)
+  - if the opening balance is omitted the closing balance is used and the result is warned as not average-based
+  - 'period check: balances at the flow''s end; opening balance at the day before its start (+/- 7 days)'
+  - exactly one of nopat or operating_income must be given
+  - tax_rate outside [0, 1) -> CalcError
+  references:
+  - title: Corporate Finance Institute - What is ROIC
+    url: https://corporatefinanceinstitute.com/resources/accounting/what-is-roic
+  - title: Damodaran on ROIC (NYU Stern)
+    url: https://www.stern.nyu.edu/experience-stern/news/professor-aswath-damodaran-discusses-return-invested-capital-roic-financial-metric.md
+  - title: 'Koller, Goedhart & Wessels (McKinsey) - Valuation: Measuring and Managing the Value of Companies
+      (named textbook; not retrieved)'
+  verification:
+    method: Definition cross-checked on 2026-10-07 against the retrieved web references listed, which
+      agree with each other; arithmetic proved by known-value and hypothesis tests in tests/unit/test_calc_*.py.
+    date: '2026-10-07'
+- id: free_cash_flow
+  title: Free cash flow
+  calc_type: free_cash_flow
+  formula: operating_cash_flow - capital_expenditures
+  definition: 'Cash from operations less spending on property, plant and equipment. Capex is supplied
+    as a POSITIVE amount of spending: the cash-flow statement shows it negative, and subtracting that
+    negative would add it back.'
+  inputs:
+    operating_cash_flow: net cash from operating activities
+    capital_expenditures: capital spending as a positive amount
+  result_unit: currency
+  guards:
+  - capital_expenditures < 0 -> CalcError (sign guard)
+  - negative result warns
+  - periods must match
+  references:
+  - title: Practitioner definitions retrieved by web search on 2026-10-07 (FCF = operating cash flow -
+      capital expenditures)
+  - title: Brealey, Myers & Allen - Principles of Corporate Finance (named textbook; not retrieved in
+      this audit)
+  verification:
+    method: Definition cross-checked on 2026-10-07 against the retrieved web references listed, which
+      agree with each other; arithmetic proved by known-value and hypothesis tests in tests/unit/test_calc_*.py.
+    date: '2026-10-07'
+    source_text_claim: 'source Appendix: ''FCF calculated as Operating Cash Flow minus Capital Expenditures''
+      (ledger APP-06) - correct'
+- id: debt_to_equity
+  title: Debt to equity
+  calc_type: leverage
+  formula: total_debt / total_equity
+  definition: Total debt relative to shareholders' equity. Which liabilities count as debt is the caller's
+    decision.
+  inputs:
+    total_debt: total borrowings (positive)
+    total_equity: shareholders' equity
+  result_unit: ratio (multiple)
+  guards:
+  - total_equity <= 0 -> CalcError
+  - total_debt < 0 -> CalcError
+  references:
+  - title: CFA Institute - Financial Statement Analysis curriculum (named reference; not retrieved in
+      this audit)
+  - title: Brealey, Myers & Allen - Principles of Corporate Finance (named textbook; not retrieved in
+      this audit)
+  verification:
+    method: Standard definition; arithmetic proved by tests. Not web-retrieved in this audit.
+    date: '2026-10-07'
+- id: net_debt_to_ebitda
+  title: Net debt to EBITDA
+  calc_type: leverage
+  formula: (total_debt - cash) / ebitda
+  definition: 'Debt less cash relative to EBITDA: a rough count of years of EBITDA needed to repay net
+    debt.'
+  inputs:
+    total_debt: total borrowings
+    cash: cash and equivalents
+    ebitda: EBITDA for the period
+  result_unit: ratio (multiple)
+  guards:
+  - ebitda <= 0 -> CalcError
+  - cash > debt warns (net cash; negative ratio)
+  references:
+  - title: Corporate Finance Institute - Net Debt/EBITDA ratio
+    url: https://corporatefinanceinstitute.com/resources/valuation/net-debt-ebitda-ratio/
+  verification:
+    method: Definition cross-checked on 2026-10-07 against the retrieved web references listed, which
+      agree with each other; arithmetic proved by known-value and hypothesis tests in tests/unit/test_calc_*.py.
+    date: '2026-10-07'
+- id: interest_coverage
+  title: Interest coverage
+  calc_type: coverage
+  formula: ebit / interest_expense
+  definition: How many times operating earnings cover interest expense.
+  inputs:
+    ebit: earnings before interest and tax
+    interest_expense: interest expense as a positive amount
+  result_unit: ratio (multiple)
+  guards:
+  - interest_expense = 0 -> CalcError (undefined, not infinite)
+  - interest_expense < 0 -> CalcError (sign)
+  - negative EBIT warns
+  references:
+  - title: Wall Street Prep - Interest coverage ratio
+    url: https://www.wallstreetprep.com/knowledge/interest-coverage-ratio/
+  verification:
+    method: Definition cross-checked on 2026-10-07 against the retrieved web references listed, which
+      agree with each other; arithmetic proved by known-value and hypothesis tests in tests/unit/test_calc_*.py.
+    date: '2026-10-07'
+- id: pe_ttm
+  title: Price-to-earnings (trailing twelve months)
+  calc_type: pe_ratio
+  formula: price / eps
+  definition: Share price over earnings per share. EPS is the reported trailing-twelve-month figure.
+  inputs:
+    price: price per share
+    eps: trailing EPS per share
+  result_unit: ratio (multiple)
+  guards:
+  - eps <= 0 -> CalcError (not meaningful)
+  - price <= 0 -> CalcError
+  - price and EPS must share a currency
+  references:
+  - title: CFA Institute - Financial Statement Analysis curriculum (named reference; not retrieved in
+      this audit)
+  - title: Brealey, Myers & Allen - Principles of Corporate Finance (named textbook; not retrieved in
+      this audit)
+  verification:
+    method: Standard definition; arithmetic proved by tests. Not web-retrieved in this audit.
+    date: '2026-10-07'
+- id: pe_forward
+  title: Price-to-earnings (forward)
+  calc_type: pe_ratio
+  formula: price / forward_eps
+  definition: Share price over earnings per share. EPS is an analyst estimate; the result warns that it
+    rests on an estimate.
+  inputs:
+    price: price per share
+    eps: forward (estimated) EPS per share
+  result_unit: ratio (multiple)
+  guards:
+  - eps <= 0 -> CalcError
+  - always warns that forward EPS is an estimate
+  references:
+  - title: CFA Institute - Financial Statement Analysis curriculum (named reference; not retrieved in
+      this audit)
+  verification:
+    method: Standard definition; arithmetic proved by tests. Not web-retrieved in this audit.
+    date: '2026-10-07'
+- id: ev_ebitda
+  title: Enterprise value to EBITDA
+  calc_type: ev_ebitda
+  formula: (market_cap + total_debt + preferred_equity + noncontrolling_interest - cash) / ebitda
+  definition: Enterprise value built from its parts over EBITDA. Preferred equity and noncontrolling interest
+    are optional; when absent the result warns that EV excludes them.
+  inputs:
+    market_cap: equity market value
+    total_debt: total borrowings
+    cash: cash and equivalents
+    ebitda: EBITDA for the period
+    preferred_equity: preferred stock (optional)
+    noncontrolling_interest: minority interest (optional)
+  result_unit: ratio (multiple)
+  guards:
+  - ebitda <= 0 -> CalcError
+  - EV <= 0 -> CalcError
+  - negative debt/cash/preferred/minority -> CalcError
+  references:
+  - title: Corporate Finance Institute - Enterprise Value (EV)
+    url: https://corporatefinanceinstitute.com/resources/valuation/what-is-enterprise-value-ev/
+  verification:
+    method: Definition cross-checked on 2026-10-07 against the retrieved web references listed, which
+      agree with each other; arithmetic proved by known-value and hypothesis tests in tests/unit/test_calc_*.py.
+    date: '2026-10-07'
+- id: efficiency_ratio
+  title: Efficiency ratio (banks)
+  calc_type: efficiency_ratio
+  formula: noninterest_expense / (net_interest_income + noninterest_income)
+  definition: Overhead per unit of net revenue for a bank; lower is better. Defined for banks and not
+    comparable with other sectors.
+  inputs:
+    noninterest_expense: noninterest expense (positive)
+    net_interest_income: net interest income
+    noninterest_income: noninterest income
+  result_unit: ratio (fraction)
+  guards:
+  - net revenue <= 0 -> CalcError
+  - always warns it is bank-specific
+  references:
+  - title: BankRegReports - Efficiency ratio
+    url: https://www.bankregreports.com/glossary/efficiency-ratio/
+  - title: BankRegReports - What is the efficiency ratio
+    url: https://www.bankregreports.com/blog/what-is-the-efficiency-ratio/
+  verification:
+    method: Definition cross-checked on 2026-10-07 against the retrieved web references listed, which
+      agree with each other; arithmetic proved by known-value and hypothesis tests in tests/unit/test_calc_*.py.
+    date: '2026-10-07'
+- id: basis_point_delta
+  title: Change in basis points
+  calc_type: basis_point_delta
+  formula: (to_value - from_value) x 10000
+  definition: Difference between two rates in basis points; 1 bp = 0.01 percentage point. Percent inputs
+    are converted to fractions first.
+  inputs:
+    from_value: earlier rate (ratio or percent)
+    to_value: later rate (same unit)
+  result_unit: basis_points
+  guards:
+  - both inputs must be ratio or percent and the same unit
+  references:
+  - title: CFA Institute - Financial Statement Analysis curriculum (named reference; not retrieved in
+      this audit)
+  verification:
+    method: Definition of a basis point (1/100 of a percent = 0.0001); arithmetic proved by tests.
+    date: '2026-10-07'
+- id: dcf
+  title: Discounted cash flow (scenario)
+  calc_type: dcf
+  formula: EV = sum(FCF_t / (1+WACC)**t) + [FCF_N x (1+g_T) / (WACC - g_T)] / (1+WACC)**N
+  definition: Enterprise value of a free-cash-flow path under the caller's stated growth, WACC and terminal
+    growth, with end-of-year discounting and a Gordon-growth terminal value. A scenario illustration,
+    labelled INTERPRETATION; the engine estimates no assumption and every one is recorded on the result.
+    Optional net_debt and shares add equity value and per-share steps.
+  inputs:
+    base_fcf: base-year free cash flow, from evidence
+    net_debt: net debt (optional)
+    shares: share count (optional)
+  result_unit: currency
+  guards:
+  - base_fcf <= 0 -> CalcError
+  - wacc <= 0 -> CalcError
+  - terminal_growth >= wacc -> CalcError (terminal value infinite or negative)
+  - assumptions are mandatory and recorded
+  - terminal value above 75% of EV warns
+  references:
+  - title: Breaking Into Wall Street - DCF terminal value, Gordon growth
+    url: https://breakingintowallstreet.com/kb/discounted-cash-flow-analysis-dcf/dcf-terminal-value/
+  - title: 'Koller, Goedhart & Wessels (McKinsey) - Valuation: Measuring and Managing the Value of Companies
+      (named textbook; not retrieved)'
+  verification:
+    method: Definition cross-checked on 2026-10-07 against the retrieved web references listed, which
+      agree with each other; arithmetic proved by known-value and hypothesis tests in tests/unit/test_calc_*.py.
+    date: '2026-10-07'
+    source_text_claim: 'source Appendix: ''DCF ... discounted using a discount rate (typically WACC)''
+      (ledger APP-09) - correct'
+- id: ratio
+  title: Generic ratio
+  calc_type: ratio
+  formula: numerator / denominator
+  definition: Quotient of two same-unit quantities, e.g. a segment margin. No interpretation is attached.
+  inputs:
+    numerator: any quantity
+    denominator: same unit; must be positive
+  result_unit: ratio (fraction)
+  guards:
+  - denominator <= 0 -> CalcError
+  - unit, currency must match
+  references:
+  - title: CFA Institute - Financial Statement Analysis curriculum (named reference; not retrieved in
+      this audit)
+  verification:
+    method: Arithmetic identity; proved by tests.
+    date: '2026-10-07'
+- id: stat_mean
+  title: Mean
+  calc_type: summary_statistics
+  formula: sum(x) / n
+  definition: Descriptive statistic over the labelled entries supplied; each entry carries its own evidence
+    id.
+  inputs: {}
+  result_unit: input unit
+  guards:
+  - all entries must share unit and currency
+  - n >= 1
+  references:
+  - title: NIST/SEMATECH e-Handbook of Statistical Methods (named reference; not retrieved)
+  verification:
+    method: Arithmetic identity; proved by tests and parity with Python's statistics module.
+    date: '2026-10-07'
+- id: stat_median
+  title: Median
+  calc_type: summary_statistics
+  formula: middle value of sorted x; mean of the two middle values if n is even
+  definition: Descriptive statistic over the labelled entries supplied; each entry carries its own evidence
+    id.
+  inputs: {}
+  result_unit: input unit
+  guards:
+  - all entries must share unit and currency
+  - n >= 1
+  references:
+  - title: NIST/SEMATECH e-Handbook of Statistical Methods (named reference; not retrieved)
+  verification:
+    method: Definition; proved by tests and parity with statistics.median.
+    date: '2026-10-07'
+- id: stat_stdev
+  title: Sample standard deviation
+  calc_type: summary_statistics
+  formula: sqrt(sum((x - mean)**2) / (n - 1))
+  definition: Descriptive statistic over the labelled entries supplied; each entry carries its own evidence
+    id. Sample (n - 1) deviation.
+  inputs: {}
+  result_unit: input unit
+  guards:
+  - all entries must share unit and currency
+  - n >= 2 -> else CalcError
+  references:
+  - title: NIST/SEMATECH e-Handbook of Statistical Methods (named reference; not retrieved)
+  verification:
+    method: Definition; proved by tests and parity with statistics.stdev.
+    date: '2026-10-07'
+- id: stat_percentile
+  title: Percentile (linear interpolation)
+  calc_type: summary_statistics
+  formula: sorted[k] + frac x (sorted[k+1] - sorted[k]), position = q/100 x (n - 1)
+  definition: Descriptive statistic over the labelled entries supplied; each entry carries its own evidence
+    id. Linear interpolation between closest ranks (NumPy default; Excel PERCENTILE.INC).
+  inputs: {}
+  result_unit: input unit
+  guards:
+  - all entries must share unit and currency
+  - 0 <= params.percentile <= 100
+  references:
+  - title: Hyndman & Fan (1996), Sample quantiles in statistical packages, The American Statistician 50(4),
+      type 7 (named reference; not retrieved)
+  verification:
+    method: Definition (Hyndman-Fan type 7); proved by tests.
+    date: '2026-10-07'
+- id: stat_min
+  title: Minimum
+  calc_type: summary_statistics
+  formula: min(x)
+  definition: Descriptive statistic over the labelled entries supplied; each entry carries its own evidence
+    id.
+  inputs: {}
+  result_unit: input unit
+  guards:
+  - all entries must share unit and currency
+  - n >= 1
+  references:
+  - title: Elementary definition
+  verification:
+    method: Arithmetic identity; proved by tests.
+    date: '2026-10-07'
+- id: stat_max
+  title: Maximum
+  calc_type: summary_statistics
+  formula: max(x)
+  definition: Descriptive statistic over the labelled entries supplied; each entry carries its own evidence
+    id.
+  inputs: {}
+  result_unit: input unit
+  guards:
+  - all entries must share unit and currency
+  - n >= 1
+  references:
+  - title: Elementary definition
+  verification:
+    method: Arithmetic identity; proved by tests.
+    date: '2026-10-07'
+- id: peer_rank
+  title: Peer rank (competition ranking)
+  calc_type: peer_ranking
+  formula: rank = 1 + count of entries strictly better than the target
+  definition: Position of one labelled entry among all, 1 = best under params.order. Ties share a rank
+    and the next rank is skipped (1, 2, 2, 4), so a tie is visible; the result warns when one exists.
+  inputs: {}
+  result_unit: count
+  guards:
+  - all entries must share unit and currency
+  - target must be one of the entries
+  - at least 2 entries
+  references:
+  - title: Standard competition ranking ('1224')
+  verification:
+    method: Definition; proved by tests.
+    date: '2026-10-07'

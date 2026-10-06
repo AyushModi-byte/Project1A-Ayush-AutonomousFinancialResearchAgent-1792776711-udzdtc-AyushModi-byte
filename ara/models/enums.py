@@ -319,6 +319,8 @@ class CalcType(StrEnum):
     BASIS_POINT_DELTA = "basis_point_delta"
     SUMMARY_STATISTICS = "summary_statistics"
     PEER_RANKING = "peer_ranking"
+    RATIO = "ratio"
+    """Generic quotient of two same-unit quantities, e.g. a segment margin (T09)."""
 
 
 class ReportSection(StrEnum):

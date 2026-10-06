@@ -221,3 +221,30 @@ document's warning that fiscal calendars differ from calendar quarters is **true
 pages were read in memory to build the parser and were not stored (copyright). The first live LLM call
 exposed a provider schema limit (API_VIABILITY section 17) and a wrong field name that a look-alike
 test double had hidden - both fixed and guarded.
+
+## P14 verification note (2026-10-07)
+**No new source error.** The formulas P14 implements were checked against independent references
+before being coded (CLAUDE.md section 0.4); each definition, its references and the date are in
+`tools/formulas.yaml` (`verification`). Findings:
+
+* **Source formulas agree with the standard definitions.** Ledger APP-06 (FCF = operating cash flow
+  minus capital expenditures), APP-08 (ROE = net income / shareholders' equity) and APP-09 (DCF
+  discounted at a rate, typically WACC) are correct and are implemented as stated, with the two
+  refinements below.
+* **ROE basis.** The source says "shareholders' equity" without saying average or closing. Standard
+  references define ROE on *average* equity, so the engine uses the average when an opening balance is
+  supplied, falls back to the closing balance **with a warning on the record** otherwise, and the
+  basis is visible in the steps. Same for ROA.
+* **CAGR exponent.** The standard formula is `(end / begin)^(1 / years) - 1`, where `years` is the
+  number of periods *between* the two values, not the number of data points (five annual figures span
+  four years). The engine takes `years` explicitly and records the assumption.
+* **Free cash flow sign.** Capex is negative on a cash-flow statement; subtracting that figure adds it
+  back. The engine requires capex as a positive amount and rejects a negative one.
+* **Gordon-growth terminal value** requires terminal growth below the discount rate; at or above it
+  the value is infinite or negative. The engine raises `CalcError` and the sensitivity grid shows such
+  a cell as undefined (`null`), never as zero or infinity.
+* **Efficiency ratio** is `noninterest expense / (net interest income + noninterest income)` and is a
+  bank measure; the engine warns on every use that it is not comparable with other sectors.
+* Standard-textbook definitions that were *not* web-retrieved (gross/operating/net margin, debt to
+  equity, P/E, basis points, descriptive statistics) are marked "not web-retrieved" in the YAML; their
+  arithmetic is proved by hand-worked tests and Hypothesis properties, not by citation.

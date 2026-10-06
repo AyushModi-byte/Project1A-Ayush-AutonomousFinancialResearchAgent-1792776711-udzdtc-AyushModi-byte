@@ -51,7 +51,8 @@
         "efficiency_ratio",
         "basis_point_delta",
         "summary_statistics",
-        "peer_ranking"
+        "peer_ranking",
+        "ratio"
       ],
       "title": "CalcType",
       "type": "string"
@@ -192,7 +193,7 @@
   "$id": "https://zetheta.local/ara-1/schemas/CalcRecord.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "A deterministic calculation and everything needed to re-check it (PRD §42, AD-3).\n\nArgs:\n    calc_id: Citation handle, referenced by claims alongside evidence ids.\n    calc_type: Operation performed.\n    inputs: Named inputs, each a validated :class:`~ara.models.primitives.Quantity`.\n    input_evidence_ids: Evidence the inputs came from. A calculation on unsourced inputs is not\n        verifiable, so at least one is required.\n    formula: Human-readable formula, e.g. ``(end / start) ** (1 / years) - 1``.\n    steps: Intermediate values.\n    result: The outcome, with its own unit and scale.\n    warnings: Conditions the caller should know about, e.g. a negative base for CAGR.\n    assumptions: Stated assumptions, required for scenario work (CLAUDE.md §0.7).",
+  "description": "A deterministic calculation and everything needed to re-check it (PRD §42, AD-3).\n\nArgs:\n    calc_id: Citation handle, referenced by claims alongside evidence ids.\n    calc_type: Operation performed.\n    inputs: Named inputs, each a validated :class:`~ara.models.primitives.Quantity`.\n    input_evidence_ids: Evidence the inputs came from. A calculation on unsourced inputs is not\n        verifiable, so at least one is required.\n    formula: Human-readable formula, e.g. ``(end / start) ** (1 / years) - 1``.\n    steps: Intermediate values.\n    result: The outcome, with its own unit and scale.\n    warnings: Conditions the caller should know about, e.g. a negative base for CAGR.\n    assumptions: Stated assumptions, required for scenario work (CLAUDE.md §0.7).\n    input_evidence: Which evidence id each named input came from, so every operand is\n        traceable individually rather than only as a set.\n    version: Calculation-engine version that produced the record; a formula change bumps it.",
   "properties": {
     "assumptions": {
       "default": [],
@@ -229,6 +230,13 @@
       "minLength": 1,
       "title": "Formula",
       "type": "string"
+    },
+    "input_evidence": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "title": "Input Evidence",
+      "type": "object"
     },
     "input_evidence_ids": {
       "items": {
@@ -267,6 +275,13 @@
       },
       "title": "Steps",
       "type": "array"
+    },
+    "version": {
+      "default": "1.0.0",
+      "maxLength": 20,
+      "minLength": 1,
+      "title": "Version",
+      "type": "string"
     },
     "warnings": {
       "default": [],

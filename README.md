@@ -30,6 +30,7 @@ FACT / CALCULATION / INTERPRETATION / UNCERTAINTY.
 | `docs/tools/news_sentiment.md` | Tool T05 spec: retrieval via web_search, syndication dedupe, FinBERT-or-VADER scoring on one scale, aggregation maths, grounded summaries, low-sample and fallback flags |
 | `docs/tools/company_profile.md` | Tool T08 spec: SEC vs FMP precedence, per-field origins, conflict kinds and the Apple CEO example, entity guard, new-IPO and private-company paths, officer parsing limits |
 | `docs/tools/peer_comparison.md` | Tool T09 spec: peer selection and its evidence, the ranked matrix, fiscal-alignment flags, the calculation-engine hook, segment mode with comparability caveats |
+| `docs/tools/calculation_engine.md` | Tool T12 spec: the 29 documented formulas, evidence-backed inputs, unit/period validation, `CalcError`, DCF scenarios and the sensitivity grid, the T09 hook |
 | `docs/schemas/` | Generated JSON Schema per model |
 | `docs/DECISIONS.md` | Architecture Decision Records |
 | `docs/REQUIREMENT_TRACEABILITY.md` | Requirement → component → file → test → status |
