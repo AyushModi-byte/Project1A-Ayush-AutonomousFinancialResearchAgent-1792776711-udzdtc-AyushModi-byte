@@ -174,4 +174,4 @@ tools:
     note: >-
       Blueprint §6 T11. provider is unset although it reaches the network: it works *through*
       T01/T04/T02, each of which meters its own provider, so giving it a provider too would bill
-      one call twice. Never cached — a verdict is only as fresh as the evidence behind it.
+      one call twice. Never cached — a verdict is only as fresh as the evidence behind it. Implemented in P16 (docs/tools/fact_checker.md).

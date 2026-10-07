@@ -3,13 +3,13 @@
 > Single source of truth. Claude Code MUST read this before every task and update it after every task (see CLAUDE.md §3). Never mark COMPLETED merely because code was written.
 
 ## Current Phase
-Phase 2 — The twelve tools (P07–P17). T01 `sec_filing_search` (P07), T04 `financial_data_api` (P08), T02 `web_search` (P09), T03 `earnings_transcript` (P10) and T05 `news_sentiment` (P11), T08 `company_profile` (P12), T09 `peer_comparison` (P13) T12 `calculation_engine` (P14), T06 `vector_db_search` and T07 `vector_db_store` (P15) complete; next: P16 (T11 `fact_checker`).
+Phase 2 — The twelve tools (P07–P17). T01 `sec_filing_search` (P07), T04 `financial_data_api` (P08), T02 `web_search` (P09), T03 `earnings_transcript` (P10) and T05 `news_sentiment` (P11), T08 `company_profile` (P12), T09 `peer_comparison` (P13) T12 `calculation_engine` (P14), T06 `vector_db_search` and T07 `vector_db_store` (P15), T11 `fact_checker` (P16) complete; next: P17 (T10 `report_generator`).
 
 ## Current Task
-P15 — Vector database layer, chunkers, T06/T07 (COMPLETED); awaiting P16
+P16 — Tool T11 fact_checker (COMPLETED); awaiting P17
 
 ## Overall Completion
-15 / 57 prompts COMPLETED (26.3%)
+16 / 57 prompts COMPLETED (28.1%)
 
 ## Task Register
 Statuses: NOT_STARTED · IN_PROGRESS · BLOCKED · COMPLETED · NEEDS_REWORK
@@ -31,7 +31,7 @@ Statuses: NOT_STARTED · IN_PROGRESS · BLOCKED · COMPLETED · NEEDS_REWORK
 | P13 | T09 peer_comparison | COMPLETED | 2026-10-06 | 2026-10-06 | `tools/{peer_comparison,peer_models,peer_config,peer_choose,peer_candidates,peer_score,peer_fmp,peer_fetch,peer_matrix,peer_rank,peer_derived,peer_segments,peer_segment_parse,peer_report}.py`, `tools/profile_fmp.py` (shared `fmp_get`), `tools/profile_conflicts.py` (`core_name_tokens`), `config/{peer_selection,peer_segments}.yaml`, `config/fallbacks.yaml`, `tools/manifest.yaml`, `scripts/record_peer_cassettes.py`, `tests/fixtures/peer_comparison/` (3 cassettes), `docs/tools/peer_comparison.md` | 253 offline added (235 unit incl. the fixture-integrity checks, 18 component) + 4 live | gate: ruff/format/mypy strict/lint-imports/schemas/ledger green; 3159 passed, ~95%; `ARA_LIVE=1` 4/4; 30 mutation checks, 4 survivors found and closed | Peers: SEC SIC + dated market cap over FMP/model/caller candidates; ranked matrix, fiscal misalignment flagged (181 and 276 days); segment mode (AWS, Intelligent Cloud proxy, Google Cloud); calculation-engine hook; ADR-050..052; TD-067..073 |
 | P14 | T12 calculation_engine | COMPLETED | 2026-10-07 | 2026-10-07 | `tools/{calculation_engine,calc_models,calc_support,calc_formulas,calc_dcf,calc_stats,calc_registry}.py`, `tools/formulas.yaml`, `ara/errors.py` (`CalcError`), `ara/models/{enums,synthesis}.py` (`CalcType.RATIO`, `CalcRecord.version/input_evidence`), `tools/peer_comparison.py` (default engine), `docs/tools/calculation_engine.md`, ERROR_LOG P14 note, ADR-053..055, TD-074..078 | tests/unit/{test_calc_formulas (72), test_calc_properties (29), test_calculation_engine_tool (16)}.py + helpers; two T09 component tests rewritten | GATE green (see Last Validation); 26-mutation check | 29 formulas documented and tested; no LLM arithmetic; T09 now computes growth and segment margin through the engine |
 | P15 | Vector DB, chunkers, T06/T07 | COMPLETED | 2026-10-07 | 2026-10-07 | `memory/{policy,records,vector_store,structured_store,chunking,write_policy,write_queue,semantic,recall,rerank,bm25,migrate}.py`, `tools/vector_db.py`, `ara/{memory_api,models/recall}.py`, `ara/models/memory.py` (`chunk_key`, `superseded_by_id`), `ara/errors.py` (`EmbedderMismatchError`), `config/{memory,fallbacks}.yaml`, `scripts/{benchmark_embedders,memory_migrate}.py`, `tests/fixtures/memory_benchmark/queries.yaml`, `results/embedder_benchmark_2026-10-07.json`, embedder default -> e5-small-v2 | `tests/unit/{test_semantic_memory (40), test_memory_components (39), test_memory_chunking (12), test_vector_db_tools (15), test_benchmark_embedders (7)}.py`, `tests/component/test_memory_live.py` (live) | GATE green (see Last Validation); live test passed; 22-mutation check | store -> search through the tools returns all nine source fields; a near-duplicate updates instead of duplicating; embedder benchmark chose e5-small-v2 (ADR-004 update) |
-| P16 | T11 fact_checker | NOT_STARTED | – | – | – | – | – | – |
+| P16 | T11 fact_checker | COMPLETED | 2026-10-07 | 2026-10-07 | `tools/{fact_checker,fc_models,fc_parse,fc_resolve,fc_compare,fc_entail,fc_config}.py`, `config/{fact_check,source_origins}.yaml`, `docs/tools/fact_checker.md`, registers | tests/unit/{test_fact_checker_tool,test_fc_compare,test_fc_parse_config}.py + `fc_support.py` (112), tests/component/test_fact_checker_live.py (4 live) | GATE green; live 4/4; 41 mutations, 0 survivors | see P16 record |
 | P17 | T10 report_generator & Report AST | NOT_STARTED | – | – | – | – | – | – |
 | P18 | Short-term memory | NOT_STARTED | – | – | – | – | – | – |
 | P19 | Semantic memory service | NOT_STARTED | – | – | – | – | – | – |
@@ -472,6 +472,18 @@ because no tool exists (TD-027), and the injector is not wired into a graph beca
 P25 (TD-028).
 
 **Status:** COMPLETED
+
+## P16 record — Tool T11 `fact_checker` (claim verification by independent origins)
+**Plan (10 lines):** 1. Baseline = P15 gate (3392 passed, ~95%); read PRD §43, Blueprint §6 T11/§8/§10, ERROR_LOG R5, ledger A-26/A-27. 2. Verdict vocabulary and the single-source rule (ADR-058). 3. Independence by origin in `config/source_origins.yaml` (ADR-059). 4. Model proposes, deterministic validators decide (ADR-060). 5. Gather through T04 / T02 / an optional evidence store. 6. Deterministic comparison naming scale, sign, period and currency causes. 7. Qualitative entailment only with a verbatim quote. 8. Tests, mutation check, live check. 9. Docs, ADRs, debt, traceability. 10. GATE, commit.
+
+**Outcome.** Acceptance met. A seeded wrong-period claim (FY2024 revenue stated as FY2025) is `contradicted` with relation `period_mismatch`, offline and against live SEC + FMP data. A correct claim is `verified` with two independent origins (`sec_edgar`, `fmp`). One origin is `unverifiable_single_source` (confidence capped 0.75 primary / 0.5 other); two records from one origin count once.
+
+**Disclosed:**
+- Stricter reading of ERROR_LOG R5 adopted (two origins), applied in config.
+- A bad detail string (`1/1e+3`) and my own wrong expected numbers (11.27 vs 11.26) were found by the first test run and fixed.
+- The mutation check found 5 survivors on the first pass (rounding-vs-tolerance `max`, percent flag, source filter on the store, metric filter, and an over-broad `yahoo.com` domain). Four closed with tests; the fifth showed the config was wrong (news.yahoo.com is not Yahoo Finance data), so the config was corrected. Re-run: 41 mutations, 0 survivors.
+- Qualitative cases use scripted model replies, not recorded real ones; only the numeric parse was exercised with a real model (live).
+- Not done: derived figures through T12 (TD-087), semantic memory / evidence store wiring (TD-086), snippet-only qualitative evidence (TD-090), calendar-vs-fiscal phrasing (TD-091), no model benchmark (TD-092), thresholds are policy defaults (TD-088), independence is by pipeline (TD-089).
 
 ## P15 record — Vector database layer, chunkers, and tools T06 `vector_db_search` / T07 `vector_db_store`
 **Plan (recorded at write-up, as for P14 - the protocol asks for it before coding; disclosed):**
@@ -973,14 +985,18 @@ TECHNICAL_DEBT with its prompt reference.
 - P11 Tool T05 `news_sentiment` (2026-10-05)
 - P12 Tool T08 `company_profile` (2026-10-06)
 - P13 Tool T09 `peer_comparison` (2026-10-06)
+- P14 Tool T12 `calculation_engine` (2026-10-07)
+- P15 Vector DB layer, T06/T07 (2026-10-07)
+- P16 Tool T11 `fact_checker` (2026-10-07)
 
 ## In Progress
 (none)
 
 ## Pending Tasks
-P14–P57 (see register)
+P17–P57 (see register)
 
 ## Files Created
+P16: `tools/{fact_checker,fc_models,fc_parse,fc_resolve,fc_compare,fc_entail,fc_config}.py`, `config/{fact_check,source_origins}.yaml`, `docs/tools/fact_checker.md`, tests/unit/{fc_support,test_fact_checker_tool,test_fc_compare,test_fc_parse_config}.py, tests/component/test_fact_checker_live.py.
 P15: `memory/{policy,records,vector_store,structured_store,chunking,write_policy,write_queue,semantic,recall,rerank,bm25,migrate}.py`, `tools/vector_db.py`, `ara/{memory_api,models/recall}.py`, `config/memory.yaml`, `scripts/{benchmark_embedders,memory_migrate}.py`,
 `tests/fixtures/memory_benchmark/queries.yaml`, `results/embedder_benchmark_2026-10-07.json`, `tests/unit/{conftest,memory_support,test_semantic_memory,test_memory_components,test_memory_chunking,test_vector_db_tools,test_benchmark_embedders}.py`, `tests/component/test_memory_live.py`,
 `docs/memory_semantic.md`, `docs/tools/{vector_db_search,vector_db_store}.md`
@@ -1198,6 +1214,7 @@ cassettes replaying real 2026-10-01 response shapes), `test_llm_router.py` 15,
 `test_live_providers.py` 5 (marked `live`)
 
 ## Tests Passing
+P16 gate (per directory, coverage appended): 3504 passed (3218 unit, 199 component, 34 integration, 53 faults), live 4 passed, coverage 95.31%.
 P15 gate (per directory, coverage appended): 3392 passed (3106 unit, 199 component, 34 integration, 53 faults), live skipped, coverage ~95% (gate 80%); `ARA_LIVE=1 pytest tests/component/test_memory_live.py`: 1/1.
 
 P14 gate (per directory, coverage appended): **3276 passed** (2990 unit, 199 component, 34 integration, 53 faults; live skipped), coverage ~**95%** (gate 80%); `tools/calc_formulas` and `calc_registry` 100%, the other new modules 95-99% (the uncovered lines are defensive re-checks of conditions an earlier guard already rejects).
@@ -1454,9 +1471,13 @@ Not started (P38–P41).
 - Record 10-min Loom (Challenge 4), rename/transfer repo, submit portal form — P57.
 
 ## Next Recommended Task
-P16 - Tool T11 `fact_checker` shell (depends on P14 and P15: it recomputes numbers through the calculation engine and checks claims against recalled evidence). Memory leftovers: TD-082 (nothing writes to or recalls from memory during a run until the composition root exists - P19 memory service, P23 planner), TD-079 (re-measure the similarity floor against the verifier's needs), TD-085 (migrate any collection built with the old default). P14 leftovers stand: TD-074, TD-069, TD-075.
+P17 - Tool T10 `report_generator` and the Report AST. (Leftover from P16: T11 is not yet built into a run; TD-086/TD-087.) Earlier note: P16 - Tool T11 `fact_checker` shell (depends on P14 and P15: it recomputes numbers through the calculation engine and checks claims against recalled evidence). Memory leftovers: TD-082 (nothing writes to or recalls from memory during a run until the composition root exists - P19 memory service, P23 planner), TD-079 (re-measure the similarity floor against the verifier's needs), TD-085 (migrate any collection built with the old default). P14 leftovers stand: TD-074, TD-069, TD-075.
 
 ## Last Validation
+P16 gate (venv Python 3.13.3, 2026-10-07): `ruff check` ✓, `ruff format --check` ✓ (305 files), mypy strict ✓ (298 files), lint-imports 2/2 KEPT, `export_schemas.py --check` current, `check_ledger.py` OK; pytest per directory with appended coverage: **3504 passed** (3218 unit, 199 component, 34 integration, 53 faults; live skipped), coverage **95.31%** (gate 80%); new modules 92-100% (`fc_compare`, `fc_parse`, `fc_entail`, `fc_models`, `fact_checker` 100%, `fc_config` 94%, `fc_resolve` 92%).
+Live: `ARA_LIVE=1 pytest tests/component/test_fact_checker_live.py` -> **4 passed** (true claim verified by SEC + FMP; wrong period and thousand-fold slip contradicted and named; period-less claim refused by the real parser).
+Mutation check: 41 mutations of the P16 rules; 5 survivors on the first pass, all closed (4 tests, 1 config fix); 0 remaining.
+
 P15 gate (venv Python 3.13.3, 2026-10-07): `ruff check` ✓, `ruff format --check` ✓ (293 files), mypy strict ✓ (286 files), lint-imports 2/2 KEPT (run with UTF-8 output; the default console codec crashed while printing a symbol, which I re-ran rather than ignored),
 `export_schemas.py --check` current (53 schemas), `check_ledger.py` OK; pytest per directory with appended coverage: **3392 passed** (3106 unit, 199 component, 34 integration, 53 faults; live skipped),
 coverage ~**95%** (gate 80%); new modules: `bm25`, `records`, `structured_store`, `vector_store`, `write_policy`, `tools/vector_db` 100%, `recall` 99%, `chunking`/`policy` 98%, `semantic` 93%, `rerank` 90% (the real cross-encoder loader), `scripts/memory_migrate.py` 0% (a CLI; the function it calls is tested). Baseline before P15: 3276 passed.
@@ -1525,4 +1546,4 @@ Live (P02, unchanged): `ARA_LIVE=1 scripts/verify_quotas.py` → 5/5 configured 
 `ARA_LIVE=1 pytest -m live` → 5 passed.
 
 ## Last Updated
-2026-10-07 (P15)
+2026-10-07 (P16)

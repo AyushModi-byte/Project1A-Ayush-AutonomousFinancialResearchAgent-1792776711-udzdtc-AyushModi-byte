@@ -996,5 +996,32 @@ Record every important decision here. Do not change an accepted decision without
 - **Date:** 2026-10-07
 - **Status:** Accepted
 
+## ADR-058 - `fact_checker` verdicts: two independent origins to verify, one is never enough
+- **Context:** source A4.3 says "at least one independent source", A7.1 says "at least 2" (ERROR_LOG R5); P16 requires single-source claims never to be "verified" on one non-primary source.
+- **Options considered:** (a) one primary source suffices; (b) always require two origins; (c) one primary source verifies, two non-primary ones are needed.
+- **Selected option:** (b), the stricter reading of R5. `verified` needs `min_independent_origins` (2) agreeing and none against; one origin gives `unverifiable_single_source` with confidence capped at 0.75 (primary) or 0.5 (other). A contradiction by one origin is capped the same way, so one aggregator cannot strongly refute a filing. Support plus contradiction is `sources_disagree`, never verified.
+- **Reason:** option (a) would let a mis-extracted XBRL tag verify itself; one rule is easier to audit than a rule per tier.
+- **Trade-offs:** a claim true per the audited 10-K alone reads "unverifiable" until a second origin answers; the cap (0.75) still tells the reader the single source was primary.
+- **Date:** 2026-10-07
+- **Status:** Accepted
+
+## ADR-059 - Independence is counted by origin, defined in `config/source_origins.yaml`
+- **Context:** Blueprint §8 says aggregator mirrors must not be counted twice; the prompt asks for independence accounting through that file.
+- **Options considered:** (a) every distinct tool/provider is a source; (b) collapse every aggregator into the SEC origin (they derive from it); (c) origin = originating pipeline, with relays of one pipeline sharing an id.
+- **Selected option:** (c). SEC XBRL, FMP, Yahoo and Alpha Vantage are four origins; Yahoo's API and finance.yahoo.com are one. An unlisted host is its own `domain:<host>` origin. `news.yahoo.com` is not Yahoo Finance.
+- **Reason:** (a) double-counts mirrors; (b) makes the acceptance case (a figure confirmed by SEC and FMP) impossible and treats each provider's own extraction as worthless, which a disagreement between them shows it is not.
+- **Trade-offs:** agreement between aggregators and SEC corroborates extraction, not the accounts (TD-089); the verdict wording avoids "audited".
+- **Date:** 2026-10-07
+- **Status:** Accepted
+
+## ADR-060 - The model reads the claim, deterministic validators decide what it said
+- **Context:** PRD §43 puts deterministic checks first; an LLM-extracted number is the classic way a verifier launders an error.
+- **Options considered:** (a) trust the model's structured output; (b) regex-only parsing; (c) model proposes, validators confirm.
+- **Selected option:** (c). The figure must appear in the sentence at the stated scale (and as a percentage only if written as one); the metric must be a T04 canonical name with a compatible unit; a missing fiscal period is rejected, not defaulted; a negative sign needs a loss word; the caller's ticker overrides the model's. Qualitative judgements must quote the passage verbatim or are discarded.
+- **Reason:** the failure to prevent is a model silently changing 245.1 to 281.7 or choosing the nearest period; arithmetic against the sentence catches the first and refusing to default catches the second.
+- **Trade-offs:** some valid phrasings are rejected (spelled-out numbers, "calendar 2024" for a fiscal filer, TD-091); the rejection is a visible verdict.
+- **Date:** 2026-10-07
+- **Status:** Accepted
+
 ## ADR template
 ADR ID · Decision · Context · Options considered · Selected option · Reason · Trade-offs · Consequences · Date · Status

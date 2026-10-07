@@ -1,0 +1,80 @@
+# Independence groups for triangulation (PRD §39, Blueprint §8 "Triangulation", T11 fact_checker).
+#
+# Two sources corroborate each other only if they are different ORIGINS. An origin is one
+# originating pipeline: the party that produced the number. Several channels that merely relay
+# the same pipeline (the yfinance library and Yahoo's website; FMP's API and FMP's web pages) are
+# ONE origin, so repeating a figure through them counts once. That is the rule the prompt calls
+# "aggregator mirrors are not independent".
+#
+# What this file does NOT claim. FMP, Yahoo and Alpha Vantage all start from SEC filings. They are
+# listed as separate origins because each runs its own extraction and standardisation, so a
+# disagreement between them is a real signal and an agreement is a real (if partial) check that
+# neither mangled the filing. They do not independently re-audit the company. The verdict says
+# "independent origins", never "independently audited"; docs/tools/fact_checker.md states the limit.
+#
+# Matching: a source is resolved by `providers` (T04 provider ids), then by `domains` (the host of
+# its URL, www. stripped, subdomains included). A host that is listed nowhere becomes its own
+# origin named `domain:<host>` of kind `publisher` - the conservative default, because merging
+# unknown hosts would hide independence and splitting them can only err towards asking for more.
+# Hence only finance.yahoo.com is Yahoo Finance's data: news.yahoo.com syndicates other publishers
+# and stands alone.
+#
+# `kind` decides what a SINGLE origin may be trusted for: `primary` and `issuer` are the party that
+# produced the figure; everything else is a relay or a commentator and is capped lower
+# (config/fact_check.yaml). A single primary origin is still reported unverifiable_single_source,
+# because ARA-1 adopts the stricter "at least 2 sources" rule (ERROR_LOG R5).
+
+version: 1
+
+origins:
+  - id: sec_edgar
+    label: "SEC EDGAR filings and XBRL"
+    kind: primary
+    tier: 1
+    providers: [sec_xbrl]
+    domains: [sec.gov]
+
+  - id: fmp
+    label: "Financial Modeling Prep"
+    kind: aggregator
+    tier: 2
+    providers: [fmp]
+    domains: [financialmodelingprep.com]
+
+  - id: yahoo_finance
+    label: "Yahoo Finance (including the yfinance client)"
+    kind: aggregator
+    tier: 2
+    providers: [yahoo]
+    domains: [finance.yahoo.com]
+
+  - id: alpha_vantage
+    label: "Alpha Vantage"
+    kind: aggregator
+    tier: 2
+    providers: [alphavantage]
+    domains: [alphavantage.co]
+
+  - id: reuters
+    label: "Reuters"
+    kind: publisher
+    tier: 4
+    domains: [reuters.com, thomsonreuters.com]
+
+  - id: bloomberg
+    label: "Bloomberg"
+    kind: publisher
+    tier: 4
+    domains: [bloomberg.com]
+
+  - id: wsj
+    label: "The Wall Street Journal"
+    kind: publisher
+    tier: 4
+    domains: [wsj.com, dowjones.com]
+
+  - id: ft
+    label: "Financial Times"
+    kind: publisher
+    tier: 4
+    domains: [ft.com]

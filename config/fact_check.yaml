@@ -1,0 +1,37 @@
+# Thresholds for fact_checker (T11, P16). Policy defaults, not measurements (TD-088): they encode
+# the PRD's stated tolerances and a defensible confidence ordering; P31 / P53 calibrate them
+# against the evaluation set.
+
+version: 1
+
+# PRD §35: statement-derived figures agree within 1 %; sources differing by more than 5 % are
+# flagged for manual review (source A4.3, ledger A-27, audited OK).
+tolerance_pct: 1
+flag_pct: 5
+
+# A claim stated as "$1.2 billion" is only precise to +/- $0.05 billion. The comparison widens the
+# tolerance to that rounding half-width, but never beyond this ceiling (percent of the evidence
+# value), so "about $2 billion" cannot be matched to a $2.4 billion figure.
+max_rounding_tolerance_pct: 5
+
+# ERROR_LOG R5: the source says "at least one independent source" in A4.3 and "at least 2" in
+# A7.1; ARA-1 adopts the stricter one.
+min_independent_origins: 2
+
+# T04 providers consulted when the caller names none. Yahoo is unofficial and Alpha Vantage's
+# quota is tiny, so both are opt-in through `sources`.
+default_providers: [sec_xbrl, fmp]
+
+# Confidence in the VERDICT (not in the claim). Base = mean source-tier weight of the origins that
+# decided it (config/source_tiers.yaml); the caps below bound it.
+confidence:
+  verified_cap: 0.97
+  corroboration_bonus: 0.05      # per independent origin beyond the minimum
+  single_primary_cap: 0.75       # one primary/issuer origin: right source, no corroboration
+  single_other_cap: 0.5          # one relay or commentator: never "verified" (prompt req. 5)
+  qualitative_cap: 0.8           # entailment is a judgement, not a measurement
+  tier_weights: {1: 1.00, 2: 0.85, 3: 0.70, 4: 0.50, 5: 0.25}
+
+qualitative:
+  max_passages: 6                # passages judged per claim (free-tier LLM budget)
+  search_results: 8              # web_search results requested

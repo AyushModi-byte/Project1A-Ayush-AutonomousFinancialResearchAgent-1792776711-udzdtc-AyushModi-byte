@@ -34,6 +34,7 @@ FACT / CALCULATION / INTERPRETATION / UNCERTAINTY.
 | `docs/memory_semantic.md` | Semantic memory: record schema, embedder benchmark and default, chunking, write policy, recall pipeline and fallbacks |
 | `docs/tools/vector_db_search.md` | Tool T06 spec: filters, ranked hits with staleness and decayed confidence, fallback statuses |
 | `docs/tools/vector_db_store.md` | Tool T07 spec: write policy outcomes (created / updated / skipped / queued) |
+| `docs/tools/fact_checker.md` | Tool T11 spec: verdict vocabulary, deterministic claim validation, the origin-based independence rule, single-source caps, qualitative entailment with verbatim quotes |
 | `docs/schemas/` | Generated JSON Schema per model |
 | `docs/DECISIONS.md` | Architecture Decision Records |
 | `docs/REQUIREMENT_TRACEABILITY.md` | Requirement → component → file → test → status |
