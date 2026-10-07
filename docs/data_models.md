@@ -17,7 +17,7 @@ Design notes that apply throughout:
 - A number is never bare: `Quantity` carries unit, scale and currency, and `Period`
   carries its fiscal convention (PRD §31, §36).
 
-53 models in 8 groups.
+60 models in 8 groups.
 
 ## Value objects
 
@@ -703,6 +703,89 @@ A disclosed gap (PRD §54, Blueprint §9).
 | `user_suggestion` | `str` | yes | min len 1; max len 1000 |
 | `confidence_delta` | `float` | no | >= -1.0; <= 0.0 |
 
+### Statement
+
+One tagged sentence (CLAUDE.md §0.8).
+
+| Field | Type | Required | Constraints / notes |
+|---|---|---|---|
+| `text` | `str` | yes | min len 1; max len 2000 |
+| `kind` | `ClaimKind` | yes | - |
+| `evidence_ids` | `tuple` | no | - |
+| `calc_ids` | `tuple` | no | - |
+| `confidence` | `float` | no | >= 0.0; <= 1.0 |
+| `assumptions` | `tuple` | no | - |
+| `claim_id` | `str | None` | no | max len 40 |
+
+### ParagraphBlock
+
+A run of statements rendered as one paragraph.
+
+| Field | Type | Required | Constraints / notes |
+|---|---|---|---|
+| `type` | `Literal` | no | - |
+| `statements` | `tuple` | yes | min len 1 |
+| `priority` | `int` | no | >= 1; <= 5 |
+
+### CalloutBlock
+
+A highlighted statement group: a key finding, a caution or a note.
+
+| Field | Type | Required | Constraints / notes |
+|---|---|---|---|
+| `type` | `Literal` | no | - |
+| `level` | `Literal` | no | - |
+| `statements` | `tuple` | yes | min len 1 |
+| `priority` | `int` | no | >= 1; <= 5 |
+
+### TableBlock
+
+A table of figures. The table as a whole is cited: every cell is a factual claim.
+
+| Field | Type | Required | Constraints / notes |
+|---|---|---|---|
+| `type` | `Literal` | no | - |
+| `title` | `str` | yes | min len 1; max len 200 |
+| `columns` | `tuple` | yes | min len 1 |
+| `rows` | `tuple` | yes | min len 1 |
+| `evidence_ids` | `tuple` | no | - |
+| `calc_ids` | `tuple` | no | - |
+| `note` | `str | None` | no | max len 500 |
+| `priority` | `int` | no | >= 1; <= 5 |
+
+### ChartSeries
+
+One plotted series.
+
+| Field | Type | Required | Constraints / notes |
+|---|---|---|---|
+| `name` | `str` | yes | min len 1; max len 80 |
+| `values` | `tuple` | yes | min len 1 |
+
+### ChartSpec
+
+What to plot. The renderer draws it; it does not choose the data.
+
+| Field | Type | Required | Constraints / notes |
+|---|---|---|---|
+| `kind` | `Literal` | yes | - |
+| `title` | `str` | yes | min len 1; max len 200 |
+| `x_labels` | `tuple` | yes | min len 1 |
+| `series` | `tuple` | yes | min len 1; max len 6 |
+| `y_label` | `str` | no | max len 80 |
+
+### ChartBlock
+
+A chart. Cited like a table: the plotted numbers are factual claims.
+
+| Field | Type | Required | Constraints / notes |
+|---|---|---|---|
+| `type` | `Literal` | no | - |
+| `chart` | `ChartSpec` | yes | - |
+| `evidence_ids` | `tuple` | no | - |
+| `calc_ids` | `tuple` | no | - |
+| `priority` | `int` | no | >= 1; <= 5 |
+
 ### ReportSectionNode
 
 One section of the report tree.
@@ -716,6 +799,7 @@ One section of the report tree.
 | `coverage` | `CoverageState` | no | - |
 | `tables` | `tuple` | no | - |
 | `chart_paths` | `tuple` | no | - |
+| `blocks` | `tuple` | no | - |
 
 ### ReportDoc
 

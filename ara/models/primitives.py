@@ -45,6 +45,10 @@ CURRENCY_RE = re.compile(r"^[A-Z]{3}$")
 TICKER_RE = re.compile(r"^[A-Z0-9][A-Z0-9.\-]{0,14}$")
 
 
+#: Document types produced locally, which need no URL or accession to be citable.
+_LOCAL_DOC_TYPES = frozenset({DocType.CALCULATION, DocType.MEMORY_RECORD, DocType.REPORT})
+
+
 def _require_utc(value: datetime) -> datetime:
     """Return ``value`` as an aware UTC datetime.
 
@@ -304,7 +308,7 @@ class Provenance(AraModel):
     def _check_locatability(self) -> Self:
         """A retrieved source must be locatable, and a span must be well-formed."""
         locatable = self.url or self.accession
-        if self.doc_type not in {DocType.CALCULATION, DocType.MEMORY_RECORD} and not locatable:
+        if self.doc_type not in _LOCAL_DOC_TYPES and not locatable:
             raise ValueError(
                 f"doc_type {self.doc_type.value!r} needs a url or an accession number so the "
                 "citation can be verified"

@@ -162,6 +162,8 @@ class DocType(StrEnum):
     MEMORY_RECORD = "memory_record"
     CALCULATION = "calculation"
     """A derived figure produced by the calculation engine, not retrieved from anywhere."""
+    REPORT = "report"
+    """A document ARA-1 composed from cited sources (T10); not retrieved from anywhere."""
 
 
 class ToolStatus(StrEnum):

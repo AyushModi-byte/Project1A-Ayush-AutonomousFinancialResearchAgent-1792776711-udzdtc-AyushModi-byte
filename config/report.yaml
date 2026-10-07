@@ -1,0 +1,43 @@
+# Rendering policy for report_generator (T10, P17). Policy defaults, not measurements (TD-093).
+
+version: 1
+
+# Length control (requirement 5). PRD section 44 gives the page targets (in each template); the
+# words-per-page figure is the prompt's heuristic and is not tuned against a real layout.
+words_per_page: 500
+# Blocks of this priority or higher (4 and 5) may be dropped to meet the page maximum; priorities
+# 1-3 never are, so an over-long essential report is reported as over length, not silently cut.
+truncatable_from_priority: 4
+
+# Statements below this confidence show it next to the tag.
+low_confidence_below: 0.7
+
+# Required on every report (PRD section 81, ReportDoc.disclaimer).
+disclaimer: >-
+  This document is automated research output compiled from the cited sources. It is not
+  investment advice, a recommendation to buy, sell or hold any security, or a prediction of any
+  price. Statements tagged INTERPRETATION are analysis under the stated assumptions, not facts.
+
+# Headings of the fourteen sections (PRD section 44).
+headings:
+  executive_summary: "Executive Summary"
+  scope_and_assumptions: "Scope & Assumptions"
+  company_overview: "Company Overview"
+  financial_analysis: "Financial Analysis"
+  key_developments: "Key Developments"
+  risk_assessment: "Risk Assessment"
+  competitive_position: "Competitive Position"
+  cross_source_findings: "Cross-Source Findings"
+  quantitative_analysis: "Quantitative Analysis"
+  outlook_scenarios: "Outlook / Scenario Analysis"
+  research_methodology: "Research Methodology"
+  data_limitations: "Data Limitations"
+  sources: "Sources"
+  confidence_and_verification: "Confidence & Verification Notes"
+
+# Charts (deterministic: fixed size, dpi, palette and no embedded timestamp or version).
+chart:
+  width_in: 6.4
+  height_in: 3.6
+  dpi: 120
+  palette: ["#1f4e79", "#c55a11", "#548235", "#7f6000", "#6f3b8c", "#595959"]

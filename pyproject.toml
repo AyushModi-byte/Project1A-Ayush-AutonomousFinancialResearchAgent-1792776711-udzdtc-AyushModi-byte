@@ -34,6 +34,7 @@ dependencies = [
     "python-dotenv>=1.2,<2",
     "pyyaml>=6.0,<7",
     "vaderSentiment>=3.3,<4",
+    "matplotlib>=3.10,<4",
 ]
 
 [project.optional-dependencies]
@@ -107,9 +108,10 @@ files = [
     "tests",
 ]
 
-# vaderSentiment ships no type information and has no stub package.
+# vaderSentiment ships no type information and has no stub package; matplotlib is imported only
+# inside tools/report_charts.py and its stubs are not complete enough for --strict.
 [[tool.mypy.overrides]]
-module = ["vaderSentiment.*"]
+module = ["vaderSentiment.*", "matplotlib.*"]
 ignore_missing_imports = true
 
 # ---------------------------------------------------------------- pytest

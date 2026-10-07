@@ -3,13 +3,13 @@
 > Single source of truth. Claude Code MUST read this before every task and update it after every task (see CLAUDE.md §3). Never mark COMPLETED merely because code was written.
 
 ## Current Phase
-Phase 2 — The twelve tools (P07–P17). T01 `sec_filing_search` (P07), T04 `financial_data_api` (P08), T02 `web_search` (P09), T03 `earnings_transcript` (P10) and T05 `news_sentiment` (P11), T08 `company_profile` (P12), T09 `peer_comparison` (P13) T12 `calculation_engine` (P14), T06 `vector_db_search` and T07 `vector_db_store` (P15), T11 `fact_checker` (P16) complete; next: P17 (T10 `report_generator`).
+Phase 2 — The twelve tools (P07–P17). T01 `sec_filing_search` (P07), T04 `financial_data_api` (P08), T02 `web_search` (P09), T03 `earnings_transcript` (P10) and T05 `news_sentiment` (P11), T08 `company_profile` (P12), T09 `peer_comparison` (P13) T12 `calculation_engine` (P14), T06 `vector_db_search` and T07 `vector_db_store` (P15), T11 `fact_checker` (P16), T10 `report_generator` (P17) complete - all twelve tools exist; next: P18 (short-term memory).
 
 ## Current Task
-P16 — Tool T11 fact_checker (COMPLETED); awaiting P17
+P17 — Tool T10 report_generator and Report AST (COMPLETED); awaiting P18
 
 ## Overall Completion
-16 / 57 prompts COMPLETED (28.1%)
+17 / 57 prompts COMPLETED (29.8%)
 
 ## Task Register
 Statuses: NOT_STARTED · IN_PROGRESS · BLOCKED · COMPLETED · NEEDS_REWORK
@@ -32,7 +32,7 @@ Statuses: NOT_STARTED · IN_PROGRESS · BLOCKED · COMPLETED · NEEDS_REWORK
 | P14 | T12 calculation_engine | COMPLETED | 2026-10-07 | 2026-10-07 | `tools/{calculation_engine,calc_models,calc_support,calc_formulas,calc_dcf,calc_stats,calc_registry}.py`, `tools/formulas.yaml`, `ara/errors.py` (`CalcError`), `ara/models/{enums,synthesis}.py` (`CalcType.RATIO`, `CalcRecord.version/input_evidence`), `tools/peer_comparison.py` (default engine), `docs/tools/calculation_engine.md`, ERROR_LOG P14 note, ADR-053..055, TD-074..078 | tests/unit/{test_calc_formulas (72), test_calc_properties (29), test_calculation_engine_tool (16)}.py + helpers; two T09 component tests rewritten | GATE green (see Last Validation); 26-mutation check | 29 formulas documented and tested; no LLM arithmetic; T09 now computes growth and segment margin through the engine |
 | P15 | Vector DB, chunkers, T06/T07 | COMPLETED | 2026-10-07 | 2026-10-07 | `memory/{policy,records,vector_store,structured_store,chunking,write_policy,write_queue,semantic,recall,rerank,bm25,migrate}.py`, `tools/vector_db.py`, `ara/{memory_api,models/recall}.py`, `ara/models/memory.py` (`chunk_key`, `superseded_by_id`), `ara/errors.py` (`EmbedderMismatchError`), `config/{memory,fallbacks}.yaml`, `scripts/{benchmark_embedders,memory_migrate}.py`, `tests/fixtures/memory_benchmark/queries.yaml`, `results/embedder_benchmark_2026-10-07.json`, embedder default -> e5-small-v2 | `tests/unit/{test_semantic_memory (40), test_memory_components (39), test_memory_chunking (12), test_vector_db_tools (15), test_benchmark_embedders (7)}.py`, `tests/component/test_memory_live.py` (live) | GATE green (see Last Validation); live test passed; 22-mutation check | store -> search through the tools returns all nine source fields; a near-duplicate updates instead of duplicating; embedder benchmark chose e5-small-v2 (ADR-004 update) |
 | P16 | T11 fact_checker | COMPLETED | 2026-10-07 | 2026-10-07 | `tools/{fact_checker,fc_models,fc_parse,fc_resolve,fc_compare,fc_entail,fc_config}.py`, `config/{fact_check,source_origins}.yaml`, `docs/tools/fact_checker.md`, registers | tests/unit/{test_fact_checker_tool,test_fc_compare,test_fc_parse_config}.py + `fc_support.py` (112), tests/component/test_fact_checker_live.py (4 live) | GATE green; live 4/4; 41 mutations, 0 survivors | see P16 record |
-| P17 | T10 report_generator & Report AST | NOT_STARTED | – | – | – | – | – | – |
+| P17 | T10 report_generator & Report AST | COMPLETED | 2026-10-07 | 2026-10-07 | `tools/{report_generator,report_assemble,report_render,report_auto,report_charts,report_config,report_models}.py`, `tools/templates/*.yaml` (11), `config/report.yaml`, `ara/models/{report_blocks,report,enums,primitives,__init__}.py`, `scripts/export_schemas.py`, `docs/tools/report_generator.md`, `docs/report_templates.md`, registers | tests/unit/{test_report_generator,test_report_templates_charts}.py + `report_support.py` (106), golden `tests/fixtures/report_generator/full_report.md` | GATE green; 39 mutations, 0 survivors | see P17 record |
 | P18 | Short-term memory | NOT_STARTED | – | – | – | – | – | – |
 | P19 | Semantic memory service | NOT_STARTED | – | – | – | – | – | – |
 | P20 | Episodic memory | NOT_STARTED | – | – | – | – | – | – |
@@ -472,6 +472,21 @@ because no tool exists (TD-027), and the injector is not wired into a graph beca
 P25 (TD-028).
 
 **Status:** COMPLETED
+
+## P17 record — Tool T10 `report_generator` and the Report AST
+**Plan (10 lines, recorded at write-up as for P14-P16; disclosed):** 1. Baseline = P16 gate (3504 passed, 95.31%); read PRD §44-45, Blueprint §5/§6 T10, the existing `ReportDoc`/`Claim`. 2. Extend, not replace: optional `blocks` on `ReportSectionNode`, lightweight `Statement` (ADR-061). 3. Templates as data with a validating loader. 4. A grounding gate that raises, listing every violation. 5. Markdown: stable `[E#]` markers, bibliography, tag legend, disclaimer. 6. Run-derived sections (limitations, sources, verification) written by the renderer (ADR-062). 7. `Not completed` from `DegradationNote`. 8. Length control by block priority; deterministic matplotlib charts (ADR-063). 9. Tests incl. golden file and mutation check; docs; registers. 10. GATE, commit.
+
+**Outcome.** Acceptance met. A synthetic verified `full_report` renders all 14 sections and its citations to a golden file; an uncited FACT / CALCULATION / interpretation, an uncited table or chart, an unknown evidence or calc id, an outlook interpretation without assumptions, and recommendation-style text each make the renderer raise `ReportRenderError` (all violations listed). All 11 templates render with no `Not completed` when given their required sections; a missing required section renders from its `DegradationNote`. Charts are byte-identical across runs and directories.
+
+**Defects found and fixed (reported, not hidden):**
+- `report_generator.py` reached 437 lines (soft limit ~400); the render pass moved to `report_assemble.py`.
+- The mutation check found 3 survivors on the first pass (a repeated evidence id printing its marker twice, the exact priority-4 boundary, the exact page-limit boundary); closed with tests, 39/39 caught. One mutation target did not match after formatting and was re-checked by hand.
+- Two of my first tests were vacuous (an `or ... >= 0` assertion, a block with no priority >= 4 in a "dropping" test); rewritten to assert the drop order and the bibliography change.
+- My heredoc-based edit scripts broke twice on quoting; switched to files.
+
+**New dependency / model changes:** `matplotlib` (>=3.10,<4) in `pyproject.toml` and `requirements.txt`, imported only in `report_charts.py` with a mypy override; `DocType.REPORT` and `ReportSectionNode.blocks` (additive); 7 new schemas exported.
+
+**Not done / disclosed:** length is a words-per-page heuristic and three template page targets are project defaults (TD-093); the recommendation guard is a pattern list (TD-094); markdown + PNG only, not viewed in a renderer (TD-095); nothing calls the tool in a run yet (TD-096). No live test: the tool is local.
 
 ## P16 record — Tool T11 `fact_checker` (claim verification by independent origins)
 **Plan (10 lines):** 1. Baseline = P15 gate (3392 passed, ~95%); read PRD §43, Blueprint §6 T11/§8/§10, ERROR_LOG R5, ledger A-26/A-27. 2. Verdict vocabulary and the single-source rule (ADR-058). 3. Independence by origin in `config/source_origins.yaml` (ADR-059). 4. Model proposes, deterministic validators decide (ADR-060). 5. Gather through T04 / T02 / an optional evidence store. 6. Deterministic comparison naming scale, sign, period and currency causes. 7. Qualitative entailment only with a verbatim quote. 8. Tests, mutation check, live check. 9. Docs, ADRs, debt, traceability. 10. GATE, commit.
@@ -988,14 +1003,16 @@ TECHNICAL_DEBT with its prompt reference.
 - P14 Tool T12 `calculation_engine` (2026-10-07)
 - P15 Vector DB layer, T06/T07 (2026-10-07)
 - P16 Tool T11 `fact_checker` (2026-10-07)
+- P17 Tool T10 `report_generator` and Report AST (2026-10-07)
 
 ## In Progress
 (none)
 
 ## Pending Tasks
-P17–P57 (see register)
+P18–P57 (see register)
 
 ## Files Created
+P17: `tools/{report_generator,report_assemble,report_render,report_auto,report_charts,report_config,report_models}.py`, `tools/templates/*.yaml`, `config/report.yaml`, `ara/models/report_blocks.py`, `docs/tools/report_generator.md`, `docs/report_templates.md`, tests/unit/{report_support,test_report_generator,test_report_templates_charts}.py, tests/fixtures/report_generator/full_report.md.
 P16: `tools/{fact_checker,fc_models,fc_parse,fc_resolve,fc_compare,fc_entail,fc_config}.py`, `config/{fact_check,source_origins}.yaml`, `docs/tools/fact_checker.md`, tests/unit/{fc_support,test_fact_checker_tool,test_fc_compare,test_fc_parse_config}.py, tests/component/test_fact_checker_live.py.
 P15: `memory/{policy,records,vector_store,structured_store,chunking,write_policy,write_queue,semantic,recall,rerank,bm25,migrate}.py`, `tools/vector_db.py`, `ara/{memory_api,models/recall}.py`, `config/memory.yaml`, `scripts/{benchmark_embedders,memory_migrate}.py`,
 `tests/fixtures/memory_benchmark/queries.yaml`, `results/embedder_benchmark_2026-10-07.json`, `tests/unit/{conftest,memory_support,test_semantic_memory,test_memory_components,test_memory_chunking,test_vector_db_tools,test_benchmark_embedders}.py`, `tests/component/test_memory_live.py`,
@@ -1214,6 +1231,7 @@ cassettes replaying real 2026-10-01 response shapes), `test_llm_router.py` 15,
 `test_live_providers.py` 5 (marked `live`)
 
 ## Tests Passing
+P17 gate (per directory, coverage appended): 3610 passed (3324 unit, 199 component, 34 integration, 53 faults), live skipped, coverage 96%.
 P16 gate (per directory, coverage appended): 3504 passed (3218 unit, 199 component, 34 integration, 53 faults), live 4 passed, coverage 95.31%.
 P15 gate (per directory, coverage appended): 3392 passed (3106 unit, 199 component, 34 integration, 53 faults), live skipped, coverage ~95% (gate 80%); `ARA_LIVE=1 pytest tests/component/test_memory_live.py`: 1/1.
 
@@ -1471,9 +1489,13 @@ Not started (P38–P41).
 - Record 10-min Loom (Challenge 4), rename/transfer repo, submit portal form — P57.
 
 ## Next Recommended Task
-P17 - Tool T10 `report_generator` and the Report AST. (Leftover from P16: T11 is not yet built into a run; TD-086/TD-087.) Earlier note: P16 - Tool T11 `fact_checker` shell (depends on P14 and P15: it recomputes numbers through the calculation engine and checks claims against recalled evidence). Memory leftovers: TD-082 (nothing writes to or recalls from memory during a run until the composition root exists - P19 memory service, P23 planner), TD-079 (re-measure the similarity floor against the verifier's needs), TD-085 (migrate any collection built with the old default). P14 leftovers stand: TD-074, TD-069, TD-075.
+P18 - Short-term memory (context manager). Leftovers: T10 and T11 are not yet called in a run (TD-096, TD-086). Earlier note: P16 - Tool T11 `fact_checker` shell (depends on P14 and P15: it recomputes numbers through the calculation engine and checks claims against recalled evidence). Memory leftovers: TD-082 (nothing writes to or recalls from memory during a run until the composition root exists - P19 memory service, P23 planner), TD-079 (re-measure the similarity floor against the verifier's needs), TD-085 (migrate any collection built with the old default). P14 leftovers stand: TD-074, TD-069, TD-075.
 
 ## Last Validation
+P17 gate (venv Python 3.13.3, 2026-10-07): `ruff check` ✓, `ruff format --check` ✓ (317 files), mypy strict ✓ (309 files), lint-imports 2/2 KEPT, `export_schemas.py --check` current (60 schemas), `check_ledger.py` OK; pytest per directory with appended coverage: **3610 passed** (3324 unit, 199 component, 34 integration, 53 faults; live skipped), total coverage **96%** (gate 80%); new modules: `report_assemble`, `report_charts`, `report_generator`, `report_models` 100%, `report_render` 99%, `report_auto` 99%, `report_config` 95%, `report_blocks` 97%.
+No live test: the tool is local and spends no quota.
+Mutation check: 39 mutations of the P17 rules; 3 survivors on the first pass, all closed; 0 remaining.
+
 P16 gate (venv Python 3.13.3, 2026-10-07): `ruff check` ✓, `ruff format --check` ✓ (305 files), mypy strict ✓ (298 files), lint-imports 2/2 KEPT, `export_schemas.py --check` current, `check_ledger.py` OK; pytest per directory with appended coverage: **3504 passed** (3218 unit, 199 component, 34 integration, 53 faults; live skipped), coverage **95.31%** (gate 80%); new modules 92-100% (`fc_compare`, `fc_parse`, `fc_entail`, `fc_models`, `fact_checker` 100%, `fc_config` 94%, `fc_resolve` 92%).
 Live: `ARA_LIVE=1 pytest tests/component/test_fact_checker_live.py` -> **4 passed** (true claim verified by SEC + FMP; wrong period and thousand-fold slip contradicted and named; period-less claim refused by the real parser).
 Mutation check: 41 mutations of the P16 rules; 5 survivors on the first pass, all closed (4 tests, 1 config fix); 0 remaining.
@@ -1546,4 +1568,4 @@ Live (P02, unchanged): `ARA_LIVE=1 scripts/verify_quotas.py` → 5/5 configured 
 `ARA_LIVE=1 pytest -m live` → 5 passed.
 
 ## Last Updated
-2026-10-07 (P16)
+2026-10-07 (P17)

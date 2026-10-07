@@ -1,5 +1,179 @@
 {
   "$defs": {
+    "CalloutBlock": {
+      "additionalProperties": false,
+      "description": "A highlighted statement group: a key finding, a caution or a note.",
+      "properties": {
+        "level": {
+          "default": "note",
+          "enum": [
+            "key_finding",
+            "warning",
+            "note"
+          ],
+          "title": "Level",
+          "type": "string"
+        },
+        "priority": {
+          "default": 3,
+          "maximum": 5,
+          "minimum": 1,
+          "title": "Priority",
+          "type": "integer"
+        },
+        "statements": {
+          "items": {
+            "$ref": "#/$defs/Statement"
+          },
+          "minItems": 1,
+          "title": "Statements",
+          "type": "array"
+        },
+        "type": {
+          "const": "callout",
+          "default": "callout",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "statements"
+      ],
+      "title": "CalloutBlock",
+      "type": "object"
+    },
+    "ChartBlock": {
+      "additionalProperties": false,
+      "description": "A chart. Cited like a table: the plotted numbers are factual claims.",
+      "properties": {
+        "calc_ids": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Calc Ids",
+          "type": "array"
+        },
+        "chart": {
+          "$ref": "#/$defs/ChartSpec"
+        },
+        "evidence_ids": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Evidence Ids",
+          "type": "array"
+        },
+        "priority": {
+          "default": 4,
+          "maximum": 5,
+          "minimum": 1,
+          "title": "Priority",
+          "type": "integer"
+        },
+        "type": {
+          "const": "chart",
+          "default": "chart",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "chart"
+      ],
+      "title": "ChartBlock",
+      "type": "object"
+    },
+    "ChartSeries": {
+      "additionalProperties": false,
+      "description": "One plotted series.",
+      "properties": {
+        "name": {
+          "maxLength": 80,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "values": {
+          "items": {
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Values",
+          "type": "array"
+        }
+      },
+      "required": [
+        "name",
+        "values"
+      ],
+      "title": "ChartSeries",
+      "type": "object"
+    },
+    "ChartSpec": {
+      "additionalProperties": false,
+      "description": "What to plot. The renderer draws it; it does not choose the data.",
+      "properties": {
+        "kind": {
+          "enum": [
+            "bar",
+            "line"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "series": {
+          "items": {
+            "$ref": "#/$defs/ChartSeries"
+          },
+          "maxItems": 6,
+          "minItems": 1,
+          "title": "Series",
+          "type": "array"
+        },
+        "title": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        },
+        "x_labels": {
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "X Labels",
+          "type": "array"
+        },
+        "y_label": {
+          "default": "",
+          "maxLength": 80,
+          "title": "Y Label",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "title",
+        "x_labels",
+        "series"
+      ],
+      "title": "ChartSpec",
+      "type": "object"
+    },
+    "ClaimKind": {
+      "description": "Statement tag required on every report claim (CLAUDE.md §0.8, PRD §44).",
+      "enum": [
+        "FACT",
+        "CALCULATION",
+        "INTERPRETATION",
+        "UNCERTAINTY"
+      ],
+      "title": "ClaimKind",
+      "type": "string"
+    },
     "CoverageState": {
       "description": "Whether a report section has what it needs (Blueprint §3 coverage).\n\nThe premature-termination guard (ERR-005) refuses to finish while a required section is\n``MISSING``, and records ``DISCLOSED_GAP`` when it legitimately cannot be filled.",
       "enum": [
@@ -11,6 +185,38 @@
       ],
       "title": "CoverageState",
       "type": "string"
+    },
+    "ParagraphBlock": {
+      "additionalProperties": false,
+      "description": "A run of statements rendered as one paragraph.",
+      "properties": {
+        "priority": {
+          "default": 3,
+          "maximum": 5,
+          "minimum": 1,
+          "title": "Priority",
+          "type": "integer"
+        },
+        "statements": {
+          "items": {
+            "$ref": "#/$defs/Statement"
+          },
+          "minItems": 1,
+          "title": "Statements",
+          "type": "array"
+        },
+        "type": {
+          "const": "paragraph",
+          "default": "paragraph",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "statements"
+      ],
+      "title": "ParagraphBlock",
+      "type": "object"
     },
     "ReportSection": {
       "description": "Full-report sections in order (PRD §44).",
@@ -32,6 +238,151 @@
       ],
       "title": "ReportSection",
       "type": "string"
+    },
+    "Statement": {
+      "additionalProperties": false,
+      "description": "One tagged sentence (CLAUDE.md §0.8).\n\nArgs:\n    text: The sentence as it should read, without markers: the renderer adds them.\n    kind: FACT, CALCULATION, INTERPRETATION or UNCERTAINTY.\n    evidence_ids: Evidence the sentence rests on (``E12``).\n    calc_ids: Calculation records it rests on (``C3``).\n    confidence: Propagated confidence in 0-1.\n    assumptions: Stated assumptions; required for an interpretation in the outlook section.\n    claim_id: The :class:`~ara.models.report.Claim` this sentence renders, when there is one.",
+      "properties": {
+        "assumptions": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Assumptions",
+          "type": "array"
+        },
+        "calc_ids": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Calc Ids",
+          "type": "array"
+        },
+        "claim_id": {
+          "anyOf": [
+            {
+              "maxLength": 40,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Claim Id"
+        },
+        "confidence": {
+          "default": 1.0,
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Confidence",
+          "type": "number"
+        },
+        "evidence_ids": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Evidence Ids",
+          "type": "array"
+        },
+        "kind": {
+          "$ref": "#/$defs/ClaimKind"
+        },
+        "text": {
+          "maxLength": 2000,
+          "minLength": 1,
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "text",
+        "kind"
+      ],
+      "title": "Statement",
+      "type": "object"
+    },
+    "TableBlock": {
+      "additionalProperties": false,
+      "description": "A table of figures. The table as a whole is cited: every cell is a factual claim.",
+      "properties": {
+        "calc_ids": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Calc Ids",
+          "type": "array"
+        },
+        "columns": {
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Columns",
+          "type": "array"
+        },
+        "evidence_ids": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Evidence Ids",
+          "type": "array"
+        },
+        "note": {
+          "anyOf": [
+            {
+              "maxLength": 500,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Note"
+        },
+        "priority": {
+          "default": 3,
+          "maximum": 5,
+          "minimum": 1,
+          "title": "Priority",
+          "type": "integer"
+        },
+        "rows": {
+          "items": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "minItems": 1,
+          "title": "Rows",
+          "type": "array"
+        },
+        "title": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        },
+        "type": {
+          "const": "table",
+          "default": "table",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "title",
+        "columns",
+        "rows"
+      ],
+      "title": "TableBlock",
+      "type": "object"
     }
   },
   "$id": "https://zetheta.local/ara-1/schemas/ReportSectionNode.json",
@@ -39,6 +390,36 @@
   "additionalProperties": false,
   "description": "One section of the report tree.",
   "properties": {
+    "blocks": {
+      "default": [],
+      "items": {
+        "discriminator": {
+          "mapping": {
+            "callout": "#/$defs/CalloutBlock",
+            "chart": "#/$defs/ChartBlock",
+            "paragraph": "#/$defs/ParagraphBlock",
+            "table": "#/$defs/TableBlock"
+          },
+          "propertyName": "type"
+        },
+        "oneOf": [
+          {
+            "$ref": "#/$defs/ParagraphBlock"
+          },
+          {
+            "$ref": "#/$defs/TableBlock"
+          },
+          {
+            "$ref": "#/$defs/ChartBlock"
+          },
+          {
+            "$ref": "#/$defs/CalloutBlock"
+          }
+        ]
+      },
+      "title": "Blocks",
+      "type": "array"
+    },
     "body_markdown": {
       "default": "",
       "maxLength": 60000,

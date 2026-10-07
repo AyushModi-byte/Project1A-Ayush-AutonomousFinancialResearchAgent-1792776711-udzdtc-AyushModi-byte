@@ -1023,5 +1023,30 @@ Record every important decision here. Do not change an accepted decision without
 - **Date:** 2026-10-07
 - **Status:** Accepted
 
+## ADR-061 - The report AST extends `ReportSectionNode` with blocks; grounding is enforced at render
+- **Context:** P17 asks for sections -> blocks (paragraph / table / chart / callout) -> statements with kind, ids and confidence. `ReportDoc`, `ReportSectionNode` and `Claim` already existed (P04) and are consumed by the verifier design.
+- **Options considered:** (a) a second AST inside the tool; (b) change `ReportSectionNode`; (c) add an optional `blocks` field to `ReportSectionNode` and a lightweight `Statement`, keeping every existing field.
+- **Selected option:** (c). `Statement` is separate from `Claim` (no numeric payload or period; a `claim_id` links them). Grounding is **not** a constructor validator on `Statement`, because a draft passes through the verifier with gaps by design; it is checked at render, which is the last gate before a reader, and the renderer raises listing every violation.
+- **Reason:** extends the interface without breaking callers; one AST; a draft can still be represented and verified, but cannot be shipped ungrounded.
+- **Trade-offs:** an ungrounded `Statement` can exist in memory; the guarantee lives in the renderer and its tests, not the type.
+- **Date:** 2026-10-07
+- **Status:** Accepted
+
+## ADR-062 - Sections about the run are written by the renderer; markers are the evidence ids; gaps are disclosed
+- **Context:** Data Limitations, Sources and Confidence & Verification Notes state facts about the run, and a model writing them could reassure falsely. The prompt also requires stable citation numbering and "Not completed" for a missing section.
+- **Selected option:** The three sections are generated from degradation notes, verification results, the citations actually used and what length control dropped; a caller who supplies them is refused. Inline markers are the evidence ids (`E12` is `[E12]`), so they never renumber when blocks move or are dropped; the bibliography lists only what is cited, sorted numerically. A required section without content renders from its `DegradationNote` (or states that no reason was recorded); an optional one is absent. With no verification results the report says every statement is an unverified draft.
+- **Reason:** the evidence id already is the stable handle (PRD §45); nothing in these sections can be more favourable than the record.
+- **Trade-offs:** markers are not consecutive (`[E1]`, `[E7]`), which reads less tidily than 1, 2, 3 but cannot drift from the evidence store.
+- **Date:** 2026-10-07
+- **Status:** Accepted
+
+## ADR-063 - Length control drops low-priority blocks only; charts are deterministic; `DocType.REPORT`
+- **Context:** Page targets must be met without cutting what matters, and CS-4/CO-1 reward a report that is complete and of the right length.
+- **Selected option:** Every block has a priority 1-5. While over the template's page maximum (words / 500), the lowest-priority, latest block of priority 4-5 is dropped and the report re-rendered; priorities 1-3 and a section's last block are never dropped; each drop is disclosed. Charts are drawn on matplotlib's `Figure` (no pyplot state), fixed style, no embedded version or timestamp, and named by a hash of the spec, so rendering is idempotent and a dropped chart is never drawn. `DocType.REPORT` (exempt from the URL/accession rule, like calculations) types the tool's provenance.
+- **Reason:** the alternative of truncating prose would cut mid-claim; deterministic charts allow golden-file tests and cache-free re-rendering.
+- **Trade-offs:** a report of only essential blocks can stay over length (it is warned, not cut); byte-identical PNGs hold for a given matplotlib version, not across versions.
+- **Date:** 2026-10-07
+- **Status:** Accepted
+
 ## ADR template
 ADR ID · Decision · Context · Options considered · Selected option · Reason · Trade-offs · Consequences · Date · Status

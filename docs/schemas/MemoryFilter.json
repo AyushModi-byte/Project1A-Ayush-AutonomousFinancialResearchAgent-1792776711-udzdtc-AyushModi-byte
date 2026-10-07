@@ -18,7 +18,8 @@
         "news_article",
         "web_page",
         "memory_record",
-        "calculation"
+        "calculation",
+        "report"
       ],
       "title": "DocType",
       "type": "string"

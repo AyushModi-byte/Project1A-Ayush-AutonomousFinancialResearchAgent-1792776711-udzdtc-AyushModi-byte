@@ -164,6 +164,8 @@ tools:
     note: >-
       Blueprint §6 T10. Renders verified sections and never invents content; a missing required
       section becomes a DegradationNote rather than prose. Degraded templates are internal.
+      Implemented in P17 (docs/tools/report_generator.md); the Blueprint's "simplified template"
+      fallback is the chart-to-table degradation inside the tool, not a second tool.
 
   fact_checker:
     enabled: true

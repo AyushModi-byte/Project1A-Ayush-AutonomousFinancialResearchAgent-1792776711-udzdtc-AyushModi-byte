@@ -19,6 +19,7 @@ from pydantic import Field, field_validator, model_validator
 from ara.models.base import AraModel
 from ara.models.enums import ClaimKind, CoverageState, ReportSection, Verdict
 from ara.models.primitives import Period, Quantity
+from ara.models.report_blocks import Block
 
 __all__ = [
     "Citation",
@@ -211,12 +212,14 @@ class ReportSectionNode(AraModel):
     coverage: CoverageState = CoverageState.COMPLETE
     tables: tuple[str, ...] = ()
     chart_paths: tuple[str, ...] = ()
+    blocks: tuple[Block, ...] = ()
+    """Structured content (P17); the renderer produces ``body_markdown`` from it."""
 
     @model_validator(mode="after")
     def _check_completeness(self) -> Self:
         """A section claiming completeness must have something in it."""
         if self.coverage is CoverageState.COMPLETE and not (
-            self.claim_ids or self.body_markdown or self.tables
+            self.claim_ids or self.body_markdown or self.tables or self.blocks
         ):
             raise ValueError(
                 f"section {self.section.value} is marked complete but is empty; use PARTIAL or "
