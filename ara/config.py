@@ -138,8 +138,8 @@ class Settings(BaseSettings):
         description="True enables real external calls. Tests and CI leave it false.",
     )
     embedding_model: str = Field(
-        default="sentence-transformers/all-MiniLM-L6-v2",
-        description="Local sentence-transformers model; final choice benchmarked in P15 (ADR-004).",
+        default="intfloat/e5-small-v2",
+        description="Local sentence-transformers model; chosen by the P15 benchmark (ADR-004).",
     )
 
     sentiment_backend: Literal["finbert", "vader"] = Field(

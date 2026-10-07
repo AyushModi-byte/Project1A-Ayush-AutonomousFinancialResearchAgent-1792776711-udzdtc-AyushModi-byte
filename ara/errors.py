@@ -32,6 +32,7 @@ __all__ = [
     "CircularReasoningError",
     "ConfigError",
     "DataQualityError",
+    "EmbedderMismatchError",
     "EntityNotFoundError",
     "EvaluationError",
     "FilingNotFoundError",
@@ -400,6 +401,14 @@ class StaleDataError(DataQualityError):
     """
 
     error_class = ErrorClass.QUALITY
+
+
+class EmbedderMismatchError(ConfigError):
+    """A vector collection was built with a different embedding model (PRD §29, ERROR_LOG E5).
+
+    Permanent and loud: vectors from two models live in different spaces, so mixing them returns
+    plausible-looking nonsense. The message carries the migration instruction.
+    """
 
 
 class MemoryStoreError(AraError):

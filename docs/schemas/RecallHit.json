@@ -1,0 +1,449 @@
+{
+  "$defs": {
+    "DocType": {
+      "description": "Kind of source document a piece of evidence came from (Blueprint §5).",
+      "enum": [
+        "10-K",
+        "10-Q",
+        "8-K",
+        "DEF 14A",
+        "10-K/A",
+        "S-1",
+        "xbrl_companyfacts",
+        "earnings_release",
+        "earnings_transcript",
+        "analyst_estimates",
+        "financial_statement",
+        "company_profile",
+        "news_article",
+        "web_page",
+        "memory_record",
+        "calculation"
+      ],
+      "title": "DocType",
+      "type": "string"
+    },
+    "FiscalConvention": {
+      "description": "Fiscal-year convention a period is expressed in (PRD §36).\n\nA period is meaningless without it: \"Q3 2024\" denotes different months for a January-December\nfiler than for an April-March one, and conflating the two is the temporal-confusion failure\nFA-3 exists to catch.",
+      "enum": [
+        "calendar_jan_dec",
+        "fiscal_apr_mar",
+        "fiscal_oct_sep",
+        "fiscal_jul_jun",
+        "fiscal_52_53_week",
+        "other"
+      ],
+      "title": "FiscalConvention",
+      "type": "string"
+    },
+    "MemoryRecord": {
+      "additionalProperties": false,
+      "description": "One record in the semantic (long-term) store (PRD §24).\n\nThe first nine fields are the schema the source document specifies on page 13; the rest are the\nadditions PRD §24 marks [REC] and that the retrieval rules in Blueprint §7 need.\n\nNote that ``embedding`` is deliberately absent: the vector lives in Chroma, keyed by ``id``, and\nits dimension is read from the embedding model at runtime rather than recorded here\n(ADR-004, ERROR_LOG.md E5).",
+      "properties": {
+        "accession": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Accession"
+        },
+        "as_of": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "As Of"
+        },
+        "chunk_key": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Chunk Key"
+        },
+        "chunk_type": {
+          "anyOf": [
+            {
+              "maxLength": 60,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Chunk Type"
+        },
+        "confidence": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Confidence",
+          "type": "number"
+        },
+        "content": {
+          "maxLength": 20000,
+          "minLength": 1,
+          "title": "Content",
+          "type": "string"
+        },
+        "content_hash": {
+          "maxLength": 64,
+          "minLength": 8,
+          "title": "Content Hash",
+          "type": "string"
+        },
+        "corpus": {
+          "anyOf": [
+            {
+              "maxLength": 40,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Corpus"
+        },
+        "created_at": {
+          "format": "date-time",
+          "title": "Created At",
+          "type": "string"
+        },
+        "date": {
+          "format": "date-time",
+          "title": "Date",
+          "type": "string"
+        },
+        "entity_ids": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Entity Ids",
+          "type": "array"
+        },
+        "id": {
+          "maxLength": 120,
+          "minLength": 4,
+          "title": "Id",
+          "type": "string"
+        },
+        "period": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Period"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "researcher_session": {
+          "maxLength": 80,
+          "minLength": 4,
+          "title": "Researcher Session",
+          "type": "string"
+        },
+        "source_type": {
+          "$ref": "#/$defs/DocType"
+        },
+        "source_url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Source Url"
+        },
+        "superseded_by_id": {
+          "anyOf": [
+            {
+              "maxLength": 120,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Superseded By Id"
+        },
+        "supersedes_id": {
+          "anyOf": [
+            {
+              "maxLength": 120,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Supersedes Id"
+        },
+        "ticker": {
+          "anyOf": [
+            {
+              "maxLength": 16,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Ticker"
+        },
+        "tier": {
+          "maximum": 5,
+          "minimum": 1,
+          "title": "Tier",
+          "type": "integer"
+        },
+        "ttl_expires_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Ttl Expires At"
+        },
+        "verified": {
+          "default": false,
+          "title": "Verified",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "content",
+        "source_type",
+        "date",
+        "confidence",
+        "researcher_session",
+        "tier",
+        "content_hash",
+        "created_at"
+      ],
+      "title": "MemoryRecord",
+      "type": "object"
+    },
+    "Period": {
+      "additionalProperties": false,
+      "description": "A reporting period, with the fiscal convention that gives its label meaning.\n\nArgs:\n    start: First day covered, inclusive.\n    end: Last day covered, inclusive.\n    fiscal_label: Canonical label, e.g. ``FY2024Q3`` (PRD §31).\n    convention: Fiscal-year convention the label is expressed in.\n    convention_note: Required when ``convention`` is ``OTHER``, so an unusual calendar is\n        described rather than left to the reader to guess.",
+      "properties": {
+        "convention": {
+          "$ref": "#/$defs/FiscalConvention"
+        },
+        "convention_note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Convention Note"
+        },
+        "end": {
+          "format": "date",
+          "title": "End",
+          "type": "string"
+        },
+        "fiscal_label": {
+          "maxLength": 10,
+          "minLength": 6,
+          "title": "Fiscal Label",
+          "type": "string"
+        },
+        "start": {
+          "format": "date",
+          "title": "Start",
+          "type": "string"
+        }
+      },
+      "required": [
+        "start",
+        "end",
+        "fiscal_label",
+        "convention"
+      ],
+      "title": "Period",
+      "type": "object"
+    },
+    "ScoreParts": {
+      "additionalProperties": false,
+      "description": "The terms of a re-ranking score, so a ranking can be explained (PRD §27).\n\nArgs:\n    similarity: Cosine similarity (or the cross-encoder score when one re-ranked).\n    tier: Source-tier weight from ``config/source_tiers.yaml``.\n    recency: Age decay, 1 for new, halving every half-life.\n    weights: The ``(similarity, tier, recency)`` weights applied.",
+      "properties": {
+        "recency": {
+          "title": "Recency",
+          "type": "number"
+        },
+        "similarity": {
+          "title": "Similarity",
+          "type": "number"
+        },
+        "tier": {
+          "title": "Tier",
+          "type": "number"
+        },
+        "weights": {
+          "maxItems": 3,
+          "minItems": 3,
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "Weights",
+          "type": "array"
+        }
+      },
+      "required": [
+        "similarity",
+        "tier",
+        "recency",
+        "weights"
+      ],
+      "title": "ScoreParts",
+      "type": "object"
+    }
+  },
+  "$id": "https://zetheta.local/ara-1/schemas/RecallHit.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "One recalled record, with the evidence of why and how fresh it is.\n\nArgs:\n    record: The stored record, all of the source's fields.\n    similarity: Cosine similarity of query and record (``None`` for a metadata or keyword\n        match, which has no vector score).\n    rerank_score: Final 0-1 score the hits are ordered by.\n    parts: Terms of that score.\n    match: How it was found: ``vector``, ``keyword`` (BM25) or ``metadata`` (structured).\n    age_days: Age of the source information at recall time.\n    stale: Past its TTL.\n    staleness_note: Plain-language staleness statement, ``None`` when fresh.\n    effective_confidence: Stored confidence decayed by age (PRD §24).\n    embedding: The stored vector, only when the caller asked for it.",
+  "properties": {
+    "age_days": {
+      "minimum": 0.0,
+      "title": "Age Days",
+      "type": "number"
+    },
+    "effective_confidence": {
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "title": "Effective Confidence",
+      "type": "number"
+    },
+    "embedding": {
+      "anyOf": [
+        {
+          "items": {
+            "type": "number"
+          },
+          "type": "array"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Embedding"
+    },
+    "match": {
+      "enum": [
+        "vector",
+        "keyword",
+        "metadata"
+      ],
+      "title": "Match",
+      "type": "string"
+    },
+    "parts": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ScoreParts"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "record": {
+      "$ref": "#/$defs/MemoryRecord"
+    },
+    "rerank_score": {
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "title": "Rerank Score",
+      "type": "number"
+    },
+    "similarity": {
+      "anyOf": [
+        {
+          "maximum": 1.0,
+          "minimum": -1.0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Similarity"
+    },
+    "stale": {
+      "default": false,
+      "title": "Stale",
+      "type": "boolean"
+    },
+    "staleness_note": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Staleness Note"
+    }
+  },
+  "required": [
+    "record",
+    "rerank_score",
+    "match",
+    "age_days",
+    "effective_confidence"
+  ],
+  "title": "RecallHit",
+  "type": "object"
+}

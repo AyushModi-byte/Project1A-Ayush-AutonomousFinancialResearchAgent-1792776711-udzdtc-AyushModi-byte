@@ -1,0 +1,113 @@
+# Semantic-memory policy (PRD §24, §27-§31; Blueprint §7). Loaded by memory/policy.py.
+#
+# THE NUMBERS BELOW ARE POLICY DEFAULTS, NOT MEASUREMENTS, except where a comment says it was
+# measured. Re-ranking weights (0.5 / 0.25 / 0.25) and the near-duplicate threshold (0.95) are the
+# specification's; half-lives, TTLs and the similarity floor are mine (TECHNICAL_DEBT TD-079).
+
+version: 1
+
+# The embedder is chosen by EMBEDDING_MODEL (default: the P15 benchmark winner, ADR-004). The
+# dimension is NEVER written here: it is read from the model and recorded in the collection
+# (PRD §29, ERROR_LOG E5). Prefixes are what a model's authors require around queries and passages;
+# omitting them silently degrades retrieval, so they are data beside the model name.
+embedder_prefixes:
+  # Written without the trailing space (the model layer strips whitespace); one space is added.
+  intfloat/e5-small-v2: { query: "query:", doc: "passage:" }
+
+collection: findings
+structured_table: statements
+
+write:
+  near_duplicate_cosine: 0.95 # PRD §24: a record at least this similar to an existing one updates it
+  near_duplicate_candidates: 3 # nearest neighbours examined for a near duplicate
+  retries: 1 # one retry of a failed write before it goes to the write-ahead queue (Blueprint T07)
+
+retrieval:
+  # Re-rank weights (PRD §24/§27): similarity, source tier, recency. They sum to 1.
+  weights: { similarity: 0.5, tier: 0.25, recency: 0.25 }
+  candidate_multiplier: 4 # vector candidates examined per requested hit
+  min_candidates: 20
+  # A hit whose cosine is below the floor is not "relevant", whatever its tier or age. Cosine scales
+  # differ by model, so the floor is per embedder. Measured for e5-small-v2 on the P15 benchmark
+  # corpus (docs/memory_semantic.md): the best-matching passage of each of the 30 queries scored
+  # 0.838-0.916, and the best passage for six off-topic queries scored 0.743-0.820 - e5 compresses
+  # all cosines into a narrow band, so separation is real but thin. 0.80 sits just under the lowest
+  # relevant score; it still admits the highest off-topic one (TD-079). Re-measure for any model
+  # not listed; unlisted models use `default`.
+  min_similarity:
+    default: 0.20
+    by_embedder:
+      intfloat/e5-small-v2: 0.80
+  # Filters the fallback chain may drop, in order, when a strict recall is empty. `ticker` and
+  # `verified_only` are deliberately absent: relaxing them answers a different question.
+  relax_order: [date_from, date_to, fiscal_label, chunk_type, source_type]
+  keyword_fallback: true
+  # Cross-encoder re-ranker (PRD §27 [REC]): optional, lazily loaded, off unless asked for.
+  reranker:
+    enabled: false
+    model: cross-encoder/ms-marco-MiniLM-L-6-v2
+    pool: 20 # top vector candidates the cross-encoder rescores
+
+# Time-to-live in days by source type (Blueprint §7: news 7d hard-stale, transcripts 90d, filings
+# 365d). `hard_stale` types are withheld from recall once past their TTL; the others are returned
+# with a staleness annotation, because an old 10-K passage is still the best evidence there is.
+ttl_days:
+  news_article: 7
+  web_page: 7
+  earnings_transcript: 90
+  earnings_release: 90
+  analyst_estimates: 30
+  company_profile: 90
+  "10-K": 365
+  "10-Q": 365
+  "10-K/A": 365
+  "8-K": 365
+  "DEF 14A": 365
+  S-1: 365
+  xbrl_companyfacts: 365
+  financial_statement: 365
+  memory_record: 180
+  calculation: 365
+hard_stale: [news_article, web_page]
+
+# Age decay of the recency term: half-life in days. A news item loses half its recency weight in
+# two weeks; a filing in a year.
+recency_half_life_days:
+  news_article: 14
+  web_page: 14
+  analyst_estimates: 60
+  earnings_transcript: 90
+  earnings_release: 90
+  company_profile: 180
+  default: 365
+# Stored confidence is decayed by age: confidence x 0.5 ** (age / confidence_half_life_multiple x
+# the record's recency half-life). 2 means confidence halves after twice the recency half-life.
+confidence_half_life_multiple: 2
+
+# Source tier assumed when a writer does not state one (config/source_tiers.yaml defines the tiers:
+# 1 filings, 2 structured APIs, 3 management commentary, 4 news, 5 social).
+default_tier:
+  "10-K": 1
+  "10-Q": 1
+  "10-K/A": 1
+  "8-K": 1
+  "DEF 14A": 1
+  S-1: 1
+  xbrl_companyfacts: 1
+  financial_statement: 2
+  analyst_estimates: 2
+  company_profile: 2
+  earnings_transcript: 3
+  earnings_release: 3
+  news_article: 4
+  web_page: 4
+  memory_record: 3
+  calculation: 1
+
+chunking:
+  # Embedding models truncate silently past their window, so a chunk longer than the window would be
+  # indexed on its head only. These are characters, chosen for the benchmark winner's window.
+  max_chars: 1400
+  overlap_chars: 150 # carried into the next piece when an over-long passage must be split
+  min_chars: 60 # a fragment shorter than this is merged into its neighbour or dropped
+  news_prefix_chars: 300 # headline + first paragraph prefix on each news chunk is capped at this

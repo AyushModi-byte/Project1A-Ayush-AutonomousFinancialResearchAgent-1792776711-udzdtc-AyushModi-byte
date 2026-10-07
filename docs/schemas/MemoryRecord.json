@@ -112,6 +112,19 @@
       "default": null,
       "title": "As Of"
     },
+    "chunk_key": {
+      "anyOf": [
+        {
+          "maxLength": 200,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Chunk Key"
+    },
     "chunk_type": {
       "anyOf": [
         {
@@ -211,6 +224,19 @@
       ],
       "default": null,
       "title": "Source Url"
+    },
+    "superseded_by_id": {
+      "anyOf": [
+        {
+          "maxLength": 120,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Superseded By Id"
     },
     "supersedes_id": {
       "anyOf": [

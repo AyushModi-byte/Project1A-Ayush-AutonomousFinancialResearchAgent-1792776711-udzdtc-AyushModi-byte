@@ -66,6 +66,10 @@ class MemoryRecord(AraModel):
     supersedes_id: str | None = Field(default=None, max_length=120)
     ttl_expires_at: datetime | None = None
     created_at: datetime
+    chunk_key: str | None = Field(default=None, max_length=200)
+    """Stable identity of a passage across filings; a later record with the same key supersedes."""
+    superseded_by_id: str | None = Field(default=None, max_length=120)
+    """Set when a restatement replaced this record; such records are not recalled by default."""
     corpus: str | None = Field(default=None, max_length=40)
     """Set to ``seed`` for the post-Challenge-7 corpus, so generated summaries stay distinguishable
     from findings produced by a real research run (PRD §24)."""

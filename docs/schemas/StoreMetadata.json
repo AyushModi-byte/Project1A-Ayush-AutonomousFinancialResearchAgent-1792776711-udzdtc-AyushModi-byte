@@ -1,0 +1,280 @@
+{
+  "$defs": {
+    "DocType": {
+      "description": "Kind of source document a piece of evidence came from (Blueprint §5).",
+      "enum": [
+        "10-K",
+        "10-Q",
+        "8-K",
+        "DEF 14A",
+        "10-K/A",
+        "S-1",
+        "xbrl_companyfacts",
+        "earnings_release",
+        "earnings_transcript",
+        "analyst_estimates",
+        "financial_statement",
+        "company_profile",
+        "news_article",
+        "web_page",
+        "memory_record",
+        "calculation"
+      ],
+      "title": "DocType",
+      "type": "string"
+    },
+    "FiscalConvention": {
+      "description": "Fiscal-year convention a period is expressed in (PRD §36).\n\nA period is meaningless without it: \"Q3 2024\" denotes different months for a January-December\nfiler than for an April-March one, and conflating the two is the temporal-confusion failure\nFA-3 exists to catch.",
+      "enum": [
+        "calendar_jan_dec",
+        "fiscal_apr_mar",
+        "fiscal_oct_sep",
+        "fiscal_jul_jun",
+        "fiscal_52_53_week",
+        "other"
+      ],
+      "title": "FiscalConvention",
+      "type": "string"
+    },
+    "Period": {
+      "additionalProperties": false,
+      "description": "A reporting period, with the fiscal convention that gives its label meaning.\n\nArgs:\n    start: First day covered, inclusive.\n    end: Last day covered, inclusive.\n    fiscal_label: Canonical label, e.g. ``FY2024Q3`` (PRD §31).\n    convention: Fiscal-year convention the label is expressed in.\n    convention_note: Required when ``convention`` is ``OTHER``, so an unusual calendar is\n        described rather than left to the reader to guess.",
+      "properties": {
+        "convention": {
+          "$ref": "#/$defs/FiscalConvention"
+        },
+        "convention_note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Convention Note"
+        },
+        "end": {
+          "format": "date",
+          "title": "End",
+          "type": "string"
+        },
+        "fiscal_label": {
+          "maxLength": 10,
+          "minLength": 6,
+          "title": "Fiscal Label",
+          "type": "string"
+        },
+        "start": {
+          "format": "date",
+          "title": "Start",
+          "type": "string"
+        }
+      },
+      "required": [
+        "start",
+        "end",
+        "fiscal_label",
+        "convention"
+      ],
+      "title": "Period",
+      "type": "object"
+    }
+  },
+  "$id": "https://zetheta.local/ara-1/schemas/StoreMetadata.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Metadata accompanying content written to semantic memory (source A3.3 plus PRD §24).\n\nArgs:\n    ticker: Company the finding is about; ``None`` for a market-wide finding.\n    date: Date of the *source information*, not of the write. A naive value is taken as UTC.\n    source_type: Kind of source document.\n    confidence: 0-1. Required: PRD §24 admits only verified or explicitly confidence-tagged\n        findings.\n    verified: True once the verification pass has checked it (Blueprint §7).\n    researcher_session: Session that produced it. The tool fills it in when omitted.\n    tier: Source reliability tier 1 (best) to 5. Defaults from ``source_type`` in\n        ``config/memory.yaml`` when omitted.\n    source_url: Location, for web sources.\n    accession: SEC accession number, for filings.\n    as_of: The date the data describes, when different from ``date``.\n    period: Fiscal period the finding concerns.\n    entity_ids: Other entities mentioned (CIKs, tickers).\n    chunk_type: What kind of chunk it is (``risk_factor``, ``qa_pair`` ...).\n    chunk_key: Stable identity of the passage across filings, e.g.\n        ``MSFT|10-K|item_1a|cybersecurity``. A later record with the same key but a different\n        accession *supersedes* the earlier one (restatement) instead of coexisting with it.\n    supersedes_id: Explicitly supersede this record.\n    ttl_days: Lifetime in days; defaults by source type from ``config/memory.yaml``.\n    corpus: ``seed`` marks the post-Challenge-7 corpus (PRD §24).",
+  "properties": {
+    "accession": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Accession"
+    },
+    "as_of": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "As Of"
+    },
+    "chunk_key": {
+      "anyOf": [
+        {
+          "maxLength": 200,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Chunk Key"
+    },
+    "chunk_type": {
+      "anyOf": [
+        {
+          "maxLength": 60,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Chunk Type"
+    },
+    "confidence": {
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "title": "Confidence",
+      "type": "number"
+    },
+    "corpus": {
+      "anyOf": [
+        {
+          "maxLength": 40,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Corpus"
+    },
+    "date": {
+      "format": "date-time",
+      "title": "Date",
+      "type": "string"
+    },
+    "entity_ids": {
+      "default": [],
+      "items": {
+        "type": "string"
+      },
+      "title": "Entity Ids",
+      "type": "array"
+    },
+    "period": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Period"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "researcher_session": {
+      "anyOf": [
+        {
+          "maxLength": 80,
+          "minLength": 4,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Researcher Session"
+    },
+    "source_type": {
+      "$ref": "#/$defs/DocType"
+    },
+    "source_url": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Source Url"
+    },
+    "supersedes_id": {
+      "anyOf": [
+        {
+          "maxLength": 120,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Supersedes Id"
+    },
+    "ticker": {
+      "anyOf": [
+        {
+          "maxLength": 16,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Ticker"
+    },
+    "tier": {
+      "anyOf": [
+        {
+          "maximum": 5,
+          "minimum": 1,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Tier"
+    },
+    "ttl_days": {
+      "anyOf": [
+        {
+          "maximum": 36500,
+          "minimum": 1,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Ttl Days"
+    },
+    "verified": {
+      "default": false,
+      "title": "Verified",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "date",
+    "source_type",
+    "confidence"
+  ],
+  "title": "StoreMetadata",
+  "type": "object"
+}

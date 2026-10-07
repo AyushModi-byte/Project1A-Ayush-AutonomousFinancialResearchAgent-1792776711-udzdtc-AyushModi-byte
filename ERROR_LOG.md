@@ -248,3 +248,21 @@ before being coded (CLAUDE.md section 0.4); each definition, its references and 
 * Standard-textbook definitions that were *not* web-retrieved (gross/operating/net margin, debt to
   equity, P/E, basis points, descriptive statistics) are marked "not web-retrieved" in the YAML; their
   arithmetic is proved by hand-worked tests and Hypothesis properties, not by citation.
+
+## P15 verification note (2026-10-07)
+**No new source error.** Facts used by P15 were measured before being coded (CLAUDE.md section 0.4):
+
+* **E5 re-checked.** Every embedding dimension in P15 is read from the loaded model and written into the
+  Chroma collection's metadata (384 for all four benchmarked models, as measured, not as written
+  anywhere); `memory/` contains no dimension literal and `test_e5_no_hardcoded_embedding_dimension`
+  still passes. A collection built with one embedder cannot be opened with another.
+* **Source A3.3 lists nine fields including `embedding`.** `MemoryRecord` deliberately omits the vector
+  (ADR-004); the tools return it on request (`include_embedding`) so the round trip still delivers all
+  nine.
+* **The P02 default embedder was chosen before any measurement.** Benchmarked in P15 on recorded text:
+  all-MiniLM-L6-v2 is not the best model on this task, and its 256-token window truncates the chunk size
+  the chunkers produce. Replaced by e5-small-v2 (ADR-004 update).
+* **Cosine thresholds are model-specific.** e5 compresses similarities into about 0.74-0.92, so a
+  threshold copied from another model (or from intuition) would pass everything; the floor is therefore
+  per embedder and measured (TD-079).
+

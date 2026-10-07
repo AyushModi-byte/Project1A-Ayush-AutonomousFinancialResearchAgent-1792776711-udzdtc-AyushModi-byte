@@ -58,3 +58,17 @@ chains:
     user_supplied:
       penalty: 0.00
       note: "Peers named by the caller override selection; still checked against SEC and annotated."
+
+  # vector_db_search (T06): how the recall was served. A strict recall is the primary; dropping
+  # non-identity filters or falling back to keyword matching both answer a slightly different question
+  # than the one asked, so they cost confidence. `ticker` and `verified_only` are never relaxed.
+  vector_db_search:
+    vector:
+      penalty: 0.00
+      note: "Primary: metadata filter, then cosine search, re-ranked 0.5 similarity + 0.25 tier + 0.25 recency."
+    relaxed_filters:
+      penalty: 0.05
+      note: "The strict filter matched nothing; date, period, chunk type or source type was dropped (listed on the result)."
+    keyword:
+      penalty: 0.10
+      note: "Nothing relevant by meaning; BM25 keyword matches over the stored text, scored on word overlap."

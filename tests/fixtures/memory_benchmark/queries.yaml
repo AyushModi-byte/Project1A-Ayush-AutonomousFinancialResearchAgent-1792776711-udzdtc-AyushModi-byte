@@ -1,0 +1,52 @@
+# Retrieval queries for the embedder benchmark (P15; scripts/benchmark_embedders.py).
+#
+# The corpus is built from RECORDED text: the five 10-K filings in tests/fixtures/sec_filing_search/
+# (Item 1 Business, Item 1A risk factors, Item 1C cybersecurity - parsed with T01's real parser and
+# chunked with memory/chunking.py) and the recorded Tavily news in tests/fixtures/web_search/.
+#
+# Each query is a question an analyst might ask, written by hand. Its GOLD passages are not pointed at
+# by id: a chunk is gold when it belongs to the query's ticker (or is news) and its `title` (a risk
+# factor's heading, or an article's headline) or its text contains the `contains` phrase. The script
+# FAILS if a phrase matches no chunk, so a query cannot silently lose its answer, and it reports how
+# many chunks each query has as gold.
+#
+# Two kinds are deliberately included: queries that reuse the source's words ("lexical") and queries
+# that paraphrase it ("paraphrase"), because a model that only matches words is not what recall needs.
+
+version: 1
+queries:
+  # ----------------------------------------------------------------- lexical
+  - {id: msft-cyber, kind: lexical, ticker: MSFT, text: "What cybersecurity and security vulnerability risks does Microsoft disclose?", field: title, contains: "Cyberattacks and security vulnerabilities"}
+  - {id: msft-competition, kind: lexical, ticker: MSFT, text: "How does Microsoft describe competition across its markets?", field: title, contains: "intense competition across all markets"}
+  - {id: msft-gov, kind: lexical, ticker: MSFT, text: "What uncertainties come with Microsoft's government customers?", field: title, contains: "government customers"}
+  - {id: msft-outage, kind: lexical, ticker: MSFT, text: "Microsoft outages, disruptions or capacity constraints in its infrastructure", field: title, contains: "outages, disruptions, or capacity constraints"}
+  - {id: aapl-fx, kind: lexical, ticker: AAPL, text: "Risks to Apple from changes in the value of the U.S. dollar against foreign currencies", field: title, contains: "value of the U.S. dollar"}
+  - {id: aapl-outsourcing, kind: lexical, ticker: AAPL, text: "Apple's dependence on outsourcing partners for manufacturing and logistics", field: title, contains: "outsourcing partners"}
+  - {id: aapl-tax, kind: lexical, ticker: AAPL, text: "Apple exposure to changes in tax rates and new tax legislation", field: title, contains: "changes in tax rates"}
+  - {id: aapl-stock, kind: lexical, ticker: AAPL, text: "Is Apple's stock price volatile according to its risk factors?", field: title, contains: "stock is subject to volatility"}
+  - {id: nvda-lead-times, kind: lexical, ticker: NVDA, text: "Nvidia long manufacturing lead times and supply and capacity availability", field: title, contains: "Long manufacturing lead times"}
+  - {id: nvda-climate, kind: lexical, ticker: NVDA, text: "What does Nvidia say about climate change affecting its business?", field: title, contains: "Climate change may have a long-term impact"}
+  - {id: nvda-export, kind: lexical, ticker: NVDA, text: "Nvidia export restrictions and complex laws and regulations", field: title, contains: "complex laws, rules, regulations, and political and other actions"}
+  - {id: tsla-musk, kind: lexical, ticker: TSLA, text: "Tesla dependence on the services of Elon Musk as chief executive", field: title, contains: "highly dependent on the services of Elon Musk"}
+  - {id: tsla-recalls, kind: lexical, ticker: TSLA, text: "Could Tesla be compelled to undertake product recalls?", field: title, contains: "product recalls"}
+  - {id: tsla-battery, kind: lexical, ticker: TSLA, text: "Tesla access to battery cells and the development of its own supply", field: title, contains: "access to battery cells"}
+  - {id: tsla-direct-sales, kind: lexical, ticker: TSLA, text: "Regulatory limits on Tesla selling vehicles directly to customers", field: title, contains: "sell vehicles directly"}
+  - {id: pltr-sales-cycle, kind: lexical, ticker: PLTR, text: "Palantir sales cycle is long and unpredictable and requires considerable time and expense", field: title, contains: "sales efforts involve considerable time and expense"}
+  - {id: pltr-seasonality, kind: lexical, ticker: PLTR, text: "Does seasonality cause fluctuations in Palantir's results?", field: title, contains: "Seasonality may cause fluctuations"}
+  - {id: pltr-china, kind: lexical, ticker: PLTR, text: "Palantir decision not to work with the Chinese communist party or host platforms in China", field: title, contains: "Chinese communist party"}
+
+  # ----------------------------------------------------------------- paraphrase (few shared words)
+  - {id: tsla-production, kind: paraphrase, ticker: TSLA, text: "What could hold up the start of manufacturing of new Tesla models?", field: title, contains: "developing, launching and ramping the production"}
+  - {id: msft-talent, kind: paraphrase, ticker: MSFT, text: "Does Microsoft worry about losing skilled staff?", field: title, contains: "attract and retain talented employees"}
+  - {id: aapl-margins, kind: paraphrase, ticker: AAPL, text: "Why might Apple's profitability on each sale come under pressure?", field: title, contains: "gross margins are subject to volatility"}
+  - {id: nvda-customers, kind: paraphrase, ticker: NVDA, text: "Is Nvidia's revenue concentrated among a handful of buyers?", field: title, contains: "limited number of partners and distributors"}
+  - {id: msft-lawsuits, kind: paraphrase, ticker: MSFT, text: "Is Microsoft currently being sued in ways that could hurt it?", field: title, contains: "claims and lawsuits against us"}
+  - {id: pltr-revenue-timing, kind: paraphrase, ticker: PLTR, text: "How does the timing of when Palantir books revenue affect its reported numbers?", field: title, contains: "recognize a substantial portion of our revenue"}
+  - {id: aapl-supply, kind: paraphrase, ticker: AAPL, text: "Can Apple always get enough parts at a good price?", field: title, contains: "obtain components in sufficient quantities"}
+  - {id: nvda-ai-ethics, kind: paraphrase, ticker: NVDA, text: "Could ethical concerns about how artificial intelligence is used damage Nvidia's reputation?", field: title, contains: "responsible use of our technologies, including AI"}
+
+  # ----------------------------------------------------------------- news (recorded Tavily results)
+  - {id: news-msft-beat, kind: news, ticker: null, text: "Did Microsoft beat earnings estimates because of Azure growth?", field: title, contains: "Microsoft beats estimates as Azure growth hits 40%"}
+  - {id: news-optiq, kind: news, ticker: null, text: "Why did General Motors recall nearly thirty thousand Cadillac electric vehicles?", field: title, contains: "Optiq"}
+  - {id: news-roadster, kind: news, ticker: null, text: "Was the Tesla Roadster launch pushed back?", field: title, contains: "Roadster launch was postponed"}
+  - {id: news-powerwall, kind: news, ticker: null, text: "A Tesla home battery owner who was swapped to a newer model during a recall", field: title, contains: "Powerwall"}

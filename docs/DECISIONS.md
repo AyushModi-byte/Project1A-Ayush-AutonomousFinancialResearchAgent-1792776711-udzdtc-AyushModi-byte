@@ -82,6 +82,7 @@ Record every important decision here. Do not change an accepted decision without
 - **Selected option:** Local (`memory/embeddings.py`). The concrete model is chosen by the P15
   benchmark; until then the default is `sentence-transformers/all-MiniLM-L6-v2`, overridable with
   `EMBEDDING_MODEL`.
+- **P15 update (2026-10-07):** benchmarked four local models on 956 chunks of recorded 10-K and news text with 30 hand-written queries (`docs/memory_semantic.md`). **`intfloat/e5-small-v2` is the default** (MRR 0.831 unfiltered and filtered, Recall@5 0.97, best on paraphrase queries); all-MiniLM-L6-v2 (0.791 / 0.812) is superseded - its 256-token window also truncates the 1,400-character chunks. e5 needs `query:` / `passage:` prefixes, kept as data in `config/memory.yaml`. Differences between the top models on lexical queries are within two queries of thirty; the choice rests mostly on paraphrase recall. An existing collection built with another model must be migrated (`scripts/memory_migrate.py`).
 - **Reason:** Free, deterministic, offline-testable, and no quota to exhaust mid-run.
 - **Trade-offs:** CPU latency; the first load downloads the model, so it needs network once.
 - **Consequences:** `Embedder` is a protocol, so a hosted adapter can be added without touching
@@ -975,6 +976,23 @@ Record every important decision here. Do not change an accepted decision without
 - **Selected option:** `DecimalCalculator.compute(operation, inputs)` runs the same `growth_yoy` and `ratio` formulas and returns `None` where the tool would raise; `PeerComparisonTool.create()` wires it by default. T09 keeps its own ranking and statistics (not reconciled in P14; TD-069 narrowed).
 - **Reason:** one definition of growth; T09's cells keep their own evidence (accession, URL, tier), so the adapter needs no evidence ids.
 - **Trade-offs:** the adapter receives bare numbers, so unit and period checks stay with T09's comparability logic (TD-075); two component tests that asserted "skipped, engine does not exist" now assert computed cells re-derived independently.
+- **Date:** 2026-10-07
+- **Status:** Accepted
+
+## ADR-056 - Semantic memory: records in Chroma, statements in SQLite, a protocol between `tools` and `memory`
+- **Context:** PRD §24/§28 want verified findings persisted and recalled by metadata then similarity, and statements kept as JSON retrieved by metadata. Blueprint §13 makes `tools` and `memory` independent layers, but T06/T07 are tools over a memory service.
+- **Options considered:** (a) tools import `memory`; (b) a protocol and shared models in `ara`, implementation injected; (c) tools talk to Chroma directly.
+- **Selected option:** (b). `ara/models/recall.py` and `ara/memory_api.py` carry the contract; `memory.semantic.SemanticMemory` implements it. Prose chunks go to a Chroma collection bound to its embedder; statement periods to a small SQLite table (`memory/structured_store.py`), because embedding a table of figures retrieves by topic and not by which figures. A record is stored as content + filter columns + full record JSON.
+- **Reason:** keeps the import contract intact (lint-imports) with no allowlist; makes the memory replaceable in tool tests; keeps statement recall exact.
+- **Trade-offs:** two stores to keep consistent (they share one record model and the same dedupe rules); the filter exists twice (Chroma `where` and a Python predicate), kept in agreement by a test over 12 filters.
+- **Date:** 2026-10-07
+- **Status:** Accepted
+
+## ADR-057 - Write policy and fallback rules of semantic memory
+- **Context:** PRD §24 requires dedupe by hash and cosine > 0.95, supersede on restatement, TTL and a verified flag; Blueprint T06/T07 list the fallback chains.
+- **Selected option:** exact hash → supersede (explicit id, or same `chunk_key` from a different filing) → near-duplicate update (same ticker, source type and chunk type) → create. Verification is monotone. A failed write is retried once and then queued in a JSONL write-ahead log. Recall drops only non-identity filters (`ticker` and `verified_only` are never relaxed, enforced at policy load), then BM25, then a disclosed empty result; each step costs confidence from `config/fallbacks.yaml`. Expired news and web pages are withheld; other expired records are returned flagged. The similarity floor is per embedder.
+- **Reason:** a restatement must not be overwritten silently nor coexist as current; one company must never answer for another; a degraded recall must say so.
+- **Trade-offs:** restatement detection depends on writers supplying a stable `chunk_key`; near-duplicate "newer text wins" trusts the source date; cosine floors separate thinly for e5 (TD-079).
 - **Date:** 2026-10-07
 - **Status:** Accepted
 

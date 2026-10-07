@@ -17,7 +17,7 @@ Design notes that apply throughout:
 - A number is never bare: `Quantity` carries unit, scale and currency, and `Period`
   carries its fiscal convention (PRD §31, §36).
 
-47 models in 8 groups.
+53 models in 8 groups.
 
 ## Value objects
 
@@ -190,6 +190,8 @@ One record in the semantic (long-term) store (PRD §24).
 | `supersedes_id` | `str | None` | no | max len 120 |
 | `ttl_expires_at` | `datetime.datetime | None` | no | - |
 | `created_at` | `datetime` | yes | - |
+| `chunk_key` | `str | None` | no | max len 200 |
+| `superseded_by_id` | `str | None` | no | max len 120 |
 | `corpus` | `str | None` | no | max len 40 |
 
 ### MemoryHit
@@ -207,6 +209,104 @@ A record returned by semantic recall, with why it was returned (Blueprint §3).
 | `content_preview` | `str` | yes | max len 500 |
 | `satisfied_step` | `str | None` | no | max len 40 |
 | `used_in_report` | `bool` | no | - |
+
+### StoreMetadata
+
+Metadata accompanying content written to semantic memory (source A3.3 plus PRD §24).
+
+| Field | Type | Required | Constraints / notes |
+|---|---|---|---|
+| `ticker` | `str | None` | no | max len 16 |
+| `date` | `datetime` | yes | - |
+| `source_type` | `DocType` | yes | - |
+| `confidence` | `float` | yes | >= 0.0; <= 1.0 |
+| `verified` | `bool` | no | - |
+| `researcher_session` | `str | None` | no | min len 4; max len 80 |
+| `tier` | `int | None` | no | >= 1; <= 5 |
+| `source_url` | `str | None` | no | - |
+| `accession` | `str | None` | no | - |
+| `as_of` | `datetime.datetime | None` | no | - |
+| `period` | `ara.models.primitives.Period | None` | no | - |
+| `entity_ids` | `tuple` | no | - |
+| `chunk_type` | `str | None` | no | max len 60 |
+| `chunk_key` | `str | None` | no | max len 200 |
+| `supersedes_id` | `str | None` | no | max len 120 |
+| `ttl_days` | `int | None` | no | >= 1; <= 36500 |
+| `corpus` | `str | None` | no | max len 40 |
+
+### MemoryFilter
+
+Metadata filter for a recall. Every field narrows; none widens.
+
+| Field | Type | Required | Constraints / notes |
+|---|---|---|---|
+| `ticker` | `str | None` | no | max len 16 |
+| `source_type` | `ara.models.enums.DocType | None` | no | - |
+| `date_from` | `datetime.date | None` | no | - |
+| `date_to` | `datetime.date | None` | no | - |
+| `fiscal_label` | `str | None` | no | max len 10 |
+| `chunk_type` | `str | None` | no | max len 60 |
+| `verified_only` | `bool` | no | - |
+| `include_superseded` | `bool` | no | - |
+
+### RecallHit
+
+One recalled record, with the evidence of why and how fresh it is.
+
+| Field | Type | Required | Constraints / notes |
+|---|---|---|---|
+| `record` | `MemoryRecord` | yes | - |
+| `similarity` | `float | None` | no | >= -1.0; <= 1.0 |
+| `rerank_score` | `float` | yes | >= 0.0; <= 1.0 |
+| `parts` | `ara.models.recall.ScoreParts | None` | no | - |
+| `match` | `Literal` | yes | - |
+| `age_days` | `float` | yes | >= 0.0 |
+| `stale` | `bool` | no | - |
+| `staleness_note` | `str | None` | no | - |
+| `effective_confidence` | `float` | yes | >= 0.0; <= 1.0 |
+| `embedding` | `tuple[float, ...] | None` | no | - |
+
+### RecallResult
+
+The outcome of a recall.
+
+| Field | Type | Required | Constraints / notes |
+|---|---|---|---|
+| `query` | `str` | yes | - |
+| `hits` | `tuple` | yes | - |
+| `strategy` | `Literal` | yes | - |
+| `relaxed` | `tuple` | no | - |
+| `embedder` | `str` | yes | - |
+| `dimension` | `int` | yes | > 0 |
+| `reranker` | `str | None` | no | - |
+| `candidates_considered` | `int` | no | >= 0 |
+| `store_size` | `int` | no | >= 0 |
+| `excluded_hard_stale` | `int` | no | >= 0 |
+| `disclosures` | `tuple` | no | - |
+
+### ScoreParts
+
+The terms of a re-ranking score, so a ranking can be explained (PRD §27).
+
+| Field | Type | Required | Constraints / notes |
+|---|---|---|---|
+| `similarity` | `float` | yes | - |
+| `tier` | `float` | yes | - |
+| `recency` | `float` | yes | - |
+| `weights` | `tuple` | yes | - |
+
+### StoreOutcome
+
+What a write did (Blueprint §6 T07: id plus dedupe status).
+
+| Field | Type | Required | Constraints / notes |
+|---|---|---|---|
+| `record_id` | `str` | yes | - |
+| `status` | `Literal` | yes | - |
+| `reason` | `str` | yes | - |
+| `superseded_ids` | `tuple` | no | - |
+| `near_duplicate_of` | `str | None` | no | - |
+| `similarity` | `float | None` | no | >= -1.0; <= 1.0 |
 
 ### Hint
 

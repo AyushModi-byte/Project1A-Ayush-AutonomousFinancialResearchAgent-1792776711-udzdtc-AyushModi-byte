@@ -3,7 +3,7 @@
 Two rules this module exists to enforce:
 
 * **The dimension is read from the model, never hardcoded.** PRD §29 and ADR-004 require it, and
-  it is what lets P15 swap ``all-MiniLM-L6-v2`` (384) for ``bge-small-en-v1.5`` (384) or a larger
+  it is what lets P15 swap ``all-MiniLM-L6-v2`` for ``e5-small-v2`` or a larger
   model without a migration bug: the Chroma collection records the dimension it was built with.
 * **The model is loaded lazily, through an injected loader.** Constructing the adapter must not
   download anything, so the offline test suite can exercise the contract with a stub loader while
@@ -125,8 +125,11 @@ class SentenceTransformerEmbedder:
     """Local, free, quota-free embedder backed by sentence-transformers.
 
     Args:
-        model_name: Hugging Face model id, e.g. ``sentence-transformers/all-MiniLM-L6-v2``.
-            The final choice is benchmarked in P15 (ADR-004).
+        model_name: Hugging Face model id, e.g. ``intfloat/e5-small-v2``. The default was chosen by
+            the P15 benchmark (ADR-004).
+        query_prefix: Text the model's authors require before a query (E5: ``query: ``).
+        doc_prefix: Text they require before a passage (E5: ``passage: ``). Both are empty for
+            models that need none; ``config/memory.yaml`` lists the ones that do.
         loader: Injected factory returning a loaded model. Defaults to the real loader.
         batch_size: Documents per ``encode`` call.
         normalize: Return unit-length vectors, so cosine similarity equals the dot product.
@@ -139,6 +142,8 @@ class SentenceTransformerEmbedder:
         loader: Callable[[str], SentenceTransformerLike] | None = None,
         batch_size: int = 32,
         normalize: bool = True,
+        query_prefix: str = "",
+        doc_prefix: str = "",
     ) -> None:
         if not model_name.strip():
             raise EmbeddingError("An embedding model name is required.")
@@ -148,6 +153,8 @@ class SentenceTransformerEmbedder:
         self._loader = loader or _default_loader
         self._batch_size = batch_size
         self._normalize = normalize
+        self._query_prefix = query_prefix
+        self._doc_prefix = doc_prefix
         self._model: SentenceTransformerLike | None = None
         self._dimension: int | None = None
 
@@ -166,7 +173,10 @@ class SentenceTransformerEmbedder:
         """
         if self._dimension is None:
             model = self._load()
-            reported = model.get_sentence_embedding_dimension()
+            # sentence-transformers renamed the method; prefer the new name, keep the old for
+            # older releases and for the protocol stubs the tests inject.
+            getter = getattr(model, "get_embedding_dimension", None)
+            reported = getter() if callable(getter) else model.get_sentence_embedding_dimension()
             if reported is None or reported <= 0:
                 raise EmbeddingError(
                     f"Model {self._model_name!r} reported no embedding dimension "
@@ -187,12 +197,7 @@ class SentenceTransformerEmbedder:
         Raises:
             EmbeddingError: If a text is empty, or the model returns a malformed result.
         """
-        if not texts:
-            return []
-        items = list(texts)
-        if any(not text.strip() for text in items):
-            raise EmbeddingError("Refusing to embed an empty or whitespace-only text.")
-        return await asyncio.to_thread(self._encode, items)
+        return await self._embed(texts, self._doc_prefix)
 
     async def embed_query(self, text: str) -> list[float]:
         """Embed one query string.
@@ -200,8 +205,15 @@ class SentenceTransformerEmbedder:
         Raises:
             EmbeddingError: If ``text`` is empty, or the model returns a malformed result.
         """
-        vectors = await self.embed_documents([text])
+        vectors = await self._embed([text], self._query_prefix)
         return vectors[0]
+
+    async def _embed(self, texts: Sequence[str], prefix: str) -> list[list[float]]:
+        if not texts:
+            return []
+        if any(not text.strip() for text in texts):
+            raise EmbeddingError("Refusing to embed an empty or whitespace-only text.")
+        return await asyncio.to_thread(self._encode, [prefix + text for text in texts])
 
     # ------------------------------------------------------------------ internals
     def _load(self) -> SentenceTransformerLike:

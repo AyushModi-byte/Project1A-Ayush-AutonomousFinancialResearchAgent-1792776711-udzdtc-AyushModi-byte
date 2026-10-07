@@ -1,0 +1,67 @@
+{
+  "$id": "https://zetheta.local/ara-1/schemas/StoreOutcome.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "What a write did (Blueprint §6 T07: id plus dedupe status).\n\nArgs:\n    record_id: The record that now holds the content (the existing one for an update).\n    status: ``created``; ``updated`` (an exact or near duplicate refreshed in place, or a\n        record upgraded to verified); ``skipped`` (a duplicate that changes nothing); or\n        ``queued`` (the store was unavailable; the write waits in the write-ahead queue).\n    reason: Why, in one sentence.\n    superseded_ids: Records this write superseded (a restatement).\n    near_duplicate_of: The record a near-duplicate matched.\n    similarity: Cosine similarity to that record.",
+  "properties": {
+    "near_duplicate_of": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Near Duplicate Of"
+    },
+    "reason": {
+      "title": "Reason",
+      "type": "string"
+    },
+    "record_id": {
+      "title": "Record Id",
+      "type": "string"
+    },
+    "similarity": {
+      "anyOf": [
+        {
+          "maximum": 1.0,
+          "minimum": -1.0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Similarity"
+    },
+    "status": {
+      "enum": [
+        "created",
+        "updated",
+        "skipped",
+        "queued"
+      ],
+      "title": "Status",
+      "type": "string"
+    },
+    "superseded_ids": {
+      "default": [],
+      "items": {
+        "type": "string"
+      },
+      "title": "Superseded Ids",
+      "type": "array"
+    }
+  },
+  "required": [
+    "record_id",
+    "status",
+    "reason"
+  ],
+  "title": "StoreOutcome",
+  "type": "object"
+}

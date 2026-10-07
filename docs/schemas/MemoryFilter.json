@@ -1,0 +1,121 @@
+{
+  "$defs": {
+    "DocType": {
+      "description": "Kind of source document a piece of evidence came from (Blueprint §5).",
+      "enum": [
+        "10-K",
+        "10-Q",
+        "8-K",
+        "DEF 14A",
+        "10-K/A",
+        "S-1",
+        "xbrl_companyfacts",
+        "earnings_release",
+        "earnings_transcript",
+        "analyst_estimates",
+        "financial_statement",
+        "company_profile",
+        "news_article",
+        "web_page",
+        "memory_record",
+        "calculation"
+      ],
+      "title": "DocType",
+      "type": "string"
+    }
+  },
+  "$id": "https://zetheta.local/ara-1/schemas/MemoryFilter.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Metadata filter for a recall. Every field narrows; none widens.\n\nArgs:\n    ticker: Only records about this company. Never relaxed by the fallback chain: relaxing it\n        would let one company's finding answer a question about another.\n    source_type: Only this kind of source.\n    date_from: Source date on or after this day (UTC).\n    date_to: Source date on or before this day (UTC).\n    fiscal_label: Canonical period label, e.g. ``FY2025``.\n    chunk_type: Only this kind of chunk.\n    verified_only: Exclude unverified records. Never relaxed.\n    include_superseded: Also return records a later filing superseded. Off by default.",
+  "properties": {
+    "chunk_type": {
+      "anyOf": [
+        {
+          "maxLength": 60,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Chunk Type"
+    },
+    "date_from": {
+      "anyOf": [
+        {
+          "format": "date",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Date From"
+    },
+    "date_to": {
+      "anyOf": [
+        {
+          "format": "date",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Date To"
+    },
+    "fiscal_label": {
+      "anyOf": [
+        {
+          "maxLength": 10,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Fiscal Label"
+    },
+    "include_superseded": {
+      "default": false,
+      "title": "Include Superseded",
+      "type": "boolean"
+    },
+    "source_type": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/DocType"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "ticker": {
+      "anyOf": [
+        {
+          "maxLength": 16,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Ticker"
+    },
+    "verified_only": {
+      "default": false,
+      "title": "Verified Only",
+      "type": "boolean"
+    }
+  },
+  "title": "MemoryFilter",
+  "type": "object"
+}

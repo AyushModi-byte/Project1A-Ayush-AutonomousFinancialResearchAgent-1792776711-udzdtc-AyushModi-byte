@@ -9,6 +9,8 @@ Module                Contents
 ``primitives``        ``Period``, ``Quantity``, ``EntityRef``, ``Provenance``
 ``evidence``          ``Evidence``, ``ToolResult``, ``ToolCallRecord``, ``AttemptRecord``
 ``memory``            ``MemoryRecord``, ``MemoryHit``, ``Episode``, ``Hint``
+``recall``            ``StoreMetadata``, ``MemoryFilter``, ``RecallResult``, ``RecallHit``,
+                      ``StoreOutcome``
 ``synthesis``         ``Conflict``, ``Resolution``, ``Triangulation``, ``Insight``, ``Thread``,
                       ``CalcRecord``
 ``report``            ``Claim``, ``VerifResult``, ``ReportDoc``, ``Citation``,
@@ -84,6 +86,14 @@ from ara.models.planning import (
     ResearchPlan,
 )
 from ara.models.primitives import EntityRef, Period, Provenance, Quantity
+from ara.models.recall import (
+    MemoryFilter,
+    RecallHit,
+    RecallResult,
+    ScoreParts,
+    StoreMetadata,
+    StoreOutcome,
+)
 from ara.models.report import (
     Citation,
     Claim,
@@ -154,6 +164,7 @@ __all__ = [
     "Insight",
     "InsightKind",
     "Interpretation",
+    "MemoryFilter",
     "MemoryHit",
     "MemoryRecord",
     "MetricID",
@@ -169,6 +180,8 @@ __all__ = [
     "QuerySignature",
     "QueryType",
     "RawDocRef",
+    "RecallHit",
+    "RecallResult",
     "ReportDoc",
     "ReportFormat",
     "ReportSection",
@@ -179,10 +192,13 @@ __all__ = [
     "Resolution",
     "ResolutionMethod",
     "Scale",
+    "ScoreParts",
     "SpanKind",
     "SpanStatus",
     "Stakeholder",
     "StepStatus",
+    "StoreMetadata",
+    "StoreOutcome",
     "Thread",
     "ThreadNode",
     "ToolCallRecord",

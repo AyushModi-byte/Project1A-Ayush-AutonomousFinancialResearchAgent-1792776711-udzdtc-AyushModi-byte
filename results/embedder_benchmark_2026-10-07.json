@@ -1,0 +1,277 @@
+{
+  "chosen_default": "intfloat/e5-small-v2",
+  "corpus": {
+    "by_kind": {
+      "business": 154,
+      "cybersecurity": 24,
+      "news": 75,
+      "risk_factor": 703
+    },
+    "chunks": 956,
+    "gold_per_query": {
+      "aapl-fx": 2,
+      "aapl-margins": 3,
+      "aapl-outsourcing": 2,
+      "aapl-stock": 2,
+      "aapl-supply": 2,
+      "aapl-tax": 2,
+      "msft-competition": 6,
+      "msft-cyber": 15,
+      "msft-gov": 4,
+      "msft-lawsuits": 1,
+      "msft-outage": 2,
+      "msft-talent": 2,
+      "news-msft-beat": 2,
+      "news-optiq": 14,
+      "news-powerwall": 7,
+      "news-roadster": 6,
+      "nvda-ai-ethics": 3,
+      "nvda-climate": 3,
+      "nvda-customers": 3,
+      "nvda-export": 25,
+      "nvda-lead-times": 13,
+      "pltr-china": 1,
+      "pltr-revenue-timing": 2,
+      "pltr-sales-cycle": 4,
+      "pltr-seasonality": 3,
+      "tsla-battery": 3,
+      "tsla-direct-sales": 2,
+      "tsla-musk": 1,
+      "tsla-production": 3,
+      "tsla-recalls": 2
+    },
+    "queries": 30
+  },
+  "date": "2026-10-07",
+  "models": {
+    "BAAI/bge-small-en-v1.5": {
+      "chunks": 956,
+      "chunks_per_second": 10.7,
+      "dimension": 384,
+      "embed_seconds": 89.69,
+      "max_seq_length": 512,
+      "metrics": {
+        "filtered": {
+          "r1": 0.7,
+          "r3": 0.8667,
+          "r5": 0.9333,
+          "rr": 0.7981
+        },
+        "filtered/lexical": {
+          "r1": 0.8333,
+          "r3": 1.0,
+          "r5": 1.0,
+          "rr": 0.9074
+        },
+        "filtered/news": {
+          "r1": 1.0,
+          "r3": 1.0,
+          "r5": 1.0,
+          "rr": 1.0
+        },
+        "filtered/paraphrase": {
+          "r1": 0.25,
+          "r3": 0.5,
+          "r5": 0.75,
+          "rr": 0.4514
+        },
+        "unfiltered": {
+          "r1": 0.6333,
+          "r3": 0.8667,
+          "r5": 0.9333,
+          "rr": 0.7631
+        },
+        "unfiltered/lexical": {
+          "r1": 0.7778,
+          "r3": 1.0,
+          "r5": 1.0,
+          "rr": 0.8796
+        },
+        "unfiltered/news": {
+          "r1": 1.0,
+          "r3": 1.0,
+          "r5": 1.0,
+          "rr": 1.0
+        },
+        "unfiltered/paraphrase": {
+          "r1": 0.125,
+          "r3": 0.5,
+          "r5": 0.75,
+          "rr": 0.3826
+        }
+      }
+    },
+    "intfloat/e5-small-v2": {
+      "chunks": 956,
+      "chunks_per_second": 8.9,
+      "dimension": 384,
+      "embed_seconds": 107.84,
+      "max_seq_length": 512,
+      "metrics": {
+        "filtered": {
+          "r1": 0.7333,
+          "r3": 0.9,
+          "r5": 0.9667,
+          "rr": 0.8309
+        },
+        "filtered/lexical": {
+          "r1": 0.8889,
+          "r3": 0.9444,
+          "r5": 1.0,
+          "rr": 0.9185
+        },
+        "filtered/news": {
+          "r1": 1.0,
+          "r3": 1.0,
+          "r5": 1.0,
+          "rr": 1.0
+        },
+        "filtered/paraphrase": {
+          "r1": 0.25,
+          "r3": 0.75,
+          "r5": 0.875,
+          "rr": 0.5491
+        },
+        "unfiltered": {
+          "r1": 0.7333,
+          "r3": 0.9,
+          "r5": 0.9667,
+          "rr": 0.8309
+        },
+        "unfiltered/lexical": {
+          "r1": 0.8889,
+          "r3": 0.9444,
+          "r5": 1.0,
+          "rr": 0.9185
+        },
+        "unfiltered/news": {
+          "r1": 1.0,
+          "r3": 1.0,
+          "r5": 1.0,
+          "rr": 1.0
+        },
+        "unfiltered/paraphrase": {
+          "r1": 0.25,
+          "r3": 0.75,
+          "r5": 0.875,
+          "rr": 0.5491
+        }
+      }
+    },
+    "sentence-transformers/all-MiniLM-L6-v2": {
+      "chunks": 956,
+      "chunks_per_second": 7.4,
+      "dimension": 384,
+      "embed_seconds": 128.8,
+      "max_seq_length": 256,
+      "metrics": {
+        "filtered": {
+          "r1": 0.7333,
+          "r3": 0.8667,
+          "r5": 0.9667,
+          "rr": 0.8117
+        },
+        "filtered/lexical": {
+          "r1": 0.8889,
+          "r3": 0.9444,
+          "r5": 1.0,
+          "rr": 0.9213
+        },
+        "filtered/news": {
+          "r1": 1.0,
+          "r3": 1.0,
+          "r5": 1.0,
+          "rr": 1.0
+        },
+        "filtered/paraphrase": {
+          "r1": 0.25,
+          "r3": 0.625,
+          "r5": 0.875,
+          "rr": 0.4708
+        },
+        "unfiltered": {
+          "r1": 0.7333,
+          "r3": 0.8,
+          "r5": 0.9333,
+          "rr": 0.791
+        },
+        "unfiltered/lexical": {
+          "r1": 0.8889,
+          "r3": 0.9444,
+          "r5": 1.0,
+          "rr": 0.9185
+        },
+        "unfiltered/news": {
+          "r1": 1.0,
+          "r3": 1.0,
+          "r5": 1.0,
+          "rr": 1.0
+        },
+        "unfiltered/paraphrase": {
+          "r1": 0.25,
+          "r3": 0.375,
+          "r5": 0.75,
+          "rr": 0.3996
+        }
+      }
+    },
+    "thenlper/gte-small": {
+      "chunks": 956,
+      "chunks_per_second": 1.7,
+      "dimension": 384,
+      "embed_seconds": 560.83,
+      "max_seq_length": 512,
+      "metrics": {
+        "filtered": {
+          "r1": 0.7667,
+          "r3": 0.8,
+          "r5": 0.9,
+          "rr": 0.8167
+        },
+        "filtered/lexical": {
+          "r1": 0.8889,
+          "r3": 0.9444,
+          "r5": 1.0,
+          "rr": 0.9306
+        },
+        "filtered/news": {
+          "r1": 1.0,
+          "r3": 1.0,
+          "r5": 1.0,
+          "rr": 1.0
+        },
+        "filtered/paraphrase": {
+          "r1": 0.375,
+          "r3": 0.375,
+          "r5": 0.625,
+          "rr": 0.4688
+        },
+        "unfiltered": {
+          "r1": 0.7333,
+          "r3": 0.8,
+          "r5": 0.9,
+          "rr": 0.7977
+        },
+        "unfiltered/lexical": {
+          "r1": 0.8333,
+          "r3": 0.9444,
+          "r5": 1.0,
+          "rr": 0.9028
+        },
+        "unfiltered/news": {
+          "r1": 1.0,
+          "r3": 1.0,
+          "r5": 1.0,
+          "rr": 1.0
+        },
+        "unfiltered/paraphrase": {
+          "r1": 0.375,
+          "r3": 0.375,
+          "r5": 0.625,
+          "rr": 0.46
+        }
+      }
+    }
+  },
+  "selection_rule": "best mean of unfiltered and filtered MRR; within 0.01, the faster model"
+}

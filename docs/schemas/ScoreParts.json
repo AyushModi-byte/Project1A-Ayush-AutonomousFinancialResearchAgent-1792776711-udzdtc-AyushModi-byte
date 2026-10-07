@@ -1,0 +1,45 @@
+{
+  "$id": "https://zetheta.local/ara-1/schemas/ScoreParts.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "The terms of a re-ranking score, so a ranking can be explained (PRD §27).\n\nArgs:\n    similarity: Cosine similarity (or the cross-encoder score when one re-ranked).\n    tier: Source-tier weight from ``config/source_tiers.yaml``.\n    recency: Age decay, 1 for new, halving every half-life.\n    weights: The ``(similarity, tier, recency)`` weights applied.",
+  "properties": {
+    "recency": {
+      "title": "Recency",
+      "type": "number"
+    },
+    "similarity": {
+      "title": "Similarity",
+      "type": "number"
+    },
+    "tier": {
+      "title": "Tier",
+      "type": "number"
+    },
+    "weights": {
+      "maxItems": 3,
+      "minItems": 3,
+      "prefixItems": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "number"
+        },
+        {
+          "type": "number"
+        }
+      ],
+      "title": "Weights",
+      "type": "array"
+    }
+  },
+  "required": [
+    "similarity",
+    "tier",
+    "recency",
+    "weights"
+  ],
+  "title": "ScoreParts",
+  "type": "object"
+}

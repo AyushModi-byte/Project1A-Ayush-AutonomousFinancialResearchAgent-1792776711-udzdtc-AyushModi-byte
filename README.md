@@ -31,6 +31,9 @@ FACT / CALCULATION / INTERPRETATION / UNCERTAINTY.
 | `docs/tools/company_profile.md` | Tool T08 spec: SEC vs FMP precedence, per-field origins, conflict kinds and the Apple CEO example, entity guard, new-IPO and private-company paths, officer parsing limits |
 | `docs/tools/peer_comparison.md` | Tool T09 spec: peer selection and its evidence, the ranked matrix, fiscal-alignment flags, the calculation-engine hook, segment mode with comparability caveats |
 | `docs/tools/calculation_engine.md` | Tool T12 spec: the 29 documented formulas, evidence-backed inputs, unit/period validation, `CalcError`, DCF scenarios and the sensitivity grid, the T09 hook |
+| `docs/memory_semantic.md` | Semantic memory: record schema, embedder benchmark and default, chunking, write policy, recall pipeline and fallbacks |
+| `docs/tools/vector_db_search.md` | Tool T06 spec: filters, ranked hits with staleness and decayed confidence, fallback statuses |
+| `docs/tools/vector_db_store.md` | Tool T07 spec: write policy outcomes (created / updated / skipped / queued) |
 | `docs/schemas/` | Generated JSON Schema per model |
 | `docs/DECISIONS.md` | Architecture Decision Records |
 | `docs/REQUIREMENT_TRACEABILITY.md` | Requirement → component → file → test → status |

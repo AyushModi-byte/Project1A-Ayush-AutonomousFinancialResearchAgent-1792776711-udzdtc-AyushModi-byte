@@ -218,3 +218,37 @@ def test_adapter_satisfies_the_embedder_protocol() -> None:
 def test_stub_satisfies_the_sentence_transformer_protocol() -> None:
     """Keeps the test double honest about the slice of the library we depend on."""
     assert isinstance(StubModel(), SentenceTransformerLike)
+
+
+# --------------------------------------------------------------------------- prefixes (P15)
+async def test_query_and_document_prefixes_are_applied_to_the_right_side() -> None:
+    model = StubModel(dimension=4)
+    embedder = SentenceTransformerEmbedder(
+        "m", loader=loader_for(model), query_prefix="query: ", doc_prefix="passage: "
+    )
+    await embedder.embed_documents(["alpha", "beta"])
+    await embedder.embed_query("what is alpha")
+    assert model.encode_calls == [["passage: alpha", "passage: beta"], ["query: what is alpha"]]
+
+
+async def test_a_model_without_prefixes_sees_the_text_unchanged() -> None:
+    model = StubModel(dimension=4)
+    embedder = SentenceTransformerEmbedder("m", loader=loader_for(model))
+    await embedder.embed_query("q")
+    await embedder.embed_documents(["d"])
+    assert model.encode_calls == [["q"], ["d"]]
+    assert await embedder.embed_documents([]) == []
+
+
+def test_the_policy_supplies_the_prefixes_for_the_default_model() -> None:
+    from ara.config import Settings
+    from memory.policy import load_memory_policy
+    from memory.semantic import build_embedder
+
+    policy = load_memory_policy()
+    default = Settings().embedding_model
+    assert default == "intfloat/e5-small-v2"
+    assert policy.prefixes_for(default) == ("query: ", "passage: ")
+    assert policy.prefixes_for("other/model") == ("", "")
+    embedder = build_embedder(default, policy, loader=loader_for(StubModel(dimension=4)))
+    assert embedder.model_name == default
