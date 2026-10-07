@@ -37,6 +37,7 @@ FACT / CALCULATION / INTERPRETATION / UNCERTAINTY.
 | `docs/tools/fact_checker.md` | Tool T11 spec: verdict vocabulary, deterministic claim validation, the origin-based independence rule, single-source caps, qualitative entailment with verbatim quotes |
 | `docs/tools/report_generator.md` | Tool T10 spec: the report AST, what the renderer refuses, stable `[E#]` markers, auto-generated limitation / source / verification sections, length control, charts |
 | `docs/report_templates.md` | The eleven report templates, their required sections and page targets |
+| `docs/memory_short_term.md` | Short-term memory: the context manager, token budget and split, verified progressive summarisation, evidence digest, session lifecycle |
 | `docs/schemas/` | Generated JSON Schema per model |
 | `docs/DECISIONS.md` | Architecture Decision Records |
 | `docs/REQUIREMENT_TRACEABILITY.md` | Requirement → component → file → test → status |

@@ -1048,5 +1048,31 @@ Record every important decision here. Do not change an accepted decision without
 - **Date:** 2026-10-07
 - **Status:** Accepted
 
+## ADR-064 - Token estimation is a disclosed heuristic, not tiktoken
+- **Context:** the prompt allows "tiktoken or provider counts; fallback heuristic disclosed". ARA-1 routes to Groq (gpt-oss, qwen) and Gemini; no one tokenizer matches them, and `tiktoken` fetches its vocabulary over the network on first use, which the offline test policy forbids.
+- **Options considered:** (a) tiktoken with a bundled vocabulary; (b) each provider's own count endpoint per call; (c) a characters-per-token heuristic, calibrated from the usage providers already report.
+- **Selected option:** (c). `HeuristicCounter` (3.5 chars per token, below prose's ~4 because financial text is dense) is the default and is named on every `ContextPrompt`; `CalibratedCounter` learns from `(chars, provider tokens)` pairs and never falls below 80 % of the heuristic. The counter is a protocol, so (a) or (b) can replace it.
+- **Reason:** no new dependency or network use; an error towards over-counting only costs context, an error the other way costs a rejected request.
+- **Trade-offs:** unmeasured against the providers (TD-098).
+- **Date:** 2026-10-07
+- **Status:** Accepted
+
+## ADR-065 - Summaries are verified, and the only loss is a recorded eviction
+- **Context:** Blueprint §7: "never summarize away numbers without evidence IDs"; the prompt wants a deterministic check that a summary retains the pinned numeric facts.
+- **Options considered:** (a) trust a model's summary; (b) ask the model to be careful and spot-check; (c) record every figure with its ids, accept a summary only if each reappears, and fall back to an extractive summary built from the original sentences.
+- **Selected option:** (c). A `FactRef` is a figure (value in base units, percentage or not) plus the ids in its sentence; `missing_facts` requires the same value and *all* ids in one sentence. A model summary is retried once with the lost facts named, then replaced by the extractive one. Pinned findings are not summarised at all. A figure with no id is refused when a step is recorded. If even the minimal summary exceeds the budget, the oldest facts leave the prompt one at a time and are **recorded** (`omitted_facts`, snapshot) rather than silently lost.
+- **Reason:** the guarantee is checkable and does not depend on model behaviour; the budget can still be honoured without hiding what was left out.
+- **Trade-offs:** equal value is not equal precision (`$5.0 billion` keeps `$5 billion`); bare integers are not facts (TD-097); the extractive summary is longer than a model's.
+- **Date:** 2026-10-07
+- **Status:** Accepted
+
+## ADR-066 - The trigger measures history; the digest is a budgeted view
+- **Context:** PRD §23 summarises at 60 % of the budget and splits tokens 40/30/20/10. If the evidence digest counted towards the trigger, ordinary evidence growth would summarise the history every step.
+- **Selected option:** the **history** (query, assumptions, plan, pins, step summaries, rolling summary, tool-schema reservation) is compared with 60 % of the budget and compacted to 40 % (hysteresis). The digest takes what the history leaves of the input budget (budget less the 10 % generation reserve), split 40:30 between sources of tier <= 2 and the rest, unused room passing to the other side; with a 20 % history this is exactly the PRD split. Selection takes one source at a time so no source crowds out the others.
+- **Reason:** summarisation is the tool for history; the digest is already bounded by its own selection.
+- **Trade-offs:** the 20 % "prompt + tools" share is nominal (exceeding it warns and shrinks the digest); the shares are measured against the budget of one call.
+- **Date:** 2026-10-07
+- **Status:** Accepted
+
 ## ADR template
 ADR ID · Decision · Context · Options considered · Selected option · Reason · Trade-offs · Consequences · Date · Status

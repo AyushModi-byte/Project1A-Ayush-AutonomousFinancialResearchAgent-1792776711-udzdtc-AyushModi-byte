@@ -1,0 +1,56 @@
+# Short-term memory / context manager policy (PRD section 23; Blueprint section 7; MEM-001).
+#
+# POLICY DEFAULTS, NOT MEASUREMENTS (docs/TECHNICAL_DEBT.md TD-098) except where a comment says
+# otherwise. The 60% trigger and the 40/30/20/10 split are the specification's and are configurable
+# on purpose; everything else is mine.
+
+version: 1
+
+# The token budget of ONE model call. Models have far larger windows, but the binding free-tier
+# limits are per call and per minute (Groq 8,000 tokens a minute, docs/API_VIABILITY.md), so the
+# default is deliberately modest. A caller may pass its own budget (e.g. Gemini's long context).
+context_tokens: 12000
+
+# Summarise when the prompt as built exceeds this share of the budget (PRD section 23: 60%), and
+# compact the history back down to `compact_to` so the next trigger is not immediate (hysteresis).
+summarize_at: 0.60
+compact_to: 0.40
+# The most recent completed steps are kept verbatim; only older ones are summarised.
+keep_recent_steps: 2
+
+# Token budget split (PRD section 23). generation is reserved; prompt_and_tools is the nominal
+# share of the fixed block (query, assumptions, plan, pinned findings, tool schemas); the two data
+# shares divide whatever the history leaves, in the ratio 40:30, with unused room passed on.
+split:
+  primary_data: 0.40
+  supporting_evidence: 0.30
+  prompt_and_tools: 0.20
+  generation: 0.10
+# Tokens reserved for the tool schemas sent beside the prompt (they count against the fixed block).
+tool_schema_tokens: 1200
+
+# Token estimation. No tokenizer matches every provider (the routes are Groq gpt-oss/qwen and
+# Gemini) and tiktoken would need a network download of its vocabulary, so the default is a
+# characters-per-token heuristic, chosen on the cautious side (numbers and identifiers tokenise
+# densely) and disclosed in every ContextPrompt. Provider-reported counts calibrate it at run time.
+tokens:
+  chars_per_token: 3.5
+  # A calibrated estimate never goes below this share of the heuristic, so one odd sample cannot
+  # make the manager reckless.
+  calibration_floor: 0.8
+
+digest:
+  # Evidence from sources at or below this tier is "primary data" (tiers: config/source_tiers.yaml).
+  primary_max_tier: 2
+  line_max_chars: 240
+  lead_chars: 200
+
+# Tool outputs larger than this are chunked into the evidence store; the prompt gets a digest.
+ingest:
+  large_output_tokens: 1500
+  chunk: { max_chars: 1800, overlap_chars: 150, min_chars: 200, news_prefix_chars: 200 }
+
+summary:
+  # One retry of a model summary that failed the retention check, then the extractive fallback.
+  llm_attempts: 2
+  target_tokens: 600

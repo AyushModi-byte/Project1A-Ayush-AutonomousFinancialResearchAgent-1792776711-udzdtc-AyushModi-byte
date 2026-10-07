@@ -27,6 +27,7 @@ from typing import Final, Literal, Protocol
 from pydantic import BaseModel, ConfigDict, Field
 
 from ara.errors import DataQualityError
+from ara.figures import NumberToken, extract_numbers
 from ara.models.enums import SCALE_FACTORS, Scale, Unit
 from ara.models.primitives import TICKER_RE
 from tools.fc_models import Assertion
@@ -49,24 +50,6 @@ __all__ = [
 
 MIN_YEAR: Final = 1990
 _LOSS_WORDS: Final = re.compile(r"\b(loss|losses|negative|deficit|outflow|burn)\b", re.IGNORECASE)
-_WORD_FACTOR: Final[dict[str, Decimal]] = {
-    "trillion": Decimal(10**12),
-    "billion": Decimal(10**9),
-    "bn": Decimal(10**9),
-    "b": Decimal(10**9),
-    "million": Decimal(10**6),
-    "mm": Decimal(10**6),
-    "m": Decimal(10**6),
-    "thousand": Decimal(10**3),
-    "k": Decimal(10**3),
-}
-_NUMBER: Final = re.compile(
-    r"(?P<num>\d{1,3}(?:,\d{3})+|\d+)(?:\.(?P<dec>\d+))?"
-    r"(?:\s*(?P<word>trillion|billion|million|thousand|bn|mm|b|m|k|percent|per\s?cent)\b"
-    r"|\s*(?P<pct>%))?",
-    re.IGNORECASE,
-)
-_PERCENT_WORDS: Final = frozenset({"%", "percent", "per cent"})
 
 
 class ClaimRejectedError(DataQualityError):
@@ -124,39 +107,6 @@ _COMPATIBLE: Final[dict[str, frozenset[Unit]]] = {
     "percent": frozenset({Unit.RATIO}),
     "ratio": frozenset({Unit.RATIO}),
 }
-
-
-@dataclass(frozen=True, slots=True)
-class NumberToken:
-    """A number found in the claim text, in base units."""
-
-    base_value: Decimal
-    halfwidth: Decimal
-    is_percent: bool
-
-
-def extract_numbers(text: str) -> list[NumberToken]:
-    """Return every number in ``text`` with the precision it was written to.
-
-    ``$1.2 billion`` is 1 200 000 000 with a half-width of 50 000 000: the claim is only precise to
-    the last digit it wrote, which is what lets the comparison accept a rounded figure.
-    """
-    tokens: list[NumberToken] = []
-    for match in _NUMBER.finditer(text):
-        word = (match.group("word") or ("%" if match.group("pct") else "")).lower()
-        word = re.sub(r"\s+", " ", word)
-        decimals = len(match.group("dec") or "")
-        number = Decimal(match.group("num").replace(",", "") + "." + (match.group("dec") or "0"))
-        is_percent = word in _PERCENT_WORDS
-        factor = Decimal(1) if is_percent else _WORD_FACTOR.get(word, Decimal(1))
-        tokens.append(
-            NumberToken(
-                base_value=number * factor,
-                halfwidth=Decimal(5) * Decimal(10) ** (-decimals - 1) * factor,
-                is_percent=is_percent,
-            )
-        )
-    return tokens
 
 
 @dataclass(frozen=True, slots=True)

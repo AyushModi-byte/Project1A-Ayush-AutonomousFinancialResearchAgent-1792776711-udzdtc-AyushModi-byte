@@ -31,6 +31,8 @@ __all__ = [
     "CircuitOpenError",
     "CircularReasoningError",
     "ConfigError",
+    "ContextBudgetError",
+    "ContextError",
     "DataQualityError",
     "EmbedderMismatchError",
     "EntityNotFoundError",
@@ -419,6 +421,20 @@ class MemoryStoreError(AraError):
     """
 
     error_class = ErrorClass.TRANSIENT
+
+
+class ContextError(AraError):
+    """The short-term context was misused: an unsourced figure, a discarded session (MEM-001)."""
+
+    error_class = ErrorClass.PERMANENT
+
+
+class ContextBudgetError(ContextError):
+    """What cannot be dropped does not fit the token budget.
+
+    Raised when the query, assumptions, plan and pinned facts alone exceed the input budget. They
+    are never silently truncated; the caller unpins, shortens or raises the budget.
+    """
 
 
 # --------------------------------------------------------------------------- reasoning guards
