@@ -201,7 +201,7 @@ A record returned by semantic recall, with why it was returned (Blueprint §3).
 | Field | Type | Required | Constraints / notes |
 |---|---|---|---|
 | `record_id` | `str` | yes | min len 4; max len 120 |
-| `similarity` | `float` | yes | >= -1.0; <= 1.0 |
+| `similarity` | `float | None` | no | >= -1.0; <= 1.0 |
 | `rerank_score` | `float` | yes | >= 0.0; <= 1.0 |
 | `tier` | `int` | yes | >= 1; <= 5 |
 | `age_days` | `float` | yes | >= 0.0 |
@@ -209,6 +209,14 @@ A record returned by semantic recall, with why it was returned (Blueprint §3).
 | `content_preview` | `str` | yes | max len 500 |
 | `satisfied_step` | `str | None` | no | max len 40 |
 | `used_in_report` | `bool` | no | - |
+| `ticker` | `str | None` | no | max len 16 |
+| `source_type` | `ara.models.enums.DocType | None` | no | - |
+| `source_url` | `str | None` | no | - |
+| `accession` | `str | None` | no | - |
+| `fiscal_label` | `str | None` | no | max len 10 |
+| `researcher_session` | `str | None` | no | max len 80 |
+| `verified` | `bool` | no | - |
+| `effective_confidence` | `float | None` | no | >= 0.0; <= 1.0 |
 
 ### StoreMetadata
 

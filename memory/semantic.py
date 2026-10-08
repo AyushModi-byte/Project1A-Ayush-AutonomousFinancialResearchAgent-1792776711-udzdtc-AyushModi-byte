@@ -28,8 +28,9 @@ re-submits it, and dedupe by content hash makes a replay of a write that did lan
 from __future__ import annotations
 
 import json
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from datetime import datetime
+from typing import NamedTuple
 
 from ara.clock import Clock, SystemClock
 from ara.errors import MemoryStoreError, SchemaValidationError
@@ -57,7 +58,7 @@ from memory.write_policy import (
 )
 from memory.write_queue import WriteQueue
 
-__all__ = ["STRUCTURED_TYPES", "SemanticMemory", "build_embedder"]
+__all__ = ["STRUCTURED_TYPES", "SemanticMemory", "VerifyOutcome", "build_embedder"]
 
 #: Source types stored as structured JSON and retrieved by metadata, never embedded (PRD §28).
 STRUCTURED_TYPES = frozenset({DocType.FINANCIAL_STATEMENT, DocType.XBRL_FACTS})
@@ -74,6 +75,14 @@ def build_embedder(
     return SentenceTransformerEmbedder(
         model_name, loader=loader, query_prefix=query_prefix, doc_prefix=doc_prefix
     )
+
+
+class VerifyOutcome(NamedTuple):
+    """Which record ids a verification pass upgraded, found already verified, or did not find."""
+
+    changed: tuple[str, ...]
+    already_verified: tuple[str, ...]
+    missing: tuple[str, ...]
 
 
 class SemanticMemory:
@@ -113,6 +122,11 @@ class SemanticMemory:
             store, structured, embedder, policy, self._clock, reranker=reranker
         )
         self._replaying = False
+
+    @property
+    def policy(self) -> MemoryPolicy:
+        """The write and retrieval policy this memory runs under."""
+        return self._policy
 
     # ------------------------------------------------------------------ recall
     async def search(
@@ -166,16 +180,46 @@ class SemanticMemory:
 
         Returns how many records changed; an id that does not exist is ignored.
         """
-        changed = 0
-        for record in await self._store.get(list(record_ids)):
+        outcome = await self.verify_records(dict.fromkeys(record_ids, confidence))
+        return len(outcome.changed)
+
+    async def verify_records(self, updates: Mapping[str, float | None]) -> VerifyOutcome:
+        """Upgrade records to ``verified=True``, each with its own confidence (``None``: keep it).
+
+        Looks in the vector store and, for statement records, the structured store. Records already
+        verified are left alone, so a later, weaker verdict cannot lower a stored confidence.
+        """
+        found: dict[str, tuple[MemoryRecord, bool]] = {
+            r.id: (r, False) for r in await self._store.get(list(updates))
+        }
+        if self._structured is not None:
+            for record_id in updates:
+                if record_id not in found:
+                    kept = await self._structured.get(record_id)
+                    if kept is not None:
+                        found[record_id] = (kept, True)
+        changed: list[str] = []
+        already: list[str] = []
+        missing: list[str] = []
+        for record_id, confidence in updates.items():
+            entry = found.get(record_id)
+            if entry is None:
+                missing.append(record_id)
+                continue
+            record, in_structured = entry
             if record.verified:
+                already.append(record_id)
                 continue
             update: dict[str, object] = {"verified": True}
             if confidence is not None:
                 update["confidence"] = confidence
-            await self._store.update_record(record.model_copy(update=update))
-            changed += 1
-        return changed
+            upgraded = record.model_copy(update=update)
+            if in_structured and self._structured is not None:
+                await self._structured.put(upgraded)
+            else:
+                await self._store.update_record(upgraded)
+            changed.append(record_id)
+        return VerifyOutcome(tuple(changed), tuple(already), tuple(missing))
 
     async def replay_queue(self) -> int:
         """Re-submit queued writes; return how many were written or recognised as duplicates."""

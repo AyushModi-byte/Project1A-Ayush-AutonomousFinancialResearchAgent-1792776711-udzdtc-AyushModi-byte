@@ -1,9 +1,47 @@
 {
+  "$defs": {
+    "DocType": {
+      "description": "Kind of source document a piece of evidence came from (Blueprint §5).",
+      "enum": [
+        "10-K",
+        "10-Q",
+        "8-K",
+        "DEF 14A",
+        "10-K/A",
+        "S-1",
+        "xbrl_companyfacts",
+        "earnings_release",
+        "earnings_transcript",
+        "analyst_estimates",
+        "financial_statement",
+        "company_profile",
+        "news_article",
+        "web_page",
+        "memory_record",
+        "calculation",
+        "report"
+      ],
+      "title": "DocType",
+      "type": "string"
+    }
+  },
   "$id": "https://zetheta.local/ara-1/schemas/MemoryHit.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
   "description": "A record returned by semantic recall, with why it was returned (Blueprint §3).\n\n``satisfied_step`` is what AB-4 counts: a hit that actually replaced an external call, rather\nthan one that merely came back from the store.",
   "properties": {
+    "accession": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Accession"
+    },
     "age_days": {
       "minimum": 0.0,
       "title": "Age Days",
@@ -13,6 +51,33 @@
       "maxLength": 500,
       "title": "Content Preview",
       "type": "string"
+    },
+    "effective_confidence": {
+      "anyOf": [
+        {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Effective Confidence"
+    },
+    "fiscal_label": {
+      "anyOf": [
+        {
+          "maxLength": 10,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Fiscal Label"
     },
     "record_id": {
       "maxLength": 120,
@@ -25,6 +90,19 @@
       "minimum": 0.0,
       "title": "Rerank Score",
       "type": "number"
+    },
+    "researcher_session": {
+      "anyOf": [
+        {
+          "maxLength": 80,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Researcher Session"
     },
     "satisfied_step": {
       "anyOf": [
@@ -40,15 +118,59 @@
       "title": "Satisfied Step"
     },
     "similarity": {
-      "maximum": 1.0,
-      "minimum": -1.0,
-      "title": "Similarity",
-      "type": "number"
+      "anyOf": [
+        {
+          "maximum": 1.0,
+          "minimum": -1.0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Similarity"
+    },
+    "source_type": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/DocType"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "source_url": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Source Url"
     },
     "stale": {
       "default": false,
       "title": "Stale",
       "type": "boolean"
+    },
+    "ticker": {
+      "anyOf": [
+        {
+          "maxLength": 16,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Ticker"
     },
     "tier": {
       "maximum": 5,
@@ -60,11 +182,15 @@
       "default": false,
       "title": "Used In Report",
       "type": "boolean"
+    },
+    "verified": {
+      "default": false,
+      "title": "Verified",
+      "type": "boolean"
     }
   },
   "required": [
     "record_id",
-    "similarity",
     "rerank_score",
     "tier",
     "age_days",

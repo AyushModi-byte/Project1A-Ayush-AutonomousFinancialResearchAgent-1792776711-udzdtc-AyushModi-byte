@@ -1074,5 +1074,23 @@ Record every important decision here. Do not change an accepted decision without
 - **Date:** 2026-10-07
 - **Status:** Accepted
 
+## ADR-067 - The long-term memory service is a layer over P15, and a substitute is judged by the cache's clock
+- **Context:** P19 asks for `recall_for_plan`, `recall_before_call`, an incremental write, `finalize_session`, substitution counters and a contamination filter, in `memory/recall.py` with freshness "by source type (`config/ttl.yaml`)". `memory/recall.py` is already P15's `Recaller` pipeline (342 lines, imported by `SemanticMemory` and its tests), and the two lifetimes in the repo answer different questions: `config/memory.yaml` `ttl_days` is how long a *record* is current evidence; `config/ttl.yaml` is how long a tool *result* is reused.
+- **Options considered:** (a) put the service into `recall.py` (over the ~400-line limit, and mixes pipeline with run semantics); (b) a new `memory/service.py` over `SemanticMemory`, with `recall.py` untouched; (c) a second freshness table in `memory.yaml`.
+- **Selected option:** (b). `config/recall.yaml` maps each source type to a `ttl.yaml` cache class; a record may replace a call only if its age since it was **written** is within that lifetime, so memory never serves older data than the cache would. A source type with no mapping, or mapped by `ttl.yaml` to `null`, is not substitutable, and a mapping to an undefined class fails at load (otherwise `TtlConfig.for_class` would fall back to 24 h and silently lengthen it). Confidence for a substitute decays from the write date; confidence in plan recall decays from the document date (PRD §24). Memory stands in only for tools it can answer exactly (10-K section for a stated year, a transcript of at least 3 passages, a profile); every returned hit is re-checked in the service against ticker, source type, period, section, freshness and confidence, independent of the store's filter.
+- **Reason:** one source of truth for lifetimes; the substitution rule is the cache's rule; the filter is not the only defence against cross-company contamination.
+- **Trade-offs:** the prompt's file name (`memory/recall.py`) is not followed; `financial_data_api`, `web_search` and `news_sentiment` are never substituted; a transcript answered from 3 stored passages is not the whole document and is disclosed as such.
+- **Date:** 2026-10-08
+- **Status:** Accepted
+
+## ADR-068 - AB-4 counts calls avoided, over calls made
+- **Context:** AB-4 is "memory hits / total external API calls" (PRD §62; ERROR_LOG E1 fixed the operator). A "hit" can mean a record returned, a passage used, or a call replaced; the denominator can include or exclude the avoided calls.
+- **Options considered:** (a) records returned / calls made (a store that returns 8 passages scores 8x); (b) records used in the report / calls made; (c) external calls replaced by memory / external calls made.
+- **Selected option:** (c), counted once per call replaced however many passages answered it, when the substitution is handed out (`decline()` takes it back if the call is made anyway); the denominator is the calls actually made, fed by the executor. `None` when no call was made. The distinct records used are kept beside it for the audit trail.
+- **Reason:** the metric then measures what the project cares about - quota not spent - and cannot be raised by returning more passages. A hit that was merely shown to the planner is not a hit.
+- **Trade-offs:** if the specification meant "total calls the plan needed" (made plus avoided) the ratio differs; the snapshot carries both counts so either can be recomputed. Evaluation (P37+) owns the final definition.
+- **Date:** 2026-10-08
+- **Status:** Accepted
+
 ## ADR template
 ADR ID · Decision · Context · Options considered · Selected option · Reason · Trade-offs · Consequences · Date · Status

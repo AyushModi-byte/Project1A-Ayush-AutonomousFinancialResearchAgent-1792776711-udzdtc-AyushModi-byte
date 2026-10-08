@@ -110,7 +110,8 @@ class MemoryHit(AraModel):
     """
 
     record_id: str = Field(min_length=4, max_length=120)
-    similarity: float = Field(ge=-1.0, le=1.0)
+    similarity: float | None = Field(default=None, ge=-1.0, le=1.0)
+    """Cosine similarity; ``None`` for a keyword or metadata match, which has no vector score."""
     rerank_score: float = Field(ge=0.0, le=1.0)
     tier: int = Field(ge=1, le=5)
     age_days: float = Field(ge=0.0)
@@ -118,6 +119,16 @@ class MemoryHit(AraModel):
     content_preview: str = Field(max_length=500)
     satisfied_step: str | None = Field(default=None, max_length=40)
     used_in_report: bool = False
+    # Provenance, so a claim drawn from memory can cite the original source (Challenge 7, MEM-002).
+    ticker: str | None = Field(default=None, max_length=16)
+    source_type: DocType | None = None
+    source_url: str | None = None
+    accession: str | None = None
+    fiscal_label: str | None = Field(default=None, max_length=10)
+    researcher_session: str | None = Field(default=None, max_length=80)
+    verified: bool = False
+    effective_confidence: float | None = Field(default=None, ge=0.0, le=1.0)
+    """Stored confidence decayed by the record's age (PRD §24)."""
 
 
 class Hint(AraModel):

@@ -1,0 +1,99 @@
+# Long-term memory service policy (PRD §24, Blueprint §7; ADR-067). Loaded by memory/recall_policy.py.
+#
+# Two different clocks, deliberately kept apart:
+#   * config/memory.yaml `ttl_days` is how long a RECORD is considered current evidence (retention).
+#   * config/ttl.yaml is how long a tool RESULT may be reused instead of calling the source again.
+# A memory hit may replace an external call only if it is younger than the tool result the cache
+# would have honoured, so "memory instead of the API" never serves older data than "cache instead
+# of the API" would. The mapping below picks the ttl.yaml class that governs each source type.
+#
+# THE NUMBERS HERE ARE POLICY DEFAULTS, NOT MEASUREMENTS (TD-101).
+
+version: 1
+
+# --- recall at planning time ------------------------------------------------------------------
+plan:
+  top_k_per_query: 4
+  max_topics_per_entity: 6
+  # Topic phrases searched for each company, by query type. The phrase is prefixed with the
+  # company name, so the embedding carries the entity as well as the metadata filter.
+  topics_by_query_type:
+    company_profile: ["business overview and segments", "risk factors", "recent developments"]
+    earnings: ["quarterly results revenue and operating income", "management outlook and guidance", "earnings call questions"]
+    risk: ["risk factors", "cybersecurity and regulatory risk", "legal proceedings"]
+    comparison: ["revenue growth and margins", "risk factors", "business overview and segments"]
+    contradiction_investigation: ["reported results", "management commentary", "restatement"]
+    ambiguous_market: ["business overview and segments", "recent developments"]
+    memory_synthesis: ["business overview and segments", "risk factors", "management outlook and guidance"]
+    full_report: ["business overview and segments", "revenue and operating income", "risk factors", "management outlook and guidance", "recent developments"]
+  # Each metric in the profile's `metric_focus` adds a topic built from this template.
+  metric_topic: "{metric} trend and drivers"
+
+# --- recall before an external call -----------------------------------------------------------
+substitution:
+  # A recalled record must still carry at least this much confidence after age decay
+  # (memory.yaml `confidence_half_life_multiple`) to stand in for a live call.
+  min_effective_confidence: 0.7
+  top_k: 8
+  # Source type -> ttl.yaml cache class that sets how old a record may be (age since it was
+  # written to memory) and still replace a call. null: never substitutable (a calculation is
+  # recomputed, not recalled). A source type absent from this map is not substitutable.
+  freshness_cache_class:
+    "10-K": sec_filing
+    "10-Q": sec_filing
+    "10-K/A": sec_filing
+    "8-K": sec_filing
+    "DEF 14A": sec_filing
+    S-1: sec_filing
+    xbrl_companyfacts: sec_xbrl_companyfacts
+    financial_statement: financial_statement_annual
+    analyst_estimates: analyst_estimates
+    company_profile: company_profile
+    earnings_transcript: earnings_transcript
+    earnings_release: earnings_transcript # immutable once published, like a transcript
+    news_article: news_sentiment
+    web_page: web_page
+    calculation: null
+  # Tools memory can answer, and how their arguments become a metadata filter. A tool absent
+  # from this list is never substituted: financial_data_api (memory cannot show it holds every
+  # period asked for), web_search / news_sentiment (query-shaped, results are not entity-keyed),
+  # peer_comparison (a derived matrix), and the local tools.
+  tools:
+    sec_filing_search:
+      ticker_arg: ticker
+      doc_type_arg: filing_type # its value is the source type
+      allowed_doc_types: ["10-K"] # a 10-Q or 8-K year does not map to one fiscal label
+      required_args: [year, section] # "latest" and "whole filing" cannot be shown to be held
+      fiscal_label: "FY{year}"
+      # section -> the item segment of the chunk_key (memory/chunking.py `chunk_sec`).
+      section_keys:
+        business: item_1
+        risk_factors: item_1a
+        cybersecurity: item_1c
+        properties: item_2
+        legal_proceedings: item_3
+        mdna: item_7
+        market_risk: item_7a
+        financial_statements: item_8
+        controls: item_9a
+      query: "{ticker} 10-K {year} {section}"
+      min_hits: 1
+    earnings_transcript:
+      ticker_arg: ticker
+      doc_type: earnings_transcript
+      required_args: [quarter, year]
+      fiscal_label: "FY{year}{quarter}"
+      query: "{ticker} earnings call {year} {quarter}"
+      min_hits: 3 # a call is many passages; one stray passage is not "the call"
+    company_profile:
+      ticker_arg: ticker
+      doc_type: company_profile
+      query: "{ticker} company profile business sector"
+      min_hits: 1
+
+# --- write side -------------------------------------------------------------------------------
+write:
+  # Evidence confidence is the extractor's own (`extraction_confidence`), capped by this tier
+  # ceiling: a social post (tier 5) is never recorded as more certain than the source deserves.
+  tier_confidence_ceiling: { 1: 1.0, 2: 0.95, 3: 0.85, 4: 0.7, 5: 0.5 }
+  content_max_chars: 8000
