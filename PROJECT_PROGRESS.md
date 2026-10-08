@@ -3,13 +3,13 @@
 > Single source of truth. Claude Code MUST read this before every task and update it after every task (see CLAUDE.md §3). Never mark COMPLETED merely because code was written.
 
 ## Current Phase
-Phase 2 — The twelve tools (P07–P17). T01 `sec_filing_search` (P07), T04 `financial_data_api` (P08), T02 `web_search` (P09), T03 `earnings_transcript` (P10) and T05 `news_sentiment` (P11), T08 `company_profile` (P12), T09 `peer_comparison` (P13) T12 `calculation_engine` (P14), T06 `vector_db_search` and T07 `vector_db_store` (P15), T11 `fact_checker` (P16), T10 `report_generator` (P17) complete - all twelve tools exist; P18 short-term memory (context manager) complete; P19 long-term memory service complete; next: P20 (episodic memory).
+Phase 2 — The twelve tools (P07–P17). T01 `sec_filing_search` (P07), T04 `financial_data_api` (P08), T02 `web_search` (P09), T03 `earnings_transcript` (P10) and T05 `news_sentiment` (P11), T08 `company_profile` (P12), T09 `peer_comparison` (P13) T12 `calculation_engine` (P14), T06 `vector_db_search` and T07 `vector_db_store` (P15), T11 `fact_checker` (P16), T10 `report_generator` (P17) complete - all twelve tools exist; P18 short-term memory (context manager) complete; P19 long-term memory service and P20 episodic memory complete; next: P21.
 
 ## Current Task
-P19 — Long-term semantic memory service (COMPLETED); awaiting P20
+P20 — Episodic memory (COMPLETED); awaiting P21
 
 ## Overall Completion
-19 / 57 prompts COMPLETED (33.3%)
+20 / 57 prompts COMPLETED (35.1%)
 
 ## Task Register
 Statuses: NOT_STARTED · IN_PROGRESS · BLOCKED · COMPLETED · NEEDS_REWORK
@@ -35,7 +35,7 @@ Statuses: NOT_STARTED · IN_PROGRESS · BLOCKED · COMPLETED · NEEDS_REWORK
 | P17 | T10 report_generator & Report AST | COMPLETED | 2026-10-07 | 2026-10-07 | `tools/{report_generator,report_assemble,report_render,report_auto,report_charts,report_config,report_models}.py`, `tools/templates/*.yaml` (11), `config/report.yaml`, `ara/models/{report_blocks,report,enums,primitives,__init__}.py`, `scripts/export_schemas.py`, `docs/tools/report_generator.md`, `docs/report_templates.md`, registers | tests/unit/{test_report_generator,test_report_templates_charts}.py + `report_support.py` (106), golden `tests/fixtures/report_generator/full_report.md` | GATE green; 39 mutations, 0 survivors | see P17 record |
 | P18 | Short-term memory | COMPLETED | 2026-10-07 | 2026-10-07 | `memory/{context_manager,context_policy,context_tokens,context_models,context_summary,context_digest,context_render,context_compact,context_lifecycle}.py`, `ara/figures.py` (extracted from `tools/fc_parse.py`), `ara/errors.py` (`ContextError`, `ContextBudgetError`), `config/context.yaml`, `docs/memory_short_term.md`, registers | tests/unit/{test_context_manager,test_context_summary}.py (70) | GATE green; 40 mutations, 0 survivors | see P18 record |
 | P19 | Semantic memory service | COMPLETED | 2026-10-08 | 2026-10-08 | `memory/{service,recall_policy,recall_models,recall_counters,recall_convert,evidence_records}.py`, `memory/semantic.py` (`verify_records`, `policy`), `ara/models/memory.py` (`MemoryHit` provenance fields), `config/recall.yaml`, `docs/memory_service.md`, registers | tests/unit/{test_long_term_memory,test_long_term_memory_edges}.py (72), tests/component/test_long_term_memory_live.py (1 live) | GATE green; 28 mutations, 0 survivors; live 1 passed | see P19 record |
-| P20 | Episodic memory | NOT_STARTED | – | – | – | – | – | – |
+| P20 | Episodic memory | COMPLETED | 2026-10-08 | 2026-10-08 | `memory/{episodic,episodic_lessons,episodic_hints,episodic_trace,episodic_models,episodic_policy}.py`, `config/episodic.yaml`, `docs/memory_episodic.md`, registers | tests/unit/test_episodic_memory.py (58), tests/integration/test_episodic_planner.py (4) | GATE green; 31 mutations, 0 survivors that matter (2 equivalent) | see P20 record |
 | P21 | Query analyzer | NOT_STARTED | – | – | – | – | – | – |
 | P22 | Query disambiguation & edge cases | NOT_STARTED | – | – | – | – | – | – |
 | P23 | Planner | NOT_STARTED | – | – | – | – | – | – |
@@ -472,6 +472,21 @@ because no tool exists (TD-027), and the injector is not wired into a graph beca
 P25 (TD-028).
 
 **Status:** COMPLETED
+
+## P20 record — Episodic memory
+**Plan (10 lines, written before coding):** 1. Baseline = P19 gate (3754 passed, 96%); read PRD §25, Blueprint §7, the `Episode` / `Hint` / `QuerySignature` models. 2. Policy as reviewed data: `config/episodic.yaml` (rule thresholds, compaction N, ranking weights, half-life). 3. `memory/episodic.py`: SQLite store (episodes, notable events, lessons); signature embedding stored beside exact columns; the embedder is injected and optional (structural similarity otherwise, disclosed). 4. `memory/episodic_lessons.py`: pure rules over stored episodes and events - tool unreliable (avoid first), tool valuable (prefer early, with vs without quality), hard type (raise budget); every lesson carries facts, support count and episode ids; no LLM. 5. Lessons are recomputed per query type from the stored trace on each write (idempotent). 6. Compaction at N episodes merges the same rule across query types into a `derived` rule; originals kept but hidden. 7. `memory/episodic_hints.py`: `strategy_hints(profile)` ranks by support, similarity, recency; pure `order_candidates` / `budget_multiplier` that the planner (P23) calls. 8. Trace helpers: outcomes and notable events from `ToolCallRecord`s. 9. Tests: round trip, lessons from synthetic traces, ranking, compaction, planner-stub integration test. 10. Docs `docs/memory_episodic.md`, ADR, ledger, gate, mutation check.
+
+**Outcome.** Acceptance met: with six seeded episodes in which runs that used `earnings_transcript` scored 85-88 (mean 86.5) and runs that did not scored 62, `strategy_hints` returns a `prefer_early` hint for the transcript as the top hint (support 4, the episode ids, mean position 3.0), and a planner stub built on the real store orders the candidates `earnings_transcript` first instead of third while the other tools keep their relative order; a different query type is unaffected; an unreliable source (failed or fell back in every run) is ordered last and the call budget is raised from 20 to 30. A tool that failed in 3 of 4 runs yields an `avoid_first` lesson with support 3 and those three episode ids; the thresholds are tested at their boundaries (2/4 fires, 1/3 does not, exactly 2.0 trouble calls fires). Compaction at the threshold turns the same rule across two query types into one derived lesson (support 3 + 3, union of ids), hides the originals, is idempotent, and is withdrawn (originals visible again) when the pattern ends in one type.
+
+**Defects found and fixed (reported, not hidden):**
+- My first expected means were wrong in two tests (86.5 not 87.5; the recency of a lesson is the age of its **newest** supporting run, not the oldest); the code was right.
+- A test of the ordering needed eight failing runs, not four: the seeded healthy runs dilute the failure rate (4 of 10 is under the 50 % threshold), which is the rule working.
+- Unclosed SQLite connections in tests raised `ResourceWarning`s (warnings are errors here); stores opened by `tests/unit/episodic_support.py` are now closed by the shared autouse fixture in `tests/unit/conftest.py`.
+- Mutation check, 31 mutations: 9 survivors on the first pass; 7 closed with 7 tests (exact-threshold budget rule, newest-member recency of a derived lesson, derived lessons never re-merged, flags released when a pattern ends, re-recording updates the stored episode, best-not-worst supporting similarity, rank order). Two remaining survivors are equivalent: `len(failed) >= min_support` cannot differ from `>= 1` while `min_runs` is 3 and the rate is 50 % (a failed count under 2 cannot reach the rate), and the id of a derived lesson is a constant either way.
+
+**Changes outside the new files:** `tests/unit/conftest.py` closes episodic stores; nothing in `ara/` changed (the P04 models `Episode`, `EpisodeOutcome`, `QuerySignature`, `Hint` were sufficient; richer ranking data lives in new `memory` models), so no schema was regenerated.
+
+**Not done / disclosed:** thresholds are defaults (TD-106); no model phrasing of lessons (TD-107); `prefer_early` is co-occurrence, not cause (TD-108); nothing writes an episode, records events, or asks for hints in a run yet, and the episodic write-back hook is not registered (TD-109, with TD-099). No live test: the layer is local and spends no quota.
 
 ## P19 record — Long-term semantic memory service (recall / write policies)
 **Plan (10 lines, written before coding):** 1. Baseline: P18 gate; memory unit tests 118 passed on the venv. 2. P15 already owns `memory/recall.py` (the `Recaller` pipeline, 342 lines) and `SemanticMemory`; the service is a new layer over them in `memory/service.py` so P15 callers are untouched (deviation from the prompt's file name, ADR-067). 3. Policy as reviewed data: `config/recall.yaml` (plan topics by query type, substitutable tools and their argument-to-filter mapping, confidence floor, doc type to `ttl.yaml` cache class). 4. Freshness for substitution = age since the record was written against the tool's `ttl.yaml` lifetime (the same rule the cache applies), separate from the record's retention TTL. 5. `recall_for_plan(profile)` per entity x topic x period, ticker-filtered, `MemoryHit` with provenance. 6. `recall_before_call(tool, args)` returns `Substitution` (evidence with original provenance) or `None` with a counted reason. 7. `write_incremental(evidence)` verified=false, confidence-tagged, entity tag mandatory; `finalize_session(verified_claims)` upgrades only what this session wrote. 8. Substitution ledger for AB-4 (calls avoided / external calls made). 9. Contamination filter on both sides. 10. Tests incl. two-session recall and a 3-entity fixture; docs, ADR, ledger, gate.
@@ -1041,6 +1056,7 @@ TECHNICAL_DEBT with its prompt reference.
 - P17 Tool T10 `report_generator` and Report AST (2026-10-07)
 - P18 Short-term memory / context manager (2026-10-07)
 - P19 Long-term semantic memory service (2026-10-08)
+- P20 Episodic memory (2026-10-08)
 
 ## In Progress
 (none)
@@ -1049,6 +1065,8 @@ TECHNICAL_DEBT with its prompt reference.
 P19–P57 (see register)
 
 ## Files Created
+P20: `memory/{episodic,episodic_lessons,episodic_hints,episodic_trace,episodic_models,episodic_policy}.py`, `config/episodic.yaml`, `docs/memory_episodic.md`, tests/unit/{episodic_support,test_episodic_memory}.py, tests/integration/test_episodic_planner.py.
+
 P19: `memory/{service,recall_policy,recall_models,recall_counters,recall_convert,evidence_records}.py`, `config/recall.yaml`, `docs/memory_service.md`, tests/unit/{ltm_support,test_long_term_memory,test_long_term_memory_edges}.py, tests/component/test_long_term_memory_live.py.
 
 P18: `memory/{context_manager,context_policy,context_tokens,context_models,context_summary,context_digest,context_render,context_compact,context_lifecycle}.py`, `ara/figures.py`, `config/context.yaml`, `docs/memory_short_term.md`, tests/unit/{test_context_manager,test_context_summary}.py.
@@ -1115,6 +1133,8 @@ P02: `ara/config.py`, `ara/errors.py`, `agent/llm/{__init__,base,http_client,gem
 P01: `.gitignore`, `pyproject.toml`, `setup.py`, `requirements.txt`, `Makefile`, `README.md`, `.zetheta-project.json`, `{ara,agent,graph,tools,memory,synthesis,verification,evaluation,scripts}/__init__.py`, `tests/__init__.py`, `tests/{unit,component,integration,e2e,stress,faults,fixtures}/__init__.py`, `tests/conftest.py`, `tests/unit/test_smoke.py`, `tests/unit/test_network_guard.py`, `.gitkeep` in `config/ results/ results/traces/curated/ docs/challenges/`
 
 ## Files Modified
+P20: `tests/unit/conftest.py` (closes episodic stores), `README.md`, `docs/{DECISIONS,TECHNICAL_DEBT,REQUIREMENT_TRACEABILITY}.md`.
+
 P19: `memory/semantic.py` (`VerifyOutcome`, `verify_records`, `policy` property; `mark_verified` delegates), `ara/models/memory.py` (`MemoryHit`), `docs/schemas/MemoryHit.json` + `docs/data_models.md` (regenerated), `README.md`, `docs/{DECISIONS,TECHNICAL_DEBT,REQUIREMENT_TRACEABILITY}.md`.
 
 P15: `ara/models/{memory,__init__}.py`, `ara/errors.py`, `ara/config.py` (default embedder), `.env.example`, `memory/embeddings.py` (prefixes, new dimension method), `config/fallbacks.yaml`, `scripts/export_schemas.py`, `docs/schemas/` + `docs/data_models.md` (regenerated), `ERROR_LOG.md`, `docs/{DECISIONS,TECHNICAL_DEBT,REQUIREMENT_TRACEABILITY}.md`, `tests/unit/test_embeddings.py`, `README.md`
@@ -1195,6 +1215,8 @@ P02 capability rows added), `ERROR_LOG.md` (P02 API verification notes for the P
 P01: moved `docs/{PRD,ARCHITECTURE_BLUEPRINT,PROJECT_PROGRESS,ERROR_LOG}.md` → repo root (git mv); `docs/DECISIONS.md` (ADR-010 accepted, ADR-013 added); `docs/REQUIREMENT_TRACEABILITY.md` (56 rows imported); `docs/TECHNICAL_DEBT.md` (TD-006..009)
 
 ## Tests Added
+P20: `test_episodic_memory.py` 58 (round trip, rule thresholds, ranking, similarity, compaction, planner functions, trace helpers, policy), `test_episodic_planner.py` 4 (hints alter a plan ordering through a planner stub).
+
 P19: `test_long_term_memory.py` 51 (policy and freshness, substitution, refusals, entity filter, counters, plan recall, write, finalize, two-session), `test_long_term_memory_edges.py` 21 (config validation, degraded store, independent re-check, write edges, ledger, Challenge-7-style recall), `test_long_term_memory_live.py` 1 live.
 
 P15: `test_semantic_memory.py` 40, `test_memory_components.py` 39, `test_memory_chunking.py` 12, `test_vector_db_tools.py` 15, `test_benchmark_embedders.py` 7, `test_embeddings.py` +3, `test_memory_live.py` 1 (live)
@@ -1275,6 +1297,8 @@ cassettes replaying real 2026-10-01 response shapes), `test_llm_router.py` 15,
 `test_live_providers.py` 5 (marked `live`)
 
 ## Tests Passing
+P20 gate (per directory, coverage appended): 3816 passed (3526 unit, 199 component, 38 integration, 53 faults), live skipped, coverage 96%. The new modules are at 97-100% under their own tests.
+
 P19 gate (per directory, coverage appended): 3754 passed (3468 unit, 199 component, 34 integration, 53 faults), live skipped (the new live test run separately: passed), coverage 96%. The new modules are at 100% under their own unit tests.
 
 P18 gate (per directory, coverage appended): 3682 passed (3396 unit, 199 component, 34 integration, 53 faults), live skipped, coverage 96%.
@@ -1313,6 +1337,7 @@ by its own 36 tests rather than measured by the coverage gate.
 (none)
 
 ## Known Limitations
+- Episodic memory (P20): thresholds are defaults (TD-106); no model phrasing (TD-107); a `prefer_early` lesson is co-occurrence with quality, not cause (TD-108); nothing writes episodes or asks for hints in a run yet (TD-109).
 - Long-term memory service (P19): policy numbers are defaults (TD-101); the substitution query was measured against real e5 for one case (TD-102); mentions of another company inside a passage are not detected (TD-103); nothing constructs the service or feeds its AB-4 denominator in a run yet (TD-104); a substituted section or transcript is stored passages, not necessarily the whole document (TD-105).
 - Memory (P15): the similarity floor separates thinly (TD-079); 30-query benchmark and weak paraphrase recall for every model (TD-080); restatement needs a stable `chunk_key` (TD-081); nothing wires memory into a run yet (TD-082); BM25/ingestion speed (TD-083); `entity_ids` not a filter, cross-encoder not benchmarked (TD-084); old-default collections need migrating (TD-085).
 - T12: no derived-Q4, TTM or calendarisation operation (TD-074); DCF is end-of-year/Gordon only with policy-default warning and grid steps (TD-076); period tolerances are policy defaults (TD-077); ROIC invested capital is the caller's definition (TD-078); the T09 adapter does no unit checks (TD-075).
@@ -1369,6 +1394,8 @@ by its own 36 tests rather than measured by the coverage gate.
 - Only two of four configured LLM providers have adapters (TD-016).
 
 ## Architectural Decisions
+P20: **ADR-069** (lessons are rules over the stored trace, recomputed per query type on every write; compaction rebuilt each time; no model writes a lesson).
+
 P19: **ADR-067** (the service is a layer over P15, not a change to `recall.py`; a substitute is judged by the cache's `ttl.yaml` clock and by the age of the reading; every hit re-checked), **ADR-068** (AB-4 = calls replaced by memory / external calls made).
 
 P15: **ADR-004 updated** (e5-small-v2, by benchmark); **ADR-056** (records in Chroma, statements in SQLite, a protocol between `tools` and `memory`); **ADR-057** (write policy and fallback rules).
@@ -1539,10 +1566,14 @@ Not started (P38–P41).
 - Record 10-min Loom (Challenge 4), rename/transfer repo, submit portal form — P57.
 
 ## Next Recommended Task
+P21 (next in the register). Leftovers: nothing constructs the semantic or episodic services in a run (TD-104, TD-109); T10 and T11 are not yet called in a run (TD-096, TD-086). Earlier note:
 P20 - Episodic memory (the third layer: process experience; registers the episodic write-back hook, TD-099). Leftovers: the semantic service is not constructed in a run (TD-104); T10 and T11 are not yet called in a run (TD-096, TD-086). Earlier note:
 P19 - Semantic memory service (composition over the P15 store; registers the semantic write-back hook, TD-099). Leftovers: T10 and T11 are not yet called in a run (TD-096, TD-086). Earlier note: P16 - Tool T11 `fact_checker` shell (depends on P14 and P15: it recomputes numbers through the calculation engine and checks claims against recalled evidence). Memory leftovers: TD-082 (nothing writes to or recalls from memory during a run until the composition root exists - P19 memory service, P23 planner), TD-079 (re-measure the similarity floor against the verifier's needs), TD-085 (migrate any collection built with the old default). P14 leftovers stand: TD-074, TD-069, TD-075.
 
 ## Last Validation
+P20 gate (venv Python 3.13.3, 2026-10-08): `ruff check` ✓, `ruff format --check` ✓ (348 files), mypy strict ✓ (340 files), lint-imports 2/2 KEPT, `export_schemas.py --check` current (60 schemas), `check_ledger.py` OK; pytest per directory with appended coverage: **3816 passed** (3526 unit, 199 component, 38 integration, 53 faults; live skipped), total coverage **96%** (gate 80%). Baseline before P20: 3754 passed.
+Mutation check: 31 mutations of the P20 rules; 9 survivors on the first pass, 7 closed, 2 equivalent; 0 that matter. No live test (local layer).
+
 P19 gate (venv Python 3.13.3, 2026-10-08): `ruff check` ✓, `ruff format --check` ✓ (338 files), mypy strict ✓ (330 files), lint-imports 2/2 KEPT, `export_schemas.py --check` current (60 schemas), `check_ledger.py` OK; pytest per directory with appended coverage: **3754 passed** (3468 unit, 199 component, 34 integration, 53 faults; live skipped), total coverage **96%** (gate 80%). Baseline before P19: 3682 passed.
 Live: `ARA_LIVE=1 pytest tests/component/test_long_term_memory_live.py` → **1 passed** (real e5-small-v2: the recorded Apple 10-K risk factors written through the service are returned for a 10-K section request, with the filing's accession; an unheld section is refused).
 Mutation check: 28 mutations of the P19 rules; 5 survivors on the first pass, all closed; 0 remaining.
@@ -1627,4 +1658,4 @@ Live (P02, unchanged): `ARA_LIVE=1 scripts/verify_quotas.py` → 5/5 configured 
 `ARA_LIVE=1 pytest -m live` → 5 passed.
 
 ## Last Updated
-2026-10-08 (P19)
+2026-10-08 (P20)

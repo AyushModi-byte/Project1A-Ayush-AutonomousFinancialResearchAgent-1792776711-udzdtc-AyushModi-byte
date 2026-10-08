@@ -1,0 +1,43 @@
+# Episodic-memory policy (PRD §25, Blueprint §7; ADR-069). Loaded by memory/episodic_policy.py.
+#
+# Episodic memory answers "how did we research things like this, and what broke" - process facts,
+# judged by utility, not truth. Every lesson is derived by a rule from stored trace facts (tool
+# outcomes, breaker trips, quality scores) and states its support; no model writes a lesson.
+#
+# THE NUMBERS BELOW ARE POLICY DEFAULTS, NOT MEASUREMENTS (TD-106).
+
+version: 1
+
+lessons:
+  min_support: 2 # a pattern seen once is a coincidence (Blueprint §7 "support count")
+  min_runs: 3 # runs of one query type needed before a rate means anything
+  # A tool's primary route "failed" in a run when any call to it failed, needed a fallback, or its
+  # breaker tripped. avoid_first fires when that happens in at least this share of its runs.
+  unreliable_rate: 0.5
+  # prefer_early: runs that used the tool scored at least `high_quality` and beat runs that did
+  # not use it by at least `quality_delta` points (quality is 0-100, from the evaluator).
+  high_quality: 75.0
+  quality_delta: 10.0
+  min_with: 2
+  min_without: 1
+  # raise_budget: mean failed-or-fallback calls per run of the type.
+  hard_type_trouble_per_run: 2.0
+
+compaction:
+  # When the store holds at least this many episodes, the same rule on the same tool across at
+  # least `min_types` query types is generalised into one derived rule (the originals are kept,
+  # flagged, and no longer returned as hints).
+  after_episodes: 20
+  min_types: 2
+
+ranking:
+  weights: { support: 0.4, similarity: 0.4, recency: 0.2 }
+  support_saturation: 5 # support at or above this counts as 1.0
+  recency_half_life_days: 90
+  top_k: 6
+  # With an embedder, similarity is this share cosine of the signature texts and the rest the
+  # structural match (type, entity kinds, complexity, entity count, time window).
+  embedding_share: 0.5
+
+hints:
+  budget_multiplier: 1.5 # applied to the call budget of a known-hard query type

@@ -1092,5 +1092,14 @@ Record every important decision here. Do not change an accepted decision without
 - **Date:** 2026-10-08
 - **Status:** Accepted
 
+## ADR-069 - Episodic lessons are rules over the trace, recomputed from stored episodes
+- **Context:** PRD §25 wants "evidence-backed lessons only"; the prompt allows optional LLM phrasing "but facts must come from the trace", wants a support count and episode ids on each lesson, and compaction after N episodes into derived rules.
+- **Options considered:** (a) a model reflects on each run and writes lessons; (b) incremental counters updated as episodes arrive; (c) pure rules over the stored episodes and events, re-run for the query type on every write.
+- **Selected option:** (c), three rules (`avoid_first`, `prefer_early`, `raise_budget`) with thresholds in `config/episodic.yaml`. A lesson's text is a template filled with numbers the rule computed; no model is involved. Because lessons are re-derived from the stored episodes, writing the same episode twice cannot inflate support, and compaction (same rule and tool in at least 2 query types once the store holds N episodes) is rebuilt on every write, so a generalisation is withdrawn when its pattern ends. Compacted originals are flagged and hidden, never deleted. Similarity of a request to a lesson is the best supporting episode's, structural plus an optional embedding cosine.
+- **Reason:** a lesson that cannot state its evidence is not usable by a planner or checkable by a reviewer; recomputation is idempotent and simple to test; the data is small (episodes, not documents).
+- **Trade-offs:** `prefer_early` is co-occurrence of a tool with high quality, not a causal claim (the lesson text says "scored", not "caused"); recomputing costs O(episodes of the type) per write; the thresholds are defaults (TD-106); no model phrasing (TD-107).
+- **Date:** 2026-10-08
+- **Status:** Accepted
+
 ## ADR template
 ADR ID · Decision · Context · Options considered · Selected option · Reason · Trade-offs · Consequences · Date · Status
