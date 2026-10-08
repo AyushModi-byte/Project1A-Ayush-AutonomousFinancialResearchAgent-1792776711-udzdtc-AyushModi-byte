@@ -6,10 +6,10 @@
 Phase 2 — The twelve tools (P07–P17). T01 `sec_filing_search` (P07), T04 `financial_data_api` (P08), T02 `web_search` (P09), T03 `earnings_transcript` (P10) and T05 `news_sentiment` (P11), T08 `company_profile` (P12), T09 `peer_comparison` (P13) T12 `calculation_engine` (P14), T06 `vector_db_search` and T07 `vector_db_store` (P15), T11 `fact_checker` (P16), T10 `report_generator` (P17) complete - all twelve tools exist; P18 short-term memory (context manager) complete; P19 long-term memory service and P20 episodic memory complete; next: P21.
 
 ## Current Task
-P21 — Query analyzer (COMPLETED); awaiting P22
+P22 — Query disambiguation and edge-case policy (COMPLETED); awaiting P23
 
 ## Overall Completion
-21 / 57 prompts COMPLETED (36.8%)
+22 / 57 prompts COMPLETED (38.6%)
 
 ## Task Register
 Statuses: NOT_STARTED · IN_PROGRESS · BLOCKED · COMPLETED · NEEDS_REWORK
@@ -37,7 +37,7 @@ Statuses: NOT_STARTED · IN_PROGRESS · BLOCKED · COMPLETED · NEEDS_REWORK
 | P19 | Semantic memory service | COMPLETED | 2026-10-08 | 2026-10-08 | `memory/{service,recall_policy,recall_models,recall_counters,recall_convert,evidence_records}.py`, `memory/semantic.py` (`verify_records`, `policy`), `ara/models/memory.py` (`MemoryHit` provenance fields), `config/recall.yaml`, `docs/memory_service.md`, registers | tests/unit/{test_long_term_memory,test_long_term_memory_edges}.py (72), tests/component/test_long_term_memory_live.py (1 live) | GATE green; 28 mutations, 0 survivors; live 1 passed | see P19 record |
 | P20 | Episodic memory | COMPLETED | 2026-10-08 | 2026-10-08 | `memory/{episodic,episodic_lessons,episodic_hints,episodic_trace,episodic_models,episodic_policy}.py`, `config/episodic.yaml`, `docs/memory_episodic.md`, registers | tests/unit/test_episodic_memory.py (58), tests/integration/test_episodic_planner.py (4) | GATE green; 31 mutations, 0 survivors that matter (2 equivalent) | see P20 record |
 | P21 | Query analyzer | COMPLETED | 2026-10-09 | 2026-10-09 | `agent/{intake,query_analyzer,query_models,query_config,query_heuristics,query_entities,query_timeframe,entity_resolver,entity_scan,temporal_sensitivity,prompts,text_norm}.py`, `config/query_analysis.yaml`, `ara/models/planning.py` (4 optional `QueryProfile` fields), `ara/errors.py` (`InvalidRequestError`), `docs/query_analysis.md`, registers | 12 unit modules + fixtures (296 tests; 39-query table), 1 live module (8, skipped) | GATE green; 45 mutations, 0 survivors | ADR-070..072; TD-110..114 |
-| P22 | Query disambiguation & edge cases | NOT_STARTED | – | – | – | – | – | – |
+| P22 | Query disambiguation & edge cases | COMPLETED | 2026-10-09 | 2026-10-09 | `agent/{disambiguation,disambig_config,disambig_models,disambig_assumptions,disambig_doc,edge_policy,edge_models,historical_context}.py`, `config/{disambiguation,disambiguation_defaults,reference_facts}.yaml`, `scripts/generate_challenge6_doc.py`, `docs/{disambiguation.md,challenges/challenge_6_disambiguation_logic.md}`, registers | 6 modules, 109 tests (3 on real ACCV / Microsoft / SEC-table fixtures) | GATE green; 25 mutations, 0 survivors | ADR-073..075; TD-115..119 |
 | P23 | Planner | NOT_STARTED | – | – | – | – | – | – |
 | P24 | ReAct executor & guards | NOT_STARTED | – | – | – | – | – | – |
 | P25 | LangGraph assembly + CLI | NOT_STARTED | – | – | – | – | – | – |
@@ -470,6 +470,25 @@ retry and the breaker are still inert (TD-001, TD-002) and nothing walks a fallb
 a pre-P33 Challenge 8 run must not be read as evidence of resilience (TD-029). No tool cassettes exist
 because no tool exists (TD-027), and the injector is not wired into a graph because the graph lands in
 P25 (TD-028).
+
+**Status:** COMPLETED
+
+## P22 record — Query disambiguation and edge-case policy
+**Plan (10 lines, written before coding):** 1. Baseline = P21 gate (4112 passed, 96.15%); read PRD §15, §7, Blueprint §2, the `Interpretation`/`Assumption`/`Clarification`/`AmbiguityReport` models, ERROR_LOG E3. 2. Policy as reviewed data: `config/disambiguation.yaml` (ask threshold 0.75, divergence thresholds, dominance, confidence caps), `config/disambiguation_defaults.yaml` (banks pack from PRD §15, "markets" pack, entity packs such as Amazon, generic per-dimension defaults), `config/reference_facts.yaml` (verified facts with source URLs, seeded from E3). 3. `agent/disambiguation.py`: enumerate interpretations with probabilities, missing dimensions, plan-divergence (tool and entity distance); decide ask iff ambiguity >= 0.75 AND no dominant default AND readings diverge, else assume; a prior clarification or non-interactive mode always assumes (no loop). 4. Assumptions with alternatives, single clarifying question with options, answer handling. 5. `agent/edge_policy.py`: private company, recent IPO (CO-3 exemption), insufficient history, rapid change, incomplete API results; each returns effects and a disclosure, none can fabricate a filing. 6. Historical hook over verified facts only (an anachronism like the EBA in 2007 is unrepresentable). 7. Decision-record model + Challenge 6 doc generator (`docs/challenges/challenge_6_disambiguation_logic.md`). 8. Tests: threshold boundaries, ask/assume fixtures, handlers on real fixtures (ACCV recent IPO, SpaceX private), rendering. 9. GATE, mutation check. 10. Docs, ADRs, debt, traceability, progress.
+
+**Outcome.** Acceptance met: the banks query is decided *assume* on the PRD §15 default set with regional, global and failures alternatives disclosed; "Analyze Amazon" assumes the consolidated company as the stated primary with AWS, retail/logistics and employer listed; a private company (SpaceX, absent from the real SEC table) flows through without a crash, drops the SEC tools, caps confidence at 0.5 and cites no filing; a real recent IPO (ACCV) gets S-1/424B4 preference and a CO-3 exemption. "The markets" asks once (non-interactive: assumes). The Challenge 6 document is generated from the decision records and checked by a test.
+
+**Decision to flag:** PRD §15's bare rule would have *asked* about the banks query (its readings diverge); the PRD's own worked example assumes. I added a dominance guard (a reading >= 0.5 is a default) to reconcile them (ADR-073).
+
+**Defects found and fixed (reported, not hidden):**
+- My PEP 695 generic syntax would not run on the project's Python 3.11 floor; replaced with `TypeVar`.
+- Mutation check, 28 mutations: 5 survivors. Three were code, not tests: a redundant two-forks clause, an unreachable non-primary-reading branch and a redundant topic gate (all removed); two were missing boundary tests (tool distance equal, sector-pack gating) and were added. Final 25 mutations, 0 survivors.
+- A test expected 12 months of history to produce no note; it correctly produces the short-history note (a year is under the 3 required). The test was wrong, the code was right.
+- Checking pack names against the real SEC table showed a unique-prefix match can return a preferred-share symbol as primary (Huntington gives `HBANP`); excluded from the pack and logged (TD-119).
+
+**Verification:** SCAP (Federal Reserve release, 7 May 2009) and Dodd-Frank (govinfo, 21 July 2010) were opened and read before entering `reference_facts.yaml`. The EBA date could not be re-verified (EUR-Lex unreadable), so it is not in the file (TD-116).
+
+**Not done / disclosed:** every pack probability and threshold is an unmeasured default except 0.75 (TD-115); only two packs and three bare names exist (TD-118); nothing calls the disambiguator in a run (TD-117); the Challenge 6 document is from the rule path, not a live run.
 
 **Status:** COMPLETED
 
@@ -1076,6 +1095,7 @@ TECHNICAL_DEBT with its prompt reference.
 - P19 Long-term semantic memory service (2026-10-08)
 - P20 Episodic memory (2026-10-08)
 - P21 Query analyzer (2026-10-09)
+- P22 Query disambiguation and edge-case policy (2026-10-09)
 
 ## In Progress
 (none)
@@ -1084,6 +1104,8 @@ TECHNICAL_DEBT with its prompt reference.
 P19–P57 (see register)
 
 ## Files Created
+P22: `agent/{disambiguation,disambig_config,disambig_models,disambig_assumptions,disambig_doc,edge_policy,edge_models,historical_context}.py`, `config/{disambiguation,disambiguation_defaults,reference_facts}.yaml`, `scripts/generate_challenge6_doc.py`, `docs/disambiguation.md`, `docs/challenges/challenge_6_disambiguation_logic.md`, tests/unit/{disambig_support,test_disambiguation,test_edge_policy,test_historical_context,test_disambig_render,test_disambig_config}.py, tests/component/test_disambiguation_fixtures.py.
+
 P21: `agent/{intake,query_analyzer,query_models,query_config,query_heuristics,query_entities,query_timeframe,entity_resolver,entity_scan,temporal_sensitivity,prompts,text_norm}.py`, `config/query_analysis.yaml`, `docs/query_analysis.md`, `tests/fixtures/query_analysis/{cases.yaml,llm_outputs.json}`, tests/unit/{query_support,test_query_analysis_cases,test_query_analyzer,test_query_heuristics,test_query_timeframe,test_query_models,test_query_config,test_entity_resolver,test_entity_scan,test_temporal_sensitivity,test_intake,test_prompts}.py, tests/component/test_query_analyzer_live.py.
 
 P20: `memory/{episodic,episodic_lessons,episodic_hints,episodic_trace,episodic_models,episodic_policy}.py`, `config/episodic.yaml`, `docs/memory_episodic.md`, tests/unit/{episodic_support,test_episodic_memory}.py, tests/integration/test_episodic_planner.py.
@@ -1154,6 +1176,8 @@ P02: `ara/config.py`, `ara/errors.py`, `agent/llm/{__init__,base,http_client,gem
 P01: `.gitignore`, `pyproject.toml`, `setup.py`, `requirements.txt`, `Makefile`, `README.md`, `.zetheta-project.json`, `{ara,agent,graph,tools,memory,synthesis,verification,evaluation,scripts}/__init__.py`, `tests/__init__.py`, `tests/{unit,component,integration,e2e,stress,faults,fixtures}/__init__.py`, `tests/conftest.py`, `tests/unit/test_smoke.py`, `tests/unit/test_network_guard.py`, `.gitkeep` in `config/ results/ results/traces/curated/ docs/challenges/`
 
 ## Files Modified
+P22: `ERROR_LOG.md`, `README.md`, `docs/{DECISIONS,TECHNICAL_DEBT,REQUIREMENT_TRACEABILITY}.md` (no source module of an earlier prompt changed).
+
 P21: `ara/models/planning.py` (`QueryProfile`: requested_sections, unresolved_entities, temporal_signals, as_of_date), `ara/errors.py` (`InvalidRequestError`), `docs/schemas/QueryProfile.json` + `docs/data_models.md` (regenerated), `ERROR_LOG.md`, `README.md`, `docs/{DECISIONS,TECHNICAL_DEBT,REQUIREMENT_TRACEABILITY}.md`.
 
 P20: `tests/unit/conftest.py` (closes episodic stores), `README.md`, `docs/{DECISIONS,TECHNICAL_DEBT,REQUIREMENT_TRACEABILITY}.md`.
@@ -1238,6 +1262,8 @@ P02 capability rows added), `ERROR_LOG.md` (P02 API verification notes for the P
 P01: moved `docs/{PRD,ARCHITECTURE_BLUEPRINT,PROJECT_PROGRESS,ERROR_LOG}.md` → repo root (git mv); `docs/DECISIONS.md` (ADR-010 accepted, ADR-013 added); `docs/REQUIREMENT_TRACEABILITY.md` (56 rows imported); `docs/TECHNICAL_DEBT.md` (TD-006..009)
 
 ## Tests Added
+P22: `test_disambiguation.py` 31 (acceptance cases, ask/assume, every threshold boundary, answers), `test_edge_policy.py` 21, `test_historical_context.py` 9, `test_disambig_render.py` 23 (scope rendering, question/answer parsing, generated document), `test_disambig_config.py` 22, `test_disambiguation_fixtures.py` 3 (real ACCV, Microsoft, SEC table).
+
 P21: table of 39 queries x 2 paths (66), analyzer behaviour 38, heuristics 46, timeframe 12, entity resolver 49, scan 13, temporal 15, intake 26, prompts 7, config and profile 19, models 5 (296 offline in all); live 8 (skipped, TD-110).
 
 P20: `test_episodic_memory.py` 58 (round trip, rule thresholds, ranking, similarity, compaction, planner functions, trace helpers, policy), `test_episodic_planner.py` 4 (hints alter a plan ordering through a planner stub).
@@ -1322,6 +1348,8 @@ cassettes replaying real 2026-10-01 response shapes), `test_llm_router.py` 15,
 `test_live_providers.py` 5 (marked `live`)
 
 ## Tests Passing
+P22 gate (`make check`, venv Python 3.13): 4221 passed, 52 skipped (live), coverage 96.26%. New modules 96-100% (disambig_doc 96%).
+
 P21 gate (`make check`, venv Python 3.13): 4112 passed, 52 skipped (live), coverage 96.15%. New modules 97-100% (lowest: entity_resolver 97%).
 
 P20 gate (per directory, coverage appended): 3816 passed (3526 unit, 199 component, 38 integration, 53 faults), live skipped, coverage 96%. The new modules are at 97-100% under their own tests.
@@ -1364,6 +1392,7 @@ by its own 36 tests rather than measured by the coverage gate.
 (none)
 
 ## Known Limitations
+- Disambiguation (P22): priors and thresholds are defaults, only 0.75 is the PRD's (TD-115); two verified reference facts, EBA absent (TD-116); not called in a run (TD-117); two packs and three bare names only (TD-118); preferred-share primary ticker (TD-119).
 - Query analysis (P21): scripted model replies, live test not run (TD-110); primary ticker can be a note (TD-111); fallback finds exact names only, English only (TD-112); not wired into a run (TD-113); depth factors are assumptions (TD-114).
 - Episodic memory (P20): thresholds are defaults (TD-106); no model phrasing (TD-107); a `prefer_early` lesson is co-occurrence with quality, not cause (TD-108); nothing writes episodes or asks for hints in a run yet (TD-109).
 - Long-term memory service (P19): policy numbers are defaults (TD-101); the substitution query was measured against real e5 for one case (TD-102); mentions of another company inside a passage are not detected (TD-103); nothing constructs the service or feeds its AB-4 denominator in a run yet (TD-104); a substituted section or transcript is stored passages, not necessarily the whole document (TD-105).
@@ -1422,6 +1451,8 @@ by its own 36 tests rather than measured by the coverage gate.
 - Only two of four configured LLM providers have adapters (TD-016).
 
 ## Architectural Decisions
+P22: **ADR-073** (ask only when no reading is a sensible default), **ADR-074** (packs are data of names and priors; historical facts need an opened source), **ADR-075** (edge-case policies are pure functions of evidence passed in, and only subtract).
+
 P21: **ADR-070** (model proposes, rules and SEC table dispose), **ADR-071** (four optional `QueryProfile` fields; as-of date required when time-sensitive), **ADR-072** (depth scaling only reduces a cap; factors are assumptions).
 
 P20: **ADR-069** (lessons are rules over the stored trace, recomputed per query type on every write; compaction rebuilt each time; no model writes a lesson).
@@ -1596,11 +1627,13 @@ Not started (P38–P41).
 - Record 10-min Loom (Challenge 4), rename/transfer repo, submit portal form — P57.
 
 ## Next Recommended Task
-P22 - Query disambiguation and edge-case policy (consumes `QueryProfile`, `AnalysisResult.flags`, `unresolved_entities`). Leftovers: the analyzer and SEC table are not wired into a run (TD-113); model-path tests are scripted (TD-110). Earlier note: P21 (next in the register). Leftovers: nothing constructs the semantic or episodic services in a run (TD-104, TD-109); T10 and T11 are not yet called in a run (TD-096, TD-086). Earlier note:
+P23 - Planner (consumes `QueryProfile`, `DecisionRecord` assumptions and policy effects, memory hits and episodic hints). Leftovers: the analyzer, disambiguator and SEC table are not wired into a run (TD-113, TD-117). Earlier note: P22 - Query disambiguation and edge-case policy (consumes `QueryProfile`, `AnalysisResult.flags`, `unresolved_entities`). Leftovers: the analyzer and SEC table are not wired into a run (TD-113); model-path tests are scripted (TD-110). Earlier note: P21 (next in the register). Leftovers: nothing constructs the semantic or episodic services in a run (TD-104, TD-109); T10 and T11 are not yet called in a run (TD-096, TD-086). Earlier note:
 P20 - Episodic memory (the third layer: process experience; registers the episodic write-back hook, TD-099). Leftovers: the semantic service is not constructed in a run (TD-104); T10 and T11 are not yet called in a run (TD-096, TD-086). Earlier note:
 P19 - Semantic memory service (composition over the P15 store; registers the semantic write-back hook, TD-099). Leftovers: T10 and T11 are not yet called in a run (TD-096, TD-086). Earlier note: P16 - Tool T11 `fact_checker` shell (depends on P14 and P15: it recomputes numbers through the calculation engine and checks claims against recalled evidence). Memory leftovers: TD-082 (nothing writes to or recalls from memory during a run until the composition root exists - P19 memory service, P23 planner), TD-079 (re-measure the similarity floor against the verifier's needs), TD-085 (migrate any collection built with the old default). P14 leftovers stand: TD-074, TD-069, TD-075.
 
 ## Last Validation
+P22 gate (venv Python 3.13, 2026-10-09): `make check` = ruff ✓, format ✓, mypy strict ✓ (381 files), lint-imports 2/2 KEPT, pytest **4221 passed, 52 skipped**, coverage 96.26%; `check_ledger.py` OK; `generate_challenge6_doc.py --check` current. Mutation check: 25 mutations, 0 survivors (5 first-pass survivors resolved). Live tests not run (no keys).
+
 P21 gate (venv Python 3.13, 2026-10-09): `make check` = ruff ✓, format ✓ (372 files), mypy strict ✓ (365 files), lint-imports 2/2 KEPT, pytest **4112 passed, 52 skipped**, coverage 96.15%; `export_schemas.py --check` current (60), `check_ledger.py` OK. Mutation check: 45 mutations, 0 survivors (6 first-pass survivors closed). Live test not run (no LLM key).
 
 P20 gate (venv Python 3.13.3, 2026-10-08): `ruff check` ✓, `ruff format --check` ✓ (348 files), mypy strict ✓ (340 files), lint-imports 2/2 KEPT, `export_schemas.py --check` current (60 schemas), `check_ledger.py` OK; pytest per directory with appended coverage: **3816 passed** (3526 unit, 199 component, 38 integration, 53 faults; live skipped), total coverage **96%** (gate 80%). Baseline before P20: 3754 passed.
@@ -1690,4 +1723,4 @@ Live (P02, unchanged): `ARA_LIVE=1 scripts/verify_quotas.py` → 5/5 configured 
 `ARA_LIVE=1 pytest -m live` → 5 passed.
 
 ## Last Updated
-2026-10-09 (P21)
+2026-10-09 (P22)

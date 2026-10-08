@@ -1,0 +1,50 @@
+# Ask-or-assume thresholds and edge-case policy numbers (P22; PRD §15, FR-003, FR-009, FR-010).
+#
+# The 0.75 ask threshold is PRD §15's. Every other number here is a reviewed DEFAULT, not a
+# measurement (docs/disambiguation.md "Thresholds", TD-115).
+
+version: 1
+
+decision:
+  # PRD §15: ask iff ambiguity >= ask_ambiguity AND the readings diverge AND no default stands out.
+  ask_ambiguity: 0.75
+  # A reading with at least this probability is a reasonable default, so the system assumes it and
+  # discloses the rest instead of interrupting. (PRD §15's own worked example, "the banks", has a
+  # default assumption set; this is what lets that example resolve to "assume".) ADR-073.
+  dominance: 0.5
+  divergence:
+    # Distance = 1 - Jaccard overlap. Two readings diverge when their required tool sets differ by
+    # at least tool_distance OR their entity sets differ by at least entity_distance.
+    tool_distance: 0.34
+    entity_distance: 0.5
+    # Readings below this probability are alternatives to disclose, not forks to ask about.
+    min_probability: 0.10
+  # At most one question per run; this many options are offered (the rest are "something else").
+  max_options: 4
+
+# Report-level confidence ceilings (0-1) an edge case imposes; the lowest applicable one wins.
+confidence_caps:
+  private_company: 0.5 # no SEC filings: tier-1 evidence cannot exist
+  recent_ipo: 0.7
+  insufficient_history: 0.7
+  incomplete_data: 0.8
+  rapid_change: 0.8
+
+edge_cases:
+  # A company with less filed history than this many years is "short history" (CO-3 asks for >= 3).
+  min_history_years: 3
+  # A listing whose first SEC filing is within this many months is a recent IPO even when the
+  # profile tool has not labelled it (the tool's own label wins when present).
+  recent_ipo_months: 12
+  # Tools that cannot work for a company with no SEC registration, and what replaces them.
+  private_company:
+    exclude_tools: [sec_filing_search, company_profile]
+    prefer_tools: [web_search, news_sentiment]
+  recent_ipo:
+    prefer_forms: [S-1, 424B4, 8-K]
+    exempt_metrics: [CO-3]
+  insufficient_history:
+    exempt_metrics: [CO-3]
+  rapid_change:
+    # Recheck these tools just before the report is finalised (FR-010).
+    recheck_tools: [web_search, news_sentiment]

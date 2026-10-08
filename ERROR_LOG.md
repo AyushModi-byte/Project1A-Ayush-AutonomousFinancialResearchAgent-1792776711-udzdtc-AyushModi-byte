@@ -279,3 +279,21 @@ section 0.4):
   such in `config/query_analysis.yaml`, ADR-072 and TD-114 rather than presented as requirements.
 * **Challenge 8's "simulate 50% failure rate"** is a harness instruction inside the query text. It is
   not part of the research question and is not read as one.
+
+## P22 verification note (2026-10-09)
+**No new source error.** The historical facts the disambiguator is allowed to use were re-verified
+against primary sources before being admitted (CLAUDE.md section 0.4; Error Audit E3):
+
+* **SCAP:** the Federal Reserve press release of 7 May 2009
+  (<https://www.federalreserve.gov/newsevents/pressreleases/bcreg20090507a.htm>) was opened and
+  announces the Supervisory Capital Assessment Program results for 19 bank holding companies, dated
+  7 May 2009 - confirming E3's correction (the source document's 2007 is wrong).
+* **Dodd-Frank:** the govinfo record (<https://www.govinfo.gov/app/details/PLAW-111publ203>) gives
+  Public Law 111-203, approved 21 July 2010, which is after SCAP, as E3 states.
+* **EBA founding (1 January 2011):** **not re-verified.** EUR-Lex returned no readable text to the
+  fetcher and the EBA pages consulted gave no dates, so this fact stays only in
+  `config/error_audit_corrections.yaml` (as audited on 2026-10-01) and is deliberately not in
+  `config/reference_facts.yaml` (TD-116).
+* **Source's PRD §15 worked example** ("the banks": US large-cap set, two quarters plus 30 days of
+  news, four themes) is the project PRD's, not a factual claim about the world, and is implemented
+  as an assumption pack with unmeasured priors.

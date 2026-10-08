@@ -1,0 +1,228 @@
+# Default assumption packs for ambiguous requests (P22; PRD §15, FR-003).
+#
+# A pack names the readings a vague request can have, their prior probabilities, what each would
+# need (tools, entities), and the assumptions made if the system proceeds on the primary reading.
+#
+# WHAT IS AND IS NOT SOURCED. The banks pack follows PRD §15's worked example (US large-cap banks
+# JPM/BAC/C/WFC/GS/MS, last two completed quarters plus 30 days of news, focus on earnings, credit
+# quality, regulatory developments and rates; alternatives regional banks, global banks, bank
+# runs / crypto). The *probabilities* are our priors, not measurements (TD-115): they only order
+# the readings and decide whether one is dominant enough to assume. Companies are listed by NAME
+# and resolved through the SEC company-tickers table at run time; this file holds no tickers, and a
+# name the table cannot resolve is disclosed as such, never silently dropped.
+#
+# `tools` must be tool ids of tools/manifest.yaml (checked at load).
+
+version: 1
+
+# Used for a missing dimension no pack covers. One generic default per PRD §15 dimension.
+dimension_defaults:
+  time_window:
+    chosen: "the most recent completed fiscal period, with every figure stamped with its as-of date"
+    alternatives: ["the last 12 months", "year to date", "a multi-year trend"]
+    rationale: "A request with no window most plausibly wants current standing; the as-of stamp lets the reader see what 'current' meant."
+    confidence: 0.6
+  metric_focus:
+    chosen: "revenue, profitability, cash flow and balance-sheet strength"
+    alternatives: ["valuation multiples", "growth drivers only", "risk factors only"]
+    rationale: "The standard core of a company overview; chosen because it is what a reader would expect when no focus is named."
+    confidence: 0.55
+  geography:
+    chosen: "United States (SEC registrants)"
+    alternatives: ["global", "a single named region"]
+    rationale: "The tools are built on SEC filings, so US registrants are what can be verified."
+    confidence: 0.7
+  audience:
+    chosen: "a general investment analyst"
+    alternatives: ["portfolio manager", "risk officer", "client relationship manager"]
+    rationale: "No stakeholder was given, so the report is pitched at a generalist and says so."
+    confidence: 0.6
+  entity_set:
+    chosen: "the entities named in the request, and no others"
+    alternatives: ["a wider peer group"]
+    rationale: "Adding companies the user did not name would widen the report without being asked."
+    confidence: 0.6
+
+# Used when the request names no company, segment or sector and no pack matches: there is no
+# subject to research, so the only honest scope is a broad, source-limited overview.
+no_subject:
+  chosen: "a broad market overview from web and news sources only, with no company-level figures"
+  alternatives: ["ask the user to name the companies or sector of interest"]
+  rationale: "No subject could be identified from the request, so no company is researched and none is invented; the report is labelled a general overview."
+  confidence: 0.3
+
+packs:
+  # ------------------------------------------------------------------ "What's happening with the banks?"
+  - id: us_banks
+    title: "Banks (PRD §15 worked example)"
+    triggers:
+      sectors: ["Banks"]
+    primary: us_large_cap
+    interpretations:
+      - id: us_large_cap
+        label: "US large-cap banks"
+        probability: 0.55
+        companies: ["JPMorgan Chase", "Bank of America", "Citigroup", "Wells Fargo", "Goldman Sachs", "Morgan Stanley"]
+        tools: [financial_data_api, sec_filing_search, earnings_transcript, news_sentiment, web_search]
+        note: "The six US large-cap banks of PRD §15; each files with the SEC, so every figure can be sourced."
+      - id: regional
+        label: "US regional banks"
+        probability: 0.15
+        companies: ["Regions Financial", "KeyCorp", "Truist Financial", "Fifth Third Bancorp", "M&T Bank", "PNC Financial Services"]
+        tools: [financial_data_api, sec_filing_search, earnings_transcript, news_sentiment, web_search]
+        note: "Where deposit pressure and commercial real-estate exposure are usually discussed."
+      - id: global
+        label: "Global banks"
+        probability: 0.15
+        companies: ["HSBC Holdings", "Barclays", "Deutsche Bank"]
+        tools: [financial_data_api, sec_filing_search, news_sentiment, web_search]
+        note: "Foreign private issuers file annual reports on Form 20-F, so quarterly detail is thinner."
+      - id: failures
+        label: "Bank failures, runs and crypto-bank stress"
+        probability: 0.15
+        companies: []
+        tools: [web_search, news_sentiment]
+        note: "An event story rather than a financial-statement story; mostly news and regulator statements."
+    assumptions:
+      - dimension: entity_set
+        chosen: "six US large-cap banks (JPMorgan Chase, Bank of America, Citigroup, Wells Fargo, Goldman Sachs, Morgan Stanley)"
+        alternatives: ["US regional banks", "global banks", "bank failures and runs, including crypto-bank stress"]
+        rationale: "PRD §15's default set: large-cap US banks are the ones a general 'the banks' question most often means, and all of them file with the SEC."
+        confidence: 0.55
+      - dimension: time_window
+        chosen: "the last two completed quarters, plus news from the last 30 days"
+        alternatives: ["the last 12 months", "year to date", "only the last 30 days"]
+        rationale: "Two quarters show a trend without going stale; 30 days of news captures 'what is happening' as opposed to what happened."
+        confidence: 0.6
+      - dimension: metric_focus
+        chosen: "earnings, credit quality, regulatory developments and interest rates"
+        alternatives: ["valuation", "capital markets activity", "technology and fintech competition"]
+        rationale: "The four themes that dominate bank coverage; the question names none, so the usual ones are covered and the rest are listed as not covered."
+        confidence: 0.55
+      - dimension: geography
+        chosen: "United States"
+        alternatives: ["global", "European"]
+        rationale: "The chosen banks are US registrants; non-US coverage would need other filing regimes."
+        confidence: 0.7
+
+  # ------------------------------------------------------------------ "What's happening in the markets?"
+  - id: markets
+    title: "'The markets' with no asset class"
+    triggers:
+      phrases: ["the markets", "the market", "markets"]
+    primary: us_equities
+    interpretations:
+      - id: us_equities
+        label: "US equity markets"
+        probability: 0.40
+        companies: []
+        indices: ["S&P 500"]
+        tools: [financial_data_api, news_sentiment, web_search]
+        note: "Index level and the news driving it."
+      - id: rates
+        label: "Interest rates and bond markets"
+        probability: 0.30
+        companies: []
+        tools: [web_search, news_sentiment]
+        note: "Central-bank and yield news; no company filings involved."
+      - id: crypto
+        label: "Crypto-asset markets"
+        probability: 0.30
+        companies: []
+        tools: [web_search]
+        note: "Not covered by SEC filings or by the structured financial-data tool."
+    assumptions:
+      - dimension: entity_set
+        chosen: "US equity markets, represented by the S&P 500 index"
+        alternatives: ["interest rates and bond markets", "crypto-asset markets"]
+        rationale: "The largest of the three readings, but no reading reaches the dominance threshold: this is the case where a single question is justified."
+        confidence: 0.4
+
+# A bare company name with several meanings. The primary reading is stated and the others disclosed.
+entity_packs:
+  - key: amazon
+    title: "Amazon"
+    primary: consolidated
+    interpretations:
+      - id: consolidated
+        label: "Amazon.com, Inc. as a whole (retail and AWS, as reported together)"
+        probability: 0.55
+        companies: ["Amazon"]
+        tools: [company_profile, financial_data_api, sec_filing_search, earnings_transcript, news_sentiment, web_search]
+        note: "The listed company; the consolidated filings are the verifiable record."
+      - id: aws
+        label: "Amazon Web Services, the cloud business"
+        probability: 0.20
+        companies: ["Amazon"]
+        segments: ["AWS"]
+        tools: [financial_data_api, sec_filing_search, earnings_transcript, news_sentiment, web_search]
+        note: "Amazon reports AWS as a segment, so segment figures exist but not a separate legal entity."
+      - id: retail_logistics
+        label: "Amazon's retail and logistics operations"
+        probability: 0.15
+        companies: ["Amazon"]
+        tools: [financial_data_api, sec_filing_search, news_sentiment, web_search]
+        note: "Operations detail beyond the segment figures comes mostly from news."
+      - id: employer
+        label: "Amazon as an employer (labour practices and regulation)"
+        probability: 0.10
+        companies: ["Amazon"]
+        tools: [web_search, news_sentiment]
+        note: "A news-and-regulatory topic more than a financial one."
+    assumptions:
+      - dimension: entity_interpretation
+        chosen: "Amazon.com, Inc. as a listed company, consolidated (retail and AWS together)"
+        alternatives: ["AWS only", "retail and logistics operations", "Amazon as an employer"]
+        rationale: "A bare 'Amazon' in a financial-research request most plausibly means the listed company; the consolidated filings are what can be verified."
+        confidence: 0.55
+  - key: meta
+    title: "Meta"
+    primary: platforms
+    interpretations:
+      - id: platforms
+        label: "Meta Platforms, Inc. (Facebook, Instagram, WhatsApp)"
+        probability: 0.9
+        companies: ["Meta"]
+        tools: [company_profile, financial_data_api, sec_filing_search, earnings_transcript, news_sentiment, web_search]
+        note: "The listed company."
+      - id: other
+        label: "A different company or the word 'meta' used loosely"
+        probability: 0.1
+        companies: []
+        tools: [web_search]
+        note: "Not a financial-research subject."
+    assumptions:
+      - dimension: entity_interpretation
+        chosen: "Meta Platforms, Inc."
+        alternatives: ["another company using the name"]
+        rationale: "The SEC registrant most commonly meant by Meta."
+        confidence: 0.9
+  - key: alphabet
+    title: "Alphabet / Google"
+    primary: whole
+    interpretations:
+      - id: whole
+        label: "Alphabet Inc. as a whole"
+        probability: 0.6
+        companies: ["Alphabet"]
+        tools: [company_profile, financial_data_api, sec_filing_search, earnings_transcript, news_sentiment, web_search]
+        note: "Google is a subsidiary; the registrant that files is Alphabet."
+      - id: search_ads
+        label: "Google Search and advertising"
+        probability: 0.2
+        companies: ["Alphabet"]
+        tools: [financial_data_api, sec_filing_search, news_sentiment, web_search]
+        note: "Reported inside Google Services."
+      - id: cloud
+        label: "Google Cloud"
+        probability: 0.2
+        companies: ["Alphabet"]
+        segments: ["Google Cloud"]
+        tools: [financial_data_api, sec_filing_search, earnings_transcript, news_sentiment, web_search]
+        note: "Reported as a segment."
+    assumptions:
+      - dimension: entity_interpretation
+        chosen: "Alphabet Inc. as a whole (Google is a subsidiary and does not file separately)"
+        alternatives: ["Google Search and advertising", "Google Cloud"]
+        rationale: "Only Alphabet files with the SEC, so it is the verifiable subject."
+        confidence: 0.6

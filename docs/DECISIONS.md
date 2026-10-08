@@ -1128,5 +1128,32 @@ Record every important decision here. Do not change an accepted decision without
 - **Date:** 2026-10-09
 - **Status:** Accepted
 
+## ADR-073 - Ask only when no reading is a sensible default
+- **Context:** PRD §15 says ask iff ambiguity >= 0.75 AND the interpretations diverge in tool plan, else assume; and its own worked case, "What is happening with the banks?", resolves to a default assumption set (US large-cap banks, last two quarters plus 30 days of news ...), i.e. to *assume*. The bare rule does not reproduce that: the four readings of that query (large-cap, regional, global, failures) need different entities and, for the last, different tools, so they diverge, and ambiguity is 1.0.
+- **Options considered:** (a) the bare rule (the banks query would ask); (b) never ask; (c) the rule plus a guard: if one reading has probability >= `dominance` (0.5) it is a default, assume it and disclose the rest.
+- **Selected option:** (c). Asking requires ambiguity >= 0.75, no dominant reading, and divergence (tool distance >= 0.34 or entity distance >= 0.5 between readings above 0.10). At most one question is ever asked; a non-interactive run or an already-asked question always assumes.
+- **Reason:** it reproduces the PRD's worked example and the Challenge 6 expectation ("reasonable assumptions ... no clarification loop deadlock"), while still asking when the readings are genuinely split ("the markets": 0.40 / 0.30 / 0.30).
+- **Trade-offs:** an addition to the PRD's stated rule, so it is flagged in the generated document; the 0.5 is a default and the pack priors that feed it are ours (TD-115), so which side of the line a request falls on depends on judgement written in YAML.
+- **Date:** 2026-10-09
+- **Status:** Accepted
+
+## ADR-074 - Assumption packs are reviewed data of names and priors, and historical facts need an opened source
+- **Context:** the disambiguator needs readings, priors and default assumptions, and a historical-context hook, but CLAUDE.md forbids hardcoded financial values and unverified source facts (the source's own example of temporal disambiguation was wrong: E3).
+- **Options considered:** (a) readings and tickers in code; (b) a model enumerates readings each time; (c) YAML packs of company *names* and priors, resolved through the SEC table at run time, plus `reference_facts.yaml` admitting only facts with a source that was opened and read.
+- **Selected option:** (c). Packs hold no tickers (a test checks this) and an unresolvable name is disclosed in the reading's note. Reference facts carry URL, verification date and audit reference. Two facts qualify (SCAP results 7 May 2009; Dodd-Frank approved 21 July 2010, both read on 2026-10-09); the EBA date stays only in the audit registry because EUR-Lex could not be read.
+- **Reason:** reviewable and changeable without a release; deterministic and testable without a model; the hook cannot repeat E3 because it can only say what a fact says, and says "no verified fact covers <year>" otherwise.
+- **Trade-offs:** coverage is small (two packs and three bare names; two facts) and an unseen ambiguous request gets generic defaults with no alternatives (TD-118, TD-116); priors are unmeasured.
+- **Date:** 2026-10-09
+- **Status:** Accepted
+
+## ADR-075 - Edge-case policies are pure functions of evidence passed in, and only subtract
+- **Context:** private company, recent IPO, thin history, rapid change and incomplete results each change what a run may claim. Some evidence (listing status, data gaps) exists only after tools have run.
+- **Options considered:** (a) the policies call tools themselves; (b) the planner embeds the rules; (c) pure handlers taking the evidence as arguments and returning notes (effects + disclosure).
+- **Selected option:** (c). Effects can only exclude tools, prefer existing ones, exempt a metric with a disclosure, cap confidence (lowest wins) and require as-of stamps; they cannot add a source. A private company is recognised only from a company the SEC table cannot identify, never from a guess, and the model's "private" claim is kept as an unverified hint in the wording.
+- **Reason:** testable on real recorded data (ACCV, Microsoft, the real SEC table), usable at plan time and again after the profile tool, and incapable of fabricating a filing by construction.
+- **Trade-offs:** the callers (P23, P25, P26) must supply `histories` and `gaps`; the confidence ceilings (0.5 / 0.7 / 0.8) are defaults (TD-115).
+- **Date:** 2026-10-09
+- **Status:** Accepted
+
 ## ADR template
 ADR ID · Decision · Context · Options considered · Selected option · Reason · Trade-offs · Consequences · Date · Status

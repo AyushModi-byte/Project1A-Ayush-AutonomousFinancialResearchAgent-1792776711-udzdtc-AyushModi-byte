@@ -1,0 +1,30 @@
+# Verified reference facts for historical-context disambiguation (P22; PRD §15, Error Audit E3).
+#
+# A query such as "bank stress tests in 2009" is disambiguated by WHEN it was asked about, and the
+# source document's own worked example of this (E3) got the dates wrong. So the only historical
+# facts the disambiguator may use are the ones here, each with a primary source that was opened and
+# read on `verified_on`, and each tied to the Error Audit entry that required it.
+#
+# A fact with no source I could open does NOT go in this file. The EBA's founding date
+# (1 January 2011) is recorded in config/error_audit_corrections.yaml (E3) from the audit, but its
+# EUR-Lex page could not be read on 2026-10-09, so it is not available to the hook (TD-116).
+
+version: 1
+
+facts:
+  - id: scap_results_2009
+    subject: "Supervisory Capital Assessment Program (SCAP)"
+    statement: "The Federal Reserve, OCC and FDIC announced the results of the Supervisory Capital Assessment Program, an assessment of 19 bank holding companies, on 7 May 2009."
+    event_date: 2009-05-07
+    source_url: "https://www.federalreserve.gov/newsevents/pressreleases/bcreg20090507a.htm"
+    verified_on: 2026-10-09
+    audit_ref: E3
+    keywords: ["stress test", "stress tests", "scap"]
+  - id: dodd_frank_enacted_2010
+    subject: "Dodd-Frank Wall Street Reform and Consumer Protection Act"
+    statement: "The Dodd-Frank Act (Public Law 111-203, H.R. 4173) was approved on 21 July 2010."
+    event_date: 2010-07-21
+    source_url: "https://www.govinfo.gov/app/details/PLAW-111publ203"
+    verified_on: 2026-10-09
+    audit_ref: E3
+    keywords: ["dodd-frank", "dodd frank", "stress test", "stress tests"]
