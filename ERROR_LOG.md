@@ -266,3 +266,16 @@ before being coded (CLAUDE.md section 0.4); each definition, its references and 
   threshold copied from another model (or from intuition) would pass everything; the floor is therefore
   per embedder and measured (TD-079).
 
+## P21 verification note (2026-10-09)
+**No new source error.** The inputs P21 takes from the source were checked before use (CLAUDE.md
+section 0.4):
+
+* **The eight challenge queries** in `tests/fixtures/query_analysis/cases.yaml` were compared with the
+  text of the source document (section B2, pp. 30-32) after whitespace normalisation: all eight are
+  verbatim, and the difficulty ratings (1, 2, 2, 3, 3, 4, 4, 5) match.
+* **SLAs, stakeholders and formats** (section B4.1): 4 h / 1 h / 30 min, three stakeholders, four
+  formats are as stated and agree with ledger B-16 (monotonic). The source does **not** pair a
+  stakeholder with a format or say how depth scales; those are our assumptions and are labelled as
+  such in `config/query_analysis.yaml`, ADR-072 and TD-114 rather than presented as requirements.
+* **Challenge 8's "simulate 50% failure rate"** is a harness instruction inside the query text. It is
+  not part of the research question and is not read as one.

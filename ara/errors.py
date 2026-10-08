@@ -38,6 +38,7 @@ __all__ = [
     "EntityNotFoundError",
     "EvaluationError",
     "FilingNotFoundError",
+    "InvalidRequestError",
     "LLMAuthError",
     "LLMError",
     "LLMRateLimitError",
@@ -102,6 +103,16 @@ class ConfigError(AraError):
 
     Always permanent: no amount of retrying fixes a missing key. The message must tell the operator
     exactly what to do (which environment variable to set, which file to create).
+    """
+
+    error_class = ErrorClass.PERMANENT
+
+
+class InvalidRequestError(AraError):
+    """The user's research request cannot be accepted as given (empty, oversized, unusable).
+
+    Permanent: the same input fails the same way. The message says what to change, because the
+    audience is the person who typed the request, not an operator.
     """
 
     error_class = ErrorClass.PERMANENT

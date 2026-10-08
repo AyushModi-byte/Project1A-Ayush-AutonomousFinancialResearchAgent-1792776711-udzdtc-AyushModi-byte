@@ -1101,5 +1101,32 @@ Record every important decision here. Do not change an accepted decision without
 - **Date:** 2026-10-08
 - **Status:** Accepted
 
+## ADR-070 - The model proposes a query reading; rules and the SEC table dispose
+- **Context:** P21 wants "LLM structured output" for the query profile, ticker resolution "via SEC company-tickers file (real data), never LLM guess" (PRD §14), and one repair retry then a deterministic fallback. A model that is fluent but wrong about a company, a ticker or the kind of request would put a wrong identifier at the root of every later step.
+- **Options considered:** (a) trust the model's profile after schema validation; (b) rules only, no model; (c) model proposal, with every field it can get wrong checked by a deterministic rule, and the rules alone as the fallback.
+- **Selected option:** (c). Entities are validated against the real SEC table *and* the query text (a model cannot add a company the request never names, nor supply an identifier; its ticker only cross-checks the name). The type is replaced when it contradicts the entities (a comparison needs two, a company type needs one), complexity when it is more than 1 from the rule value, and ambiguity is bounded by the rule score + 0.25 so a model cannot manufacture a clarifying question or hide one. A deterministic scan adds what the model forgot. Every override is a named flag in the result.
+- **Reason:** the model is good at reading a sentence and bad at being an authority on identifiers; the table is the reverse. Bounding the model's ambiguity score keeps PRD §15's ask rule (>= 0.75 *and* diverging plans) in the rules' hands. The rule path also means the whole analysis still works, and is testable, with no model at all.
+- **Trade-offs:** the rule path is conservative (exact names only), so the fallback misses a bare "Palantir" or a lower-case name (TD-112); a correct but unusual model reading (e.g. a comparison of one company against its own segments) is overridden. The cue lists and weights are reviewed defaults, not measurements (TD-110).
+- **Date:** 2026-10-09
+- **Status:** Accepted
+
+## ADR-071 - `QueryProfile` gains four optional fields; a time-sensitive profile must carry an as-of date
+- **Context:** P21 requires `requested_sections`, an "as-of requirement" for temporal sensitivity (FR-010) and a flag for unidentified entities. `QueryProfile` (P04) had none of them, and the planner and report generator (P23, P17) read the profile, not the analysis result.
+- **Options considered:** (a) keep the extras in `AnalysisResult` only; (b) add optional fields to `QueryProfile`; (c) a new profile subclass.
+- **Selected option:** (b): `requested_sections`, `unresolved_entities`, `temporal_signals` (all empty by default) and `as_of_date`. A validator rejects `temporal_sensitivity` without an `as_of_date`. No existing caller sets `temporal_sensitivity`, every older construction still validates, and the schemas and `docs/data_models.md` were regenerated (`export_schemas.py --check` is current). The audit trail (flags, method, resolutions) stays in `AnalysisResult`, which is not state.
+- **Reason:** the planner must see an unresolved company and an as-of requirement without importing the analyzer's result type; an as-of flag with no date is exactly the unstamped claim FA-3 exists to catch.
+- **Trade-offs:** the profile grows by four fields; `as_of_date` is the analysis date, not a statement about any source's freshness (P26 checks that after retrieval).
+- **Date:** 2026-10-09
+- **Status:** Accepted
+
+## ADR-072 - Depth scaling only reduces a configured cap, and the format/urgency factors are assumptions
+- **Context:** P21 asks for "budgets by urgency/format (depth scaling)". The source fixes the SLAs (4 h / 1 h / 30 min, ledger B-16 OK) and names four formats and three stakeholders; it does not say how depth scales or which stakeholder wants which format. `budgets.yaml` already caps logical calls per report type (ADR-007).
+- **Options considered:** (a) one cap per type regardless of format or urgency; (b) raise caps for demanding requests; (c) scale the type's cap *down* by a format factor and an urgency factor, with a floor.
+- **Selected option:** (c). `calls = min(cap, max(6, ceil(cap x format x urgency)))`, tokens likewise from the 25,000 allowance (floor 6,000), attempts keep the 2x multiplier, the deadline is the request's own. A config check rejects any factor above 1, and a test shows a cap below the floor stays a ceiling. The stakeholder -> default-format map applies only when the caller gives no format.
+- **Reason:** an urgent executive brief cannot use the call budget of a full report within its SLA, so it should degrade by design rather than at the deadline; and ADR-007's ceilings stay true.
+- **Trade-offs:** the factors (1.0 / 0.6 / 0.5 / 0.5 and 1.0 / 0.75 / 0.5) and the stakeholder map are our assumptions, not the source's (TD-114); a 6-call floor may still be too many for a 30-minute SLA on free tiers - P24's executor decides what is actually affordable.
+- **Date:** 2026-10-09
+- **Status:** Accepted
+
 ## ADR template
 ADR ID · Decision · Context · Options considered · Selected option · Reason · Trade-offs · Consequences · Date · Status

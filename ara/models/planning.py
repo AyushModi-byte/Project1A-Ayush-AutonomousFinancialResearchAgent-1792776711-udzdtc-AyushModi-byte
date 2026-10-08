@@ -11,13 +11,13 @@ proceeds (ADR-006/ADR-007).
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from typing import Self
 
 from pydantic import Field, field_validator, model_validator
 
 from ara.models.base import AraModel, MutableAraModel
-from ara.models.enums import QueryType, ReportFormat, Stakeholder, Urgency
+from ara.models.enums import QueryType, ReportFormat, ReportSection, Stakeholder, Urgency
 from ara.models.primitives import EntityRef, Period
 
 __all__ = [
@@ -96,6 +96,14 @@ class QueryProfile(AraModel):
     temporal_sensitivity: bool = False
     """Set when the subject is changing fast enough that as-of stamps matter (FR-010)."""
     metric_focus: tuple[str, ...] = ()
+    requested_sections: tuple[ReportSection, ...] = ()
+    """Report sections the request asks for or implies (P21); empty means the template decides."""
+    unresolved_entities: tuple[str, ...] = ()
+    """Names the SEC table could not identify (private, foreign or unknown), never guessed (P21)."""
+    temporal_signals: tuple[str, ...] = ()
+    """Which rate-of-change cues fired, so the as-of requirement can be explained (FR-010)."""
+    as_of_date: date | None = None
+    """The date the answer must be current to; required whenever ``temporal_sensitivity`` is set."""
 
     @model_validator(mode="after")
     def _check_ambiguity_evidence(self) -> Self:
@@ -105,6 +113,13 @@ class QueryProfile(AraModel):
                 f"ambiguity {self.ambiguity} is high but no missing_dimensions are named; "
                 "the disambiguator has nothing to act on"
             )
+        return self
+
+    @model_validator(mode="after")
+    def _check_as_of(self) -> Self:
+        """A time-sensitive request must say what it is time-sensitive to."""
+        if self.temporal_sensitivity and self.as_of_date is None:
+            raise ValueError("temporal_sensitivity requires an as_of_date (FR-010)")
         return self
 
 

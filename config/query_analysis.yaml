@@ -1,0 +1,341 @@
+# Query-analysis policy (P21; PRD §14, §15, §7, FR-002, FR-007, FR-010).
+#
+# Everything the deterministic part of the analyzer decides is data here, not code, so a cue can be
+# reviewed and changed without a release. NONE of these numbers is measured: they are reviewed
+# defaults (docs/query_analysis.md "Thresholds", TD-110), checked against the eight challenge
+# queries and the edge-case table in tests/fixtures/query_analysis/cases.yaml.
+#
+# Phrases are matched case-insensitively on word boundaries. A cue never decides a company's
+# identity: tickers and CIKs come only from the SEC company-tickers table.
+
+version: 1
+
+# --------------------------------------------------------------------------- query type cues
+# Evaluated in order; the first type whose cues match wins. The order is the precedence:
+# a memory-synthesis request that mentions "risks" is still memory synthesis, and a comparison
+# that mentions "earnings" is still a comparison.
+type_cues:
+  - type: memory_synthesis
+    phrases:
+      - "already researched"
+      - "previously researched"
+      - "companies you've researched"
+      - "companies you have researched"
+      - "what we've learned"
+      - "what we have learned"
+      - "from memory"
+      - "what you've learned"
+      - "based on what you know"
+      - "across the companies"
+  - type: contradiction_investigation
+    phrases:
+      - "contradiction"
+      - "contradict"
+      - "contradicts"
+      - "discrepancy"
+      - "conflicting"
+      - "yet their financial"
+      - "but their financial"
+      - "reconcile"
+  - type: comparison
+    phrases:
+      - "compare"
+      - "comparison"
+      - "versus"
+      - "vs"
+      - "head-to-head"
+      - "head to head"
+      - "stack up against"
+  - type: full_report
+    phrases:
+      - "complete investment research report"
+      - "complete research report"
+      - "full research report"
+      - "full report"
+      - "complete report"
+      - "comprehensive research report"
+      - "investment research report"
+  - type: earnings
+    phrases:
+      - "earnings"
+      - "quarterly results"
+      - "quarterly report"
+      - "eps"
+      - "earnings call"
+      - "beat or miss"
+      - "beats and misses"
+  - type: risk
+    phrases:
+      - "risk assessment"
+      - "risk factors"
+      - "risks"
+      - "risk"
+      - "downside"
+  - type: company_profile
+    phrases:
+      - "profile"
+      - "overview"
+      - "tell me about"
+      - "who is"
+      - "company background"
+      - "business model"
+
+# Phrases that mark a request as open-ended rather than asking for a specific analysis.
+vague_scope_phrases:
+  - "analyze"
+  - "analyse"
+  - "what's happening"
+  - "what is happening"
+  - "whats happening"
+  - "what's going on"
+  - "how is"
+  - "how are"
+  - "thoughts on"
+  - "look at"
+  - "update on"
+
+# Base complexity per type, 1-5. These mirror the difficulty ratings of the source challenges
+# (PRD §74); an entity-count bonus is added on top.
+complexity:
+  base:
+    company_profile: 1
+    earnings: 2
+    risk: 2
+    comparison: 3
+    contradiction_investigation: 3
+    ambiguous_market: 4
+    memory_synthesis: 4
+    full_report: 5
+  extra_companies_after: 3 # each company beyond this adds `extra_company_bonus`
+  extra_company_bonus: 1
+  # An LLM complexity more than this far from the rule value is replaced by the rule value.
+  llm_tolerance: 1
+
+# --------------------------------------------------------------------------- catalogues
+# Company names that differ from the SEC registrant name. The target is still validated against
+# the SEC table; an alias to a name the table does not hold simply stays unresolved.
+aliases:
+  google: alphabet
+  youtube: alphabet
+  facebook: meta platforms
+  meta: meta platforms
+  jpmorgan: jpmorgan chase
+  "jp morgan": jpmorgan chase
+  "jpm": jpmorgan chase
+  "bofa": bank of america
+  citi: citigroup
+  "goldman": goldman sachs
+  "tesla motors": tesla
+
+# Parts of a company that have their own line in the filings. A segment is never given a ticker.
+segments:
+  - name: AWS
+    terms: ["aws", "amazon web services"]
+    parent: amazon
+  - name: Azure
+    terms: ["azure", "microsoft azure"]
+    parent: microsoft
+  - name: Google Cloud
+    terms: ["gcp", "google cloud", "google cloud platform"]
+    parent: alphabet
+
+sectors:
+  - name: Banks
+    terms: ["banks", "banking", "banking sector", "bank stocks"]
+  - name: Technology
+    terms: ["technology sector", "tech sector", "technology companies", "tech companies", "technology stocks", "tech stocks"]
+  - name: Energy
+    terms: ["energy sector", "oil and gas", "energy companies"]
+  - name: Healthcare
+    terms: ["healthcare sector", "health care sector", "pharma", "biotech"]
+  - name: Semiconductors
+    terms: ["semiconductors", "chipmakers", "chip makers"]
+  - name: Retail
+    terms: ["retail sector", "retailers"]
+  - name: Insurance
+    terms: ["insurers", "insurance sector"]
+
+indices:
+  - name: S&P 500
+    terms: ["s&p 500", "s&p500", "sp500"]
+  - name: Nasdaq
+    terms: ["nasdaq"]
+  - name: Dow Jones Industrial Average
+    terms: ["dow jones", "the dow"]
+  - name: Russell 2000
+    terms: ["russell 2000"]
+
+# A bare name with more than one common meaning. Used only when the request names no analysis
+# (see ambiguity.multi_meaning), to list what the disambiguator (P22) must choose between.
+multi_meaning:
+  amazon: ["e-commerce retailer", "AWS cloud business", "employer / labour practices", "logistics network"]
+  apple: ["the consumer-electronics company", "the fruit and agriculture sector"]
+  meta: ["Meta Platforms (Facebook, Instagram)", "the word meta in a non-company sense"]
+  alphabet: ["Alphabet as a whole", "Google Search and advertising", "Google Cloud"]
+  google: ["Alphabet as a whole", "Google Search and advertising", "Google Cloud"]
+
+# Capitalised words that are not company names even when a registrant happens to share one.
+name_stopwords:
+  - analyze
+  - analyse
+  - compare
+  - create
+  - produce
+  - research
+  - identify
+  - investigate
+  - explain
+  - note
+  - what
+  - whats
+  - based
+  - how
+  - give
+  - show
+  - tell
+  - summarize
+  - summarise
+  - review
+  - assess
+  - evaluate
+  - write
+  - prepare
+  - provide
+  - recent
+  - financial
+  - technology
+  - technologies
+  - cloud
+  - market
+  - markets
+  - banks
+  - bank
+  - risk
+  - risks
+  - report
+  - the
+  - this
+  - that
+  - their
+  - they
+  - and
+  - for
+  - with
+  - sec
+  - api
+  - llm
+  - ceo
+  - cfo
+  - ipo
+  - eps
+  - fy
+  - q1
+  - q2
+  - q3
+  - q4
+
+legal_suffixes: [inc, incorporated, corp, corporation, co, company, ltd, limited, llc, plc, sa, se, nv, ag, lp, holdings, holding, group, com, the, de, mn, uk, adr, ord, class, new]
+
+# --------------------------------------------------------------------------- temporal (FR-010)
+temporal:
+  threshold: 1.0
+  strong_weight: 1.0
+  weak_weight: 0.5
+  strong:
+    pending_ma: ["merger", "mergers", "acquisition", "acquire", "acquires", "acquiring", "takeover", "buyout", "tender offer", "pending deal", "deal talks"]
+    guidance_change: ["raised guidance", "raises guidance", "raise guidance", "cut guidance", "cuts guidance", "lowered guidance", "lowers guidance", "guidance change", "guidance cut", "preannounce", "profit warning", "withdrew guidance"]
+    breaking_news: ["breaking", "just announced", "announced today", "this morning", "right now", "developing story"]
+    whats_happening: ["what's happening", "what is happening", "whats happening", "what's going on", "latest news", "happening with"]
+    intraday: ["today", "tonight", "this week", "yesterday", "past week"]
+  weak:
+    recency: ["recent", "recently", "latest", "most recent", "currently", "lately", "these days"]
+    news: ["news", "reports suggest", "headlines", "rumor", "rumour", "reportedly"]
+    expectations: ["consensus", "estimates", "analyst expectations"]
+
+# --------------------------------------------------------------------------- ambiguity (PRD §15)
+ambiguity:
+  weights:
+    no_comparable_entity: 0.45 # no company or segment named (not for memory synthesis)
+    sector_or_index_only: 0.20 # a sector / index stands in for the subject
+    vague_scope: 0.25 # an open-ended verb and no specific analysis asked for
+    multi_meaning: 0.30 # a bare name with several meanings and no analysis asked for
+    no_time_window: 0.10 # the type needs a window and none was given
+    unresolved_company: 0.20 # a named company the SEC table cannot identify
+  time_window_types: [earnings, comparison, contradiction_investigation, ambiguous_market]
+  # A model score counts only up to this far above the rule score, so a model cannot inflate
+  # ambiguity into a clarifying question the rules do not support.
+  llm_headroom: 0.25
+  # The score from which a request is treated as ambiguous in tests and reports; PRD §15's
+  # 0.75 ask threshold is applied by the disambiguator (P22), not here.
+  ambiguous_from: 0.5
+
+# --------------------------------------------------------------------------- metrics and sections
+metrics:
+  revenue_growth: ["revenue growth", "growth", "top line"]
+  profit_margins: ["margin", "margins", "profitability"]
+  eps: ["eps", "earnings per share"]
+  consensus_surprise: ["consensus", "beat", "miss", "estimates"]
+  guidance: ["guidance", "outlook"]
+  market_share: ["market share", "share of the market"]
+  cash_flow: ["cash flow", "free cash flow"]
+  leverage: ["debt", "leverage", "balance sheet"]
+  valuation: ["valuation", "multiple", "p/e"]
+  sentiment: ["sentiment", "news flow"]
+  financial_risk: ["financial risk", "financial risks"]
+  operational_risk: ["operational risk", "operational risks"]
+  regulatory_risk: ["regulatory risk", "regulatory risks", "regulation"]
+  competitive_risk: ["competitive risk", "competitive risks", "competitive advantages", "competition"]
+  executives: ["executives", "management team", "leadership"]
+  recent_developments: ["recent developments", "developments"]
+  credit_quality: ["credit quality", "loan losses", "provisions"]
+
+default_sections:
+  company_profile: [executive_summary, scope_and_assumptions, company_overview, financial_analysis, key_developments, data_limitations, sources, confidence_and_verification]
+  earnings: [executive_summary, scope_and_assumptions, financial_analysis, key_developments, quantitative_analysis, data_limitations, sources, confidence_and_verification]
+  risk: [executive_summary, scope_and_assumptions, risk_assessment, competitive_position, quantitative_analysis, data_limitations, sources, confidence_and_verification]
+  comparison: [executive_summary, scope_and_assumptions, financial_analysis, competitive_position, quantitative_analysis, research_methodology, data_limitations, sources, confidence_and_verification]
+  contradiction_investigation: [executive_summary, scope_and_assumptions, key_developments, cross_source_findings, financial_analysis, data_limitations, sources, confidence_and_verification]
+  ambiguous_market: [executive_summary, scope_and_assumptions, key_developments, financial_analysis, risk_assessment, data_limitations, sources, confidence_and_verification]
+  memory_synthesis: [executive_summary, scope_and_assumptions, cross_source_findings, risk_assessment, outlook_scenarios, research_methodology, data_limitations, sources, confidence_and_verification]
+  full_report: [executive_summary, scope_and_assumptions, company_overview, financial_analysis, key_developments, risk_assessment, competitive_position, cross_source_findings, quantitative_analysis, outlook_scenarios, research_methodology, data_limitations, sources, confidence_and_verification]
+
+# A phrase in the request adds a section to the type's default set.
+section_cues:
+  company_overview: ["business overview", "company overview", "executives", "management team"]
+  risk_assessment: ["risk", "risks"]
+  outlook_scenarios: ["outlook", "scenario", "scenarios"]
+  competitive_position: ["competitive", "market share", "competitors"]
+  key_developments: ["recent developments", "news", "developments"]
+  quantitative_analysis: ["margin", "margins", "growth", "ratio", "ratios"]
+
+# --------------------------------------------------------------------------- intake (FR-007)
+intake:
+  # Which key of budgets.yaml `logical_call_caps` a query type is budgeted under.
+  report_type:
+    company_profile: single_company_brief
+    earnings: single_company_brief
+    risk: single_company_full
+    comparison: multi_company_comparison
+    contradiction_investigation: contradiction_investigation
+    ambiguous_market: thematic_sector
+    memory_synthesis: thematic_sector
+    full_report: single_company_full
+  # Depth scaling: a shorter deliverable and a tighter SLA each take a share of the cap. The
+  # factors are our assumption (the source fixes the SLAs, not how depth scales; TD-114).
+  format_factor:
+    full_report: 1.0
+    executive_brief: 0.6
+    data_table: 0.5
+    risk_alert: 0.5
+  urgency_factor:
+    standard: 1.0
+    urgent: 0.75
+    critical: 0.5
+  min_logical_calls: 6
+  min_tokens: 6000
+  # ASSUMPTION, not from the source (which names the stakeholders and the formats but does not
+  # pair them; TD-114): used only when the caller gives no format.
+  stakeholder_default_format:
+    portfolio_manager: full_report
+    risk_officer: risk_alert
+    client_relationship_manager: executive_brief

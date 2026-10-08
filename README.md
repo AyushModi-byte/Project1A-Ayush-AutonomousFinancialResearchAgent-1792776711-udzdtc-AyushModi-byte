@@ -40,6 +40,7 @@ FACT / CALCULATION / INTERPRETATION / UNCERTAINTY.
 | `docs/memory_short_term.md` | Short-term memory: the context manager, token budget and split, verified progressive summarisation, evidence digest, session lifecycle |
 | `docs/memory_service.md` | Long-term memory service: recall for a plan, memory instead of an external call (freshness from `ttl.yaml`), incremental write and verification upgrade, AB-4 accounting, entity guard |
 | `docs/memory_episodic.md` | Episodic memory: episodes and notable events, rule-derived lessons with support, compaction, ranked strategy hints and the planner-facing ordering functions |
+| `docs/query_analysis.md` | Query analysis: request intake and depth-scaled budgets, the model-proposes / SEC-table-disposes pipeline, entity resolution, ambiguity scoring, temporal sensitivity, flags and known limits |
 | `docs/schemas/` | Generated JSON Schema per model |
 | `docs/DECISIONS.md` | Architecture Decision Records |
 | `docs/REQUIREMENT_TRACEABILITY.md` | Requirement → component → file → test → status |

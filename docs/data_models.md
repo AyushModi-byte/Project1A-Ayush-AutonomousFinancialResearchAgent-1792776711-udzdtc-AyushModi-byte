@@ -401,6 +401,10 @@ Classification of the request (PRD §14, FR-002).
 | `missing_dimensions` | `tuple` | no | - |
 | `temporal_sensitivity` | `bool` | no | - |
 | `metric_focus` | `tuple` | no | - |
+| `requested_sections` | `tuple` | no | - |
+| `unresolved_entities` | `tuple` | no | - |
+| `temporal_signals` | `tuple` | no | - |
+| `as_of_date` | `datetime.date | None` | no | - |
 
 ### Interpretation
 

@@ -1,0 +1,171 @@
+{
+  "_note": "SCRIPTED structured outputs, written by hand to match agent.query_models.QueryDraft. They were NOT recorded from a live model (no LLM key was available when P21 was written; see TD-110). They exercise the validation path with the replies a competent model would give. 'expect' overrides the case's expectations on the model path.",
+  "outputs": {
+    "c1_microsoft_profile": {
+      "draft": {
+        "query_type": "company_profile", "complexity": 1,
+        "entities": [{"name": "Microsoft Corporation", "kind": "company", "ticker": "MSFT", "listing_hint": "public_us"}],
+        "timeframe_text": null, "fiscal_convention_hint": null,
+        "metrics_of_interest": ["executives", "recent developments"],
+        "ambiguity_score": 0.05, "missing_dimensions": [],
+        "requested_sections": ["company_overview", "financial_analysis", "key_developments"]
+      }
+    },
+    "c2_apple_earnings": {
+      "draft": {
+        "query_type": "earnings", "complexity": 2,
+        "entities": [{"name": "Apple Inc.", "kind": "company", "ticker": "AAPL", "listing_hint": "public_us"}],
+        "timeframe_text": "most recent quarter", "fiscal_convention_hint": null,
+        "metrics_of_interest": ["EPS", "consensus surprise"],
+        "ambiguity_score": 0.1, "missing_dimensions": [],
+        "requested_sections": ["financial_analysis", "quantitative_analysis"]
+      }
+    },
+    "c3_tesla_risk": {
+      "draft": {
+        "query_type": "risk", "complexity": 2,
+        "entities": [{"name": "Tesla Inc.", "kind": "company", "ticker": "TSLA", "listing_hint": "public_us"}],
+        "timeframe_text": null, "fiscal_convention_hint": null,
+        "metrics_of_interest": ["financial risk", "operational risk", "regulatory risk", "competitive risk"],
+        "ambiguity_score": 0.05, "missing_dimensions": [],
+        "requested_sections": ["risk_assessment"]
+      }
+    },
+    "c4_cloud_comparison": {
+      "draft": {
+        "query_type": "comparison", "complexity": 3,
+        "entities": [
+          {"name": "Amazon", "kind": "company", "ticker": "AMZN", "listing_hint": "public_us"},
+          {"name": "AWS", "kind": "segment", "ticker": null, "listing_hint": "unknown"},
+          {"name": "Microsoft", "kind": "company", "ticker": "MSFT", "listing_hint": "public_us"},
+          {"name": "Azure", "kind": "segment", "ticker": null, "listing_hint": "unknown"},
+          {"name": "Google", "kind": "company", "ticker": "GOOGL", "listing_hint": "public_us"},
+          {"name": "GCP", "kind": "segment", "ticker": null, "listing_hint": "unknown"}
+        ],
+        "timeframe_text": null, "fiscal_convention_hint": null,
+        "metrics_of_interest": ["revenue growth", "market share", "margins", "competitive advantages"],
+        "ambiguity_score": 0.2, "missing_dimensions": ["time_window"],
+        "requested_sections": ["competitive_position", "quantitative_analysis"]
+      }
+    },
+    "c5_palantir_contradiction": {
+      "draft": {
+        "query_type": "contradiction_investigation", "complexity": 3,
+        "entities": [{"name": "Palantir Technologies", "kind": "company", "ticker": "PLTR", "listing_hint": "public_us"}],
+        "timeframe_text": "recent", "fiscal_convention_hint": null,
+        "metrics_of_interest": ["news sentiment", "revenue growth"],
+        "ambiguity_score": 0.1, "missing_dimensions": [],
+        "requested_sections": ["cross_source_findings"]
+      }
+    },
+    "c6_the_banks": {
+      "draft": {
+        "query_type": "ambiguous_market", "complexity": 4,
+        "entities": [{"name": "the banks", "kind": "sector", "ticker": null, "listing_hint": "unknown"}],
+        "timeframe_text": null, "fiscal_convention_hint": null,
+        "metrics_of_interest": [],
+        "ambiguity_score": 0.9, "missing_dimensions": ["entity_set", "geography", "time_window", "metric_focus"],
+        "requested_sections": []
+      }
+    },
+    "c7_tech_memory": {
+      "draft": {
+        "query_type": "memory_synthesis", "complexity": 4,
+        "entities": [{"name": "technology sector", "kind": "sector", "ticker": null, "listing_hint": "unknown"}],
+        "timeframe_text": null, "fiscal_convention_hint": null,
+        "metrics_of_interest": [],
+        "ambiguity_score": 0.15, "missing_dimensions": [],
+        "requested_sections": ["cross_source_findings", "risk_assessment", "outlook_scenarios"]
+      }
+    },
+    "c8_nvidia_full": {
+      "draft": {
+        "query_type": "full_report", "complexity": 5,
+        "entities": [{"name": "NVIDIA Corporation", "kind": "company", "ticker": "NVDA", "listing_hint": "public_us"}],
+        "timeframe_text": null, "fiscal_convention_hint": null,
+        "metrics_of_interest": [],
+        "ambiguity_score": 0.05, "missing_dimensions": [],
+        "requested_sections": []
+      }
+    },
+    "e01_analyze_amazon": {
+      "draft": {
+        "query_type": "company_profile", "complexity": 2,
+        "entities": [{"name": "Amazon", "kind": "company", "ticker": "AMZN", "listing_hint": "public_us"}],
+        "timeframe_text": null, "fiscal_convention_hint": null,
+        "metrics_of_interest": [],
+        "ambiguity_score": 0.7, "missing_dimensions": ["entity_interpretation", "metric_focus"],
+        "requested_sections": []
+      },
+      "expect": {"complexity": 2}
+    },
+    "e02_private_company": {
+      "draft": {
+        "query_type": "risk", "complexity": 2,
+        "entities": [{"name": "SpaceX", "kind": "company", "ticker": null, "listing_hint": "private"}],
+        "timeframe_text": null, "fiscal_convention_hint": null,
+        "metrics_of_interest": [],
+        "ambiguity_score": 0.2, "missing_dimensions": [],
+        "requested_sections": ["risk_assessment"]
+      },
+      "expect": {"type": "risk", "complexity": 2, "unresolved": ["SpaceX"], "amb": [0.0, 0.5]}
+    },
+    "e03_tell_me_about_the_banks": {
+      "draft": {
+        "query_type": "ambiguous_market", "complexity": 4,
+        "entities": [{"name": "banks", "kind": "sector", "ticker": null, "listing_hint": "unknown"}],
+        "timeframe_text": null, "fiscal_convention_hint": null,
+        "metrics_of_interest": [],
+        "ambiguity_score": 0.8, "missing_dimensions": ["entity_set", "geography"],
+        "requested_sections": []
+      }
+    },
+    "e05_meta_how_is": {
+      "draft": {
+        "query_type": "company_profile", "complexity": 1,
+        "entities": [{"name": "Meta", "kind": "company", "ticker": "META", "listing_hint": "public_us"}],
+        "timeframe_text": null, "fiscal_convention_hint": null,
+        "metrics_of_interest": [],
+        "ambiguity_score": 0.6, "missing_dimensions": ["metric_focus"],
+        "requested_sections": []
+      }
+    },
+    "e10_recent_ipo": {
+      "draft": {
+        "query_type": "company_profile", "complexity": 1,
+        "entities": [{"name": "Arm Holdings", "kind": "company", "ticker": "ARM", "listing_hint": "foreign"}],
+        "timeframe_text": null, "fiscal_convention_hint": null,
+        "metrics_of_interest": [],
+        "ambiguity_score": 0.1, "missing_dimensions": [],
+        "requested_sections": ["company_overview"]
+      }
+    },
+    "e11_three_companies": {
+      "draft": {
+        "query_type": "comparison", "complexity": 3,
+        "entities": [
+          {"name": "Apple", "kind": "company", "ticker": "AAPL", "listing_hint": "public_us"},
+          {"name": "Microsoft", "kind": "company", "ticker": "MSFT", "listing_hint": "public_us"},
+          {"name": "Alphabet", "kind": "company", "ticker": "GOOGL", "listing_hint": "public_us"}
+        ],
+        "timeframe_text": null, "fiscal_convention_hint": null,
+        "metrics_of_interest": ["operating margin"],
+        "ambiguity_score": 0.1, "missing_dimensions": [],
+        "requested_sections": ["quantitative_analysis"]
+      }
+    },
+    "e12_two_banks": {
+      "draft": {
+        "query_type": "comparison", "complexity": 3,
+        "entities": [
+          {"name": "JPMorgan", "kind": "company", "ticker": "JPM", "listing_hint": "public_us"},
+          {"name": "Bank of America", "kind": "company", "ticker": "BAC", "listing_hint": "public_us"}
+        ],
+        "timeframe_text": null, "fiscal_convention_hint": null,
+        "metrics_of_interest": ["credit quality"],
+        "ambiguity_score": 0.1, "missing_dimensions": [],
+        "requested_sections": []
+      }
+    }
+  }
+}
