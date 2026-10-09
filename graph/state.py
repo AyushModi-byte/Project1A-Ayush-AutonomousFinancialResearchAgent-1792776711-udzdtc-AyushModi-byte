@@ -1,0 +1,74 @@
+"""The graph's working state: the Blueprint §3 fields plus the control fields its edges read (P25).
+
+:class:`~ara.models.state.ResearchState` is the normative state (Blueprint §3, tested for
+completeness). The *edges* of the Blueprint §2 graph need a few facts that are not research
+products: how many replans have happened, why the run is degraded, what the analyzer and
+disambiguator decided, the planning context a replan must reuse, and what each step run reported.
+Those are control state, so they live here, in a subclass, rather than being bolted onto the
+normative model (ADR-082).
+
+Everything is a Pydantic model or a plain value so the SQLite checkpoint can serialise it. Counters
+and flags are last-write-wins; ``step_runs`` merges by step id so a step re-run after a replan
+replaces its earlier record instead of duplicating it.
+"""
+
+from __future__ import annotations
+
+from typing import Annotated, Any
+
+from agent.disambig_models import DecisionRecord
+from agent.exec_models import StepRun
+from agent.guards import CoverageReport
+from agent.plan_models import PlanContext
+from agent.query_models import AnalysisResult
+from ara.errors import GraphStateError
+from ara.models.state import ResearchState, merge_mapping
+from memory.episodic_models import RankedHint
+
+__all__ = ["GraphState", "control_fields", "need"]
+
+
+class GraphState(ResearchState, total=False):
+    """:class:`ResearchState` plus the control fields (ADR-082)."""
+
+    analysis: AnalysisResult | None
+    decision: DecisionRecord | None
+    plan_context: PlanContext | None
+    ranked_hints: tuple[RankedHint, ...]
+    """The episodic hints the planner orders by; ``strategy_hints`` keeps only their text."""
+    plan_method: str
+    """How the current plan was produced: ``llm``, ``llm_repaired`` or ``default``."""
+    plan_valid: bool
+    """Whether the plan validator accepted the current plan."""
+    plan_repairs: int
+    replans: int
+    replan_reason: str | None
+    """Set by the gap checker when it routes to a replan; cleared by the planner once applied."""
+    degrade_reason: str | None
+    """Why the run was routed straight to synthesis (budget, circuit, replan bound), or ``None``."""
+    corrections: int
+    step_runs: Annotated[dict[str, StepRun], merge_mapping]
+    coverage_report: CoverageReport | None
+    verification_status: str
+    """``not_run`` until a real verifier exists (P31), then ``passed`` or ``failed``."""
+    mode: str
+    """``live``, ``offline_replay`` or ``test``; disclosed in the summary and the trace."""
+
+
+def control_fields() -> frozenset[str]:
+    """Return the names :class:`GraphState` adds to :class:`ResearchState`."""
+    return frozenset(GraphState.__annotations__) - frozenset(ResearchState.__annotations__)
+
+
+def need(state: GraphState, key: str) -> Any:
+    """Return ``state[key]``, or raise :class:`~ara.errors.GraphStateError` if it is absent or None.
+
+    For the few fields a node cannot work without and an earlier node must have set.
+    """
+    value = state.get(key)
+    if value is None:
+        raise GraphStateError(
+            f"the graph state has no {key!r}; a node ran before its producer",
+            context={"field": key},
+        )
+    return value

@@ -1,0 +1,33 @@
+# Argument templates for the rules-only step driver (P25; agent/rule_reasoner.py).
+#
+# The driver is what runs a step when no language model is available (the --offline-replay mode).
+# It never invents a value: every argument is either a constant below or a field the plan already
+# holds (the step's ticker, its objective's first words). A tool with no template here cannot be
+# driven without a model, and the step is abandoned with that stated as the reason.
+#
+# Placeholders: {ticker} - the step's first named company; {topic} - the first words of the step
+# objective, for free-text queries.
+
+version: 1
+
+topic_words: 8
+
+tools:
+  company_profile:
+    ticker: "{ticker}"
+  financial_data_api:
+    ticker: "{ticker}"
+    statement_type: income
+    period: annual
+    years: 5
+  sec_filing_search:
+    ticker: "{ticker}"
+    filing_type: "10-K"
+    section: outline
+  peer_comparison:
+    ticker: "{ticker}"
+  web_search:
+    query: "{ticker} {topic}"
+    num_results: 5
+  news_sentiment:
+    query: "{ticker} {topic}"

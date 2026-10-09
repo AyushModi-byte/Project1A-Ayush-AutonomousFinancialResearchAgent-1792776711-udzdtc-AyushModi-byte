@@ -6,10 +6,10 @@
 Phase 2 — The twelve tools (P07–P17). T01 `sec_filing_search` (P07), T04 `financial_data_api` (P08), T02 `web_search` (P09), T03 `earnings_transcript` (P10) and T05 `news_sentiment` (P11), T08 `company_profile` (P12), T09 `peer_comparison` (P13) T12 `calculation_engine` (P14), T06 `vector_db_search` and T07 `vector_db_store` (P15), T11 `fact_checker` (P16), T10 `report_generator` (P17) complete - all twelve tools exist; P18 short-term memory (context manager) complete; P19 long-term memory service and P20 episodic memory complete; next: P21.
 
 ## Current Task
-P24 — ReAct executor and guards (COMPLETED); awaiting P25
+P25 — LangGraph StateGraph assembly and CLI (COMPLETED); awaiting P26
 
 ## Overall Completion
-24 / 57 prompts COMPLETED (42.1%)
+25 / 57 prompts COMPLETED (43.9%)
 
 ## Task Register
 Statuses: NOT_STARTED · IN_PROGRESS · BLOCKED · COMPLETED · NEEDS_REWORK
@@ -40,7 +40,7 @@ Statuses: NOT_STARTED · IN_PROGRESS · BLOCKED · COMPLETED · NEEDS_REWORK
 | P22 | Query disambiguation & edge cases | COMPLETED | 2026-10-09 | 2026-10-09 | `agent/{disambiguation,disambig_config,disambig_models,disambig_assumptions,disambig_doc,edge_policy,edge_models,historical_context}.py`, `config/{disambiguation,disambiguation_defaults,reference_facts}.yaml`, `scripts/generate_challenge6_doc.py`, `docs/{disambiguation.md,challenges/challenge_6_disambiguation_logic.md}`, registers | 6 modules, 109 tests (3 on real ACCV / Microsoft / SEC-table fixtures) | GATE green; 25 mutations, 0 survivors | ADR-073..075; TD-115..119 |
 | P23 | Planner | COMPLETED | 2026-10-09 | 2026-10-09 | `agent/{planner,plan_validator,plan_default,plan_adjust,plan_memory,plan_quality,plan_context,plan_models,plan_config}.py`, `agent/prompts.py` (planner/v1), `config/planning.yaml`, `ara/models/{planning,memory}.py` (additive fields), `memory/service.py` (`held_confidence`), `ara/errors.py` (`PlanningError`), `docs/planner.md`, registers | 5 unit modules (194 + 1) + `plan_support`, 1 live module (8, skipped) | GATE green; 36 mutations, 0 survivors that matter (1 equivalent) | ADR-076..078; TD-120..125 |
 | P24 | ReAct executor & guards | COMPLETED | 2026-10-09 | 2026-10-09 | `agent/{core,guards,parser,exec_plan,exec_io,exec_state,exec_models,exec_prompt,exec_config}.py`, `agent/prompts.py` (executor/v1), `config/executor.yaml`, `ara/models/enums.py` (`SpanKind.GUARD`), `docs/executor.md` | 5 unit modules (guards, parser, exec_prompt, executor, executor_plan) + live test (skipped) | `make check` green: 4541 passed, 61 skipped, 96.47% | see P24 record; ADR-079..081, TD-126..130 |
-| P25 | LangGraph assembly + CLI | NOT_STARTED | – | – | – | – | – | – |
+| P25 | LangGraph assembly + CLI | COMPLETED | 2026-10-09 | 2026-10-09 | `graph/{build,nodes,nodes_front,nodes_run,nodes_back,routing,gap,progress,instrument,state,runtime,checkpoint,driver,summary,episode,placeholders,config,wiring,wiring_memory,wiring_tools}.py`, `agent/rule_reasoner.py`, `scripts/{cli,research_run,offline_replay}.py`, `config/{graph,rule_reasoner,offline_replay}.yaml`, `docs/graph.md`; fixes in `agent/{planner,plan_validator,exec_plan}.py` | graph paths, routing, gap, nodes, units, wiring, offline replay, rule driver, research run, CLI + live (skipped) | `make check` green: 4730 passed, 62 skipped, 96.58% | see P25 record; ADR-082..087, TD-131..141 |
 | P26 | Routing, replanning, gap checker | NOT_STARTED | – | – | – | – | – | – |
 | P27 | Evidence normalization | NOT_STARTED | – | – | – | – | – | – |
 | P28 | Conflict detection | NOT_STARTED | – | – | – | – | – | – |
@@ -470,6 +470,25 @@ retry and the breaker are still inert (TD-001, TD-002) and nothing walks a fallb
 a pre-P33 Challenge 8 run must not be read as evidence of resilience (TD-029). No tool cassettes exist
 because no tool exists (TD-027), and the injector is not wired into a graph because the graph lands in
 P25 (TD-028).
+
+**Status:** COMPLETED
+
+## P25 record — LangGraph assembly and CLI
+**Plan (10 lines, written before coding):** 1. Baseline = P24 gate (4541 passed, 96.47%); read PRD §12-13, Blueprint §2-3 and §12-13, the installed LangGraph 1.2.12 API (`StateGraph`, `interrupt`, `Command`, `AsyncSqliteSaver`; installed `langgraph-checkpoint-sqlite` 3.1.1 and declared it, with `typer` and `rich`, in `pyproject.toml`: ADR). 2. `graph/state.py`: `GraphState(ResearchState)` adds the control fields the Blueprint edges need (analysis, decision, plan result, replan count, degrade flag, execution trail) without touching the 38 normative fields. 3. `graph/runtime.py`: `GraphRuntime`, the injected services (analyzer, disambiguator, planner, executor, memory, tracer, clock); nodes never construct anything. 4. `graph/nodes*.py`: thin wrappers, one per Blueprint node, each `(state) -> delta` and each wrapped by `graph/instrument.py` (a span per node, a state-delta log line, latency). 5. `graph/routing.py`: the pure conditional edges (`after_disambiguation`, `after_plan_validation`, `after_gap_check`, `after_verification`, `budget_guard`) with a replan bound and a correction bound from `config/graph.yaml`. 6. `graph/placeholders.py`: evidence_normalizer (P27), gap_checker policy beyond coverage (P26), synthesizer, drafter, verifier, corrector, reporter, evaluator: each returns an explicit `not_yet_implemented` `DegradationNote` and invents nothing; TD entries name the prompt that replaces each. 7. `graph/build.py` + `graph/checkpoint.py`: the StateGraph with all nodes, `thread_id = session_id`, interrupt at the clarification node only, resume by `Command(resume=...)`; non-interactive mode never interrupts. 8. `graph/wiring.py` (production composition root: limiter, quota, governor, cache, tools, registry, LLM router, memory) and `scripts/cli.py` (`ara research`: urgency, format, non-interactive, live, inject-faults, output dir, offline replay, rich progress); offline replay replays recorded cassettes with a rules-only step driver, disclosed as such. 9. Tests: graph compiles; happy path, clarification interrupt/resume, replan loop bound, budget-exhaust degrade, crash-resume from the SQLite checkpoint, node-contract and routing tests, CLI tests; GATE. 10. `docs/graph.md` with diagram, ADRs, TD entries, traceability, progress; STOP before P26.
+
+**Outcome.** Acceptance met: the end-to-end skeleton runs and its traces are valid. `ara research "<challenge 1>" --offline-replay` runs on the recorded cassettes in about 40 s (memory on) and writes `run_summary.md`, `final_state.json`, a Blueprint-§12 JSONL trace, `run.log` and a SQLite checkpoint; `company_profile` and `financial_data_api` are answered from real recordings, the news step fails because nothing was recorded, and the summary says so. Tests cover: graph compiles with exactly the Blueprint nodes and edges; happy path in Blueprint order; clarification interrupt and resume (and no pause in non-interactive mode); replan loop bound; budget-exhaust degrade; crash and resume from the checkpoint (completed steps not repeated, spend carried over); trace round trip; CLI; composition root; offline replay; the rules-only driver.
+
+**Defects found and fixed (reported, not hidden):**
+- `Planner.replan` (P23) left a step whose only remaining tools were unregistered, producing an invalid plan; it also removed a failed step that a finished step depended on, producing another. Fixed and regression-tested; the validator now skips steps already run (ADR-087).
+- An invalid revised plan was planned again from scratch, which reset finished steps to pending; it now degrades, and a planner re-entry never overwrites an existing status.
+- A degrade with no uncovered section produced no disclosure; every degrade now writes a note, and a failed step's recorded error is the cause of its section's gap.
+- The redaction filter masked my first log field (`keys`) and span attribute (`tokens_spent`); renamed.
+- Budget adoption on a resumed process initially let a stale checkpoint overwrite a live process that was ahead; spend now merges as a maximum.
+- Production code leaked the structured store's SQLite handle on close (`MemoryServices.close`); fixed.
+- First full gate: 33 failures from the CLI tests leaving logging bound to a closed captured stream; fixed with an autouse fixture, gate re-run green.
+- Mutation check, 97 mutations in graph code and the rules driver: 23 survivors, 18 inside message strings (not behaviour) and 5 real (replan while steps pending, gap cause, stray call, unknown plan method, unreadable prompt); each now has a test; 0 meaningful survivors.
+
+**Not done / disclosed:** seven placeholder nodes (TD-132..TD-137); the gap checker is minimal (TD-131); `fact_checker` not wired (TD-138); a resumed run loses the in-memory duplicate-call cache and `tool_attempts` / `circuit_state` stay empty (TD-139); offline replay needs a source checkout and rule-driven steps are shallow (TD-140); the live path is untested without keys (TD-141).
 
 **Status:** COMPLETED
 
@@ -1432,6 +1451,7 @@ by its own 36 tests rather than measured by the coverage gate.
 (none)
 
 ## Known Limitations
+- Graph (P25): seven placeholder nodes disclosed in every run (TD-132..TD-137); minimal gap checker (TD-131); `fact_checker` not wired (TD-138); resume loses the duplicate-call cache, attempts and circuit state are empty (TD-139); offline replay is source-checkout only with shallow rule-driven steps (TD-140); live path untested (TD-141).
 - Executor (P24): scripted model only, live test not run (TD-127); thresholds are defaults (TD-126); not wired into the graph (TD-128); evidence sink is an interface until P27 (TD-129); does not run the report step (TD-130).
 - Planner (P23): scripted model plans, live test not run (TD-120); not called in a run (TD-121); recipes / thresholds are defaults (TD-122); deterministic replan (TD-123); memory-answerable steps count as free (TD-124); cost-aware ordering not linted (TD-125).
 - Disambiguation (P22): priors and thresholds are defaults, only 0.75 is the PRD's (TD-115); two verified reference facts, EBA absent (TD-116); not called in a run (TD-117); two packs and three bare names only (TD-118); preferred-share primary ticker (TD-119).
@@ -1671,11 +1691,13 @@ Not started (P38–P41).
 - Record 10-min Loom (Challenge 4), rename/transfer repo, submit portal form — P57.
 
 ## Next Recommended Task
-P25 - LangGraph assembly + CLI (wires analyzer, disambiguator, planner and `StepExecutor.run_plan` into a run; TD-113, TD-117, TD-121, TD-128). Earlier note: P24 - ReAct executor and guards (runs the plan: bounded thought-action-observation loop per step, circular-reasoning and premature-termination guards, memory-first lookup before each call, token accounting). Leftovers: the planner, disambiguator and analyzer are not wired into a run (TD-113, TD-117, TD-121). Earlier note: P23 - Planner (consumes `QueryProfile`, `DecisionRecord` assumptions and policy effects, memory hits and episodic hints). Leftovers: the analyzer, disambiguator and SEC table are not wired into a run (TD-113, TD-117). Earlier note: P22 - Query disambiguation and edge-case policy (consumes `QueryProfile`, `AnalysisResult.flags`, `unresolved_entities`). Leftovers: the analyzer and SEC table are not wired into a run (TD-113); model-path tests are scripted (TD-110). Earlier note: P21 (next in the register). Leftovers: nothing constructs the semantic or episodic services in a run (TD-104, TD-109); T10 and T11 are not yet called in a run (TD-096, TD-086). Earlier note:
+P26 - Routing, replanning and gap checker (replaces the minimal `graph/gap.py` with real gap discovery and model-driven replanning; TD-131). Earlier note: P25 - LangGraph assembly + CLI (wires analyzer, disambiguator, planner and `StepExecutor.run_plan` into a run; TD-113, TD-117, TD-121, TD-128). Earlier note: P24 - ReAct executor and guards (runs the plan: bounded thought-action-observation loop per step, circular-reasoning and premature-termination guards, memory-first lookup before each call, token accounting). Leftovers: the planner, disambiguator and analyzer are not wired into a run (TD-113, TD-117, TD-121). Earlier note: P23 - Planner (consumes `QueryProfile`, `DecisionRecord` assumptions and policy effects, memory hits and episodic hints). Leftovers: the analyzer, disambiguator and SEC table are not wired into a run (TD-113, TD-117). Earlier note: P22 - Query disambiguation and edge-case policy (consumes `QueryProfile`, `AnalysisResult.flags`, `unresolved_entities`). Leftovers: the analyzer and SEC table are not wired into a run (TD-113); model-path tests are scripted (TD-110). Earlier note: P21 (next in the register). Leftovers: nothing constructs the semantic or episodic services in a run (TD-104, TD-109); T10 and T11 are not yet called in a run (TD-096, TD-086). Earlier note:
 P20 - Episodic memory (the third layer: process experience; registers the episodic write-back hook, TD-099). Leftovers: the semantic service is not constructed in a run (TD-104); T10 and T11 are not yet called in a run (TD-096, TD-086). Earlier note:
 P19 - Semantic memory service (composition over the P15 store; registers the semantic write-back hook, TD-099). Leftovers: T10 and T11 are not yet called in a run (TD-096, TD-086). Earlier note: P16 - Tool T11 `fact_checker` shell (depends on P14 and P15: it recomputes numbers through the calculation engine and checks claims against recalled evidence). Memory leftovers: TD-082 (nothing writes to or recalls from memory during a run until the composition root exists - P19 memory service, P23 planner), TD-079 (re-measure the similarity floor against the verifier's needs), TD-085 (migrate any collection built with the old default). P14 leftovers stand: TD-074, TD-069, TD-075.
 
 ## Last Validation
+P25 gate (venv Python 3.13, 2026-10-09): `make check` = ruff ✓, format ✓, mypy strict ✓ (449 files), lint-imports 2/2 KEPT, pytest **4730 passed, 62 skipped**, coverage 96.58%; `export_schemas.py --check` current (61); `check_ledger.py` OK. Validation run: `ara research "<challenge 1>" --offline-replay` completed with a valid trace. Mutation check: 97 mutations, 0 meaningful survivors. Live tests not run (no keys).
+
 P24 gate (venv Python 3.13, 2026-10-09): `make check` = ruff ✓, format ✓, mypy strict ✓ (413 files), lint-imports 2/2 KEPT, pytest **4541 passed, 61 skipped**, coverage 96.47%; `export_schemas.py --check` current; `check_ledger.py` OK. Mutation check: 74 mutations, 0 meaningful survivors (2 boundary survivors closed, 31 prose-only). Live tests not run (no keys).
 
 P23 gate (venv Python 3.13, 2026-10-09): `make check` = ruff ✓, format ✓, mypy strict ✓ (397 files), lint-imports 2/2 KEPT, pytest **4415 passed, 60 skipped**, coverage 96.37%; `export_schemas.py --check` current (61); `check_ledger.py` OK. Mutation check: 36 mutations, 0 survivors that matter (12 first-pass problems resolved, 1 equivalent). Live tests not run (no keys).
@@ -1771,4 +1793,4 @@ Live (P02, unchanged): `ARA_LIVE=1 scripts/verify_quotas.py` → 5/5 configured 
 `ARA_LIVE=1 pytest -m live` → 5 passed.
 
 ## Last Updated
-2026-10-09 (P24)
+2026-10-09 (P25)

@@ -1,0 +1,87 @@
+"""The services the graph's nodes call (P25; Blueprint §2 "no business logic in nodes").
+
+A node is a thin wrapper: it reads the state, calls one function on one service held here, and
+returns the state delta. Nothing in :mod:`graph.nodes` constructs a client, opens a file or reads
+the clock; all of that is injected through :class:`GraphRuntime`, which is what lets the same nodes
+run against live providers, recorded cassettes or a scripted model (CLAUDE.md §2 injection).
+
+:class:`RunOptions` carries what the person running the agent chose: urgency, format, whether a
+question may be asked, and which mode the run is in. The mode is recorded in the state and printed
+in the summary, so a run on recorded data can never be mistaken for a live one.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from agent.core import StepExecutor
+from agent.disambiguation import Disambiguator
+from agent.plan_config import PlanningConfig
+from agent.planner import Planner
+from agent.query_analyzer import QueryAnalyzer
+from agent.query_config import QueryAnalysisConfig
+from ara.budget import TaskBudget
+from ara.clock import Clock, SystemClock
+from ara.config import BudgetsConfig
+from ara.ids import IdFactory
+from ara.models.enums import ReportFormat, Stakeholder, Urgency
+from ara.tracing import Tracer
+from graph.config import GraphConfig
+from memory.context_manager import ContextManager
+from memory.episodic import EpisodicStore
+from memory.service import LongTermMemory
+from tools.tool_registry import ToolRegistry
+
+__all__ = ["LIVE", "OFFLINE_REPLAY", "TEST", "GraphRuntime", "RunMode", "RunOptions"]
+
+#: The modes a run can be in. Printed in the summary and stored in ``state['mode']``.
+RunMode = str
+LIVE: RunMode = "live"
+OFFLINE_REPLAY: RunMode = "offline_replay"
+TEST: RunMode = "test"
+
+
+@dataclass(frozen=True, slots=True)
+class RunOptions:
+    """What the person running the agent chose."""
+
+    urgency: Urgency = Urgency.STANDARD
+    output_format: ReportFormat | None = None
+    stakeholder: Stakeholder | None = None
+    interactive: bool = True
+    mode: RunMode = TEST
+    fault_profile: str = "off"
+    output_dir: Path | None = None
+
+
+@dataclass(slots=True)
+class GraphRuntime:
+    """Everything a node may call, injected once.
+
+    ``memory`` and ``episodic`` are optional on purpose: a run on a machine without the embedder (or
+    with memory disabled) proceeds, and the memory-recall node says so as a degradation note rather
+    than pretending to have consulted memory.
+    """
+
+    analyzer: QueryAnalyzer
+    disambiguator: Disambiguator
+    planner: Planner
+    executor: StepExecutor
+    registry: ToolRegistry
+    context: ContextManager
+    budget: TaskBudget
+    tracer: Tracer
+    analysis_config: QueryAnalysisConfig
+    budgets_config: BudgetsConfig
+    planning_config: PlanningConfig
+    graph_config: GraphConfig
+    options: RunOptions = field(default_factory=RunOptions)
+    memory: LongTermMemory | None = None
+    episodic: EpisodicStore | None = None
+    clock: Clock = field(default_factory=SystemClock)
+    ids: IdFactory = field(default_factory=IdFactory)
+    memory_unavailable: str | None = None
+    """Why semantic memory is not in use (shown in the memory-recall disclosure), or ``None``."""
+    trace_ref: str | None = None
+    """Where this run writes its trace, recorded in the state by the memory writer."""

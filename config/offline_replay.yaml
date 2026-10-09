@@ -1,0 +1,17 @@
+# Which recorded cassettes the offline replay pools (P25; scripts/offline_replay.py).
+#
+# Every cassette under tests/fixtures is a faithful recording, but a few record a deliberate
+# *failure* (a rejected key, a blocked page, a nonsense query, an unreleased transcript) made to
+# test one error path. Pooled with the rest they would be served to an ordinary request for the same
+# URL and turn a healthy run into a failing one, so they are excluded by name. A run that wants to
+# rehearse failures uses --inject-faults, which says so in the trace; it does not smuggle them in as
+# if they were the provider's behaviour.
+
+version: 1
+
+exclude:
+  - "*badkey*"
+  - "*disallowed*"
+  - "*nonsense*"
+  - "*unreleased*"
+  - "*ZZZZ*"

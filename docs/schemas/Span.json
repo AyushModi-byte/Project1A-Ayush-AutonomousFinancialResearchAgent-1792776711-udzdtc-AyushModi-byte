@@ -39,6 +39,7 @@
         "fallback",
         "breaker",
         "guard",
+        "node",
         "memory_read",
         "memory_write",
         "evidence",

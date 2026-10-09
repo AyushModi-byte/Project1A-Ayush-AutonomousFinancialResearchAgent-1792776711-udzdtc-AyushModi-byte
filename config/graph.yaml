@@ -1,0 +1,27 @@
+# Graph routing policy (P25; Blueprint §2, PRD §12-13).
+#
+# Reviewed defaults, not measurements (TD-131). The loop bounds exist so a run always terminates:
+# every cycle in the graph (planner <-> validator, gap checker -> replan, verifier -> corrector)
+# has a limit here, and exhausting a limit routes forward to synthesis with the cause disclosed
+# rather than looping or raising.
+
+version: 1
+
+routing:
+  # gap_checker -> replan -> planner may happen this many times in one run.
+  max_replans: 2
+  # plan_validator -> planner (re-plan from the same context) may happen this many times.
+  max_plan_repairs: 1
+  # verifier -> corrector -> verifier (Blueprint §2: "attempts < 2").
+  max_corrections: 2
+  # LangGraph counts every node visit. A 30-step run is about 4 visits per step plus the front and
+  # back halves; this is the ceiling that turns a routing bug into an error instead of a hang.
+  recursion_limit: 400
+
+checkpoint:
+  # File name inside the output directory.
+  filename: checkpoints.sqlite
+
+output:
+  summary_filename: run_summary.md
+  state_filename: final_state.json

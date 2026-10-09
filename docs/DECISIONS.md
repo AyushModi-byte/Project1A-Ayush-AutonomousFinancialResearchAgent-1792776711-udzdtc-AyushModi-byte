@@ -1209,5 +1209,59 @@ Record every important decision here. Do not change an accepted decision without
 - **Date:** 2026-10-09
 - **Status:** Accepted
 
+## ADR-082 - The graph state is the Blueprint state plus a documented set of control fields
+- **Context:** Blueprint §3 fixes 38 research fields (tested for completeness), but the Blueprint §2 edges also need facts that are not research products: replan count, degrade reason, the planning context a replan must reuse, the analyzer's and disambiguator's records, per-step run records, verification status.
+- **Options considered:** (a) add them to `ResearchState` (changes a normative, tested model); (b) keep them in the runtime object (lost on resume); (c) a subclass `GraphState(ResearchState)` in `graph/state.py`.
+- **Selected option:** (c). The 38 fields are untouched; 15 control fields are added, all checkpointable Pydantic models or plain values; `step_runs` merges by step id so a re-run replaces its record.
+- **Reason:** control state that decides routing must survive a crash, and the normative model should change only by a decision about the research, not about the router.
+- **Trade-offs:** two state definitions to keep consistent (a test pins the control field set and that the base fields are a subset).
+- **Date:** 2026-10-09
+- **Status:** Accepted
+
+## ADR-083 - The executor node is the micro-loop; the gap checker is a minimal pure function until P26
+- **Context:** Blueprint §2 draws `tool_runner`, `evidence_normalizer` and `memory_write_incremental` between the executor and the gap checker. In this implementation every tool call already goes through `ToolExecutor` inside the P24 ReAct loop, with memory consulted first.
+- **Options considered:** (a) split the loop across graph nodes (one tool call per superstep); (b) one `executor` node per step, `evidence_normalizer` kept as a node for the P27 hand-off; (c) as (b), and a minimal `check_gaps` for now.
+- **Selected option:** (c). The loop stays bounded and testable as a unit; the normalizer keeps its place in the graph (a placeholder); `graph/gap.py::check_gaps` is a pure function that honours the executor's replan request and the budget, and replans a coverage gap only when a failed step still has an untried registered tool.
+- **Reason:** per-call supersteps would multiply checkpoint writes and make the iteration bound a graph property instead of a loop property; a pure gap function is a table test.
+- **Trade-offs:** the gap checker cannot propose new steps (TD-131, P26); a crash mid-step repeats that step (its tool calls come from the cache).
+- **Date:** 2026-10-09
+- **Status:** Accepted
+
+## ADR-084 - Dependencies for the graph and CLI, and an allow-listed checkpoint codec
+- **Context:** P25 needs a SQLite checkpointer (`langgraph-checkpoint-sqlite`), a command-line parser (`typer`) and progress output (`rich`). LangGraph 1.2's default deserialiser rebuilds any importable type found in a checkpoint and warns that this will be blocked.
+- **Options considered:** (a) write our own SQLite saver; (b) the official saver with the default codec; (c) the official saver with `JsonPlusSerializer(allowed_msgpack_modules=...)` listing the project's models and enums.
+- **Selected option:** (c). Ranges (`langgraph-checkpoint-sqlite>=3.1,<4`, `typer>=0.27,<1`, `rich>=15,<16`) follow ADR-010 and were taken from the versions installed and exercised on 2026-10-09. The allow-list is built from the project's own packages, so a tampered checkpoint cannot instantiate other classes. A test asserts a full run round-trips with no unregistered-type warning.
+- **Reason:** the maintained saver and a closed codec; no new code path to secure.
+- **Trade-offs:** a model added outside the scanned packages would be refused on resume (the failure is loud, not silent).
+- **Date:** 2026-10-09
+- **Status:** Accepted
+
+## ADR-085 - Offline replay is explicit, labelled, rules-driven, and lives in `scripts/`
+- **Context:** the P25 validation run must work on cassettes with no network and no key, but `tests/cassettes` states that no production package may import it (a replayed response must not be reportable as live), and the executor needs a model.
+- **Options considered:** (a) import the cassette engine from `graph/`; (b) record model outputs and replay them; (c) pool the cassettes in `scripts/offline_replay.py`, drive the executor with a rules-only driver, and label the mode everywhere.
+- **Selected option:** (c). `--live` or `--offline-replay` must be chosen (no default touches the network); the mode is stored in the state, printed on the summary banner and in the trace; the rules driver (`agent/rule_reasoner.py`) uses only values the plan holds and abandons what it cannot form arguments for; failure-path cassettes are excluded by name; unrecorded requests behave like an unreachable network and are listed.
+- **Reason:** replay stays out of the library layers; there are no recorded model outputs to replay (that would be fabrication); the run shows what the system does with no model rather than pretending.
+- **Trade-offs:** replay needs a source checkout; recordings are single-use per process; rule-driven steps are shallow (TD-140).
+- **Date:** 2026-10-09
+- **Status:** Accepted
+
+## ADR-086 - A placeholder returns a disclosure and nothing else; verification has three states
+- **Context:** the skeleton wires nodes whose implementation is later (P27-P41). CLAUDE.md §0.2 forbids fake results; a pass-through that returned `passed` would be one.
+- **Options considered:** (a) leave the nodes out until built; (b) pass-throughs that return neutral values; (c) pass-throughs that return only a `not_yet_implemented` `DegradationNote`, and a `verification_status` of `not_run | passed | failed`.
+- **Selected option:** (c). `PLACEHOLDERS` is the single table (node, replacing prompt, debt id, affected section); a test checks every placeholder is a node and is in the debt register. The router corrects only on `failed`, so `not_run` reports without pointless loops.
+- **Reason:** the topology, routing, bounds and trace are exercised end to end now, and no stage can be mistaken for done.
+- **Trade-offs:** every run carries seven disclosure notes until the stages exist.
+- **Date:** 2026-10-09
+- **Status:** Accepted
+
+## ADR-087 - Degradation is always disclosed, and progress is never reset
+- **Context:** wiring the graph exposed three defects: a replan could leave a step whose only tools were unregistered (invalid plan), a replan removed a failed step a finished step depended on (invalid plan), and an invalid revised plan was planned again from scratch, resetting finished steps to pending.
+- **Options considered:** patch each locally; or state the rules.
+- **Selected option:** rules: (1) `Planner.replan` drops candidates that are not registered and keeps, unchanged, a failed step a finished step depends on; (2) the validator skips steps already run; (3) an invalid plan after any step has run degrades instead of re-planning; (4) a planner re-entry sets a status only for step ids that have none; (5) every degrade writes a `stopped_early` note, with or without an uncovered section; a failed step's recorded error is the cause of its section's gap note.
+- **Reason:** a run must terminate with its history intact and its losses stated.
+- **Trade-offs:** a mid-run plan fault ends research early rather than trying again (TD-131 revisits with P26).
+- **Date:** 2026-10-09
+- **Status:** Accepted
+
 ## ADR template
 ADR ID · Decision · Context · Options considered · Selected option · Reason · Trade-offs · Consequences · Date · Status

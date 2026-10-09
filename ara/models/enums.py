@@ -385,6 +385,10 @@ class SpanKind(StrEnum):
     """A loop guard acted (P24): a duplicate call blocked, a replan requested, a premature finish
     turned back (PRD §56, §57). Separate from ``tool_call`` so a blocked call, which never reached
     a tool, is not counted as one by the tool-efficiency metric (AB-1)."""
+    NODE = "node"
+    """One visit to a graph node that has no kind of its own (P25): the step selector, the executor
+    wrapper and the gap checker. The executor's own ``step`` spans nest inside it, so a metric that
+    counts steps is not doubled by the wrapper."""
     MEMORY_READ = "memory_read"
     MEMORY_WRITE = "memory_write"
     EVIDENCE = "evidence"

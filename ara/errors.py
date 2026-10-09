@@ -38,6 +38,7 @@ __all__ = [
     "EntityNotFoundError",
     "EvaluationError",
     "FilingNotFoundError",
+    "GraphStateError",
     "InvalidRequestError",
     "LLMAuthError",
     "LLMError",
@@ -499,6 +500,17 @@ class PrematureTerminationError(AraError):
     """
 
     error_class = ErrorClass.REASONING
+
+
+class GraphStateError(AraError):
+    """A graph node ran without the state an earlier node should have produced (P25).
+
+    A wiring defect, not a data problem: the Blueprint §2 edges guarantee the order, so this means a
+    node was added or re-ordered without its producer. Classed ``PERMANENT``: retrying the same
+    graph cannot help.
+    """
+
+    error_class = ErrorClass.PERMANENT
 
 
 class EvaluationError(AraError):

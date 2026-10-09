@@ -38,6 +38,7 @@ from agent.plan_models import (
     PlanResult,
     PrunedStep,
     ReplanResult,
+    ToolCatalog,
     ValidationReport,
 )
 from agent.plan_quality import assess_plan
@@ -129,6 +130,12 @@ class _Attempt:
     tokens: int = 0
     provider: str | None = None
     model: str | None = None
+
+
+def _registered(catalog: ToolCatalog, name: str) -> bool:
+    """Return True when ``name`` is wired in this run (an open circuit is demoted, not removed)."""
+    info = catalog.tools.get(name)
+    return info is not None and info.available
 
 
 class Planner:
@@ -325,6 +332,13 @@ class Planner:
             ]
         return fitted, [*flags, *f2, *f3, *f4, *f5, *extra], list(pruned)
 
+    # ------------------------------------------------------------------ validate
+    def validate(
+        self, plan: ResearchPlan, ctx: PlanContext, *, done: frozenset[str] = frozenset()
+    ) -> ValidationReport:
+        """Validate ``plan`` against ``ctx`` with this planner's policy (the validator node)."""
+        return validate_plan(plan, ctx, self._cfg, self._recall, done=done)
+
     # ------------------------------------------------------------------ replan
     def replan(
         self,
@@ -340,9 +354,10 @@ class Planner:
 
         Steps whose status is done, satisfied by memory, skipped or in progress are kept exactly,
         in the same order. A pending or failed step loses the tools that already failed for it
-        (read from ``state['tool_calls']``) and is removed if none remains; ``drop`` removes steps
-        on request; ``add_steps`` are inserted before the report step. Policy, hints, circuit
-        states, memory and the *remaining* call budget are then re-applied.
+        (read from ``state['tool_calls']``) and any tool that is not registered, and is removed if
+        none remains (kept unchanged, as history, when a finished step depends on it); ``drop``
+        removes steps on request; ``add_steps`` are inserted before the report step. Policy, hints,
+        circuit states, memory and the *remaining* call budget are then re-applied.
 
         Raises:
             PlanningError: ``state`` holds no plan, or the revision altered a completed step (a
@@ -361,6 +376,9 @@ class Planner:
             if call.step_id and call.result.status is ToolStatus.ERROR:
                 failed.setdefault(call.step_id, set()).add(call.tool)
 
+        # A finished step may depend on one that failed: that one is history and cannot be removed.
+        held = {d for s in old.steps if s.step_id in frozen for d in s.depends_on}
+        exhausted: set[str] = set()
         kept: list[PlanStep] = []
         removed: list[str] = []
         changed: list[str] = []
@@ -372,19 +390,31 @@ class Planner:
                 removed.append(step.step_id)
             else:
                 tried = failed.get(step.step_id, set())
-                left = tuple(t for t in step.tool_candidates if t not in tried)
+                left = tuple(
+                    t
+                    for t in step.tool_candidates
+                    if t not in tried and _registered(ctx.catalog, t)
+                )
                 if not left:
-                    removed.append(step.step_id)
+                    if step.step_id in held:
+                        kept.append(step)
+                        exhausted.add(step.step_id)
+                    else:
+                        removed.append(step.step_id)
+                    gone = sorted(set(step.tool_candidates) - tried)
                     for section in step.target_sections:
                         lost.setdefault(
                             section,
-                            f"every tool for {step.step_id} failed ({', '.join(sorted(tried))})",
+                            f"no usable tool is left for {step.step_id} (failed: "
+                            f"{', '.join(sorted(tried)) or 'none'}; unavailable: "
+                            f"{', '.join(gone) or 'none'})",
                         )
                 elif left != step.tool_candidates:
                     kept.append(step.model_copy(update={"tool_candidates": left}))
                     changed.append(step.step_id)
                 else:
                     kept.append(step)
+        frozen, done = frozen | exhausted, done | exhausted
         added = [s.step_id for s in add_steps]
         report_at = next((i for i, s in enumerate(kept) if is_report_step(s, self._cfg)), len(kept))
         kept[report_at:report_at] = list(add_steps)

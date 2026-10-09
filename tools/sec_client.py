@@ -344,6 +344,13 @@ class EdgarClient:
             context={"ticker": wanted},
         )
 
+    async def tickers(self) -> dict[str, CompanyRef]:
+        """Return the SEC ticker registry (ticker to registrant), cached like ``resolve_ticker``.
+
+        The public form of the lookup table the query analyzer builds its entity resolver from.
+        """
+        return await self._ticker_map()
+
     async def _ticker_map(self) -> dict[str, CompanyRef]:
         """Return ticker → registrant, from memory, the cache, or SEC (in that order)."""
         now = self._clock.monotonic()

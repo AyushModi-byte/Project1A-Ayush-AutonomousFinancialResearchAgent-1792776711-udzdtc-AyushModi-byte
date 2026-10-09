@@ -327,3 +327,19 @@ against primary sources before being admitted (CLAUDE.md section 0.4; Error Audi
 * **Internal point worth recording (our own design, not the source):** a blocked duplicate is not a tool
   call, so it is traced as a `guard` span (ADR-081); otherwise AB-1 tool-call counts would be inflated.
 
+## P25 verification note (graph assembly)
+* **LangGraph API checked against the installed package** (`langgraph` 1.2.12, `langgraph-checkpoint-sqlite`
+  3.1.1), not the source sample: `StateGraph` over a `TypedDict` with `Annotated` reducers, `interrupt` /
+  `Command(resume=...)`, `AsyncSqliteSaver`, conditional edges naming every target. The source's sample graph
+  (`planner -> executor -> synthesizer -> verifier -> reporter`) was used only as the skeleton, as Blueprint §2
+  directs. Checked behaviours: reducers run on resume, an interrupt closes cleanly and resumes with the answer,
+  Pydantic models, tuples and frozensets round-trip through the checkpoint (tuples come back as lists, which the
+  reducers accept), and an unregistered type in a checkpoint is warned about by default.
+* **Defects found in earlier prompts by wiring them together (fixed, regression-tested):** `Planner.replan` left a
+  step whose only remaining tools were unregistered (invalid plan) and removed a failed step a finished step
+  depended on (invalid plan); the validator checked tool availability on steps that had already run. None changes a
+  claim in the source document; all are our own code (ADR-087).
+* **Internal naming trap, recorded:** the central redaction filter masks any log or span attribute whose name
+  contains `key` or `token`; the graph's first log field (`keys`) and span attribute (`tokens_spent`) were
+  redacted to `***REDACTED***`. Renamed (`changed`, `model_usage`), and a test pins the delta log's content.
+

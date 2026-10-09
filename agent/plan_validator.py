@@ -201,7 +201,7 @@ def validate_plan(
         done: Steps already executed (a replan): their calls are spent and not counted again.
     """
     issues: list[ValidationIssue] = []
-    issues += _check_tools(plan, ctx)
+    issues += _check_tools(plan, ctx, done)
     issues += _check_budget(plan, ctx, done)
     issues += _check_report_and_coverage(plan, ctx, config)
     issues += _check_memory(plan, ctx, substitution)
@@ -210,9 +210,13 @@ def validate_plan(
     return ValidationReport(issues=tuple(issues))
 
 
-def _check_tools(plan: ResearchPlan, ctx: PlanContext) -> list[ValidationIssue]:
+def _check_tools(
+    plan: ResearchPlan, ctx: PlanContext, done: frozenset[str] = frozenset()
+) -> list[ValidationIssue]:
     out: list[ValidationIssue] = []
     for step in plan.steps:
+        if step.step_id in done:
+            continue  # already run: what its tools are now no longer matters
         unknown = [t for t in step.tool_candidates if not ctx.catalog.knows(t)]
         for tool in unknown:
             out.append(

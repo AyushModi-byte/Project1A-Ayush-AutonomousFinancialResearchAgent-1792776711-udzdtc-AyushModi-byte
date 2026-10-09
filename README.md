@@ -44,6 +44,7 @@ FACT / CALCULATION / INTERPRETATION / UNCERTAINTY.
 | `docs/disambiguation.md` | Ask-or-assume decision, assumption packs, edge-case policies (private company, recent IPO, thin history, rapid change, incomplete data), the verified-facts history hook, and the generated Challenge 6 document |
 | `docs/planner.md` | The planner: context, model plan with repair and a disclosed default, validation and PRD §20 lint, memory-aware steps, budget pruning, replan, AB-3 data |
 | `docs/executor.md` | The executor: bounded ReAct loop, strict intent parser, memory-first calls, circular-reasoning / premature-termination / budget guards, coverage checklist, GUARD spans |
+| `docs/graph.md` | The research graph (diagram, routing and the bound on every cycle, checkpoint and resume, the clarification interrupt), the `ara` command line, offline replay, and what is still a placeholder |
 | `docs/schemas/` | Generated JSON Schema per model |
 | `docs/DECISIONS.md` | Architecture Decision Records |
 | `docs/REQUIREMENT_TRACEABILITY.md` | Requirement → component → file → test → status |
@@ -107,6 +108,22 @@ python scripts/verify_quotas.py                   # offline: key presence only, 
 Tavily and Groq report real remaining quota; Gemini and FMP expose none, so the budget governor
 counts those locally.
 
+## Running a research request
+
+```bash
+# On recorded data: no network, no API key (needs this source checkout)
+ara research "Create a comprehensive profile of Microsoft Corporation including business overview, financial summary, key executives, and recent developments." --offline-replay
+
+# On real providers (needs GOOGLE_API_KEY or GROQ_API_KEY; spends free-tier quota)
+ara research "..." --live --urgency urgent --format executive_brief
+ara resume <session_id> --output-dir results/runs/<session_id> --live
+```
+
+Exactly one of `--live` / `--offline-replay` is required: nothing defaults to the network. A run writes
+`run_summary.md`, `final_state.json`, `traces/<trace_id>.jsonl`, `run.log` and `checkpoints.sqlite` to
+`--output-dir` (default `results/runs/<session_id>`). **At this stage the output is a run summary, not a research
+report**: synthesis, verification and report writing are placeholders that say so (`docs/graph.md`).
+
 ## Make targets
 | Target | What it runs |
 |---|---|
@@ -145,6 +162,9 @@ choice can change without touching code:
 | `config/error_audit_corrections.yaml` | The Error Audit's findings as data: wrong value, correct value, evidence, guard |
 | `tools/manifest.yaml` | Per-tool operational settings: `enabled`, `unlock_after`, fallback chain, provider, cache class, timeout, quota cost |
 | `config/faults.yaml` | Failure-injection profiles (`off`, `baseline`, `challenge_8`, plus single-kind profiles) |
+| `config/graph.yaml` | Bounds on every cycle in the graph, the recursion ceiling, and output file names |
+| `config/rule_reasoner.yaml` | Argument templates for the rules-only step driver used when no model is available |
+| `config/offline_replay.yaml` | Failure-path cassettes the offline replay never serves |
 
 A `null` quota in `budgets.yaml` means "the provider does not publish this number", never
 "unlimited". A `null` lifetime in `ttl.yaml` means "never cache this", which is how local

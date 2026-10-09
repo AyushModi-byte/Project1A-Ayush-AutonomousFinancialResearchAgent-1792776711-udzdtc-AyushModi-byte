@@ -253,3 +253,45 @@ async def test_the_replan_result_round_trips_through_json() -> None:
     out = pl.replan(state(plan, statuses(plan)), ctx, reason="r", trigger="t")
     assert ReplanResult.model_validate_json(out.model_dump_json()) == out
     _ = (PlanStep, budgets)
+
+
+# ---------------------------------------- tools that are not registered, and history (P25 findings)
+async def test_a_candidate_that_is_not_registered_is_dropped_from_a_pending_step() -> None:
+    _, _, ctx = await context(MSFT, cat=catalog(unavailable=("vector_db_search",)))
+    pl = planner(None)
+    plan = (await pl.plan(ctx)).plan
+    probe = plan.steps[0].model_copy(update={"tool_candidates": ("web_search", "vector_db_search")})
+    steps = (probe, *plan.steps[1:])
+    revised = plan.model_copy(update={"steps": steps})
+    out = pl.replan(state(revised, statuses(revised)), ctx, reason="r", trigger="t")
+    assert out.plan.step(probe.step_id).tool_candidates == ("web_search",)
+    assert probe.step_id in out.revision.steps_changed
+
+
+async def test_a_step_left_with_only_unregistered_tools_is_removed_not_left_invalid() -> None:
+    _, _, ctx = await context(MSFT, cat=catalog(unavailable=("vector_db_search",)))
+    pl = planner(None)
+    plan = (await pl.plan(ctx)).plan
+    probe = plan.steps[0].model_copy(update={"tool_candidates": ("web_search", "vector_db_search")})
+    revised = plan.model_copy(update={"steps": (probe, *plan.steps[1:])})
+    calls = (call("c1", probe.step_id, "web_search"),)
+    status = statuses(revised, **{probe.step_id: StepStatus.FAILED})
+    out = pl.replan(state(revised, status, calls), ctx, reason="r", trigger="t")
+    assert probe.step_id in out.revision.steps_removed
+    assert out.report.ok
+
+
+async def test_a_failed_step_that_a_finished_step_depends_on_stays_in_the_plan_as_history() -> None:
+    pl, ctx, plan = await setup()
+    first, second = plan.steps[0], plan.steps[1]
+    failing = first.model_copy(update={"tool_candidates": ("web_search",)})
+    skipped = second.model_copy(update={"depends_on": (failing.step_id,)})
+    revised = plan.model_copy(update={"steps": (failing, skipped, *plan.steps[2:])})
+    status = statuses(revised, **{failing.step_id: StepStatus.FAILED})
+    status[skipped.step_id] = StepStatus.SKIPPED
+    calls = (call("c1", failing.step_id, "web_search"),)  # its only tool failed
+    out = pl.replan(state(revised, status, calls), ctx, reason="r", trigger="t")
+    assert out.plan.step(failing.step_id) == failing  # kept exactly, so the SKIPPED step is valid
+    assert out.plan.step(skipped.step_id) == skipped
+    assert failing.step_id not in out.revision.steps_removed
+    assert failing.step_id in out.delta.kept
