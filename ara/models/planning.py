@@ -26,6 +26,7 @@ __all__ = [
     "Budgets",
     "Clarification",
     "Interpretation",
+    "PlanGap",
     "PlanRevision",
     "PlanStep",
     "QueryProfile",
@@ -223,10 +224,16 @@ class PlanStep(AraModel):
     depends_on: tuple[str, ...] = ()
     success_criteria: str = Field(min_length=1, max_length=500)
     priority: int = Field(ge=1, le=5)
+    """1 is the most important step and 5 the least; budget pruning removes 5s first (P23)."""
     est_calls: int = Field(ge=1, le=20)
     satisfiable_from_memory: bool = False
     memory_rationale: str | None = Field(default=None, max_length=500)
     target_sections: tuple[str, ...] = ()
+    tool_rationale: str | None = Field(default=None, max_length=300)
+    """Why the primary tool was chosen over the alternatives (PRD §20); required to justify a
+    web search for numbers a structured tool could supply."""
+    subject_tickers: tuple[str, ...] = ()
+    """Companies the step is about, so memory can be matched to the step (P23)."""
 
     @model_validator(mode="after")
     def _check_memory_rationale(self) -> Self:
@@ -250,12 +257,21 @@ class PlanRevision(AraModel):
     revised_at: datetime
     steps_added: tuple[str, ...] = ()
     steps_removed: tuple[str, ...] = ()
+    steps_changed: tuple[str, ...] = ()
+    """Steps kept but altered (for example a tool dropped from the candidates)."""
 
     @field_validator("revised_at")
     @classmethod
     def _utc_revised_at(cls, value: datetime) -> datetime:
         """Require an aware UTC timestamp."""
         return _utc(value)
+
+
+class PlanGap(AraModel):
+    """A report section the plan knowingly does not produce, and why (PRD §16)."""
+
+    section: str = Field(min_length=1, max_length=60)
+    reason: str = Field(min_length=1, max_length=400)
 
 
 class ResearchPlan(AraModel):
@@ -272,6 +288,8 @@ class ResearchPlan(AraModel):
     created_at: datetime
     rationale: str = Field(min_length=1, max_length=2000)
     est_total_calls: int = Field(ge=1)
+    gaps: tuple[PlanGap, ...] = ()
+    """Template sections declared as not covered, so coverage is disclosed, not silent."""
 
     @field_validator("created_at")
     @classmethod

@@ -129,6 +129,10 @@ class MemoryHit(AraModel):
     verified: bool = False
     effective_confidence: float | None = Field(default=None, ge=0.0, le=1.0)
     """Stored confidence decayed by the record's age (PRD §24)."""
+    held_confidence: float | None = Field(default=None, ge=0.0, le=1.0)
+    """Stored confidence decayed by how long ago the record was *written*: the figure a
+    substitute for a tool call is judged on (ADR-067), set by planning-time recall so the
+    planner applies the same rule the runtime will."""
 
 
 class Hint(AraModel):

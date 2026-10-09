@@ -42,6 +42,7 @@ FACT / CALCULATION / INTERPRETATION / UNCERTAINTY.
 | `docs/memory_episodic.md` | Episodic memory: episodes and notable events, rule-derived lessons with support, compaction, ranked strategy hints and the planner-facing ordering functions |
 | `docs/query_analysis.md` | Query analysis: request intake and depth-scaled budgets, the model-proposes / SEC-table-disposes pipeline, entity resolution, ambiguity scoring, temporal sensitivity, flags and known limits |
 | `docs/disambiguation.md` | Ask-or-assume decision, assumption packs, edge-case policies (private company, recent IPO, thin history, rapid change, incomplete data), the verified-facts history hook, and the generated Challenge 6 document |
+| `docs/planner.md` | The planner: context, model plan with repair and a disclosed default, validation and PRD §20 lint, memory-aware steps, budget pruning, replan, AB-3 data |
 | `docs/schemas/` | Generated JSON Schema per model |
 | `docs/DECISIONS.md` | Architecture Decision Records |
 | `docs/REQUIREMENT_TRACEABILITY.md` | Requirement → component → file → test → status |

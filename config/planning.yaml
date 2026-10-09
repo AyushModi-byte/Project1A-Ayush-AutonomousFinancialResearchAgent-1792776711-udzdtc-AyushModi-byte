@@ -1,0 +1,151 @@
+# Planner policy (P23; PRD §16, §20, FR-001, AB-3).
+#
+# Reviewed data, not measurements. It decides three things the planner and its validator need:
+#   * which report template a request is planned against, and which tools can produce which section;
+#   * the DEFAULT plan recipes, used when no valid model plan can be obtained (disclosed fallback);
+#   * the thresholds of the PRD §20 lint rules.
+# Tool ids are checked against tools/manifest.yaml at load. Priority 1 is the most important step,
+# 5 the least; budget pruning removes the highest numbers first.
+
+version: 1
+
+templates:
+  by_query_type:
+    company_profile: company_profile
+    earnings: earnings_analysis
+    risk: risk_assessment
+    comparison: comparison
+    contradiction_investigation: investigation
+    ambiguous_market: disambiguated_analysis
+    memory_synthesis: sector_thematic
+    full_report: full_report
+  # A non-default format plans against its own (shorter) template instead.
+  by_format:
+    executive_brief: executive_brief
+    data_table: data_table
+    risk_alert: risk_alert
+
+# Sections written by the report step itself from run state (no research step produces them).
+report_composed:
+  - executive_summary
+  - scope_and_assumptions
+  - research_methodology
+  - outlook_scenarios
+  - data_limitations
+  - sources
+  - confidence_and_verification
+
+# Which tools can produce the content of a research section. A step that targets a section is
+# counted as covering it only if one of its candidate tools is listed here.
+section_producers:
+  company_overview: [company_profile, financial_data_api, web_search, vector_db_search]
+  financial_analysis: [financial_data_api, sec_filing_search, earnings_transcript, calculation_engine, vector_db_search]
+  key_developments: [news_sentiment, web_search, earnings_transcript, vector_db_search]
+  risk_assessment: [sec_filing_search, news_sentiment, web_search, financial_data_api, earnings_transcript, vector_db_search]
+  competitive_position: [peer_comparison, web_search, vector_db_search]
+  cross_source_findings: [fact_checker, news_sentiment, web_search, vector_db_search]
+  quantitative_analysis: [calculation_engine, peer_comparison, financial_data_api, vector_db_search]
+
+# ------------------------------------------------------------------------------------ lint (PRD §20)
+lint:
+  # (2) structured over unstructured: a web-first step for numbers a structured tool supplies.
+  structured_numeric_keywords: [revenue, margin, eps, earnings per share, cash flow, balance sheet, income statement, ratio, growth rate, market cap, debt, ebitda, net income, operating income]
+  structured_tools: [financial_data_api, sec_filing_search]
+  web_tools: [web_search]
+  # (3) right granularity: pulling one ratio when the full statements are needed.
+  single_metric_phrases: ["only the", "just the", "single ratio", "one ratio", "a single metric"]
+  # (4) verify critical numerics with an independent source.
+  verification_tools: [fact_checker]
+  # web over-reliance: share of research steps whose primary tool is a web tool.
+  web_overreliance_share: 0.5
+  # redundant calls: two steps with the same primary tool and objectives this similar.
+  near_duplicate_similarity: 0.8
+  # tool_candidates should hold the primary plus at least this many usable alternatives.
+  min_candidates: 2
+
+# The tool of the step that composes the report (always the last step).
+report_tool: report_generator
+
+# A default plan expands a per-company recipe step for at most this many companies.
+max_entities: 8
+
+# ------------------------------------------------------------------------------------ recipes
+# A step is expanded once per company when scope is per_entity, else once. {company} is the
+# company's name. `after` names earlier recipe ids; an `after` on a per-company recipe from a
+# per-company step means the same company, otherwise all of them.
+recipes:
+  company_profile:
+    - {id: profile, scope: per_entity, objective: "Establish {company}'s business overview, segments, key executives and leadership", tools: [company_profile, sec_filing_search, web_search], expected: "Company profile with sourced identity, business description, segments and executives", success: "Business overview, segments and named executives are each present with a source and an as-of date", priority: 1, calls: 2, sections: [company_overview]}
+    - {id: financials, scope: per_entity, objective: "Retrieve {company}'s financial statements and headline metrics for the latest annual and quarterly periods", tools: [financial_data_api, sec_filing_search, web_search], expected: "Income statement, balance sheet and cash-flow figures with periods and units", success: "Revenue, operating income, net income and cash flow are present for the latest periods with sources", priority: 1, calls: 2, sections: [financial_analysis], rationale: "Full statements from the structured tool are cheaper and more reliable than web pages"}
+    - {id: developments, scope: per_entity, objective: "Find {company}'s recent developments and news with dates", tools: [news_sentiment, web_search, vector_db_search], expected: "Dated recent developments with sources and sentiment", success: "At least three dated developments from distinct sources", priority: 2, calls: 2, sections: [key_developments]}
+    - {id: verify, scope: once, objective: "Verify the headline figures against an independent source", tools: [fact_checker, financial_data_api], expected: "Verdicts on the headline figures", success: "Each headline figure verified, contradicted or marked unverifiable", priority: 3, calls: 1, after: [financials], sections: []}
+  earnings:
+    - {id: results, scope: per_entity, objective: "Retrieve {company}'s most recent quarterly results (revenue, EPS, margins) with prior-period comparatives", tools: [financial_data_api, sec_filing_search, web_search], expected: "Reported quarterly figures with periods and units", success: "Revenue, EPS and operating margin for the latest quarter and the prior-year quarter", priority: 1, calls: 2, sections: [financial_analysis], rationale: "Reported figures come from structured data and filings"}
+    - {id: consensus, scope: per_entity, objective: "Retrieve analyst consensus estimates for {company}'s most recent quarter", tools: [financial_data_api, web_search], expected: "Consensus revenue and EPS with the source and date, or a disclosed absence", success: "Consensus figures with a source, or an explicit statement that none was available", priority: 1, calls: 1, sections: [quantitative_analysis], rationale: "Consensus is not in filings; the structured estimates endpoint first, then the web"}
+    - {id: call, scope: per_entity, objective: "Analyse {company}'s latest earnings call for guidance and management commentary", tools: [earnings_transcript, sec_filing_search, web_search], expected: "Key takeaways and forward guidance from the call", success: "Guidance items and management commentary extracted with quotations", priority: 1, calls: 2, sections: [key_developments]}
+    - {id: reaction, scope: per_entity, objective: "Gather market and press reaction to {company}'s results", tools: [news_sentiment, web_search], expected: "Dated coverage with sentiment", success: "At least three dated articles with sentiment", priority: 3, calls: 1, sections: [key_developments]}
+    - {id: beat_miss, scope: per_entity, objective: "Compute {company}'s beats and misses against consensus", tools: [calculation_engine], expected: "Surprise percentages with the formula and inputs", success: "Each metric has a computed surprise with its inputs recorded", priority: 1, calls: 1, after: [results, consensus], sections: [quantitative_analysis]}
+    - {id: verify, scope: once, objective: "Verify the reported figures against an independent source", tools: [fact_checker, financial_data_api], expected: "Verdicts on the reported figures", success: "Each reported figure verified or flagged", priority: 3, calls: 1, after: [results], sections: []}
+  risk:
+    - {id: risk_factors, scope: per_entity, objective: "Extract and categorise the risk factors in {company}'s latest annual report", tools: [sec_filing_search, web_search], expected: "Risk factors by category with filing references", success: "Financial, operational, regulatory and competitive risks each have items mapped to the filing", priority: 1, calls: 2, sections: [risk_assessment]}
+    - {id: financial_risk, scope: per_entity, objective: "Quantify {company}'s financial risk from its statements (leverage, liquidity, cash flow)", tools: [financial_data_api, sec_filing_search], expected: "Leverage, liquidity and cash-flow figures with periods", success: "Debt, cash and cash-flow figures are present for the latest periods", priority: 1, calls: 2, sections: [risk_assessment, financial_analysis], rationale: "Risk quantification needs the statements, which the structured tool returns whole"}
+    - {id: current_news, scope: per_entity, objective: "Find current news that bears on {company}'s risks", tools: [news_sentiment, web_search], expected: "Dated news items tagged by risk category", success: "Recent items for the regulatory, operational and competitive categories", priority: 2, calls: 2, sections: [key_developments, risk_assessment]}
+    - {id: commentary, scope: per_entity, objective: "Review management's risk commentary in {company}'s latest earnings call", tools: [earnings_transcript, web_search], expected: "Management statements on risks and outlook", success: "Quoted management statements on at least two risk areas", priority: 2, calls: 1, sections: [risk_assessment]}
+    - {id: competition, scope: per_entity, objective: "Assess {company}'s competitive position and pressure", tools: [web_search, peer_comparison], expected: "Named competitors and the nature of the pressure", success: "Competitors named with sources", priority: 3, calls: 2, sections: [competitive_position]}
+    - {id: quantify, scope: per_entity, objective: "Quantify {company}'s risks where the data allows", tools: [calculation_engine], expected: "Computed risk indicators with inputs", success: "Ratios computed from the retrieved statements with inputs recorded", priority: 2, calls: 1, after: [financial_risk], sections: [quantitative_analysis]}
+    - {id: verify, scope: once, objective: "Verify the quantified risk figures against an independent source", tools: [fact_checker, financial_data_api], expected: "Verdicts on the figures", success: "Each figure verified or flagged", priority: 3, calls: 1, after: [financial_risk], sections: []}
+  comparison:
+    - {id: profile, scope: per_entity, objective: "Establish {company}'s business overview and how it reports the segments being compared", tools: [company_profile, sec_filing_search, web_search], expected: "Profile and segment reporting structure", success: "Segment definitions and reporting structure are stated with sources", priority: 2, calls: 1, sections: [company_overview]}
+    - {id: financials, scope: per_entity, objective: "Retrieve {company}'s revenue, growth and margins for the segments being compared", tools: [financial_data_api, sec_filing_search, web_search], expected: "Segment and consolidated figures with periods and units", success: "Revenue, growth and operating margin for each comparable segment, with definitions noted", priority: 1, calls: 2, sections: [financial_analysis], rationale: "Segment figures come from filings and structured data; definitions differ across companies"}
+    - {id: filings, scope: per_entity, objective: "Extract {company}'s segment disclosures from its latest annual report", tools: [sec_filing_search, financial_data_api], expected: "Segment note figures with filing references", success: "Segment figures cited to filing sections", priority: 1, calls: 2, sections: [financial_analysis]}
+    - {id: calls, scope: per_entity, objective: "Review {company}'s earnings-call commentary on the segments", tools: [earnings_transcript, web_search], expected: "Management commentary on segment performance", success: "Quoted commentary per segment", priority: 3, calls: 1, sections: [key_developments]}
+    - {id: market_share, scope: once, objective: "Find third-party market-share estimates for the segments", tools: [web_search, vector_db_search], expected: "Market-share figures with sources, or a disclosed absence", success: "A cited third-party figure per segment or an explicit statement that none was found", priority: 2, calls: 2, sections: [competitive_position], rationale: "Market share is not reported in filings; only third-party sources exist"}
+    - {id: peers, scope: once, objective: "Build the peer comparison matrix", tools: [peer_comparison, financial_data_api], expected: "Ranked comparison matrix", success: "Matrix with comparability caveats", priority: 1, calls: 2, after: [financials], sections: [competitive_position, quantitative_analysis]}
+    - {id: calc, scope: once, objective: "Compute growth and margin comparisons", tools: [calculation_engine], expected: "Computed comparisons with inputs", success: "Growth rates and margins computed with inputs recorded", priority: 1, calls: 1, after: [financials], sections: [quantitative_analysis]}
+    - {id: verify, scope: once, objective: "Verify the key compared figures", tools: [fact_checker, financial_data_api], expected: "Verdicts on key figures", success: "Each key figure verified or flagged", priority: 3, calls: 1, after: [calc], sections: []}
+  contradiction_investigation:
+    - {id: recall, scope: once, objective: "Check memory for earlier research on the subject", tools: [vector_db_search], expected: "Stored findings with their original sources", success: "Prior findings listed with provenance, or none found", priority: 2, calls: 1, sections: []}
+    - {id: profile, scope: per_entity, objective: "Establish {company}'s business and context", tools: [company_profile, sec_filing_search, web_search], expected: "Company profile", success: "Business description with source", priority: 2, calls: 1, sections: []}
+    - {id: financials, scope: per_entity, objective: "Retrieve {company}'s reported financial performance and growth", tools: [financial_data_api, sec_filing_search, web_search], expected: "Statements and growth figures", success: "Revenue, margin and cash-flow trends with sources", priority: 1, calls: 2, sections: [financial_analysis], rationale: "The claim being tested is about reported results, which come from filings and structured data"}
+    - {id: news, scope: per_entity, objective: "Collect the news and sentiment behind the contradicting narrative about {company}", tools: [news_sentiment, web_search], expected: "Dated articles with sentiment and source tier", success: "Articles from at least three sources with their reliability tiers", priority: 1, calls: 2, sections: [key_developments]}
+    - {id: filings, scope: per_entity, objective: "Check {company}'s filings for disclosures that explain the gap between narrative and results", tools: [sec_filing_search, earnings_transcript], expected: "Disclosures and management explanations", success: "Relevant disclosures cited to filing sections", priority: 2, calls: 2, sections: [key_developments]}
+    - {id: calc, scope: per_entity, objective: "Compute the growth and profitability measures behind the comparison", tools: [calculation_engine], expected: "Computed measures with inputs", success: "Growth and margin measures computed with inputs recorded", priority: 2, calls: 1, after: [financials], sections: [quantitative_analysis]}
+    - {id: peers, scope: once, objective: "Compare the company's growth and margins with its peers to test whether the 'struggling' narrative is company-specific", tools: [peer_comparison, financial_data_api], expected: "Peer-relative growth and margins", success: "The company is placed against peers on growth and margin with caveats", priority: 3, calls: 2, after: [financials], sections: [competitive_position]}
+    - {id: crosscheck, scope: once, objective: "Verify the competing claims against independent sources and classify each conflict", tools: [fact_checker, news_sentiment, vector_db_search], expected: "Verdicts and a conflict classification", success: "Each competing claim has a verdict and a stated cause for any disagreement", priority: 1, calls: 3, after: [financials, news], sections: [cross_source_findings]}
+  ambiguous_market:
+    - {id: profile, scope: per_entity, objective: "Establish {company}'s business profile", tools: [company_profile, sec_filing_search], expected: "Company profile", success: "Business description with source", priority: 3, calls: 1, sections: [company_overview]}
+    - {id: financials, scope: per_entity, objective: "Retrieve {company}'s latest reported results and key metrics", tools: [financial_data_api, sec_filing_search], expected: "Reported figures with periods", success: "Latest-quarter revenue, earnings and key ratios with sources", priority: 1, calls: 2, sections: [financial_analysis], rationale: "Reported results come from structured data and filings"}
+    - {id: calls, scope: per_entity, objective: "Review {company}'s latest earnings-call commentary", tools: [earnings_transcript, web_search], expected: "Management commentary and guidance", success: "Quoted commentary on the themes in scope", priority: 3, calls: 1, sections: [key_developments]}
+    - {id: news, scope: once, objective: "Collect recent news and sentiment on the subject", tools: [news_sentiment, web_search], expected: "Dated news with sentiment", success: "Recent items from several sources, each dated", priority: 1, calls: 2, sections: [key_developments]}
+    - {id: regulatory, scope: once, objective: "Find regulatory and rate developments bearing on the subject", tools: [web_search, news_sentiment], expected: "Dated regulatory and rate developments", success: "Items from primary or high-tier sources where available", priority: 2, calls: 2, sections: [risk_assessment]}
+    - {id: verify, scope: once, objective: "Verify the headline figures", tools: [fact_checker, financial_data_api], expected: "Verdicts on headline figures", success: "Each headline figure verified or flagged", priority: 3, calls: 1, after: [financials], sections: []}
+  memory_synthesis:
+    - {id: recall_companies, scope: once, objective: "Retrieve what memory holds about the previously researched companies' business and financials", tools: [vector_db_search, web_search], expected: "Stored findings per company with original sources", success: "Findings for at least three companies, each with its original citation", priority: 1, calls: 2, sections: [financial_analysis, competitive_position], rationale: "The request is about earlier research, which lives in memory"}
+    - {id: recall_risks, scope: once, objective: "Retrieve stored risk factors and outlook statements across the companies", tools: [vector_db_search, web_search], expected: "Stored risk and outlook findings with sources", success: "Risk and outlook passages per company with citations", priority: 1, calls: 2, sections: [risk_assessment, key_developments]}
+    - {id: supplement, scope: once, objective: "Supplement the stored findings with current sector developments", tools: [web_search, news_sentiment], expected: "Dated sector developments", success: "Current items that confirm or qualify the stored themes", priority: 2, calls: 2, sections: [key_developments]}
+    - {id: cross, scope: once, objective: "Identify themes across the companies and check them for consistency", tools: [fact_checker, vector_db_search], expected: "Cross-company themes with support counts", success: "Each theme is supported by findings from at least two companies", priority: 1, calls: 2, after: [recall_companies, recall_risks], sections: [cross_source_findings]}
+    - {id: quantify, scope: once, objective: "Compute the cross-company comparisons the themes rely on", tools: [calculation_engine, vector_db_search], expected: "Computed comparisons with inputs", success: "Computations reference stored inputs with their sources", priority: 2, calls: 1, after: [recall_companies], sections: [quantitative_analysis]}
+  full_report:
+    - {id: recall, scope: once, objective: "Check memory for earlier research on the subject", tools: [vector_db_search], expected: "Stored findings with provenance", success: "Prior findings listed with provenance, or none found", priority: 1, calls: 1, sections: []}
+    - {id: profile, scope: per_entity, objective: "Establish {company}'s business overview, segments, executives and history", tools: [company_profile, sec_filing_search, web_search], expected: "Company profile", success: "Overview, segments and executives with sources", priority: 1, calls: 2, after: [recall], sections: [company_overview]}
+    - {id: financials, scope: per_entity, objective: "Retrieve {company}'s full financial statements and key ratios across several years", tools: [financial_data_api, sec_filing_search, web_search], expected: "Multi-year statements with units", success: "At least three years of statements with sources", priority: 1, calls: 3, after: [recall], sections: [financial_analysis], rationale: "Full statements from the structured tool; filings as the audited fallback"}
+    - {id: filings, scope: per_entity, objective: "Extract {company}'s risk factors and MD&A from its latest annual report", tools: [sec_filing_search, web_search], expected: "Risk factors and MD&A with filing references", success: "Risk categories and MD&A themes cited to the filing", priority: 1, calls: 2, sections: [risk_assessment, key_developments]}
+    - {id: calls, scope: per_entity, objective: "Analyse {company}'s latest earnings calls for guidance and commentary", tools: [earnings_transcript, sec_filing_search, web_search], expected: "Guidance and management commentary", success: "Guidance items with quotations", priority: 2, calls: 2, sections: [key_developments]}
+    - {id: news, scope: per_entity, objective: "Collect recent news and sentiment on {company}", tools: [news_sentiment, web_search], expected: "Dated news with sentiment", success: "At least five dated items from several sources", priority: 2, calls: 2, sections: [key_developments]}
+    - {id: peers, scope: once, objective: "Compare the company with its closest peers", tools: [peer_comparison, financial_data_api], expected: "Peer matrix", success: "Peer matrix with comparability caveats", priority: 2, calls: 2, after: [financials], sections: [competitive_position, quantitative_analysis]}
+    - {id: calc, scope: once, objective: "Compute the growth, margin and return measures for the analysis", tools: [calculation_engine], expected: "Computed measures with inputs", success: "Measures computed with inputs recorded", priority: 1, calls: 1, after: [financials], sections: [quantitative_analysis]}
+    - {id: verify, scope: once, objective: "Verify the key figures against an independent source", tools: [fact_checker, financial_data_api], expected: "Verdicts on the key figures", success: "Each key figure verified or flagged", priority: 2, calls: 2, after: [calc], sections: [cross_source_findings]}
+
+# ------------------------------------------------------------------------------------ fillers
+# Used by the default plan when the report template (a short format such as a data table or a risk
+# alert) requires a section no recipe step produces: one generic step is added for it. A section with
+# no filler is declared as a gap instead. `after_sections` makes the step depend on the steps that
+# produce those sections (a calculation needs the figures it computes from).
+fillers:
+  company_overview: {scope: per_entity, objective: "Establish {company}'s business overview and segments", tools: [company_profile, sec_filing_search, web_search], expected: "Company profile", success: "Business description with a source", priority: 2, calls: 1}
+  financial_analysis: {scope: per_entity, objective: "Retrieve {company}'s latest financial statements and headline metrics", tools: [financial_data_api, sec_filing_search, web_search], expected: "Statements with periods and units", success: "Revenue, operating income and cash flow for the latest periods with sources", priority: 1, calls: 2, rationale: "Full statements from the structured tool"}
+  key_developments: {scope: once, objective: "Find recent developments with dates", tools: [news_sentiment, web_search], expected: "Dated developments with sources", success: "At least three dated items from distinct sources", priority: 2, calls: 2}
+  risk_assessment: {scope: per_entity, objective: "Identify and categorise the main risks facing {company} from its latest filings and current news", tools: [sec_filing_search, news_sentiment, web_search], expected: "Risks by category with sources", success: "Financial, operational, regulatory and competitive risks each addressed or marked unavailable", priority: 2, calls: 2}
+  competitive_position: {scope: once, objective: "Assess competitive position against named competitors", tools: [peer_comparison, web_search], expected: "Competitors and relative position with sources", success: "Competitors named with sources", priority: 3, calls: 2}
+  cross_source_findings: {scope: once, objective: "Cross-check the key findings across independent sources", tools: [fact_checker, news_sentiment, web_search], expected: "Verdicts and any conflicts classified", success: "Each key finding verified, contradicted or marked unverifiable", priority: 3, calls: 2}
+  quantitative_analysis: {scope: per_entity, objective: "Compute {company}'s key quantitative measures (growth, margins, returns) from its statements", tools: [calculation_engine, financial_data_api], expected: "Computed measures with inputs", success: "Measures computed with inputs recorded", priority: 2, calls: 1, after_sections: [financial_analysis]}

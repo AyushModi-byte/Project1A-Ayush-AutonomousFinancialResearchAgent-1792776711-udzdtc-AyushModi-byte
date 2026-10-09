@@ -120,6 +120,7 @@ class LongTermMemory:
         searched on its own, with its ticker as a hard filter, so a comparison never mixes them.
         """
         plan = self._policy.plan
+        now = self._clock.now()
         topics = self._topics(profile, query)
         labels: tuple[str | None, ...] = tuple(p.fiscal_label for p in profile.periods) or (None,)
         found: list[RecallHit] = []
@@ -159,7 +160,12 @@ class LongTermMemory:
         for hit in sorted(found, key=lambda h: -h.rerank_score):
             best.setdefault(hit.record.id, hit)
         return PlanRecallReport(
-            hits=tuple(to_memory_hit(h) for h in best.values()),
+            hits=tuple(
+                to_memory_hit(h).model_copy(
+                    update={"held_confidence": self._held_confidence(h.record, now)}
+                )
+                for h in best.values()
+            ),
             skipped_entities=tuple(skipped),
             notes=tuple(dict.fromkeys(notes)),
             contamination_blocked=blocked,

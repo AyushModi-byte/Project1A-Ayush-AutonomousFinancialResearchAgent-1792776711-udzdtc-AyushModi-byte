@@ -60,6 +60,14 @@
       "title": "Step Id",
       "type": "string"
     },
+    "subject_tickers": {
+      "default": [],
+      "items": {
+        "type": "string"
+      },
+      "title": "Subject Tickers",
+      "type": "array"
+    },
     "success_criteria": {
       "maxLength": 500,
       "minLength": 1,
@@ -81,6 +89,19 @@
       "minItems": 1,
       "title": "Tool Candidates",
       "type": "array"
+    },
+    "tool_rationale": {
+      "anyOf": [
+        {
+          "maxLength": 300,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Tool Rationale"
     }
   },
   "required": [

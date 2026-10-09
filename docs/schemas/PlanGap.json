@@ -1,0 +1,26 @@
+{
+  "$id": "https://zetheta.local/ara-1/schemas/PlanGap.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "A report section the plan knowingly does not produce, and why (PRD §16).",
+  "properties": {
+    "reason": {
+      "maxLength": 400,
+      "minLength": 1,
+      "title": "Reason",
+      "type": "string"
+    },
+    "section": {
+      "maxLength": 60,
+      "minLength": 1,
+      "title": "Section",
+      "type": "string"
+    }
+  },
+  "required": [
+    "section",
+    "reason"
+  ],
+  "title": "PlanGap",
+  "type": "object"
+}

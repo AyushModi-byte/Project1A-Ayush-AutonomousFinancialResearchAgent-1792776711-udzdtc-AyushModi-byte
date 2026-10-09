@@ -23,6 +23,14 @@
       "title": "Steps Added",
       "type": "array"
     },
+    "steps_changed": {
+      "default": [],
+      "items": {
+        "type": "string"
+      },
+      "title": "Steps Changed",
+      "type": "array"
+    },
     "steps_removed": {
       "default": [],
       "items": {

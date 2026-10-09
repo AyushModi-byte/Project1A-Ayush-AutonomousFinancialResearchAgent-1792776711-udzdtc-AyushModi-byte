@@ -46,6 +46,7 @@ __all__ = [
     "LLMTimeoutError",
     "LLMUnavailableError",
     "MemoryStoreError",
+    "PlanningError",
     "PrematureTerminationError",
     "QuotaExhaustedError",
     "SchemaValidationError",
@@ -453,6 +454,15 @@ class SynthesisError(AraError):
     """Synthesis could not proceed, e.g. a conflict group that cannot be normalised."""
 
     error_class = ErrorClass.QUALITY
+
+
+class PlanningError(AraError):
+    """A plan operation broke an invariant (for example a replan that altered a completed step).
+
+    A bug in the planner, not a bad plan: bad plans are validation issues, not exceptions.
+    """
+
+    error_class = ErrorClass.REASONING
 
 
 class VerificationError(AraError):

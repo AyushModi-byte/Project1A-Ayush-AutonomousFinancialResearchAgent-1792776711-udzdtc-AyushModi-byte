@@ -58,7 +58,7 @@ from ara.models.enums import EntityKind, QueryType, ReportSection
 from ara.models.planning import QueryProfile, Request
 from ara.usage import TokenUsage
 
-__all__ = ["QueryAnalyzer", "StructuredLLM"]
+__all__ = ["QueryAnalyzer", "StructuredLLM", "response_problems"]
 
 _ModelT = TypeVar("_ModelT", bound=BaseModel)
 _ModelT_co = TypeVar("_ModelT_co", bound=BaseModel, covariant=True)
@@ -255,7 +255,7 @@ class QueryAnalyzer:
                     "classify", prompt, QueryDraft, system=QUERY_ANALYSIS_SYSTEM
                 )
             except LLMResponseError as exc:
-                problems = _problems(exc)
+                problems = response_problems(exc)
                 if attempt == 2:
                     out.flags.append(_fallback(f"the repair retry was also invalid: {problems}"))
                     return out
@@ -369,7 +369,7 @@ def _fallback(reason: str) -> AnalysisFlag:
     )
 
 
-def _problems(exc: LLMResponseError) -> str:
+def response_problems(exc: LLMResponseError) -> str:
     """Summarise a malformed reply's validation problems for the repair prompt (no raw values)."""
     errors = exc.context.get("errors")
     if isinstance(errors, Sequence) and not isinstance(errors, str):

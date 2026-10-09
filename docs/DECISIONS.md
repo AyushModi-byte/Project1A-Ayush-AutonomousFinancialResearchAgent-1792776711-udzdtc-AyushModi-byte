@@ -1155,5 +1155,32 @@ Record every important decision here. Do not change an accepted decision without
 - **Date:** 2026-10-09
 - **Status:** Accepted
 
+## ADR-076 - The model proposes a plan; the validator and deterministic adjustments dispose
+- **Context:** PRD §16 wants an LLM planner whose plans are validated (DAG, tool existence, budget fit, coverage) before execution; P23 adds up to two repair passes and then a deterministic default plan. A model asked to honour tool availability, an edge-case exclusion, an episodic hint, a recalled record and a call budget at once will sometimes get one wrong.
+- **Options considered:** (a) accept a validated model plan as written; (b) make the model satisfy every constraint and reject otherwise; (c) let the model choose the shape and apply the constraints that are facts (policy exclusions, episodic order, open circuits, memory marking, the budget) deterministically to every plan, then validate.
+- **Selected option:** (c). Policy, hints, circuits, memory and the budget are applied identically to a model plan and to the default plan; the validator then repairs only what a model must fix (structure, unknown tools, uncovered sections, unsupported claims). A model's memory claim is overwritten from the recalled records, not trusted. The default plan is a recipe in `config/planning.yaml` and is always flagged.
+- **Reason:** facts the system already holds should not depend on a model remembering them; the two paths cannot diverge on policy; and the planner stays useful, and testable, with no model at all.
+- **Trade-offs:** the deterministic steps can override a model's deliberate choice (it may have wanted web search first, so a `tool_rationale` field exists); the recipes are generic (TD-122); live plan quality is unmeasured (TD-120).
+- **Date:** 2026-10-09
+- **Status:** Accepted
+
+## ADR-077 - A plan over budget is pruned by priority and the loss is declared, not rejected
+- **Context:** P23 requires "budget fit failure triggers step pruning by priority". Sending an over-budget plan back to the model wastes tokens and may never converge; silently dropping steps would leave required sections empty.
+- **Options considered:** (a) reject and repair; (b) truncate the tail; (c) prune the least important steps, protect the sole producers of required sections, and declare every section left uncovered as a gap.
+- **Selected option:** (c). Priority 1 is the most important; a removed step takes its dependents; the report step is never removed; steps already done in a replan are never removed and cost nothing; memory-answerable steps count as zero calls (ADR-067's promise to try memory first), so a failed substitution can exceed the estimate (TD-124).
+- **Reason:** the report discloses a smaller plan (the gaps are in the plan and the quality record); the budget (ADR-007) stays a hard ceiling; the outcome is deterministic and testable.
+- **Trade-offs:** priority is the model's or the recipe's judgement; pruning can drop a step a human would keep; the protection rule counts one producer per section, not their usefulness.
+- **Date:** 2026-10-09
+- **Status:** Accepted
+
+## ADR-078 - Planning-time memory marking uses the same confidence rule as the runtime substitution
+- **Context:** `LongTermMemory` judges a substitute on how long ago a record was *written* (ADR-067: a 10-K filed a year ago and fetched yesterday has not become less certain), but planning-time recall decays confidence by the age of the *document* (PRD §24). Testing the planner on the real recall path showed a year-old fetched 10-K would be refused at plan time and accepted at run time.
+- **Options considered:** (a) mark with the document-aged figure (under-marks old filings, reserves budget for calls memory would have answered); (b) ignore confidence at plan time (over-marks); (c) record the runtime figure on the recalled hit.
+- **Selected option:** (c): `MemoryHit.held_confidence`, set by `plan_recall` with the service's own `_held_confidence`, additive and optional. `supporting_hits` uses it, falling back to the document-aged figure when absent.
+- **Reason:** one rule at both stages; the plan's promise matches what the executor will do.
+- **Trade-offs:** touches the P19 service and model (additive; schemas regenerated; the P19 tests pass unchanged); a hit built elsewhere without the field falls back to the stricter figure.
+- **Date:** 2026-10-09
+- **Status:** Accepted
+
 ## ADR template
 ADR ID · Decision · Context · Options considered · Selected option · Reason · Trade-offs · Consequences · Date · Status

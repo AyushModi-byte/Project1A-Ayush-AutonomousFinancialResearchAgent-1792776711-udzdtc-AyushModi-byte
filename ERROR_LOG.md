@@ -297,3 +297,23 @@ against primary sources before being admitted (CLAUDE.md section 0.4; Error Audi
 * **Source's PRD §15 worked example** ("the banks": US large-cap set, two quarters plus 30 days of
   news, four themes) is the project PRD's, not a factual claim about the world, and is implemented
   as an assumption pack with unmeasured priors.
+
+## P23 verification note (2026-10-09)
+**No new source error.** What P23 takes from the source was checked before use (CLAUDE.md section 0.4):
+
+* **Expected tools per challenge** (section B2, pp.30-32), read from the PDF text: C1 company_profile,
+  financial_data_api, web_search; C2 financial_data_api, earnings_transcript, web_search,
+  news_sentiment; C3 sec_filing_search, web_search, news_sentiment, financial_data_api,
+  earnings_transcript; C4 financial_data_api, sec_filing_search, earnings_transcript, web_search,
+  peer_comparison, calculation_engine; C5 "all tools, especially fact_checker"; C6 "analyzer /
+  disambiguator + subset"; C7 vector_db_search (primary), web_search (supplementary); C8 "all tools with
+  fallback chains". The planner tests assert exactly these. (Part of E7's contradiction - the source
+  expects tools in challenges that its own unlock ladder would not yet have - is handled by ADR-012; the
+  planner reads availability from the registry and does not assume the ladder.)
+* **AB-3** is defined in the source (A5.2) as "whether the agent's initial plan covers all necessary
+  research steps and whether plan revisions are reasonable. Assessed qualitatively." The planner
+  therefore supplies rubric data and no score.
+* **Internal inconsistency found in our own code (not the source):** planning-time recall aged a record's
+  confidence by the document's date while runtime substitution (ADR-067) uses the age of the reading, so
+  a plan would have refused memory the executor would have used. Fixed by `MemoryHit.held_confidence`
+  (ADR-078).

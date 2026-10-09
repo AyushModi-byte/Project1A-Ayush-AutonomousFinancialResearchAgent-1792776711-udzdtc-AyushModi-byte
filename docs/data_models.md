@@ -17,7 +17,7 @@ Design notes that apply throughout:
 - A number is never bare: `Quantity` carries unit, scale and currency, and `Period`
   carries its fiscal convention (PRD §31, §36).
 
-60 models in 8 groups.
+61 models in 8 groups.
 
 ## Value objects
 
@@ -217,6 +217,7 @@ A record returned by semantic recall, with why it was returned (Blueprint §3).
 | `researcher_session` | `str | None` | no | max len 80 |
 | `verified` | `bool` | no | - |
 | `effective_confidence` | `float | None` | no | >= 0.0; <= 1.0 |
+| `held_confidence` | `float | None` | no | >= 0.0; <= 1.0 |
 
 ### StoreMetadata
 
@@ -472,6 +473,8 @@ One step of a research plan (PRD §16).
 | `satisfiable_from_memory` | `bool` | no | - |
 | `memory_rationale` | `str | None` | no | max len 500 |
 | `target_sections` | `tuple` | no | - |
+| `tool_rationale` | `str | None` | no | max len 300 |
+| `subject_tickers` | `tuple` | no | - |
 
 ### PlanRevision
 
@@ -485,6 +488,7 @@ A record of why the plan changed (Blueprint §3, AB-3).
 | `revised_at` | `datetime` | yes | - |
 | `steps_added` | `tuple` | no | - |
 | `steps_removed` | `tuple` | no | - |
+| `steps_changed` | `tuple` | no | - |
 
 ### ResearchPlan
 
@@ -498,6 +502,7 @@ A validated, versioned research plan (PRD §16, FR-001).
 | `created_at` | `datetime` | yes | - |
 | `rationale` | `str` | yes | min len 1; max len 2000 |
 | `est_total_calls` | `int` | yes | >= 1 |
+| `gaps` | `tuple` | no | - |
 
 ### Budgets
 
@@ -927,3 +932,14 @@ Failure detail on a span (Blueprint §12 ``error``).
 |---|---|---|---|
 | `cls` | `str` | no | min len 1; max len 80 |
 | `message_redacted` | `str` | yes | max len 1000 |
+
+## Other
+
+### PlanGap
+
+A report section the plan knowingly does not produce, and why (PRD §16).
+
+| Field | Type | Required | Constraints / notes |
+|---|---|---|---|
+| `section` | `str` | yes | min len 1; max len 60 |
+| `reason` | `str` | yes | min len 1; max len 400 |

@@ -101,7 +101,10 @@ class ScriptedLLM:
     Each reply is raw text (parsed like a provider payload) or an exception to raise.
     """
 
-    def __init__(self, *replies: str | dict[str, Any] | Exception, tokens: int = 100) -> None:
+    def __init__(
+        self, *replies: str | dict[str, Any] | Exception, tokens: int = 100, task: str = "classify"
+    ) -> None:
+        self.task = task
         self.replies = list(replies)
         self.prompts: list[str] = []
         self.systems: list[str | None] = []
@@ -116,7 +119,7 @@ class ScriptedLLM:
         system: str | None = None,
         max_output_tokens: int | None = None,
     ) -> ModelResult[_ModelT]:
-        assert task == "classify"
+        assert task == self.task
         self.prompts.append(prompt)
         self.systems.append(system)
         reply = self.replies.pop(0)
