@@ -1,13 +1,15 @@
-"""The skeleton's gap check: a pure decision over the coverage checklist (P25; PRD §57, ERR-005).
+"""The gap check: a pure decision over the coverage checklist (P25, P26; PRD §57, ERR-005).
 
 Given the plan, what has run and what the budget allows, decide one of: keep going, replan, or stop
 and synthesize with every uncovered section disclosed. No I/O, no clock, no model - a function of
 its arguments, so each branch is a table-driven unit test.
 
-This is deliberately the **minimal** checker (ADR-083): it honours the executor's replan request and
-the budget, and asks for a replan over a coverage gap only when a failed step still has a tool no
-call of its has failed with. Deciding *which new steps* would close a gap is the full gap checker's
-job (P26, TD-131); until then a gap nothing can fix is disclosed rather than guessed at.
+This is the **coverage and bounds core** of the gap checker (ADR-083, ADR-088): it honours the
+executor's replan request and the budget, asks for a replan over a coverage gap when a failed step
+still has an untried tool, and accepts one more reason from the caller (``extra_replan``: change
+signals and the reflection pass, ``graph/gap_*.py``). It applies the ``max_replans`` bound to every
+reason alike. *Which* steps would close a gap is decided outside it (P26); a gap nothing can fix is
+disclosed rather than guessed at.
 """
 
 from __future__ import annotations
@@ -90,6 +92,7 @@ def check_gaps(
     budget_reason: str | None,
     steps_left: int | None,
     already_degraded: str | None = None,
+    extra_replan: str | None = None,
 ) -> GapDecision:
     """Decide the next move after a step.
 
@@ -107,6 +110,10 @@ def check_gaps(
         budget_reason: Why the budget forbids more work now, or ``None``.
         steps_left: Steps the budget still allows, or ``None`` when unlimited.
         already_degraded: A degrade reason an earlier node set; it is kept, not overwritten.
+        extra_replan: A reason to revise the plan that the executor did not raise: a change signal
+            (restatement, segment change, new entity) or the reflection pass's extra steps (P26).
+            It ranks below the executor's own request and above the retry of a failed step, and is
+            subject to the same ``max_replans`` bound.
     """
     report = coverage_report(plan, required, composed, report_tool, status, runs=runs)
     coverage = {s.section: _COVERAGE[s.state] for s in report.sections}
@@ -122,6 +129,8 @@ def check_gaps(
     if degrade is None:
         if last is not None and last.replan_requested:
             replan = last.replan_reason or "the executor asked for a replan"
+        elif extra_replan:
+            replan = extra_replan
         elif not pending and uncovered:
             fixable = retryable_failures(plan, status, calls)
             if fixable:

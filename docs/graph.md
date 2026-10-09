@@ -1,11 +1,11 @@
-# The research graph and the `ara` command line (P25)
+# The research graph and the `ara` command line (P25, routing and gap checker P26)
 
 PRD §12–13 · Blueprint §2–3, §12 · ARCH-001 StateGraph · ARCH-002 checkpointing · ARCH-003 node contract ·
-FR-004/FR-005 (loop and replanning, skeleton).
-Code: `graph/` (`build.py`, `nodes*.py`, `routing.py`, `gap.py`, `progress.py`, `instrument.py`, `state.py`,
+FR-004/FR-005 (loop and replanning), FR-010 (as-of re-check), PRD §57 (premature termination).
+Code: `graph/` (`build.py`, `nodes*.py`, `routing.py`, `gap*.py`, `nodes_gap.py`, `progress.py`, `instrument.py`, `state.py`,
 `runtime.py`, `checkpoint.py`, `driver.py`, `summary.py`, `episode.py`, `placeholders.py`, `wiring*.py`),
 `scripts/{cli,research_run,offline_replay}.py`, `agent/rule_reasoner.py`. Policy: `config/graph.yaml`,
-`config/rule_reasoner.yaml`, `config/offline_replay.yaml`.
+`config/gap.yaml` (P26), `config/rule_reasoner.yaml`, `config/offline_replay.yaml`.
 
 P25 wires every Blueprint §2 node into one LangGraph `StateGraph`, so a request travels from the command line
 to a finished run with a checkpoint, a trace and a summary. **Seven nodes are placeholders** (evidence
@@ -29,8 +29,9 @@ flowchart TD
     step_selector -- "none left" --> gap_checker
     executor --> evidence_normalizer --> gap_checker
     gap_checker -- "more steps" --> step_selector
-    gap_checker -- "replan (bounded)" --> planner
-    gap_checker -- "done, or budget / bound reached" --> synthesizer
+    gap_checker -- "replan (signal, reflection, retry; max 3)" --> planner
+    gap_checker -- "time-sensitive query, last step done" --> temporal_recheck --> synthesizer
+    gap_checker -- "done, or budget / bound reached (degrade)" --> synthesizer
     synthesizer --> drafter --> verifier
     verifier -- "failed, attempts left" --> corrector --> verifier
     verifier -- "passed / not run" --> reporter --> evaluator --> memory_writer --> END([END])
@@ -47,7 +48,8 @@ flowchart TD
 | `plan_validator` | `Planner.validate` | `plan` |
 | `step_selector` | first runnable research step; steps whose dependency failed are recorded as skipped | `node` |
 | `executor` | `StepExecutor.run_step`: the bounded Thought→Action→Observation loop (P24) | `node` |
-| `gap_checker` | `check_gaps`: coverage checklist, replan or degrade decision (`graph/gap.py`) | `node` |
+| `gap_checker` | change signals, coverage checklist, low-confidence sections, one self-reflection pass, then `decide_gap_route` (section 3a) | `node` |
+| `temporal_recheck` | repeats the volatile calls once with the cache bypassed and stamps what is true as of when (section 3b) | `node` |
 | `memory_writer` | episode to episodic memory, context write-back, `finalize_session` (nothing was verified, so nothing is upgraded) | `memory_write` |
 | the seven placeholders | a `not_yet_implemented` note | `evidence`, `conflict`, `report`, `verification`, `report`, `metric` |
 
@@ -74,14 +76,70 @@ never into an exception:
 | Cycle | Bound | At the bound |
 |---|---|---|
 | planner ↔ plan_validator | `max_plan_repairs` (1) | degrade; note says the plan failed validation |
-| gap_checker → planner | `max_replans` (2) | `degrade_reason = "replan bound reached (n): …"` |
+| gap_checker → planner | `max_replans` (3) | `degrade_reason = "replan bound reached (n): …"` |
 | verifier ↔ corrector | `max_corrections` (2) | report, with verification status shown |
 | any node → synthesizer | `degrade_reason` / `budgets.degraded` | the budget guard (`budget_guard`) |
 | the whole run | `recursion_limit` (400) | LangGraph raises, turning a routing bug into an error |
 
+A revision that leaves **nothing runnable** (no step added, none re-opened, none pending) is a futile replan: asking again would only spend the bound, so the planner node degrades with `the revised plan left nothing runnable: <reason>` and the uncovered sections are disclosed. On the offline replay of Challenge 1 this ends the run after 2 revisions instead of exhausting 3.
+
 A revised plan that fails validation **mid-run** is never planned again from scratch (that would reset finished
 steps): it degrades, and the note says so. A degrade always produces a `DegradationNote` (`stopped_early`),
 whether or not a section is left uncovered, so the report cannot omit it.
+
+## 3a. The gap checker (P26)
+
+One node, five small modules, one decision. On every visit `gap_checker`:
+
+1. **Reads change signals** (`gap_signals.py`) from the successful results of the scanned tools: a structured
+   `restated: true` on a T04 data point or a configured phrase for a *restatement*; a phrase such as "realigned our
+   reportable segments" for a *segment change*; "agreed to acquire / merger with / spin-off of <Name>" for a *new
+   entity*, kept only if the SEC ticker table resolves `<Name>` exactly (or by alias) to a company the run is not
+   already covering. A cue means "something may have changed", never "this is a fact".
+2. **Responds with a step** (`gap_steps.py`, `config/gap.yaml` `responses`): confirm the figure against the latest
+   filing; re-establish the reportable segments; profile the discovered company (at most `max_new_entities` per run).
+   Rules decide whether the step may exist (a producer of the section, registered, circuit closed, not already in the
+   plan). A cue that cannot be investigated is disclosed as a `data_limitations` note. A signal is acted on once.
+3. **Runs the coverage core** (`gap.py::check_gaps`): the checklist (satisfied / gap_disclosed / pending), the
+   executor's replan request, a retryable failed step, the extra reason from steps 2 and 5, the step and budget limits,
+   and the `max_replans` bound (3) applied to every reason alike. A bound or budget that stops the work becomes the
+   *degrade* reason and every uncovered section becomes `DISCLOSED_GAP` with a `DegradationNote`.
+4. **Finds low-confidence sections** (`gap_confidence.py`): a step's `target_sections` link its calls to a section; a
+   section is low-confidence when every call behind it carried a `confidence_penalty >= 0.2` or was answered by a
+   different tool than asked. At the end of the run those sections are marked `PARTIAL` and disclosed.
+5. **Reflects once** (`gap_reflect.py`, source A7.2), only when no step is left and nothing else asked for a replan:
+   the model proposes gaps and extra steps, **rules dispose** (section researchable, tool a registered producer with a
+   closed circuit and not already used for that section, not a duplicate, within `max_extra_steps`, the remaining
+   steps and calls). Every rejection is recorded. Without a model, or if it fails, the same rules run on the recorded
+   weaknesses (`method="rules"`). Skipped, with the reason, when fewer than 3 calls or 2 steps remain.
+
+`routing.decide_gap_route` then picks the route; the first rule that applies wins, and the reason is stored in
+`state['route']` / `state['route_reason']` for the edge and the trace:
+
+| Order | Condition | Route | Edge target |
+|---|---|---|---|
+| 1 | a degrade reason (budget, circuit, replan bound, earlier node) | `degrade` | `synthesizer` |
+| 2 | a replan reason (executor request, change signal, retryable failure, reflection steps) and the bound allows it | `replan` | `planner` (adds `replan_steps`) |
+| 3 | research steps remain | `continue` | `step_selector` |
+| 4 | time-sensitive query, nothing left, not yet re-checked | `refresh` | `temporal_recheck` |
+| 5 | otherwise | `synthesize` | `synthesizer` |
+
+Why it cannot loop: every replan increments `replans` and the 4th is refused (route `degrade`); a signal is handled
+once and its step id exists afterwards; reflection runs once; the re-check runs once; `budget_guard` outranks every
+route; and `recursion_limit` still turns any routing bug into an error. Tests drive a looping executor, evidence that
+carries every cue on every call, and a reflection model that always asks for the maximum, together, and assert the
+run reaches `memory_writer` within the bound.
+
+## 3b. The temporal-sensitivity re-check (P26, FR-010)
+
+For a query the analyzer flagged time-sensitive, when the last research step has run, `temporal_recheck` repeats the
+successful calls of `temporal.volatile_tools` (news, web search, live profile) that are at least `min_age_seconds`
+old or were served by the cache, at most `max_refreshes`, through `StepExecutor.refresh` (the run budget, the tool
+pipeline, `bypass_cache=True`; the duplicate-call guard exists to stop accidental repeats and does not apply to this
+deliberate one). Every volatile observation gets a `TemporalStamp`: the as-of date, when it was retrieved, the id of
+the re-check call (if any), and `changed` when the payload hash differs. A budget that ends the re-check is
+disclosed in `data_limitations`; a degraded run that skips it says so. The calls are ordinary `ToolCallRecord`s with
+`step_id="temporal_recheck"`, so they are counted by AB-1 like any other call.
 
 ## 4. Checkpointing and resume
 
@@ -139,6 +197,6 @@ imports them, as the recorders do (ADR-024, ADR-085).
 
 Placeholders and their debt: normalizer P27 (TD-132), synthesizer P28–P30 (TD-133), drafter P37 (TD-134),
 verifier and corrector P31 (TD-135), reporter P37 (TD-136), evaluator P38–P41 (TD-137). The gap checker only
-honours the executor's replan request and the budget (P26, TD-131). `fact_checker` is not wired in the composition
+was extended in P26 (TD-131 closed; its policy is unmeasured, TD-142-TD-145). `fact_checker` is not wired in the composition
 root (TD-138). A resumed run loses the in-memory duplicate-call cache, and `tool_attempts` / `circuit_state` stay
 empty until retry and breaker exist (TD-139). The live path is untested without keys (TD-141).

@@ -44,6 +44,7 @@ EDGES: Final[tuple[tuple[str, str], ...]] = (
     ("planner", "plan_validator"),
     ("executor", "evidence_normalizer"),
     ("evidence_normalizer", "gap_checker"),
+    ("temporal_recheck", "synthesizer"),
     ("synthesizer", "drafter"),
     ("drafter", "verifier"),
     ("corrector", "verifier"),
@@ -89,7 +90,12 @@ def build_graph(
     graph.add_conditional_edges(
         "gap_checker",
         partial(after_gap_check, report_tool=rt.executor.config.report_tool),
-        {"step_selector": "step_selector", "planner": "planner", "synthesizer": "synthesizer"},
+        {
+            "step_selector": "step_selector",
+            "planner": "planner",
+            "temporal_recheck": "temporal_recheck",
+            "synthesizer": "synthesizer",
+        },
     )
     graph.add_conditional_edges(
         "verifier",

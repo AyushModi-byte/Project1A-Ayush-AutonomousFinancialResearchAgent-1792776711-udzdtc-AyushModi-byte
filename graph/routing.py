@@ -12,17 +12,23 @@ graph.
 
 from __future__ import annotations
 
+from enum import StrEnum
+from typing import NamedTuple
+
 from graph.config import RoutingConfig
 from graph.progress import pending_steps
 from graph.state import GraphState
 
 __all__ = [
+    "GapRoute",
+    "RouteDecision",
     "after_disambiguation",
     "after_gap_check",
     "after_plan_validation",
     "after_step_selection",
     "after_verification",
     "budget_guard",
+    "decide_gap_route",
 ]
 
 
@@ -67,12 +73,77 @@ def budget_guard(state: GraphState) -> str | None:
     return None
 
 
+class GapRoute(StrEnum):
+    """Where the gap checker sends the run (PRD §57, Blueprint §2 ``after_gap_check``)."""
+
+    CONTINUE = "continue"
+    REPLAN = "replan"
+    REFRESH = "refresh"
+    SYNTHESIZE = "synthesize"
+    DEGRADE = "degrade"
+
+
+class RouteDecision(NamedTuple):
+    """A route and the reason for it (always recorded, so a trace can explain every edge)."""
+
+    route: GapRoute
+    reason: str
+
+
+def decide_gap_route(
+    *,
+    degrade_reason: str | None,
+    replan_reason: str | None,
+    pending: int,
+    temporal_due: bool,
+) -> RouteDecision:
+    """Choose the next move after a gap check; the first rule that applies wins.
+
+    1. **Degrade** - a budget, circuit or replan limit stopped the work: synthesize what exists
+       with every gap disclosed.
+    2. **Replan** - the executor, a change signal (restatement, segment change, new entity), a
+       retryable failure or the reflection pass asked for a revision, and the bound allows it
+       (the bound is applied by :func:`graph.gap.check_gaps`, which turns an unaffordable replan
+       into rule 1).
+    3. **Continue** - steps remain.
+    4. **Refresh** - the query is time-sensitive and its volatile items have not been re-checked.
+    5. **Synthesize** - everything planned has run and every section is covered or disclosed.
+    """
+    if degrade_reason:
+        return RouteDecision(GapRoute.DEGRADE, degrade_reason)
+    if replan_reason:
+        return RouteDecision(GapRoute.REPLAN, replan_reason)
+    if pending:
+        return RouteDecision(GapRoute.CONTINUE, f"{pending} planned step(s) remain")
+    if temporal_due:
+        return RouteDecision(GapRoute.REFRESH, "time-sensitive query: re-check the volatile items")
+    return RouteDecision(
+        GapRoute.SYNTHESIZE, "every planned step ran; coverage is satisfied or disclosed"
+    )
+
+
+_TARGET = {
+    GapRoute.CONTINUE: "step_selector",
+    GapRoute.REPLAN: "planner",
+    GapRoute.REFRESH: "temporal_recheck",
+    GapRoute.SYNTHESIZE: "synthesizer",
+    GapRoute.DEGRADE: "synthesizer",
+}
+
+
 def after_gap_check(state: GraphState, report_tool: str) -> str:
-    """Continue with the next step, replan, or synthesize (``budget_guard`` wins over both)."""
+    """Send the run where the gap checker decided; ``budget_guard`` wins over everything.
+
+    The gap checker records its decision in ``state['route']``. A state without one (a node ran
+    out of order in a test) is routed by what it holds, so the edge never has a gap of its own.
+    """
     if budget_guard(state):
         return "synthesizer"
     if state.get("replan_reason"):
         return "planner"
+    route = state.get("route")
+    if route in {r.value for r in GapRoute} and route != GapRoute.CONTINUE:
+        return _TARGET[GapRoute(route)]
     pending = pending_steps(state.get("plan"), state.get("step_status", {}), report_tool)
     return "step_selector" if pending else "synthesizer"
 

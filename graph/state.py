@@ -22,7 +22,10 @@ from agent.guards import CoverageReport
 from agent.plan_models import PlanContext
 from agent.query_models import AnalysisResult
 from ara.errors import GraphStateError
-from ara.models.state import ResearchState, merge_mapping
+from ara.models.planning import PlanStep
+from ara.models.state import ResearchState, merge_mapping, union_set
+from graph.gap_reflect import Reflection
+from graph.gap_temporal import TemporalStamp
 from memory.episodic_models import RankedHint
 
 __all__ = ["GraphState", "control_fields", "need"]
@@ -46,6 +49,20 @@ class GraphState(ResearchState, total=False):
     """Set by the gap checker when it routes to a replan; cleared by the planner once applied."""
     degrade_reason: str | None
     """Why the run was routed straight to synthesis (budget, circuit, replan bound), or ``None``."""
+    route: str
+    """The gap checker's last decision: continue, replan, refresh, synthesize or degrade (P26)."""
+    route_reason: str | None
+    replan_steps: tuple[PlanStep, ...]
+    """Steps the gap checker wants added by the next replan; the planner clears them."""
+    signals_handled: Annotated[frozenset[str], union_set]
+    """Keys of change signals already acted on (a signal triggers at most one revision)."""
+    reflected: bool
+    """True once the self-reflection pass has run (it runs at most once per run)."""
+    reflection: Reflection | None
+    section_confidence: dict[str, str]
+    """Low-confidence sections and why, as of the last gap check."""
+    temporal_checked: bool
+    temporal_stamps: tuple[TemporalStamp, ...]
     corrections: int
     step_runs: Annotated[dict[str, StepRun], merge_mapping]
     coverage_report: CoverageReport | None

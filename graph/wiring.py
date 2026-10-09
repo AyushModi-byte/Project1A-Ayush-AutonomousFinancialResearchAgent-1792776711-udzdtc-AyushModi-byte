@@ -49,6 +49,8 @@ from ara.quota import QuotaStore
 from ara.ratelimit import ProviderRateLimiter
 from ara.tracing import JsonlSpanExporter, Tracer
 from graph.config import load_graph_config
+from graph.gap_config import load_gap_config
+from graph.gap_signals import table_resolver
 from graph.runtime import GraphRuntime, RunOptions
 from graph.wiring_memory import MemoryServices, open_memory
 from graph.wiring_tools import ToolServices, build_registry
@@ -222,6 +224,9 @@ async def open_runtime(spec: WiringSpec) -> AsyncIterator[GraphRuntime]:
             budgets_config=budgets_cfg,
             planning_config=planning_cfg,
             graph_config=load_graph_config(settings.config_dir),
+            gap_config=load_gap_config(settings.config_dir),
+            reflection_llm=spec.llm,
+            name_resolver=table_resolver(table),
             options=options,
             memory=memory.long_term,
             episodic=memory.episodic,

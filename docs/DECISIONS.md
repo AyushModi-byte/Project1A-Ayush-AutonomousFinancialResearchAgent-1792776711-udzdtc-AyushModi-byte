@@ -1218,7 +1218,7 @@ Record every important decision here. Do not change an accepted decision without
 - **Date:** 2026-10-09
 - **Status:** Accepted
 
-## ADR-083 - The executor node is the micro-loop; the gap checker is a minimal pure function until P26
+## ADR-083 - The executor node is the micro-loop; the gap checker is a minimal pure function until P26 (gap checker extended by ADR-088)
 - **Context:** Blueprint §2 draws `tool_runner`, `evidence_normalizer` and `memory_write_incremental` between the executor and the gap checker. In this implementation every tool call already goes through `ToolExecutor` inside the P24 ReAct loop, with memory consulted first.
 - **Options considered:** (a) split the loop across graph nodes (one tool call per superstep); (b) one `executor` node per step, `evidence_normalizer` kept as a node for the P27 hand-off; (c) as (b), and a minimal `check_gaps` for now.
 - **Selected option:** (c). The loop stays bounded and testable as a unit; the normalizer keeps its place in the graph (a placeholder); `graph/gap.py::check_gaps` is a pure function that honours the executor's replan request and the budget, and replans a coverage gap only when a failed step still has an untried registered tool.
@@ -1260,6 +1260,43 @@ Record every important decision here. Do not change an accepted decision without
 - **Selected option:** rules: (1) `Planner.replan` drops candidates that are not registered and keeps, unchanged, a failed step a finished step depends on; (2) the validator skips steps already run; (3) an invalid plan after any step has run degrades instead of re-planning; (4) a planner re-entry sets a status only for step ids that have none; (5) every degrade writes a `stopped_early` note, with or without an uncovered section; a failed step's recorded error is the cause of its section's gap note.
 - **Reason:** a run must terminate with its history intact and its losses stated.
 - **Trade-offs:** a mid-run plan fault ends research early rather than trying again (TD-131 revisits with P26).
+- **Date:** 2026-10-09
+- **Status:** Accepted
+
+## ADR-088 - The gap checker is a pure coverage core plus small modules, and it records its route
+- **Context:** PRD §57 and Blueprint §2 give `after_gap_check` four inputs the P25 skeleton ignored (change signals, new entities, a self-reflection pass, the temporal re-check) and a revision limit of 3. The P25 edge re-derived its decision from the state, so the reason for a route was not on record.
+- **Options considered:** (a) grow `check_gaps` into one large function; (b) keep `check_gaps` as the coverage-and-bounds core and add `gap_signals`, `gap_confidence`, `gap_reflect`, `gap_steps`, `gap_temporal` plus an async `gap_checker` node that composes them; (c) a second graph node per concern.
+- **Selected option:** (b). `check_gaps(extra_replan=...)` applies `max_replans` to every reason alike; `routing.decide_gap_route` maps the outcome to `continue | replan | refresh | synthesize | degrade` with a reason; the node stores `route` and `route_reason` in the state and `after_gap_check` follows them (and still derives a route from the state when none was recorded). `max_replans` is 3 (PRD §57 / P26), was 2.
+- **Reason:** each concern is a pure function or an injected service and therefore a table test; one node keeps the superstep count per step unchanged; the route and its reason are in the trace for every visit.
+- **Trade-offs:** the node is long (it composes five modules); the replan budget is shared by every reason, so a run with many cues can use all three revisions before the reflection pass.
+- **Consequences:** `graph.state.GraphState` gains nine control fields (`route`, `route_reason`, `replan_steps`, `signals_handled`, `reflected`, `reflection`, `section_confidence`, `temporal_checked`, `temporal_stamps`); a new node `temporal_recheck` and one new conditional target on `gap_checker`. A replan that leaves nothing runnable degrades at once (`nodes_front._replan`) instead of re-asking until the bound: found by the offline-replay smoke run, where a step the rules driver abandoned with no tool call was 'retryable' forever.
+- **Date:** 2026-10-09
+- **Status:** Accepted
+
+## ADR-089 - Change signals are cues read from real tool results, and the response is a rule-built step
+- **Context:** a restatement, a realigned segment structure or an acquisition can make the plan wrong while every step still succeeds. No tool emits a "segment changed" field, and there are no `Evidence` records yet (P27).
+- **Options considered:** (a) wait for the normalizer; (b) ask a model to judge each result; (c) cue phrases and the structured `restated` flag from T04, configured in `config/gap.yaml`, with discovered companies resolved only through the SEC ticker table.
+- **Selected option:** (c). A cue is evidence that something *may* have changed, never a fact: it adds one step (config `responses`: confirm against the latest filing, re-establish the segments, profile the new company) subject to rules - the tool is a producer of the section, registered, circuit closed; the step is not already in the plan; at most `max_new_entities` companies per run. A cue that cannot be investigated is disclosed as a `data_limitations` note, never dropped. A signal is acted on once (`signals_handled`).
+- **Reason:** deterministic, auditable, free; the model is not needed to notice a phrase, and an unresolved name is not guessed (PRD §14).
+- **Trade-offs:** English substring cues have false positives and negatives (TD-142); new-entity discovery needs the table (`GraphRuntime.name_resolver`) and is off without it.
+- **Date:** 2026-10-09
+- **Status:** Accepted
+
+## ADR-090 - Self-reflection: the model proposes, rules dispose, once per run
+- **Context:** PRD §57 lets a self-reflection pass (source A7.2) trigger extra research within budget; an unbounded pass is a loop.
+- **Options considered:** (a) none; (b) model-only; (c) model proposes gaps and extra steps, rules decide; rules alone when there is no model or it fails.
+- **Selected option:** (c). A proposal survives only if its section is researchable in the template, its tool is a producer of that section, registered, circuit-closed and not already successful for it, it is not a duplicate, and the extra-step cap (`reflection.max_extra_steps`, the remaining steps and calls) allows it; every rejection is recorded with its reason. The pass runs when the plan has nothing left to run and not before, at most once per run (`reflected`), is skipped (with the reason) when `min_calls_remaining` / `min_steps_remaining` are not met, and its tokens are charged to the run budget. Versioned prompt `gap_reflection/v1`, pinned by a fingerprint test.
+- **Reason:** the model adds judgement about what is thin; the rules keep it inside the registry, the budget and the template.
+- **Trade-offs:** one extra model call per run; model-path tests are scripted (TD-145).
+- **Date:** 2026-10-09
+- **Status:** Accepted
+
+## ADR-091 - The temporal re-check repeats volatile calls through the executor, once, and stamps what it did
+- **Context:** FR-010 requires every fact of a rate-of-change query to carry the date it was true; the cache may serve minutes-old news, and the duplicate-call guard (PRD §56) would block an identical call.
+- **Options considered:** (a) add refresh steps to the plan; (b) a node that calls the tool runner directly; (c) a node that calls a new `StepExecutor.refresh` (budget guard, tool pipeline, `bypass_cache=True`, a normal `ToolCallRecord` with `step_id="temporal_recheck"`).
+- **Selected option:** (c), after the last step and before synthesis, only when the analyzer flagged the query, only for `temporal.volatile_tools`, only for calls at least `min_age_seconds` old or served by the cache, at most `max_refreshes`. Every volatile observation gets a `TemporalStamp` (as-of date, retrieved-at, refreshed-by, `changed` when the payload hash differs). A budget that ends the re-check, or a degraded run that skips it, is disclosed in `data_limitations`.
+- **Reason:** the deliberate repeat is explicit and auditable instead of defeating a guard; it costs logical calls like any other call.
+- **Trade-offs:** a refresh re-sends the recorded (redacted) arguments, so a call whose arguments were masked cannot be repeated and is stamped "not re-checked"; only a payload hash is compared, not a diff (TD-144).
 - **Date:** 2026-10-09
 - **Status:** Accepted
 

@@ -1,0 +1,94 @@
+# Gap checker policy (P26; PRD §57, Blueprint §2).
+#
+# Reviewed defaults, not measurements (TD-142). Cues are *evidence that something may have changed*,
+# not proof: a hit asks for more research, it never asserts a fact.
+
+version: 1
+
+signals:
+  # Only results of these tools are scanned for cues (they carry filing, call or news prose).
+  scan_tools: [sec_filing_search, earnings_transcript, news_sentiment, web_search, financial_data_api, company_profile]
+  # Longest text, in characters, scanned per result: bounds the cost of a large filing payload.
+  max_scan_chars: 60000
+  restatement_phrases:
+    - restated
+    - restatement
+    - as restated
+    - previously reported figures have been revised
+    - revision of previously issued
+  segment_change_phrases:
+    - change in reportable segments
+    - changes in reportable segments
+    - realigned our reportable segments
+    - realigned our segments
+    - reorganized our reportable segments
+    - new segment structure
+    - recast segment
+    - revised segment reporting
+    - changed our segment reporting
+  # "<cue> <Company Name>" - the name after a cue is resolved against the SEC ticker table; a name
+  # that does not resolve is ignored (a news article names many companies, few are registrants).
+  entity_phrases:
+    - agreed to acquire
+    - definitive agreement to acquire
+    - completed its acquisition of
+    - completed the acquisition of
+    - merger with
+    - spin-off of
+    - spun off
+  # Longest capitalised run taken as a company name after an entity cue.
+  max_name_words: 4
+  # At most this many discovered entities become research steps in one run (scope-creep bound).
+  max_new_entities: 1
+
+# What a change signal asks the planner to add. One step per kind per run (a new entity: one per
+# discovered company, up to signals.max_new_entities). Tools are used only if registered, a producer
+# of the section (config/planning.yaml) and not circuit-open; otherwise the cue is disclosed unresolved.
+responses:
+  restatement:
+    section: financial_analysis
+    tools: [sec_filing_search, financial_data_api]
+    objective: "Confirm the restated figures against the latest filing for {company}: record the period, the filing date and whether the earlier value was revised"
+    expected: "Restated and original values with filing dates"
+    success: "Each figure the report uses is either confirmed against the latest filing or marked as revised"
+    priority: 1
+  segment_change:
+    section: company_overview
+    tools: [sec_filing_search, company_profile, web_search]
+    objective: "Establish {company}'s current reportable segments from the latest filing and note any change from the previous structure"
+    expected: "Current segment list with the filing it comes from"
+    success: "Segments named as the latest filing reports them, with the change stated"
+    priority: 1
+  new_entity:
+    section: company_overview
+    tools: [company_profile, sec_filing_search, web_search]
+    objective: "Establish who {company} is and how it relates to the subject of the request (found in the research: {cue})"
+    expected: "Company profile and its relationship to the subject, with sources"
+    success: "A sourced description of {company} and the transaction or relationship that surfaced it"
+    priority: 3
+
+confidence:
+  # A call whose result carries at least this penalty (config/fallbacks.yaml) is low-confidence.
+  penalty_floor: 0.2
+  # A section is low-confidence when this share (or more) of its producing calls were.
+  low_share: 1.0
+
+reflection:
+  enabled: true
+  # Extra steps one reflection pass may add (the cap on the model's ambition).
+  max_extra_steps: 2
+  # Skip reflection unless this many logical calls remain after the plan's own work.
+  min_calls_remaining: 3
+  # Skip reflection unless this many steps remain.
+  min_steps_remaining: 2
+  max_output_tokens: 700
+
+temporal:
+  # Re-checked once, after the last step, for queries the analyzer flagged time-sensitive.
+  enabled: true
+  # Results of these tools are the "volatile items".
+  volatile_tools: [news_sentiment, web_search, company_profile]
+  # A call is refreshed when it ran at least this long before the re-check, or was served by the cache.
+  min_age_seconds: 60
+  # Most calls refreshed in one re-check.
+  max_refreshes: 3

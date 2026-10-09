@@ -19,7 +19,7 @@ from agent.core import StepExecutor
 from agent.disambiguation import Disambiguator
 from agent.plan_config import PlanningConfig
 from agent.planner import Planner
-from agent.query_analyzer import QueryAnalyzer
+from agent.query_analyzer import QueryAnalyzer, StructuredLLM
 from agent.query_config import QueryAnalysisConfig
 from ara.budget import TaskBudget
 from ara.clock import Clock, SystemClock
@@ -28,6 +28,8 @@ from ara.ids import IdFactory
 from ara.models.enums import ReportFormat, Stakeholder, Urgency
 from ara.tracing import Tracer
 from graph.config import GraphConfig
+from graph.gap_config import GapConfig, load_gap_config
+from graph.gap_signals import NameResolver
 from memory.context_manager import ContextManager
 from memory.episodic import EpisodicStore
 from memory.service import LongTermMemory
@@ -83,5 +85,11 @@ class GraphRuntime:
     ids: IdFactory = field(default_factory=IdFactory)
     memory_unavailable: str | None = None
     """Why semantic memory is not in use (shown in the memory-recall disclosure), or ``None``."""
+    gap_config: GapConfig = field(default_factory=load_gap_config)
+    """Change cues, the reflection pass and the temporal re-check (``config/gap.yaml``)."""
+    reflection_llm: StructuredLLM | None = None
+    """The model the self-reflection pass proposes with; ``None`` runs its rules alone."""
+    name_resolver: NameResolver | None = None
+    """Company name to SEC-table entity, for new-entity discovery; ``None`` disables discovery."""
     trace_ref: str | None = None
     """Where this run writes its trace, recorded in the state by the memory writer."""

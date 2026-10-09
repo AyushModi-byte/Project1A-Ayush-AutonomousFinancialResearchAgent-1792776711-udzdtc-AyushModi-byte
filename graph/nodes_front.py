@@ -18,7 +18,9 @@ from ara.models.enums import QueryType, ReportSection, StepStatus
 from ara.models.planning import Request
 from ara.models.report import DegradationNote
 from ara.models.state import new_state
+from graph.gap import stopped_early
 from graph.instrument import Delta, NodeFn
+from graph.progress import pending_steps
 from graph.runtime import GraphRuntime
 from graph.state import GraphState, need
 
@@ -44,6 +46,15 @@ def _control_defaults(mode: str) -> Delta:
         "plan_repairs": 0,
         "replans": 0,
         "replan_reason": None,
+        "route": "continue",
+        "route_reason": None,
+        "replan_steps": (),
+        "signals_handled": frozenset(),
+        "reflected": False,
+        "reflection": None,
+        "section_confidence": {},
+        "temporal_checked": False,
+        "temporal_stamps": (),
         "degrade_reason": None,
         "corrections": 0,
         "step_runs": {},
@@ -258,7 +269,8 @@ def _replan(rt: GraphRuntime, state: GraphState, reason: str) -> Delta:
     """Apply a replan: preserve finished steps, drop failed tools, re-fit the remaining budget."""
     ctx = need(state, "plan_context")
     fresh = ctx.model_copy(update={"budget": _budget_view(state)})
-    result = rt.planner.replan(state, fresh, reason=reason, trigger="gap_check")
+    wanted = state.get("replan_steps", ())
+    result = rt.planner.replan(state, fresh, reason=reason, trigger="gap_check", add_steps=wanted)
     rt.executor.call_guard.reset_blocked()
     rt.context.set_plan(result.plan)
     reopened = {
@@ -267,15 +279,24 @@ def _replan(rt: GraphRuntime, state: GraphState, reason: str) -> Delta:
         if state.get("step_status", {}).get(sid) is StepStatus.FAILED
     }
     added = dict.fromkeys(result.revision.steps_added, StepStatus.PENDING)
-    return {
+    status = {**state.get("step_status", {}), **added, **reopened}
+    delta: Delta = {
         "plan": result.plan,
         "plan_context": fresh,
         "plan_valid": result.report.ok,
         "plan_history": (result.revision,),
         "replans": state.get("replans", 0) + 1,
         "replan_reason": None,
+        "replan_steps": (),
         "step_status": {**added, **reopened},
     }
+    if result.report.ok and not pending_steps(result.plan, status, rt.executor.config.report_tool):
+        # Nothing can run, so asking again would only spend the replan bound (P26): stop and say so.
+        why = f"the revised plan left nothing runnable: {reason}"[:500]
+        delta["degrade_reason"] = why
+        delta["degradation_notes"] = (stopped_early(why),)
+        rt.executor.mark_degraded()
+    return delta
 
 
 def plan_validator(rt: GraphRuntime) -> NodeFn:

@@ -1,4 +1,6 @@
-"""Nodes of the research loop: step selector, executor and gap checker (P25; Blueprint §2).
+"""Nodes of the research loop: step selector and executor (P25; Blueprint §2).
+
+The gap checker and the temporal re-check are in :mod:`graph.nodes_gap`.
 
 The loop is ``step_selector -> executor -> evidence_normalizer -> gap_checker -> (step_selector |
 planner | synthesizer)``. Blueprint §2 draws ``tool_runner`` and ``memory_write_incremental`` inside
@@ -12,13 +14,13 @@ from __future__ import annotations
 from agent.exec_models import ExecEventKind, StepRun
 from agent.exec_plan import dependency_block, skipped_run
 from ara.models.enums import StepStatus
-from graph.gap import check_gaps, stopped_early
+from graph.gap import stopped_early
 from graph.instrument import Delta, NodeFn
-from graph.progress import next_step, steps_executed
+from graph.progress import next_step
 from graph.runtime import GraphRuntime
 from graph.state import GraphState, need
 
-__all__ = ["executor", "gap_checker", "step_selector"]
+__all__ = ["executor", "step_selector"]
 
 
 def step_selector(rt: GraphRuntime) -> NodeFn:
@@ -71,43 +73,6 @@ def executor(rt: GraphRuntime) -> NodeFn:
             )
             delta["degrade_reason"] = f"during {step_id}: {why}"
             delta["degradation_notes"] = (stopped_early(delta["degrade_reason"]),)
-        return delta
-
-    return node
-
-
-def gap_checker(rt: GraphRuntime) -> NodeFn:
-    """Check coverage and decide: next step, replan, or synthesize (PRD §57, ERR-005)."""
-    report_tool = rt.executor.config.report_tool
-    composed = [s.value for s in rt.planning_config.report_composed]
-
-    async def node(state: GraphState) -> Delta:
-        plan, ctx = need(state, "plan"), need(state, "plan_context")
-        decision = check_gaps(
-            plan=plan,
-            required=[s.value for s in ctx.template.required_sections],
-            composed=composed,
-            report_tool=report_tool,
-            status=state.get("step_status", {}),
-            runs=list(state.get("step_runs", {}).values()),
-            calls=state.get("tool_calls", ()),
-            last=state.get("step_runs", {}).get(state.get("current_step", "")),
-            replans=state.get("replans", 0),
-            routing=rt.graph_config.routing,
-            budget_reason=rt.executor.budget_guard.check(),
-            steps_left=rt.executor.budget_guard.steps_left(steps_executed(state)),
-            already_degraded=state.get("degrade_reason"),
-        )
-        delta: Delta = {
-            "coverage_report": decision.report,
-            "coverage": decision.coverage,
-            "replan_reason": decision.replan_reason,
-        }
-        if decision.degrade_reason:
-            rt.executor.mark_degraded()
-            delta["degrade_reason"] = decision.degrade_reason
-        if decision.notes:
-            delta["degradation_notes"] = decision.notes
         return delta
 
     return node

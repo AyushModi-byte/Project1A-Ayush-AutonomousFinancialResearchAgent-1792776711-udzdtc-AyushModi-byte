@@ -38,6 +38,7 @@ from agent.exec_models import (
 )
 from agent.exec_plan import run_plan
 from agent.exec_prompt import build_step_prompt, build_system_prompt
+from agent.exec_refresh import refresh_call
 from agent.exec_state import MemoryNote, StepState, Trace, add_event, fail_step, settle, to_run
 from agent.guards import BudgetGuard, CallGuard, DuplicateVerdict, FinishGuard
 from agent.parser import ParsedTurn, ReActTurn, parse_turn
@@ -48,6 +49,7 @@ from ara.clock import Clock, SystemClock
 from ara.errors import AraError, BudgetExhaustedError, ContextError, LLMError, LLMResponseError
 from ara.ids import IdFactory
 from ara.models.enums import ErrorClass, SpanKind, StepStatus
+from ara.models.evidence import ToolCallRecord
 from ara.models.planning import PlanStep, ResearchPlan
 from ara.tracing import Tracer
 from memory.service import LongTermMemory
@@ -144,6 +146,17 @@ class StepExecutor:
         """Run the plan's research steps; see :func:`agent.exec_plan.run_plan`."""
         return await run_plan(
             self, plan, required_sections=required_sections, composed=composed, status=status
+        )
+
+    async def refresh(self, original: ToolCallRecord, *, step_id: str) -> ToolCallRecord:
+        """Repeat an earlier call against the live source (P26 temporal re-check)."""
+        return await refresh_call(
+            original,
+            runner=self._runner,
+            budget_guard=self._budget_guard,
+            ids=self._ids,
+            clock=self._clock,
+            step_id=step_id,
         )
 
     # ------------------------------------------------------------------ step

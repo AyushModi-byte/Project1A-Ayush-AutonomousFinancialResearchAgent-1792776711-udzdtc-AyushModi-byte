@@ -8,8 +8,8 @@
 version: 1
 
 routing:
-  # gap_checker -> replan -> planner may happen this many times in one run.
-  max_replans: 2
+  # gap_checker -> replan -> planner may happen this many times in one run (PRD §57 / P26: max 3 revisions).
+  max_replans: 3
   # plan_validator -> planner (re-plan from the same context) may happen this many times.
   max_plan_repairs: 1
   # verifier -> corrector -> verifier (Blueprint §2: "attempts < 2").
