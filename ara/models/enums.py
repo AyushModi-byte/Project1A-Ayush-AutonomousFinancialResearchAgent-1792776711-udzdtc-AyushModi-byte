@@ -381,6 +381,10 @@ class SpanKind(StrEnum):
     rather than by matching a string in an error message, which is the Challenge 8 requirement."""
     FALLBACK = "fallback"
     BREAKER = "breaker"
+    GUARD = "guard"
+    """A loop guard acted (P24): a duplicate call blocked, a replan requested, a premature finish
+    turned back (PRD §56, §57). Separate from ``tool_call`` so a blocked call, which never reached
+    a tool, is not counted as one by the tool-efficiency metric (AB-1)."""
     MEMORY_READ = "memory_read"
     MEMORY_WRITE = "memory_write"
     EVIDENCE = "evidence"

@@ -1182,5 +1182,32 @@ Record every important decision here. Do not change an accepted decision without
 - **Date:** 2026-10-09
 - **Status:** Accepted
 
+## ADR-079 - The executor is a bounded ReAct micro-loop whose guards run before memory, budget and tools
+- **Context:** PRD §17 allows at most 3 Thought-Action-Observation iterations per step; §56/§57 require circular-reasoning and premature-termination guards; ADR-007 makes the logical-call budget the cost ceiling.
+- **Options considered:** (a) let the model self-police repeats; (b) check the guards after the tool layer; (c) deterministic guards in front of every call: duplicate fingerprint, then memory lookup, then budget, then the tool.
+- **Selected option:** (c). A duplicate returns the cached observation and logs `duplicate_call` without touching memory, budget or tools; the second blocked repeat in a session requests a replan. A finish with no observation is turned back once, then the step gives up.
+- **Reason:** the rules are cheap, deterministic and testable; a duplicate can never spend budget or reach a tool.
+- **Trade-offs:** the replan threshold (2) and rejection count (1) are defaults (TD-126); a legitimate re-fetch of the same arguments is blocked and must use different arguments.
+- **Date:** 2026-10-09
+- **Status:** Accepted
+
+## ADR-080 - A repeat of a failed call is blocked, and tool arguments travel as a JSON string
+- **Context:** the model must choose arguments for tools with differing input models, but the provider's strict structured-output mode needs closed objects with every field required. Separately, retrying an identical failed call wastes budget.
+- **Options considered:** (a) one union schema per tool; (b) a free-form object (not strict-compatible); (c) `tool_args_json` as a string, decoded and validated by `parse_turn` against the tool's own input model; repeats of failed calls blocked like any duplicate.
+- **Selected option:** (c). Malformed output gets one repair prompt listing the problems (never echoing values), then the step fails with a disclosed error. The model is steered to a fallback tool instead of repeating a failure.
+- **Reason:** keeps one provider schema, validates against the real tool contracts, and honours the one-repair rule.
+- **Trade-offs:** a transient failure cannot be retried with identical arguments by the model; transport retries stay inside the tool layer (P08).
+- **Date:** 2026-10-09
+- **Status:** Accepted
+
+## ADR-081 - Blocked calls are traced as GUARD spans, not tool calls
+- **Context:** AB-1 counts `tool_call` spans as tool usage; a blocked duplicate is not a call.
+- **Options considered:** (a) emit a `tool_call` span with a flag; (b) emit nothing; (c) add `SpanKind.GUARD`.
+- **Selected option:** (c), an additive enum value; ledger and trace counts stay truthful and the guard activity is still visible.
+- **Reason:** evaluators can separate calls made from calls prevented.
+- **Trade-offs:** consumers that enumerate span kinds must accept the new one (schemas regenerated).
+- **Date:** 2026-10-09
+- **Status:** Accepted
+
 ## ADR template
 ADR ID · Decision · Context · Options considered · Selected option · Reason · Trade-offs · Consequences · Date · Status

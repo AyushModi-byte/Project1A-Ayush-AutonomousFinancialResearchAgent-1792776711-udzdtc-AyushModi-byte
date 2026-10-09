@@ -6,10 +6,10 @@
 Phase 2 — The twelve tools (P07–P17). T01 `sec_filing_search` (P07), T04 `financial_data_api` (P08), T02 `web_search` (P09), T03 `earnings_transcript` (P10) and T05 `news_sentiment` (P11), T08 `company_profile` (P12), T09 `peer_comparison` (P13) T12 `calculation_engine` (P14), T06 `vector_db_search` and T07 `vector_db_store` (P15), T11 `fact_checker` (P16), T10 `report_generator` (P17) complete - all twelve tools exist; P18 short-term memory (context manager) complete; P19 long-term memory service and P20 episodic memory complete; next: P21.
 
 ## Current Task
-P23 — Planner (COMPLETED); awaiting P24
+P24 — ReAct executor and guards (COMPLETED); awaiting P25
 
 ## Overall Completion
-23 / 57 prompts COMPLETED (40.4%)
+24 / 57 prompts COMPLETED (42.1%)
 
 ## Task Register
 Statuses: NOT_STARTED · IN_PROGRESS · BLOCKED · COMPLETED · NEEDS_REWORK
@@ -39,7 +39,7 @@ Statuses: NOT_STARTED · IN_PROGRESS · BLOCKED · COMPLETED · NEEDS_REWORK
 | P21 | Query analyzer | COMPLETED | 2026-10-09 | 2026-10-09 | `agent/{intake,query_analyzer,query_models,query_config,query_heuristics,query_entities,query_timeframe,entity_resolver,entity_scan,temporal_sensitivity,prompts,text_norm}.py`, `config/query_analysis.yaml`, `ara/models/planning.py` (4 optional `QueryProfile` fields), `ara/errors.py` (`InvalidRequestError`), `docs/query_analysis.md`, registers | 12 unit modules + fixtures (296 tests; 39-query table), 1 live module (8, skipped) | GATE green; 45 mutations, 0 survivors | ADR-070..072; TD-110..114 |
 | P22 | Query disambiguation & edge cases | COMPLETED | 2026-10-09 | 2026-10-09 | `agent/{disambiguation,disambig_config,disambig_models,disambig_assumptions,disambig_doc,edge_policy,edge_models,historical_context}.py`, `config/{disambiguation,disambiguation_defaults,reference_facts}.yaml`, `scripts/generate_challenge6_doc.py`, `docs/{disambiguation.md,challenges/challenge_6_disambiguation_logic.md}`, registers | 6 modules, 109 tests (3 on real ACCV / Microsoft / SEC-table fixtures) | GATE green; 25 mutations, 0 survivors | ADR-073..075; TD-115..119 |
 | P23 | Planner | COMPLETED | 2026-10-09 | 2026-10-09 | `agent/{planner,plan_validator,plan_default,plan_adjust,plan_memory,plan_quality,plan_context,plan_models,plan_config}.py`, `agent/prompts.py` (planner/v1), `config/planning.yaml`, `ara/models/{planning,memory}.py` (additive fields), `memory/service.py` (`held_confidence`), `ara/errors.py` (`PlanningError`), `docs/planner.md`, registers | 5 unit modules (194 + 1) + `plan_support`, 1 live module (8, skipped) | GATE green; 36 mutations, 0 survivors that matter (1 equivalent) | ADR-076..078; TD-120..125 |
-| P24 | ReAct executor & guards | NOT_STARTED | – | – | – | – | – | – |
+| P24 | ReAct executor & guards | COMPLETED | 2026-10-09 | 2026-10-09 | `agent/{core,guards,parser,exec_plan,exec_io,exec_state,exec_models,exec_prompt,exec_config}.py`, `agent/prompts.py` (executor/v1), `config/executor.yaml`, `ara/models/enums.py` (`SpanKind.GUARD`), `docs/executor.md` | 5 unit modules (guards, parser, exec_prompt, executor, executor_plan) + live test (skipped) | `make check` green: 4541 passed, 61 skipped, 96.47% | see P24 record; ADR-079..081, TD-126..130 |
 | P25 | LangGraph assembly + CLI | NOT_STARTED | – | – | – | – | – | – |
 | P26 | Routing, replanning, gap checker | NOT_STARTED | – | – | – | – | – | – |
 | P27 | Evidence normalization | NOT_STARTED | – | – | – | – | – | – |
@@ -470,6 +470,21 @@ retry and the breaker are still inert (TD-001, TD-002) and nothing walks a fallb
 a pre-P33 Challenge 8 run must not be read as evidence of resilience (TD-029). No tool cassettes exist
 because no tool exists (TD-027), and the injector is not wired into a graph because the graph lands in
 P25 (TD-028).
+
+**Status:** COMPLETED
+
+## P24 record — ReAct executor and guards
+**Plan (10 lines, written before coding):** 1. Baseline = P23 gate (4415 passed, 96.37%); read PRD §17, §55-57, Blueprint §2, source A7.1, `ToolRunner`/`ToolExecutor`, `LongTermMemory.lookup_before_call`, `ContextManager.ingest_tool_output`/`record_step`, `ToolCallRecord`, the tracer. 2. `config/executor.yaml` (iterations, repair attempts, observation size, duplicate-replan threshold) and a versioned `executor/v1` prompt in `agent/prompts.py`. 3. `agent/parser.py`: the model-facing `ReActTurn` (tool arguments as a JSON string so the strict schema holds), and a strict semantic parse of a turn into a validated `ToolIntent` (tool must be a step candidate and available, arguments must satisfy the tool's own input model); a malformed turn gets one repair prompt, then the step fails with an error record. 4. `agent/guards.py`: circular-reasoning guard (fingerprint of tool + canonical args, a duplicate returns the cached result and is logged, two blocked repeats request a replan), premature-termination guard (a coverage checklist from the template and the plan: every required section `satisfied` or `gap_disclosed`; a step cannot finish with no evidence), iteration / step / call caps and the budget. 5. `agent/core.py`: the executor: for a step up to 3 Thought->Action->Observation iterations, each with a `ThoughtRecord {need, chosen_tool, alternatives_rejected, expected_output, memory_checked}` whose `memory_checked` is set by the executor, not claimed by the model. 6. Memory first: `lookup_before_call` before every external call; a substitution is recorded and no tool is called; external calls are counted for AB-4. 7. Observation summaries through the context manager; evidence hand-off through an `EvidenceSink` interface (P27 implements). 8. System prompt assembly with registry injection (enabled tools only) and the A7.1 constraints adapted (budgets from `Budgets`, not a hardcoded 20). 9. Tests with a scripted model and a counting tool runner: success, retry-needed (fallback tool), duplicate blocked (never reaches the tool), malformed intent repaired, budget exhaustion, memory substitution, trace shape; guard unit tests; then GATE and a mutation check. 10. Docs `docs/executor.md`, ADRs, debt, traceability, progress.
+
+**Outcome.** Acceptance met: the executor completes a mocked-tool plan with correct traces (STEP, THOUGHT, TOOL_CALL, EVIDENCE spans per step), and duplicate calls never reach tools (tests assert the stub tool's reach count, and blocked calls emit GUARD spans, not tool_call spans). Covered: success, retry after a tool failure, duplicate blocked, malformed intent repaired once and failing after the repair, budget exhaustion, memory substitution (SATISFIED_BY_MEMORY, no external call), iteration cap, model outage, dependency skipping, replan request, coverage checklist, decision-record schema validity.
+
+**Defects found and fixed (reported, not hidden):**
+- `core.py` exceeded 600 lines after formatting; split into exec_state / exec_io / exec_plan.
+- The prompt constraint wording lacked "cite"; reworded and the `executor/v1` fingerprint re-pinned.
+- Several of my own test expectations were wrong and were corrected (ledger fields are dicts; transcripts' provenance needs a url).
+- Mutation check, 74 mutations over the six executor modules: 33 survivors, 31 of them edits to docstring prose (not code); 2 real boundary survivors (`replan_after < 1`, `observations > 0`), each now killed by a new test. 0 meaningful survivors.
+
+**Not done / disclosed:** scripted model only, live test skipped (TD-127); thresholds are defaults (TD-126); not wired into the graph (TD-128); evidence sink is an interface until P27 (TD-129); report step not run here (TD-130). `SpanKind.GUARD` is an additive enum value (Span schema regenerated, ADR-081).
 
 **Status:** COMPLETED
 
@@ -1417,6 +1432,7 @@ by its own 36 tests rather than measured by the coverage gate.
 (none)
 
 ## Known Limitations
+- Executor (P24): scripted model only, live test not run (TD-127); thresholds are defaults (TD-126); not wired into the graph (TD-128); evidence sink is an interface until P27 (TD-129); does not run the report step (TD-130).
 - Planner (P23): scripted model plans, live test not run (TD-120); not called in a run (TD-121); recipes / thresholds are defaults (TD-122); deterministic replan (TD-123); memory-answerable steps count as free (TD-124); cost-aware ordering not linted (TD-125).
 - Disambiguation (P22): priors and thresholds are defaults, only 0.75 is the PRD's (TD-115); two verified reference facts, EBA absent (TD-116); not called in a run (TD-117); two packs and three bare names only (TD-118); preferred-share primary ticker (TD-119).
 - Query analysis (P21): scripted model replies, live test not run (TD-110); primary ticker can be a note (TD-111); fallback finds exact names only, English only (TD-112); not wired into a run (TD-113); depth factors are assumptions (TD-114).
@@ -1655,11 +1671,13 @@ Not started (P38–P41).
 - Record 10-min Loom (Challenge 4), rename/transfer repo, submit portal form — P57.
 
 ## Next Recommended Task
-P24 - ReAct executor and guards (runs the plan: bounded thought-action-observation loop per step, circular-reasoning and premature-termination guards, memory-first lookup before each call, token accounting). Leftovers: the planner, disambiguator and analyzer are not wired into a run (TD-113, TD-117, TD-121). Earlier note: P23 - Planner (consumes `QueryProfile`, `DecisionRecord` assumptions and policy effects, memory hits and episodic hints). Leftovers: the analyzer, disambiguator and SEC table are not wired into a run (TD-113, TD-117). Earlier note: P22 - Query disambiguation and edge-case policy (consumes `QueryProfile`, `AnalysisResult.flags`, `unresolved_entities`). Leftovers: the analyzer and SEC table are not wired into a run (TD-113); model-path tests are scripted (TD-110). Earlier note: P21 (next in the register). Leftovers: nothing constructs the semantic or episodic services in a run (TD-104, TD-109); T10 and T11 are not yet called in a run (TD-096, TD-086). Earlier note:
+P25 - LangGraph assembly + CLI (wires analyzer, disambiguator, planner and `StepExecutor.run_plan` into a run; TD-113, TD-117, TD-121, TD-128). Earlier note: P24 - ReAct executor and guards (runs the plan: bounded thought-action-observation loop per step, circular-reasoning and premature-termination guards, memory-first lookup before each call, token accounting). Leftovers: the planner, disambiguator and analyzer are not wired into a run (TD-113, TD-117, TD-121). Earlier note: P23 - Planner (consumes `QueryProfile`, `DecisionRecord` assumptions and policy effects, memory hits and episodic hints). Leftovers: the analyzer, disambiguator and SEC table are not wired into a run (TD-113, TD-117). Earlier note: P22 - Query disambiguation and edge-case policy (consumes `QueryProfile`, `AnalysisResult.flags`, `unresolved_entities`). Leftovers: the analyzer and SEC table are not wired into a run (TD-113); model-path tests are scripted (TD-110). Earlier note: P21 (next in the register). Leftovers: nothing constructs the semantic or episodic services in a run (TD-104, TD-109); T10 and T11 are not yet called in a run (TD-096, TD-086). Earlier note:
 P20 - Episodic memory (the third layer: process experience; registers the episodic write-back hook, TD-099). Leftovers: the semantic service is not constructed in a run (TD-104); T10 and T11 are not yet called in a run (TD-096, TD-086). Earlier note:
 P19 - Semantic memory service (composition over the P15 store; registers the semantic write-back hook, TD-099). Leftovers: T10 and T11 are not yet called in a run (TD-096, TD-086). Earlier note: P16 - Tool T11 `fact_checker` shell (depends on P14 and P15: it recomputes numbers through the calculation engine and checks claims against recalled evidence). Memory leftovers: TD-082 (nothing writes to or recalls from memory during a run until the composition root exists - P19 memory service, P23 planner), TD-079 (re-measure the similarity floor against the verifier's needs), TD-085 (migrate any collection built with the old default). P14 leftovers stand: TD-074, TD-069, TD-075.
 
 ## Last Validation
+P24 gate (venv Python 3.13, 2026-10-09): `make check` = ruff ✓, format ✓, mypy strict ✓ (413 files), lint-imports 2/2 KEPT, pytest **4541 passed, 61 skipped**, coverage 96.47%; `export_schemas.py --check` current; `check_ledger.py` OK. Mutation check: 74 mutations, 0 meaningful survivors (2 boundary survivors closed, 31 prose-only). Live tests not run (no keys).
+
 P23 gate (venv Python 3.13, 2026-10-09): `make check` = ruff ✓, format ✓, mypy strict ✓ (397 files), lint-imports 2/2 KEPT, pytest **4415 passed, 60 skipped**, coverage 96.37%; `export_schemas.py --check` current (61); `check_ledger.py` OK. Mutation check: 36 mutations, 0 survivors that matter (12 first-pass problems resolved, 1 equivalent). Live tests not run (no keys).
 
 P22 gate (venv Python 3.13, 2026-10-09): `make check` = ruff ✓, format ✓, mypy strict ✓ (381 files), lint-imports 2/2 KEPT, pytest **4221 passed, 52 skipped**, coverage 96.26%; `check_ledger.py` OK; `generate_challenge6_doc.py --check` current. Mutation check: 25 mutations, 0 survivors (5 first-pass survivors resolved). Live tests not run (no keys).
@@ -1753,4 +1771,4 @@ Live (P02, unchanged): `ARA_LIVE=1 scripts/verify_quotas.py` → 5/5 configured 
 `ARA_LIVE=1 pytest -m live` → 5 passed.
 
 ## Last Updated
-2026-10-09 (P23)
+2026-10-09 (P24)

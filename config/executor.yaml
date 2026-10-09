@@ -1,0 +1,27 @@
+# ReAct executor policy (P24; PRD §17, §55-57).
+#
+# Reviewed defaults, not measurements (TD-126). The 3-iteration bound is PRD §17's; the rest are
+# ours. Tool budgets are NOT here: the number of logical calls comes from the run's Budgets
+# (ADR-007), not from the source's flat "20 tool calls per task" (A7.1), which ADR-007 replaced.
+
+version: 1
+
+loop:
+  # PRD §17: max 3 thought-action-observation iterations per step.
+  max_iterations: 3
+  # A malformed or invalid intent is sent back this many times before the step fails.
+  repair_attempts: 1
+  # Observations shown back to the model are cut to this many characters.
+  observation_max_chars: 1200
+  # How many earlier observations of the same step are replayed in the prompt.
+  history_observations: 3
+
+guards:
+  # PRD §56: this many blocked repeats of an earlier call request a replan.
+  duplicate_replan_after: 2
+  # PRD §57: a step may not finish without having observed anything; this many such attempts are
+  # turned back before the step is failed and its gap disclosed.
+  premature_finish_rejections: 1
+
+# The step that composes the report is not a ReAct step; the reporter (P37) runs it.
+report_tool: report_generator

@@ -257,3 +257,16 @@ refer to `docs/ERROR_AUDIT_LEDGER.md`.
 | PLN-005 | Plan-quality self-check feeding the AB-3 rubric | REQ | P23 req. 5 | agent/plan_quality.py | tests/unit/test_planner.py (quality group) | AB-3 | all | P23 | DONE | Gathers facts; scores nothing (judge: P40) |
 | PLN-006 | Invalid plan -> up to 2 repair passes with validator feedback -> deterministic template default plan (disclosed) | REQ | P23 error handling | agent/planner.py, plan_default.py, config/planning.yaml | tests/unit/test_planner.py (repair / fallback group), test_plan_challenges.py | AB-3 | all | P23 | DONE | `method` and `default_plan` flag disclose it |
 | PLN-007 | Eight challenge queries yield plans covering the source-expected tools and sections; budget-fit failure prunes by priority | REQ | P23 tests / acceptance | tests/unit/test_plan_challenges.py | test_plan_challenges.py (56), test_plan_validator.py (pruning group) | AB-3 | 1-8 | P23 | DONE | Expected tools from source B2 (checked against the PDF 2026-10-09) |
+
+## Executor detail (P24)
+
+| ID | Requirement | Kind | Source | Files | Tests | AB | Challenges | Prompt | Status | Notes |
+|---|---|---|---|---|---|---|---|---|---|---|
+| EXE-001 | Bounded ReAct loop: <=3 Thought-Action-Observation iterations per step, structured Thought record | REQ | P24 req. 1, PRD §17 | agent/core.py, exec_models.py, exec_state.py | tests/unit/test_executor.py | AB-1 | all | P24 | DONE | `memory_checked` set by the executor |
+| EXE-002 | Strict intent parser: malformed -> repair once -> fail the step with error | REQ | P24 req. 1 | agent/parser.py, core.py | tests/unit/test_parser.py, test_executor.py | AB-1 | all | P24 | DONE | Arguments as JSON string (ADR-080) |
+| EXE-003 | Memory-first `recall_before_call` before every external call; substitution recorded | REQ | P24 req. 2, PRD §20 | agent/exec_io.py | tests/unit/test_executor.py (memory group) | AB-4 | 3, 4 | P24 | DONE | External calls counted only when not a cache hit |
+| EXE-004 | Circular-reasoning guard: fingerprint, cached duplicate, replan after two | REQ | P24 req. 3, PRD §56 | agent/guards.py (`CallGuard`) | tests/unit/test_guards.py, test_executor.py | AB-1 | all | P24 | DONE | ADR-079/081 |
+| EXE-005 | Premature-termination guard and coverage checklist | REQ | P24 req. 3, PRD §57 | agent/guards.py (`FinishGuard`, `CoverageChecklist`) | tests/unit/test_guards.py, test_executor_plan.py | AB-3 | all | P24 | DONE | Report-composed sections excluded |
+| EXE-006 | Iteration, step and logical-call caps from the run budget | REQ | P24 req. 3, ADR-007 | agent/guards.py (`BudgetGuard`), exec_plan.py | tests/unit/test_guards.py, test_executor_plan.py | AB-1 | all | P24 | DONE | Supersedes the source's flat 20-call cap |
+| EXE-007 | Observation summarisation to the context manager; evidence hand-off interface | REQ | P24 req. 4 | agent/exec_io.py, exec_prompt.py | tests/unit/test_exec_prompt.py, test_executor.py | AB-1 | all | P24 | DONE | Sink is an interface until P27 (TD-129) |
+| EXE-008 | System prompt with registry injection (enabled tools only) and A7.1 constraints adapted | REQ | P24 req. 5 | agent/prompts.py, exec_prompt.py | tests/unit/test_exec_prompt.py | AB-1 | all | P24 | DONE | Pinned `executor/v1` |

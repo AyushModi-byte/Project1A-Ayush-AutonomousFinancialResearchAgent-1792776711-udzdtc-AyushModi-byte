@@ -38,6 +38,7 @@
         "injected_fault",
         "fallback",
         "breaker",
+        "guard",
         "memory_read",
         "memory_write",
         "evidence",

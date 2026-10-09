@@ -317,3 +317,13 @@ against primary sources before being admitted (CLAUDE.md section 0.4; Error Audi
   confidence by the document's date while runtime substitution (ADR-067) uses the age of the reading, so
   a plan would have refused memory the executor would have used. Fixed by `MemoryHit.held_confidence`
   (ADR-078).
+
+## P24 verification note (executor)
+* **A7.1 system-prompt constraints** were adapted, not copied: the source's flat "20 tool calls" cap is
+  superseded by the run's logical-call budget (ADR-007), so the prompt states the remaining budget of the
+  run. The other constraints (no fabrication, cite, cross-check numerics, report conflicts, no
+  recommendations or predictions) are kept in substance. No formula, API spec, date or financial claim was
+  taken from the source text into code.
+* **Internal point worth recording (our own design, not the source):** a blocked duplicate is not a tool
+  call, so it is traced as a `guard` span (ADR-081); otherwise AB-1 tool-call counts would be inflated.
+
