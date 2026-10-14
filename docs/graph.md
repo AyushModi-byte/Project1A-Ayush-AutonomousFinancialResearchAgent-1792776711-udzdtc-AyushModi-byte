@@ -197,7 +197,8 @@ imports them, as the recorders do (ADR-024, ADR-085).
 
 ## 9. What is not here yet
 
-Placeholders and their debt: synthesizer P28–P30 (TD-133), drafter P37 (TD-134),
+Placeholders and their debt: synthesizer P29–P30 (TD-133; detection was built in P28, see
+[synthesis.md](synthesis.md)), drafter P37 (TD-134),
 verifier and corrector P31 (TD-135), reporter P37 (TD-136), evaluator P38–P41 (TD-137). The gap checker only
 was extended in P26 (TD-131 closed; its policy is unmeasured, TD-142-TD-145). `fact_checker` is not wired in the composition
 root (TD-138). A resumed run loses the in-memory duplicate-call cache, and `tool_attempts` / `circuit_state` stay

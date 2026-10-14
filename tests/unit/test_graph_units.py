@@ -95,6 +95,7 @@ def test_the_graph_state_extends_the_blueprint_state_without_changing_it() -> No
         "temporal_stamps",
         "degrade_reason",
         "corrections",
+        "comparability",
         "step_runs",
         "coverage_report",
         "verification_status",

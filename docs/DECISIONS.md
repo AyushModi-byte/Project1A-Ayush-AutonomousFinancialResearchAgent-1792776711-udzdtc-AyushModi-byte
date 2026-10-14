@@ -1345,5 +1345,32 @@ Record every important decision here. Do not change an accepted decision without
 - **Date:** 2026-10-14
 - **Status:** Accepted
 
+## ADR-097 - Comparability is checked before any conflict is declared, and what fails it is a finding, not a conflict
+- **Context:** PRD §35 defines a conflict as a difference beyond tolerance within (entity, metric, period). Real evidence shows how often two records share that key but are not the same thing: a consolidated and a segment figure, GAAP and non-GAAP EPS, a calendar Q1 and an October-September Q1, USD and EUR.
+- **Options considered:** (a) group by the PRD key and flag every difference; (b) check scope, basis, unit, currency and period convention first, and report a pair that fails as a `ComparabilityFinding` with a reason, keeping both values; (c) convert where possible (FX, GAAP bridge).
+- **Selected option:** (b). A pair is a conflict only if it measures the same thing. `None` scope is consolidated; an unstated basis joins the only explicit basis present and then lists *definition* as a candidate cause; period comparability is `compare_periods` (P27), so a 52/53-week and a month-based rendering of one fiscal year are compared and a calendar and a fiscal quarter are not. Scope and basis findings are reported only when the values differ.
+- **Reason:** Blueprint §8 step 1 says exactly this. (a) would tell the reader the sources disagree when they do not; (c) needs rates and bridges that nothing supplies (TD-156).
+- **Trade-offs:** a record with an unstated basis beside two explicit bases stays apart, and is neither compared nor reported as a finding beyond the basis one.
+- **Date:** 2026-10-15
+- **Status:** Accepted
+
+## ADR-098 - Two thresholds, an audited reference, and a tolerance that widens to the figures' own rounding
+- **Context:** PRD §35 gives 1% (statement-derived figures) and a 5% cross-source flag (source A4.3, ledger A-27); the prompt asks for a flag threshold "per audited value". Real data: NVIDIA FY2023 EPS is 0.17 from one provider and 0.174 from another, a 2.3% gap that is one provider rounding to cents.
+- **Options considered:** (a) one threshold; (b) 1% to decide a conflict and 5% to flag it, measured against the best-tier (audited) value, otherwise the larger magnitude; (c) (b) plus a tolerance widened to the rounding the printed or stored precision allows.
+- **Selected option:** (c). Precision is read from the printed form (`$60.9 billion` -> +-50M) or, when unknown, the stored decimals (`0.17` -> +-0.005); a value stored with no decimals gets no allowance. The two thresholds are config, validated (`flag_threshold >= tolerance`), and a test holds them equal to T04's reconcile constants (ADR-035). Every pair in a bucket is compared, so a chain of values each within 1% of its neighbour but 1.5% across is a conflict.
+- **Reason:** 1% and 5% answer different questions; measuring against the audited value is what "per audited value" means; the allowance removed two false conflicts in real data.
+- **Trade-offs:** the allowance is generous at low precision ($1.2B and $1.3B are not a conflict); it is a stated choice, tested at the boundary.
+- **Date:** 2026-10-15
+- **Status:** Accepted
+
+## ADR-099 - Detection lists cause candidates from evidence signals; a stance needs a verbatim quote
+- **Context:** The `Conflict` model carries `cause_candidates`; resolution (P29) must rule the reconcilable causes out before preferring a tier. Qualitative conflicts need a language model to read text, but a model that can name a position without showing it can invent one.
+- **Options considered:** (a) detection only says "conflict" and resolution diagnoses; (b) detection lists candidates, each with the signal in words; for stance, the model proposes and a rule verifies (the P27 span pattern, ADR-070); (c) a model classifies stance freely.
+- **Selected option:** (b). Candidates: restatement (distinct filing dates or accessions with a changed value, or a `supersedes` link), unit/scale (a power-of-ten ratio), definition (unstated scope or basis), temporal (differing as-of dates), and `true_disagreement` only when nothing decisive was found. A stance is kept only if the record was one the model was sent, the label is defined, and the quote occurs verbatim in that record's text; a failing, absent or refused classifier is recorded in `DetectionResult.notes` and surfaced as a degradation note. Conflict ids are derived from the members, so detection is idempotent.
+- **Reason:** (a) pushes signals the evidence already shows into a later stage that cannot see why; (c) would let a model's opinion become evidence.
+- **Trade-offs:** candidates are not a diagnosis (P29 decides); the stance window and band are unmeasured defaults (TD-160); the `Conflict` model gained `kind`, `topic`, `flagged` and `notes`, and `period` became optional (schemas regenerated, additive for readers).
+- **Date:** 2026-10-15
+- **Status:** Accepted
+
 ## ADR template
 ADR ID · Decision · Context · Options considered · Selected option · Reason · Trade-offs · Consequences · Date · Status

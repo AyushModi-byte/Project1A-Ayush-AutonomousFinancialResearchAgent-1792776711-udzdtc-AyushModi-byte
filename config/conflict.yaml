@@ -1,0 +1,52 @@
+# Conflict detection policy (P28; PRD §35-§37; Blueprint §8; docs/synthesis.md "Detection").
+#
+# WHAT IS FIXED BY THE SPECIFICATION AND WHAT IS NOT.
+# `tolerance` and `flag_threshold` come from PRD §35 (1% for statement-derived figures, 5% for the
+# cross-source flag of source A4.3, ledger A-27). They are two different questions and stay two
+# numbers: a difference up to `tolerance` is agreement (rounding, vendor precision); a difference
+# above it is a conflict; a conflict above `flag_threshold` is also flagged for review. Everything
+# under `stance` is a policy default, NOT a measurement (TD-160): no labelled corpus of real
+# opposing-stance pairs exists yet, and the evaluation framework (P38-P41) is where it is tuned.
+
+version: 1
+
+quantitative:
+  # Relative difference at or below which two figures agree. Measured against the audited
+  # (highest-tier) value when the group has one, otherwise against the larger magnitude.
+  tolerance: 0.01
+  # A conflict whose largest relative difference exceeds this is flagged for review.
+  flag_threshold: 0.05
+  # Widen the tolerance to the rounding implied by how a figure was printed: "$60.9 billion" is
+  # anywhere in 60.85-60.95 billion, so 61.0 billion is not a disagreement with it even if the
+  # tolerance alone would be tight. Off = the plain tolerance only.
+  rounding_allowance: true
+  # A pair of values whose ratio is a power of ten (1000, 1e6, 100 ...) within this relative
+  # slack is reported as a probable unit or scale slip. Normalisation should already have fixed
+  # one, so a hit means a source mislabelled its scale or a text extraction guessed.
+  scale_slip_slack: 0.005
+  # Two records filed on different dates (or under different accessions) with a changed value are
+  # a restatement signal; this switches the signal on (PRD §37).
+  restatement_signal: true
+
+stance:
+  # Qualitative conflict. Two sources take opposite positions on the same topic inside this
+  # window (days between their as-of dates).
+  window_days: 14
+  # A sentiment score is a direction only outside +/- this band (T05's own neutral band is 0.05;
+  # a conflict needs both sides clearly on their side, so the band here is wider).
+  neutral_band: 0.25
+  # Passages sent to the stance classifier per topic, and per run. Free-tier tokens are the
+  # constraint (ADR-002); the sentiment path needs no model.
+  max_passages_per_topic: 8
+  max_topics: 6
+  # A stance quote longer than this is refused (it must be an excerpt, not the whole passage).
+  quote_max_chars: 400
+  # Topics a textual record is grouped under when it carries no metric.
+  default_topic: overall
+  # Which kinds of document are read for a stance. A filing's boilerplate is not a position and a
+  # structured record has none; management's and the press's words are.
+  doc_types:
+    - earnings_transcript
+    - earnings_release
+    - news_article
+    - web_page

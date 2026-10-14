@@ -21,6 +21,7 @@ from ara.models.enums import (
     RECONCILABLE_CAUSES,
     CalcType,
     ConflictCause,
+    ConflictKind,
     InsightKind,
     ResolutionMethod,
 )
@@ -48,19 +49,31 @@ class Conflict(AraModel):
     conflict_id: str = Field(min_length=2, max_length=40)
     entity_id: str = Field(min_length=1, max_length=32)
     metric: str = Field(min_length=1, max_length=80)
-    period: Period
+    kind: ConflictKind = ConflictKind.QUANTITATIVE
+    period: Period | None = None
+    """Required for a quantitative conflict; a stance conflict has a topic and a time window."""
+    topic: str | None = Field(default=None, max_length=120)
+    """What a stance conflict is about, e.g. ``overall`` sentiment or a metric's outlook."""
     members: tuple[str, ...] = Field(min_length=2)
     """Evidence ids in disagreement; fewer than two is not a conflict."""
     cause_candidates: tuple[ConflictCause, ...] = ()
     detected_by: str = Field(min_length=1, max_length=60)
     max_relative_difference: Decimal | None = None
     tolerance_applied: Decimal | None = None
+    flagged: bool = False
+    """True when the difference exceeds the cross-source flag threshold (PRD §35: 5%)."""
+    notes: tuple[str, ...] = ()
+    """The signals behind the cause candidates, in plain words, for the resolution and the audit."""
 
     @model_validator(mode="after")
     def _check_members(self) -> Self:
-        """Members must be distinct: an evidence record cannot conflict with itself."""
+        """Members must be distinct, and a quantitative conflict must say which period."""
         if len(set(self.members)) != len(self.members):
             raise ValueError(f"conflict {self.conflict_id} lists a duplicate evidence id")
+        if self.kind is ConflictKind.QUANTITATIVE and self.period is None:
+            raise ValueError(f"quantitative conflict {self.conflict_id} must name its period")
+        if self.kind is ConflictKind.STANCE and self.topic is None:
+            raise ValueError(f"stance conflict {self.conflict_id} must name its topic")
         return self
 
 

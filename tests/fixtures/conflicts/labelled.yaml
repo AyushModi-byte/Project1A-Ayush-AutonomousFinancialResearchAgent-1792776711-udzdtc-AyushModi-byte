@@ -1,0 +1,360 @@
+# Labelled conflict-detection cases (P28). TEST FIXTURES: synthetic evidence, hand-labelled.
+#
+# HOW THESE WERE LABELLED. Each label comes from the specification, written down BEFORE the engine
+# was run over the case: PRD §35 (1% tolerance, 5% flag, missing periods are not conflicts),
+# PRD §37 (a later filing reporting a different value for an earlier period is a restatement),
+# Blueprint §8 steps 1-3 (scope, basis and unit are checked before any conflict is declared; four
+# worked examples), source A4.2 (unit confusion). Where the specification is silent the case says
+# what the labeller assumed. THE LIMIT: the cases were written by the same author as the engine, so
+# a perfect score measures agreement with that reading of the specification, not accuracy against
+# the world. The real-data check (tests/component/test_conflicts_real.py) is the complement.
+#
+# Fields: evidence entries take the keyword names of tests/unit/conflict_support.make_evidence
+# (`id` is the evidence id). `expect.conflict` is whether the engine should declare a conflict;
+# `expect.cause` a cause that must be among the candidates; `expect.finding` a comparability finding
+# kind that must be reported; `expect.flagged` whether the conflict is above the 5% flag.
+
+cases:
+  # ----------------------------------------------------------------------- agreement
+  - id: L01
+    source: "Blueprint §8 example (a): FMP 60.9B vs 10-K 61.0B, within 1%, agree"
+    evidence:
+      - {id: E1, value: "60900000000", as_reported: "$60.9 billion", tier: 2}
+      - {id: E2, value: "61000000000", tier: 1, doc_type: "10-K"}
+    expect: {conflict: false}
+  - id: L02
+    source: "identical values from two providers"
+    evidence:
+      - {id: E1, value: "100", tier: 2}
+      - {id: E2, value: "100", tier: 2}
+    expect: {conflict: false}
+  - id: L03
+    source: "PRD §35: below 1% is agreement (0.9%)"
+    evidence:
+      - {id: E1, value: "1000"}
+      - {id: E2, value: "1009"}
+    expect: {conflict: false}
+  - id: L04
+    source: "PRD §35: tolerance is a limit, not an exclusive bound (exactly 1.0%)"
+    evidence:
+      - {id: E1, value: "1000"}
+      - {id: E2, value: "1010"}
+    expect: {conflict: false}
+  - id: L05
+    source: "rounding: per-share values stored at two and three decimals (0.17 and 0.174)"
+    evidence:
+      - {id: E1, value: "0.17", unit: per_share, metric: EPSDiluted}
+      - {id: E2, value: "0.174", unit: per_share, metric: EPSDiluted}
+    expect: {conflict: false}
+  - id: L06
+    source: "percent and ratio spellings of one margin are the same quantity after normalisation"
+    evidence:
+      - {id: E1, value: "18.5", unit: percent, currency: null, metric: GrossMargin}
+      - {id: E2, value: "0.185", unit: ratio, currency: null, metric: GrossMargin}
+    expect: {conflict: false}
+  - id: L07
+    source: "three sources within tolerance of each other"
+    evidence:
+      - {id: E1, value: "1000"}
+      - {id: E2, value: "1004"}
+      - {id: E3, value: "1008"}
+    expect: {conflict: false}
+  - id: L08
+    source: "PRD §35: one record is not a conflict"
+    evidence:
+      - {id: E1, value: "1000"}
+    expect: {conflict: false}
+  - id: L09
+    source: "PRD §35: a missing period is not a conflict (FY2023 beside FY2024)"
+    evidence:
+      - {id: E1, value: "1000", period: FY2023}
+      - {id: E2, value: "2000", period: FY2024}
+    expect: {conflict: false}
+  - id: L10
+    source: "two entities are two groups"
+    evidence:
+      - {id: E1, value: "1000", entity: MSFT}
+      - {id: E2, value: "2000", entity: AAPL}
+    expect: {conflict: false}
+  - id: L11
+    source: "two zeros agree"
+    evidence:
+      - {id: E1, value: "0"}
+      - {id: E2, value: "0"}
+    expect: {conflict: false}
+  - id: L12
+    source: "A4.2 unit confusion handled by normalisation: 391,035 millions is 391.035 billion units"
+    evidence:
+      - {id: E1, value: "391035", scale: millions}
+      - {id: E2, value: "391035000000", scale: units}
+    expect: {conflict: false}
+  - id: L13
+    source: "rounding: $1.2 billion and $1.25 billion print to different precision of one value"
+    evidence:
+      - {id: E1, value: "1200000000", as_reported: "$1.2 billion"}
+      - {id: E2, value: "1250000000", as_reported: "$1.25 billion"}
+    expect: {conflict: false}
+  - id: L14
+    source: "a record with no entity cannot be grouped, so it is never compared"
+    evidence:
+      - {id: E1, value: "1000", entity: null}
+      - {id: E2, value: "9000", entity: null}
+    expect: {conflict: false}
+  # ----------------------------------------------------------------------- conflict
+  - id: L15
+    source: "PRD §35: just over 1% is a conflict (1.1%), below the 5% flag"
+    evidence:
+      - {id: E1, value: "1000"}
+      - {id: E2, value: "1011"}
+    expect: {conflict: true, flagged: false, cause: true_disagreement}
+  - id: L16
+    source: "A4.3 / PRD §35: more than 5% is flagged (6%)"
+    evidence:
+      - {id: E1, value: "1000"}
+      - {id: E2, value: "1060"}
+    expect: {conflict: true, flagged: true, cause: true_disagreement}
+  - id: L17
+    source: "Blueprint §8 example (d): three sources all differ"
+    evidence:
+      - {id: E1, value: "1000", tier: 1, doc_type: "10-K"}
+      - {id: E2, value: "1080", tier: 2}
+      - {id: E3, value: "1150", tier: 4, doc_type: news_article}
+    expect: {conflict: true, flagged: true, cause: true_disagreement}
+  - id: L18
+    source: "Blueprint §8 example (b) / PRD §37: two 10-Ks filed a year apart report different values"
+    evidence:
+      - {id: E1, value: "1000", tier: 1, doc_type: "10-K", filed: "2023-02-15", accession: "A-1"}
+      - {id: E2, value: "1100", tier: 1, doc_type: "10-K", filed: "2024-02-14", accession: "A-2"}
+    expect: {conflict: true, cause: restatement}
+  - id: L19
+    source: "PRD §37: a record that supersedes another marks a restatement"
+    evidence:
+      - {id: E1, value: "1000", tier: 1, doc_type: xbrl_companyfacts}
+      - {id: E2, value: "1200", tier: 1, doc_type: xbrl_companyfacts, restated: true, supersedes: E1}
+    expect: {conflict: true, cause: restatement}
+  - id: L20
+    source: "A4.2: a margin of 69 beside 0.69 is a unit slip, not a disagreement of kind"
+    evidence:
+      - {id: E1, value: "69", unit: ratio, currency: null, metric: GrossMargin}
+      - {id: E2, value: "0.69", unit: ratio, currency: null, metric: GrossMargin}
+    expect: {conflict: true, cause: unit_or_scale}
+  - id: L21
+    source: "A4.2: thousands read as millions (1000x apart)"
+    evidence:
+      - {id: E1, value: "1000000"}
+      - {id: E2, value: "1000000000"}
+    expect: {conflict: true, cause: unit_or_scale}
+  - id: L22
+    source: "zero beside a non-zero value is a difference of unknown relative size"
+    evidence:
+      - {id: E1, value: "0"}
+      - {id: E2, value: "50"}
+    expect: {conflict: true, flagged: true}
+  - id: L23
+    source: "a sign flip is not rounding"
+    evidence:
+      - {id: E1, value: "-5000000"}
+      - {id: E2, value: "5000000"}
+    expect: {conflict: true, flagged: true}
+  - id: L24
+    source: "Blueprint §8 example (c): a press figure far from the filing"
+    evidence:
+      - {id: E1, value: "5.3", unit: percent, currency: null, metric: OperatingMargin, tier: 1, doc_type: "10-K"}
+      - {id: E2, value: "18.5", unit: percent, currency: null, metric: OperatingMargin, tier: 4, doc_type: news_article}
+    expect: {conflict: true, flagged: true}
+  - id: L25
+    source: "Blueprint §8 step 1: a record with the basis unstated that disagrees may be a definition difference"
+    evidence:
+      - {id: E1, value: "1000", gaap: true}
+      - {id: E2, value: "1300", gaap: null}
+    expect: {conflict: true, cause: definition}
+  - id: L26
+    source: "Blueprint §8 step 1: scope stated beside scope unstated (labeller assumption: unstated may differ)"
+    evidence:
+      - {id: E1, value: "1000", scope: consolidated}
+      - {id: E2, value: "1300", scope: null}
+    expect: {conflict: true, cause: definition}
+  - id: L27
+    source: "Blueprint §8 step 2: same period, data dated differently"
+    evidence:
+      - {id: E1, value: "1000", source_as_of: "2023-12-31"}
+      - {id: E2, value: "1300", source_as_of: "2024-03-31"}
+    expect: {conflict: true, cause: temporal}
+  - id: L28
+    source: "one outlier among four"
+    evidence:
+      - {id: E1, value: "1000"}
+      - {id: E2, value: "1002"}
+      - {id: E3, value: "1001"}
+      - {id: E4, value: "1400"}
+    expect: {conflict: true, flagged: true}
+  # ------------------------------------------------- comparability (not conflicts)
+  - id: L29
+    source: "Blueprint §8 step 1 / PRD §35: consolidated beside a segment is not a conflict"
+    evidence:
+      - {id: E1, value: "61000000000", scope: consolidated}
+      - {id: E2, value: "18400000000", scope: Data Center}
+    expect: {conflict: false, finding: scope}
+  - id: L30
+    source: "PRD §38: GAAP beside non-GAAP is a definition difference, not a disagreement"
+    evidence:
+      - {id: E1, value: "1.0", unit: per_share, metric: EPSDiluted, gaap: true}
+      - {id: E2, value: "1.5", unit: per_share, metric: EPSDiluted, gaap: false}
+    expect: {conflict: false, finding: basis}
+  - id: L31
+    source: "a ratio and a dollar amount of one metric are different quantities"
+    evidence:
+      - {id: E1, value: "1000"}
+      - {id: E2, value: "0.4", unit: ratio, currency: null}
+    expect: {conflict: false, finding: unit}
+  - id: L32
+    source: "no currency conversion without an explicit dated rate (PRD §32)"
+    evidence:
+      - {id: E1, value: "1000", currency: USD}
+      - {id: E2, value: "900", currency: EUR}
+    expect: {conflict: false, finding: currency}
+  - id: L33
+    source: "PRD §36: a calendar Q1 and an October-September fiscal Q1 cover different months"
+    evidence:
+      - {id: E1, value: "1000", period: FY2023Q1, convention: calendar_jan_dec}
+      - {id: E2, value: "2000", period: FY2023Q1, convention: fiscal_oct_sep}
+    expect: {conflict: false, finding: period}
+  - id: L34
+    source: "PRD §36: 52/53-week and month-based renderings of one fiscal year are comparable (agree)"
+    evidence:
+      - {id: E1, value: "1000", period: FY2023, convention: fiscal_52_53_week}
+      - {id: E2, value: "1003", period: FY2023, convention: fiscal_oct_sep}
+    expect: {conflict: false}
+  - id: L35
+    source: "PRD §36: ... and a real difference between them is a conflict"
+    evidence:
+      - {id: E1, value: "1000", period: FY2023, convention: fiscal_52_53_week}
+      - {id: E2, value: "1300", period: FY2023, convention: fiscal_oct_sep}
+    expect: {conflict: true, cause: true_disagreement}
+  - id: L36
+    source: "scopes that differ but whose values are equal need no finding"
+    evidence:
+      - {id: E1, value: "1000", scope: consolidated}
+      - {id: E2, value: "1000", scope: Gaming}
+    expect: {conflict: false}
+  - id: L37
+    source: "a real conflict within a scope is still found beside a segment figure"
+    evidence:
+      - {id: E1, value: "1000", scope: consolidated}
+      - {id: E2, value: "1300", scope: consolidated}
+      - {id: E3, value: "400", scope: Gaming}
+    expect: {conflict: true, finding: scope}
+  - id: L38
+    source: "both bases stated, equal values within each: nothing to report except the basis finding"
+    evidence:
+      - {id: E1, value: "1.0", unit: per_share, metric: EPSDiluted, gaap: true}
+      - {id: E2, value: "1.0", unit: per_share, metric: EPSDiluted, gaap: true}
+      - {id: E3, value: "1.4", unit: per_share, metric: EPSDiluted, gaap: false}
+    expect: {conflict: false, finding: basis}
+  # ----------------------------------------------------------------------- stance
+  - id: L39
+    source: "PRD §35: opposite sentiment from two sources at about the same time"
+    evidence:
+      - {id: E1, kind: sentiment, value: "0.6", unit: ratio, currency: null, period: null, metric: SentimentScore, text: "Strong quarter praised", as_of: "2026-10-01", doc_type: news_article, tier: 4}
+      - {id: E2, kind: sentiment, value: "-0.5", unit: ratio, currency: null, period: null, metric: SentimentScore, text: "Weak outlook criticised", as_of: "2026-10-03", doc_type: news_article, tier: 4}
+    expect: {conflict: true, stance: true}
+  - id: L40
+    source: "opposing views months apart are a change of mind (labeller assumption: window 14 days)"
+    evidence:
+      - {id: E1, kind: sentiment, value: "0.6", unit: ratio, currency: null, period: null, metric: SentimentScore, text: "Strong quarter praised", as_of: "2026-04-01", doc_type: news_article, tier: 4}
+      - {id: E2, kind: sentiment, value: "-0.5", unit: ratio, currency: null, period: null, metric: SentimentScore, text: "Weak outlook criticised", as_of: "2026-10-03", doc_type: news_article, tier: 4}
+    expect: {conflict: false}
+  - id: L41
+    source: "a score inside the neutral band takes no side"
+    evidence:
+      - {id: E1, kind: sentiment, value: "0.6", unit: ratio, currency: null, period: null, metric: SentimentScore, text: "Strong quarter praised", as_of: "2026-10-01", doc_type: news_article, tier: 4}
+      - {id: E2, kind: sentiment, value: "-0.1", unit: ratio, currency: null, period: null, metric: SentimentScore, text: "Mild worry", as_of: "2026-10-03", doc_type: news_article, tier: 4}
+    expect: {conflict: false}
+  - id: L42
+    source: "agreement is not a conflict"
+    evidence:
+      - {id: E1, kind: sentiment, value: "0.6", unit: ratio, currency: null, period: null, metric: SentimentScore, text: "Strong quarter praised", as_of: "2026-10-01", doc_type: news_article, tier: 4}
+      - {id: E2, kind: sentiment, value: "0.7", unit: ratio, currency: null, period: null, metric: SentimentScore, text: "Great results", as_of: "2026-10-03", doc_type: news_article, tier: 4}
+    expect: {conflict: false}
+  - id: L43
+    source: "different companies' sentiment never conflicts"
+    evidence:
+      - {id: E1, kind: sentiment, entity: MSFT, value: "0.6", unit: ratio, currency: null, period: null, metric: SentimentScore, text: "Strong quarter praised", as_of: "2026-10-01", doc_type: news_article, tier: 4}
+      - {id: E2, kind: sentiment, entity: AAPL, value: "-0.5", unit: ratio, currency: null, period: null, metric: SentimentScore, text: "Weak outlook criticised", as_of: "2026-10-03", doc_type: news_article, tier: 4}
+    expect: {conflict: false}
+  - id: L44
+    source: "two favourable and one unfavourable inside the window: one conflict"
+    evidence:
+      - {id: E1, kind: sentiment, value: "0.6", unit: ratio, currency: null, period: null, metric: SentimentScore, text: "Strong quarter praised", as_of: "2026-10-01", doc_type: news_article, tier: 4}
+      - {id: E2, kind: sentiment, value: "0.4", unit: ratio, currency: null, period: null, metric: SentimentScore, text: "Solid results", as_of: "2026-10-02", doc_type: news_article, tier: 4}
+      - {id: E3, kind: sentiment, value: "-0.7", unit: ratio, currency: null, period: null, metric: SentimentScore, text: "Disappointing guidance", as_of: "2026-10-04", doc_type: news_article, tier: 4}
+    expect: {conflict: true, stance: true}
+  # ------------------------------------------------- adversarial cases added after the first run
+  # Written to probe boundaries and judgement calls once the first 44 all passed (a perfect score
+  # on cases written beside the engine proves little). Labels again come from the specification.
+  - id: L45
+    source: "PRD §37 vs §35: a restatement that changes the value by less than the tolerance is agreement; the supersedes link carries the disclosure"
+    evidence:
+      - {id: E1, value: "1000", tier: 1, doc_type: "10-K", filed: "2023-02-15", accession: "A-1"}
+      - {id: E2, value: "1004", tier: 1, doc_type: "10-K", filed: "2024-02-14", accession: "A-2", restated: true, supersedes: E1}
+    expect: {conflict: false}
+  - id: L46
+    source: "an annual figure and a quarterly figure are different groups (different labels)"
+    evidence:
+      - {id: E1, value: "1000", period: FY2023}
+      - {id: E2, value: "260", period: FY2023Q1}
+    expect: {conflict: false}
+  - id: L47
+    source: "a score exactly on the neutral band takes no side"
+    evidence:
+      - {id: E1, kind: sentiment, value: "0.6", unit: ratio, currency: null, period: null, metric: SentimentScore, text: "Strong quarter praised", as_of: "2026-10-01", doc_type: news_article, tier: 4}
+      - {id: E2, kind: sentiment, value: "-0.25", unit: ratio, currency: null, period: null, metric: SentimentScore, text: "Mild worry", as_of: "2026-10-03", doc_type: news_article, tier: 4}
+    expect: {conflict: false}
+  - id: L48
+    source: "the window is inclusive: 14 days apart is inside a 14-day window"
+    evidence:
+      - {id: E1, kind: sentiment, value: "0.6", unit: ratio, currency: null, period: null, metric: SentimentScore, text: "Strong quarter praised", as_of: "2026-10-01", doc_type: news_article, tier: 4}
+      - {id: E2, kind: sentiment, value: "-0.5", unit: ratio, currency: null, period: null, metric: SentimentScore, text: "Weak outlook criticised", as_of: "2026-10-15", doc_type: news_article, tier: 4}
+    expect: {conflict: true, stance: true}
+  - id: L49
+    source: "15 days apart is outside a 14-day window"
+    evidence:
+      - {id: E1, kind: sentiment, value: "0.6", unit: ratio, currency: null, period: null, metric: SentimentScore, text: "Strong quarter praised", as_of: "2026-10-01", doc_type: news_article, tier: 4}
+      - {id: E2, kind: sentiment, value: "-0.5", unit: ratio, currency: null, period: null, metric: SentimentScore, text: "Weak outlook criticised", as_of: "2026-10-16", doc_type: news_article, tier: 4}
+    expect: {conflict: false}
+  - id: L50
+    source: "a 10-K and a 10-K/A repeating the same value agree"
+    evidence:
+      - {id: E1, value: "1000", tier: 1, doc_type: "10-K", filed: "2023-02-15", accession: "A-1"}
+      - {id: E2, value: "1000", tier: 1, doc_type: "10-K/A", filed: "2023-06-01", accession: "A-2"}
+    expect: {conflict: false}
+  - id: L51
+    source: "PRD §37: a 10-K/A that lowers a figure by 20% is a restatement"
+    evidence:
+      - {id: E1, value: "1000", tier: 1, doc_type: "10-K", filed: "2023-02-15", accession: "A-1"}
+      - {id: E2, value: "800", tier: 1, doc_type: "10-K/A", filed: "2023-06-01", accession: "A-2"}
+    expect: {conflict: true, flagged: true, cause: restatement}
+  - id: L52
+    source: "an unstated basis that agrees with the stated one needs no comment"
+    evidence:
+      - {id: E1, value: "1000", gaap: true}
+      - {id: E2, value: "1000", gaap: null}
+    expect: {conflict: false}
+  - id: L53
+    source: "real FMP vs Yahoo MSFT D&A FY2025 magnitudes (34.153B vs 29.433B)"
+    evidence:
+      - {id: E1, value: "34153000000"}
+      - {id: E2, value: "29433000000.0"}
+    expect: {conflict: true, flagged: true}
+  - id: L54
+    source: "rounding: 1.2 and 1.3 billion both printed to one decimal are consistent with one true value (labeller assumption)"
+    evidence:
+      - {id: E1, value: "1200000000", as_reported: "$1.2 billion"}
+      - {id: E2, value: "1300000000", as_reported: "$1.3 billion"}
+    expect: {conflict: false}
+  - id: L55
+    source: "rounding does not hide a real gap: 1.2 vs 1.4 billion"
+    evidence:
+      - {id: E1, value: "1200000000", as_reported: "$1.2 billion"}
+      - {id: E2, value: "1400000000", as_reported: "$1.4 billion"}
+    expect: {conflict: true, flagged: true}

@@ -13,6 +13,15 @@
       "title": "ConflictCause",
       "type": "string"
     },
+    "ConflictKind": {
+      "description": "What a conflict is about (PRD §35).",
+      "enum": [
+        "quantitative",
+        "stance"
+      ],
+      "title": "ConflictKind",
+      "type": "string"
+    },
     "FiscalConvention": {
       "description": "Fiscal-year convention a period is expressed in (PRD §36).\n\nA period is meaningless without it: \"Q3 2024\" denotes different months for a January-December\nfiler than for an April-March one, and conflating the two is the temporal-confusion failure\nFA-3 exists to catch.",
       "enum": [
@@ -103,6 +112,15 @@
       "title": "Entity Id",
       "type": "string"
     },
+    "flagged": {
+      "default": false,
+      "title": "Flagged",
+      "type": "boolean"
+    },
+    "kind": {
+      "$ref": "#/$defs/ConflictKind",
+      "default": "quantitative"
+    },
     "max_relative_difference": {
       "anyOf": [
         {
@@ -130,8 +148,24 @@
       "title": "Metric",
       "type": "string"
     },
+    "notes": {
+      "default": [],
+      "items": {
+        "type": "string"
+      },
+      "title": "Notes",
+      "type": "array"
+    },
     "period": {
-      "$ref": "#/$defs/Period"
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Period"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
     },
     "tolerance_applied": {
       "anyOf": [
@@ -145,13 +179,25 @@
       ],
       "default": null,
       "title": "Tolerance Applied"
+    },
+    "topic": {
+      "anyOf": [
+        {
+          "maxLength": 120,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Topic"
     }
   },
   "required": [
     "conflict_id",
     "entity_id",
     "metric",
-    "period",
     "members",
     "detected_by"
   ],

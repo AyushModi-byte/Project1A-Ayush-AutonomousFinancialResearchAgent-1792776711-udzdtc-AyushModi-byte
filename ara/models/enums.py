@@ -20,6 +20,7 @@ __all__ = [
     "CalcType",
     "ClaimKind",
     "ConflictCause",
+    "ConflictKind",
     "CoverageState",
     "DocType",
     "EntityKind",
@@ -271,6 +272,15 @@ class ConflictCause(StrEnum):
     RESTATEMENT = "restatement"
     TRUE_DISAGREEMENT = "true_disagreement"
     UNKNOWN = "unknown"
+
+
+class ConflictKind(StrEnum):
+    """What a conflict is about (PRD §35)."""
+
+    QUANTITATIVE = "quantitative"
+    """Two figures for one entity, metric and period that differ by more than the tolerance."""
+    STANCE = "stance"
+    """Two sources take opposite positions on the same topic at about the same time."""
 
 
 class ResolutionMethod(StrEnum):

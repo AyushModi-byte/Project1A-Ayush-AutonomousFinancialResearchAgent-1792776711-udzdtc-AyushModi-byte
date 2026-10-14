@@ -532,12 +532,16 @@ Two or more evidence records disagreeing about the same thing (PRD §35).
 | `conflict_id` | `str` | yes | min len 2; max len 40 |
 | `entity_id` | `str` | yes | min len 1; max len 32 |
 | `metric` | `str` | yes | min len 1; max len 80 |
-| `period` | `Period` | yes | - |
+| `kind` | `ConflictKind` | no | - |
+| `period` | `ara.models.primitives.Period | None` | no | - |
+| `topic` | `str | None` | no | max len 120 |
 | `members` | `tuple` | yes | min len 2 |
 | `cause_candidates` | `tuple` | no | - |
 | `detected_by` | `str` | yes | min len 1; max len 60 |
 | `max_relative_difference` | `decimal.Decimal | None` | no | - |
 | `tolerance_applied` | `decimal.Decimal | None` | no | - |
+| `flagged` | `bool` | no | - |
+| `notes` | `tuple` | no | - |
 
 ### Resolution
 

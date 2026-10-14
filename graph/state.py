@@ -27,6 +27,7 @@ from ara.models.state import ResearchState, merge_mapping, union_set
 from graph.gap_reflect import Reflection
 from graph.gap_temporal import TemporalStamp
 from memory.episodic_models import RankedHint
+from synthesis.conflict_models import ComparabilityFinding
 
 __all__ = ["GraphState", "control_fields", "need"]
 
@@ -63,6 +64,8 @@ class GraphState(ResearchState, total=False):
     """Low-confidence sections and why, as of the last gap check."""
     temporal_checked: bool
     temporal_stamps: tuple[TemporalStamp, ...]
+    comparability: tuple[ComparabilityFinding, ...]
+    """Pairs set apart as not comparable (scope, basis, unit, period); never conflicts (P28)."""
     corrections: int
     step_runs: Annotated[dict[str, StepRun], merge_mapping]
     coverage_report: CoverageReport | None

@@ -13,8 +13,11 @@ from pathlib import Path
 
 from agent.query_analyzer import StructuredLLM
 from agent.span_llm import LlmFigureProposer
+from agent.stance_llm import LlmStanceClassifier
 from ara.ids import IdFactory
 from memory.service import LongTermMemory
+from synthesis.conflict_config import load_conflict_config
+from synthesis.engine import ConflictEngine
 from synthesis.normalize.config import load_normalization_config
 from synthesis.normalize.entity import Registrant, load_entity_dictionary
 from synthesis.normalize.metric import load_metric_registry
@@ -23,7 +26,7 @@ from synthesis.normalize.sink import EvidenceCollector
 from synthesis.normalize.tiers import load_tier_table
 from tools.sec_index import CompanyRef
 
-__all__ = ["build_collector"]
+__all__ = ["build_collector", "build_conflict_engine"]
 
 
 def build_collector(
@@ -55,4 +58,18 @@ def build_collector(
     )
     return EvidenceCollector(
         normalizer, memory_writer=None if memory is None else memory.write_incremental
+    )
+
+
+def build_conflict_engine(config_dir: Path, *, llm: StructuredLLM | None) -> ConflictEngine:
+    """Assemble the conflict-detection engine (P28).
+
+    Args:
+        config_dir: Holds ``conflict.yaml``.
+        llm: A model for reading stances out of text sources; ``None`` leaves the text path off and
+            the detection result says so.
+    """
+    return ConflictEngine(
+        load_conflict_config(config_dir),
+        classifier=None if llm is None else LlmStanceClassifier(llm),
     )

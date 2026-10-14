@@ -33,6 +33,7 @@ from graph.gap_signals import NameResolver
 from memory.context_manager import ContextManager
 from memory.episodic import EpisodicStore
 from memory.service import LongTermMemory
+from synthesis.engine import ConflictEngine
 from synthesis.normalize.sink import EvidenceCollector
 from tools.tool_registry import ToolRegistry
 
@@ -94,5 +95,7 @@ class GraphRuntime:
     """Company name to SEC-table entity, for new-entity discovery; ``None`` disables discovery."""
     collector: EvidenceCollector | None = None
     """Turns each completed tool call into evidence (P27); ``None`` leaves tool results raw."""
+    conflict_engine: ConflictEngine | None = None
+    """Detects conflicts and comparability differences in the evidence (P28); ``None`` skips it."""
     trace_ref: str | None = None
     """Where this run writes its trace, recorded in the state by the memory writer."""
