@@ -362,3 +362,12 @@ P28 implements PRD §35-§37 and relied on three claims in the source text; each
 * **Real data agrees with an earlier prediction.** TD-039 (P08) recorded the FMP/Yahoo differences in depreciation and amortisation, EBITDA and NVIDIA FY2023 operating income (4.224B vs 5.577B) by hand; the P28 engine finds exactly those, plus Microsoft FY2024 D&A and NVIDIA FY2023 operating expenses, from the recorded responses.
 
 **Finding in our own code:** the pattern reading a figure's printed precision ignored a `%` suffix (`\b` after a non-word character never matches), so `18.5%` was given the precision of a whole number. Found by a unit test on the first run; it did not change any labelled result because the affected cases do not depend on it, which is the reason the unit test exists.
+
+## P29 verification note (conflict resolution)
+
+P29 implements PRD §38-§39 and Blueprint §8 steps 1-6; each claim it relied on was checked, not copied (CLAUDE.md §0.4). No new error in the source text was found.
+
+* **"Newest filing wins" (step 3).** Checked against the recorded Palantir XBRL facts: the same period carried 355,624,000 (filed 2026-02-17) and 409,552,000 (filed 2026-08-04), and the later value is the restated one. It holds only when the filings disagree: XBRL repeats an unchanged fact in every later filing with a new `filed` date, so a differing filing date alone is not a restatement (detection requires a changed value, P28).
+* **Step order.** The spec checks the as-of date (step 2) before the tier tie-break "newer as_of" (step 4). Taken literally, an as-of difference would always be separated first and the tie-break unreachable; they are reconciled by using the source as-of for separation and the record's own `as_of` for the tie-break (ADR-100).
+* **"At least 3 independent sources" (PRD §39) versus 2.** The same text says two agreeing sources make a figure HIGH; ARA-1 follows ERROR_LOG R5 (a minimum of two independent origins, three sought) and says how many were found.
+* **Blueprint example (c)** (news 18.5% against 10-K 5.3%) is illustrative; its numbers appear only in `tests/fixtures/conflicts/worked_examples.yaml`.

@@ -129,6 +129,7 @@ class EvidenceNormalizer:
             config=self._config,
             tool=call.tool,
             retrieved_at=call.started_at,
+            confidence_penalty=result.confidence_penalty,
         )
         extractor(ctx, result.data, out)
         for ticker, name in out.executives:

@@ -1372,5 +1372,36 @@ Record every important decision here. Do not change an accepted decision without
 - **Date:** 2026-10-15
 - **Status:** Accepted
 
+## ADR-100 - Resolution follows the six steps, with positive evidence tried before an unstated definition, and never produces a number
+
+- **Context:** PRD §38 gives the order identify, tiers, temporal, restatement, tier rule, document, extended with a scope/definition and unit check before the tier rule. P28 hands over cause *candidates*; some are positive evidence (a filing was reissued with a changed value; two values differ by a power of ten) and some are only doubts (a record did not state its scope or basis). The `Resolution` model forbids the tier rule for a reconcilable cause.
+- **Options considered:** (a) run the rules in the literal order, so an unstated definition always wins over a restatement; (b) try positive evidence (units with a tie-breaker, temporal when no restatement, restatement) first, then the definition doubt, then the tier rule and the range; (c) pick the tier winner and mention the doubt in the text.
+- **Selected option:** (b). Units set a record aside only if the evidence says which side is wrong (a better tier or more independent origins behind the other value); otherwise nothing is corrected by guessing and the case falls through. An as-of difference is not a separate timing when a restatement explains it. An unstated definition keeps the figures apart and labelled (`scope_separated`) instead of letting the tier rule hide the doubt. The resolver never produces a figure: chosen values are members' values, a range is the lowest and highest member values.
+- **Reason:** a restatement or scale slip is a fact in the data; an unstated label is not. (a) would show a restated filing as an unresolved definition question; (c) breaks the model rule and the intent of PRD §38.
+- **Trade-offs:** a record with an unstated basis beside an audited one is not ranked even when it is probably the same measure; the cost is a visible, labelled pair. The temporal rule keys on the source's as-of date while the tier tie-break uses the record's own `as_of` first (the spec names `as_of` in the tie-break only), so the tie-break is reached when only the record-level date differs.
+- **Consequences:** every conflict member is chosen, rejected or superseded exactly once (property-tested); the rationale lists every step that ran.
+- **Date:** 2026-10-15
+- **Status:** Accepted
+
+## ADR-101 - Confidence is tier x extraction x corroboration - penalties over independent origins, and a calculation is its weakest input
+
+- **Context:** Blueprint §8 step 5 gives the shape of confidence but no coefficients; PRD §39 defines independence as the originating dataset. `config/source_origins.yaml` already existed for the fact checker (T11), whose class lives in `tools`; `synthesis` may not import `tools` (Blueprint §13).
+- **Options considered:** (a) copy the origin map into `synthesis`; (b) move it to `ara/origins.py` and re-export from `tools.fc_config`; (c) count records, not origins. For calculations: (d) multiply input confidences, (e) average them, (f) take the minimum.
+- **Selected option:** (b), counting origins, so FMP's API and website are one origin; and (f). A weakest-link minimum cannot be raised by a strong input; the product punishes a calculation for having more inputs; an average hides the weak one. An input with no score gives 0.0. Fallback evidence carries the tool's penalty on `Provenance.confidence_penalty` (additive field, set by the normalizer from `ToolResult.confidence_penalty`).
+- **Reason:** one copy of "which sources are the same" for both consumers; monotonicity (better tier, more corroboration never lowers; a penalty never raises) is testable and tested.
+- **Trade-offs:** the coefficients are defaults (TD-165). Staleness is the age of retrieval, not of the data (a fiscal-year figure is naturally old).
+- **Date:** 2026-10-15
+- **Status:** Accepted
+
+## ADR-102 - Triangulation outcomes are derived from the counts, HIGH needs two agreeing independent origins, and detection, resolution and triangulation share one agreement rule
+
+- **Context:** PRD §39: two independent sources that agree make a figure HIGH; all disagreeing is a range; fewer than two is single-source and capped. The existing `Triangulation` model had counts but no outcome and nothing to say what the range was.
+- **Options considered:** (a) store an `outcome` field; (b) derive `outcome` from the counts (property) and add `low` / `high` for a range; (c) triangulate every group including lone non-critical figures.
+- **Selected option:** (b); lone figures are triangulated only for critical metrics (`config/resolution.yaml`). The agreement rule is `synthesis/conflict_compare.py::Comparator`, extracted from the detection engine so rounding is judged identically in all three places. Clusters are seeded by the best-ranked origin and not chained.
+- **Reason:** a stored outcome could contradict the counts; a shared rule cannot drift.
+- **Trade-offs:** `agreeing_count` counts origins, not records; the critical-metric list is a policy choice.
+- **Date:** 2026-10-15
+- **Status:** Accepted
+
 ## ADR template
 ADR ID · Decision · Context · Options considered · Selected option · Reason · Trade-offs · Consequences · Date · Status

@@ -3,9 +3,9 @@
 Synthesis turns normalised [`Evidence`](normalization.md) into findings: it detects where sources
 disagree, decides what is a real disagreement and what is only a difference in what was measured,
 resolves it, triangulates, aligns sentiment with facts and threads narratives (PRD §33). This page
-documents the stages that exist. **P28 built detection; resolution (P29), triangulation and
-sentiment alignment (P30) and narrative threading (P30) have not been built**, and the
-`synthesizer` graph node says so in every run (TD-133).
+documents the stages that exist: **detection (P28)** and **resolution, confidence and
+triangulation (P29)**. Sentiment alignment and narrative threading (P30) have not been built, and
+the `synthesizer` graph node says so in every run (TD-133).
 
 ## Detection
 
@@ -132,9 +132,130 @@ ratios, Palantir XBRL facts, a peer matrix): 166 groups examined, 160 agree, **6
   reported as 2.3% conflicts.
 * Microsoft revenue, three providers, five years: no conflict.
 
+## Resolution
+
+`synthesis/conflict_resolver.py` (`ConflictResolver`) turns one `Conflict` into one `Resolution`
+(PRD §38, Blueprint §8). The rules (`synthesis/resolution_rules.py`) run in order and each either
+*concludes* or sets members aside and passes the rest on. Every step that runs writes a line in the
+rationale, including steps that found nothing: the rationale shows what was checked, not only what
+decided.
+
+| # | Rule | Concludes with | Cause named |
+|---|---|---|---|
+| 1 | **Units**: a power-of-ten difference is a scale slip. The mis-scaled records are set aside **only if the evidence says which side is wrong** (a better tier, or more independent origins behind the other value) | `reconciled_units` | `unit_or_scale` |
+| 2 | **Temporal**: records of one period with different as-of dates are kept, each under its date. Skipped when a restatement is signalled (filing dates are the more specific explanation) | `period_separated` | `temporal` |
+| 3 | **Restatement**: the newest filing wins; earlier filings that disagree are superseded; an undated record that disagrees with the latest is rejected ("does not say which filing it reflects"). Disclosed as "restated from X to Y" | `restatement_latest` | `restatement` |
+| 4 | **Definition**: a record whose scope or basis was not stated is a doubt about comparability. The figures are kept apart and labelled, not ranked | `scope_separated` | `definition` |
+| 5 | **Tier**: the best tier wins. Equal tiers: a primary origin beats a derived one, then the newer as-of date (the record's own `as_of`, else its source's) | `highest_tier` | `true_disagreement` |
+| 6 | **Range**: still tied, report the lowest and highest of the tied figures. **Never an average** | `range_reported` | `true_disagreement` |
+
+A stance conflict has no value to choose; it resolves as `unresolved` with both positions disclosed
+and a configured low confidence, because ranking one source's opinion by tier would turn a
+disagreement into an outcome nobody established.
+
+**No averaging, structurally.** The resolver never produces a number. Every figure in a resolution
+is the figure of an evidence record it names; a range is the lowest and highest member values. A
+property test generates evidence sets and asserts that every money figure in every disclosure is an
+input record's figure, that a range names no midpoint, and that every conflict member is chosen,
+rejected or superseded exactly once. A derived figure can only arrive as its own `CalcRecord`.
+
+**Why the order differs slightly from a literal reading.** The six steps are followed, with two
+refinements, recorded in ADR-100: a restatement or scale slip is *positive* evidence and is tried
+before an *unstated* definition, which is only a doubt; and an as-of difference is not treated as a
+separate timing when a restatement explains it. The tier rule is never reached for a reconcilable
+cause (the `Resolution` model forbids it), so an unstated definition stops the tier rule from
+papering over a doubt about what was measured.
+
+**Disclosure** is templated, not generated (`synthesis/resolution_text.py`): one template per method
+with named fields, filled from the records, and a missing field raises rather than rendering a hole.
+Values are shown in plain words from their canonical form (`$61 billion`, `18.5%`, `$0.17 per share`),
+each with its source label and tier. Example (Palantir, recorded data): "PLTR AccruedLiabilitiesCurrent
+for FY2025 was restated from $355.624 million (SEC EDGAR filings and XBRL, tier 1, filed 2026-02-17)
+to $409.552 million (..., filed 2026-08-04). The latest filing is reported and the earlier figure is
+marked superseded."
+
+**Residual uncertainty** is stored for every case that leaves one: unconfirmed definitions, a range
+("the true value is unknown within the range"), a tier decision whose cause was not found, and a
+rejected tier-3-or-lower figure whose scope or attribution was not ruled out (Blueprint example (c):
+the news claim of 18.5% against 5.3% from the 10-K is rejected and marked a misattribution
+candidate; **recomputing the ratio through the calculation engine is not done here**, TD-166).
+
+## Confidence
+
+`synthesis/confidence.py` (`ConfidenceModel`): `confidence = tier x extraction x corroboration -
+penalties`, clamped to `[0, 0.97]`.
+
+* **tier** - the weight in `config/source_tiers.yaml` (corrected order, ERROR_LOG E2);
+* **extraction** - the extractor's confidence in having read the figure correctly;
+* **corroboration** - `1 + 0.05 x (independent origins - 1)`, counted in **origins**, not records;
+* **penalties** - fallback (the tool's penalty, carried on `Provenance.confidence_penalty`, floor
+  0.10), stale (fetched more than 30 days before the run, 0.10), single source (0.15), which also
+  **caps** a figure held by one origin at 0.75 for a primary origin and 0.50 for a relay.
+
+The coefficients are policy defaults in `config/resolution.yaml` (TD-165). Those shared with the fact
+checker are held equal by a test. What is guaranteed, and tested as properties: a better tier,
+higher extraction confidence or more independent corroboration never lowers the score; a penalty
+never raises it.
+
+**Calculations.** A calculation is no more certain than its weakest input (`combine` = the
+minimum): an average would let a strong input hide a weak one. An input with no score gives 0.0 and
+a degradation note. The result, per evidence id and calculation id, is published as
+`state["confidence"]`.
+
+## Triangulation
+
+`synthesis/triangulation.py` (`Triangulator`) counts **independent origins** per comparable group
+(PRD §39). Independence is the originating dataset (`config/source_origins.yaml`, now loaded through
+`ara/origins.py`, shared with the fact checker): FMP's API and FMP's website are one origin, FMP and
+Yahoo are two, and `news.yahoo.com` (a syndicator) is not Yahoo Finance. A host in no group is its
+own origin.
+
+| Outcome | Condition | Extras |
+|---|---|---|
+| `HIGH` | at least two origins agree within the detection tolerance (rounding included) | `agreeing_count` = origins in the largest agreeing cluster |
+| `RANGE` | two or more origins and no two agree | `low`, `high` (member values, never an average) |
+| `SINGLE_SOURCE` | fewer than two origins | `confidence_cap` (0.75 primary origin, 0.50 relay) |
+
+A group is triangulated when it holds two or more records, or one record of a **critical metric**
+(`config/resolution.yaml`); a lone figure of any other metric is just a figure. "Agree" is the
+detection rule (`Comparator`), so detection, resolution and triangulation cannot disagree about it.
+Agreement is judged against a cluster *seed* (the best-ranked origin), not chained: 100, 100.9 and
+101.8 are not one cluster.
+
+## Disagreement tracking
+
+The `synthesizer` node writes `resolutions`, `triangulations` and `confidence` to the state and
+emits, per conflict, a `conflict` span (members, causes, difference, flag) and a `resolution` span
+(method, cause, chosen / rejected / superseded, rationale, residual uncertainty, disclosure,
+confidence) to the trace. Nothing is decided without a record of why.
+
+## Resolution: evaluation
+
+`tests/fixtures/conflicts/worked_examples.yaml` holds 17 worked examples: Blueprint §8 (a)-(d)
+and one per rule and outcome. The numbers are illustrative and live only in tests. The acceptance
+test runs the production classes over each and requires the expected method, cause, chosen /
+rejected / superseded sets, disclosure wording, rationale, residual uncertainty and triangulation
+outcome; a coverage test requires every resolution method (except the stance-only `unresolved`) and
+every triangulation outcome to appear. These are *specified* behaviours checked against the
+specification; as with detection, they show that the code does what its author read the
+specification to say (TD-161 applies).
+
+On the real recorded evidence (`tests/component/test_resolution_real.py`; 178 groups triangulated):
+
+* Palantir `AccruedLiabilitiesCurrent` at 31 December 2025: **restatement_latest**; the
+  2026-08-04 filing (409.552 million) is reported, the 2026-02-17 filing (355.624 million) is
+  superseded.
+* Five FMP-versus-Yahoo differences (Microsoft D&A FY2025 and FY2024, Microsoft EBITDA FY2025,
+  NVIDIA FY2023 operating income and operating expenses): **range_reported**, because two origins of
+  one tier cannot be ranked. NVIDIA's FY2023 operating income is reported as "range from $4.224
+  billion to $5.577 billion"; the midpoint appears nowhere. Confidence 0.30.
+* Triangulation: 160 `HIGH` (Microsoft revenue FY2022-FY2026: 2-3 independent origins agree),
+  5 `RANGE` (exactly the five above), 13 `SINGLE_SOURCE`.
+
 ## Not done (see TECHNICAL_DEBT.md)
 
-Resolution, triangulation, sentiment-fact alignment and narrative threads (P29-P30, TD-133); 8-K
-Item 4.02 non-reliance notices as a restatement signal, which needs the filing's text (TD-162);
+Sentiment-fact alignment and narrative threads (P30, TD-133); recomputing a rejected ratio through
+the calculation engine (TD-166); the confidence coefficients are defaults, not calibrated (TD-165);
+8-K Item 4.02 non-reliance notices as a restatement signal, which needs the filing's text (TD-162);
 stance conflicts on a topic finer than "overall" or a metric, and on number-bearing text (TD-163);
 the thresholds under `stance` are defaults, not measurements (TD-160).

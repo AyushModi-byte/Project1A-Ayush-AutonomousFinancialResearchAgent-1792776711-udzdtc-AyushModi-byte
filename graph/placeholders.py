@@ -42,11 +42,11 @@ PLACEHOLDERS: Final[dict[str, Placeholder]] = {
     for p in (
         Placeholder(
             "synthesizer",
-            "P29-P30",
+            "P30",
             "TD-133",
             ReportSection.CROSS_SOURCE_FINDINGS,
-            "resolve the detected conflicts, triangulate figures and build narrative threads",
-            "conflicts were detected but not resolved, and figures were not triangulated",
+            "align sentiment with the figures and build narrative threads",
+            "sentiment was not checked against the figures and no narrative threads were built",
         ),
         Placeholder(
             "drafter",

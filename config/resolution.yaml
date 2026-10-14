@@ -1,0 +1,59 @@
+# Conflict resolution, confidence and triangulation policy (P29; PRD §38-§39; Blueprint §8 steps 4-6).
+#
+# WHAT IS FIXED BY THE SPECIFICATION AND WHAT IS NOT.
+# The ORDER of the rules (comparability, temporal, restatement, tier, range) and the triangulation
+# outcomes (HIGH / RANGE / SINGLE_SOURCE, at least two independent origins) come from PRD §38-§39.
+# Tier weights come from config/source_tiers.yaml (corrected order, ERROR_LOG E2), not from here.
+# Every NUMBER below is a policy default, not a measurement (TD-165): the specification gives the
+# shape "tier x extraction x corroboration - penalties" but no coefficients, and the evaluation
+# framework (P38-P41) is where they are calibrated. They are kept equal to config/fact_check.yaml
+# where the same quantity exists there, and a test holds them equal.
+
+version: 1
+
+confidence:
+  # Ceiling for any confidence: even a corroborated audited figure is not certain (extraction,
+  # period labelling and restatement risk remain).
+  max_confidence: 0.97
+  # Multiplier per independent origin beyond the first: 1 + bonus * (origins - 1). Equal to
+  # fact_check.yaml `corroboration_bonus`.
+  corroboration_bonus: 0.05
+  penalties:
+    # Subtracted when the figure came from a fallback source; the tool's own penalty is used when
+    # it states one, and this is the floor for a fallback that stated none.
+    fallback: 0.10
+    # Subtracted when the record was fetched more than `stale_after_days` before the run.
+    stale: 0.10
+    # Subtracted when no second independent origin supports the figure.
+    single_source: 0.15
+  stale_after_days: 30
+  # A reported range or an unresolved conflict is less certain than its best member.
+  range_factor: 0.60
+  unresolved_confidence: 0.30
+  # Ceiling for a figure held by one origin: a primary origin (the filer, the regulator) is the
+  # right source but uncorroborated; a relay or commentator is never "verified". Equal to
+  # fact_check.yaml `single_primary_cap` / `single_other_cap`.
+  single_primary_cap: 0.75
+  single_other_cap: 0.50
+
+triangulation:
+  # PRD §39: seek this many independent origins where feasible; two that agree make the figure HIGH.
+  target_origins: 3
+  min_independent_origins: 2
+  # Metrics a report cannot do without (PRD §39 "critical metric"). A single-record group of one of
+  # these is reported as SINGLE_SOURCE; for any other metric a lone record is just a record.
+  critical_metrics:
+    - Revenue
+    - GrossProfit
+    - OperatingIncome
+    - NetIncome
+    - EPSDiluted
+    - OperatingCashFlow
+    - FreeCashFlow
+    - TotalAssets
+    - TotalDebt
+    - ShareholdersEquity
+
+disclosure:
+  # How many values a disclosure sentence lists before saying "and N more".
+  max_listed: 5

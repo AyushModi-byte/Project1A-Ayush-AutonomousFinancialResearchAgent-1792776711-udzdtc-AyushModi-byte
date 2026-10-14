@@ -21,7 +21,6 @@ from pydantic import BaseModel
 
 from ara.errors import AraError
 from ara.models.evidence import Evidence, ToolResult
-from ara.models.primitives import Provenance
 from tools.fc_compare import Candidate
 from tools.fc_config import FactCheckConfig, OriginMap, ResolvedOrigin
 from tools.fc_parse import NumericClaim, QualitativeClaim
@@ -164,17 +163,6 @@ def _from_financial(
             )
 
 
-def _store_origin(src: Provenance, origins: OriginMap) -> ResolvedOrigin:
-    """The origin of a stored record: its URL's host, else SEC for an accession, else its tool."""
-    if src.url and (by_url := origins.for_url(src.url, tier=src.tier)):
-        return by_url
-    if src.accession and (sec := origins.by_name("sec_edgar")):
-        return sec
-    return ResolvedOrigin(
-        id=f"tool:{src.tool}", label=src.tool, kind="publisher", tier=src.tier, listed=False
-    )
-
-
 def _from_store(
     records: Sequence[Evidence], claim: NumericClaim, origins: OriginMap, out: Gathered
 ) -> None:
@@ -186,7 +174,7 @@ def _from_store(
             skipped += 1
             continue
         src = rec.source
-        origin = _store_origin(src, origins)
+        origin = origins.for_provenance(src)
         q = rec.quantity
         _file(
             out,

@@ -52,7 +52,7 @@ from graph.config import load_graph_config
 from graph.gap_config import load_gap_config
 from graph.gap_signals import table_resolver
 from graph.runtime import GraphRuntime, RunOptions
-from graph.wiring_evidence import build_collector, build_conflict_engine
+from graph.wiring_evidence import build_collector, build_conflict_engine, build_settler
 from graph.wiring_memory import MemoryServices, open_memory
 from graph.wiring_tools import ToolServices, build_registry
 from memory.context_manager import ContextManager
@@ -194,6 +194,7 @@ async def open_runtime(spec: WiringSpec) -> AsyncIterator[GraphRuntime]:
             llm=spec.llm,
         )
         conflict_engine = build_conflict_engine(settings.config_dir, llm=spec.llm)
+        settler = build_settler(settings.config_dir)
         executor = StepExecutor(
             llm=spec.reasoner,
             runner=runner,
@@ -246,6 +247,7 @@ async def open_runtime(spec: WiringSpec) -> AsyncIterator[GraphRuntime]:
             memory_unavailable=memory.unavailable,
             collector=collector,
             conflict_engine=conflict_engine,
+            settler=settler,
             trace_ref=str(exporter.path_for(spec.trace_id)),
         )
 

@@ -28,29 +28,16 @@ from ara.models.enums import ConflictKind
 from ara.models.evidence import Evidence
 from ara.models.synthesis import Conflict
 from synthesis.conflict_causes import diagnose
+from synthesis.conflict_compare import Comparator, Pair
 from synthesis.conflict_config import ConflictConfig, load_conflict_config
 from synthesis.conflict_groups import Bucket, comparable_buckets, group_numeric
 from synthesis.conflict_models import ComparabilityFinding, DetectionResult
 from synthesis.conflict_stance import StanceClassifier, detect_stance_conflicts
 from synthesis.conflict_values import (
-    canonical_value,
     period_of,
-    relative_difference,
-    rounding_half_width,
 )
 
 __all__ = ["ConflictEngine"]
-
-
-class _Pair:
-    """The comparison of two records: how far apart they are and whether that is a disagreement."""
-
-    __slots__ = ("difference", "disagrees", "tolerance")
-
-    def __init__(self, difference: Decimal | None, tolerance: Decimal, disagrees: bool) -> None:
-        self.difference = difference
-        self.tolerance = tolerance
-        self.disagrees = disagrees
 
 
 class ConflictEngine:
@@ -67,33 +54,16 @@ class ConflictEngine:
     ) -> None:
         self._config = config or load_conflict_config()
         self._classifier = classifier
-
-    # --------------------------------------------------------------------------- one pair
-    def _compare(self, a: Evidence, b: Evidence) -> _Pair:
-        cfg = self._config.quantitative
-        va, vb = canonical_value(a), canonical_value(b)
-        if a.source.tier != b.source.tier:
-            better, worse = (a, b) if a.source.tier < b.source.tier else (b, a)
-            ref, value = canonical_value(better), canonical_value(worse)
-        else:
-            ref, value = (va, vb) if abs(va) >= abs(vb) else (vb, va)
-        tolerance = Decimal(str(cfg.tolerance))
-        if cfg.rounding_allowance and ref != 0:
-            half_a = rounding_half_width(a.quantity) if a.quantity else None
-            half_b = rounding_half_width(b.quantity) if b.quantity else None
-            if half_a is not None and half_b is not None:
-                tolerance = max(tolerance, (half_a + half_b) / abs(ref))
-        difference = relative_difference(value, ref)
-        return _Pair(difference, tolerance, difference is None or difference > tolerance)
+        self._cmp = Comparator(self._config.quantitative)
 
     def _evaluate(self, bucket: Bucket) -> tuple[Conflict | None, bool]:
         """Return the conflict in ``bucket`` (or None) and whether the bucket agreed."""
         cfg = self._config.quantitative
         members = sorted(bucket.members, key=lambda e: e.evidence_id)
-        worst: _Pair | None = None
+        worst: Pair | None = None
         for i, a in enumerate(members):
             for b in members[i + 1 :]:
-                pair = self._compare(a, b)
+                pair = self._cmp.compare(a, b)
                 if pair.disagrees and (
                     worst is None
                     or pair.difference is None
@@ -144,7 +114,7 @@ class ConflictEngine:
         if finding.kind in {"unit", "currency", "period"}:
             return True
         values = [by_id[m] for m in finding.members]
-        pairs = (self._compare(a, b) for i, a in enumerate(values) for b in values[i + 1 :])
+        pairs = (self._cmp.compare(a, b) for i, a in enumerate(values) for b in values[i + 1 :])
         return any(p.disagrees for p in pairs)
 
     def detect_numeric(self, evidence: list[Evidence]) -> DetectionResult:

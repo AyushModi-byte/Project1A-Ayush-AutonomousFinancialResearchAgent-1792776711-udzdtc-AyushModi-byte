@@ -66,6 +66,8 @@ class GraphState(ResearchState, total=False):
     temporal_stamps: tuple[TemporalStamp, ...]
     comparability: tuple[ComparabilityFinding, ...]
     """Pairs set apart as not comparable (scope, basis, unit, period); never conflicts (P28)."""
+    confidence: Annotated[dict[str, float], merge_mapping]
+    """Confidence by evidence id and calculation id (P29); a calculation is its weakest input."""
     corrections: int
     step_runs: Annotated[dict[str, StepRun], merge_mapping]
     coverage_report: CoverageReport | None

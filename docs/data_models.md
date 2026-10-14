@@ -74,6 +74,7 @@ Where a piece of data came from (Blueprint §5).
 | `raw_hash` | `str | None` | no | min len 8; max len 64 |
 | `snippet` | `str | None` | no | max len 2000 |
 | `char_span` | `tuple[int, int] | None` | no | - |
+| `confidence_penalty` | `float` | no | >= 0.0; <= 1.0 |
 
 ## Evidence and tool execution
 
@@ -578,6 +579,8 @@ Independent corroboration of one figure (PRD §39).
 | `single_source` | `bool` | no | - |
 | `confidence_cap` | `float | None` | no | >= 0.0; <= 1.0 |
 | `note` | `str | None` | no | max len 1000 |
+| `low` | `decimal.Decimal | None` | no | - |
+| `high` | `decimal.Decimal | None` | no | - |
 
 ### Insight
 

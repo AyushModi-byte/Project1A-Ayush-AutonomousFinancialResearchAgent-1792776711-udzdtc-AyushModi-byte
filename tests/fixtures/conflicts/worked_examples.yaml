@@ -1,0 +1,210 @@
+# Worked examples for conflict resolution (P29).
+#
+# Blueprint §8 gives four examples (a)-(d); the rest cover each rule of the protocol (PRD §38) and
+# the triangulation outcomes (PRD §39). THE NUMBERS ARE ILLUSTRATIVE: the Blueprint says "never used
+# in code", and they live here, under tests/, and nowhere else (CLAUDE.md §0.2). Each case lists
+# records (an `origin` picks the independence group and tier, see tests/unit/resolution_support.py;
+# other keys are Evidence fields) and what the protocol must conclude.
+#
+# `expect` keys: conflicts (count detected), method, cause, chosen, rejected, superseded (evidence
+# ids), disclosure / rationale / residual (substrings that must appear), absent (substrings that must
+# NOT appear in the disclosure), triangulations (metric -> outcome, origins, agreeing).
+
+cases:
+  - id: bp8_a_rounding_agrees
+    source: "Blueprint §8 example (a): 60.9B vs 61.0B is rounding, report the 10-K value"
+    records:
+      - {id: E1, origin: fmp, value: "60900000000", as_reported: "$60.9 billion"}
+      - {id: E2, origin: sec, value: "61000000000", as_reported: "$61.0 billion"}
+    expect:
+      conflicts: 0
+      triangulations: [{metric: Revenue, outcome: high, origins: 2, agreeing: 2}]
+
+  - id: bp8_b_restatement
+    source: "Blueprint §8 example (b): a comparative in a later 10-K differs, use the latest"
+    records:
+      - {id: E1, origin: sec, value: "100000000000", filed: "2023-07-27"}
+      - {id: E2, origin: sec, value: "104000000000", filed: "2024-07-30"}
+    expect:
+      conflicts: 1
+      method: restatement_latest
+      cause: restatement
+      chosen: [E2]
+      superseded: [E1]
+      disclosure: ["restated from $100 billion", "to $104 billion", "marked superseded"]
+
+  - id: bp8_c_news_against_the_10k
+    source: "Blueprint §8 example (c): news says 18.5% margin, the 10-K gives 5.3%"
+    records:
+      - {id: E1, origin: reuters, value: "18.5", unit: percent, currency: null, metric: OperatingMargin}
+      - {id: E2, origin: sec, value: "5.3", unit: percent, currency: null, metric: OperatingMargin}
+    expect:
+      conflicts: 1
+      method: highest_tier
+      cause: true_disagreement
+      chosen: [E2]
+      rejected: [E1]
+      disclosure: ["5.3%", "tier 1", "ranks highest on source reliability"]
+      residual: ["misattribution"]
+
+  - id: bp8_d_three_sources_all_differ
+    source: "Blueprint §8 example (d): three equal-tier sources differ, report the range"
+    records:
+      - {id: E1, origin: fmp, value: "50000000000"}
+      - {id: E2, origin: yahoo, value: "53000000000"}
+      - {id: E3, origin: av, value: "60000000000"}
+    expect:
+      conflicts: 1
+      method: range_reported
+      cause: true_disagreement
+      chosen: [E1, E2, E3]
+      disclosure: ["range from $50 billion to $60 billion", "No single value and no average"]
+      absent: ["54"]
+      residual: ["no identified cause"]
+
+  - id: tier_rule_beats_two_aggregators
+    source: "PRD §38 step 5: a unique best tier wins; lower tiers are rejected, not averaged"
+    records:
+      - {id: E1, origin: sec, value: "60000000000"}
+      - {id: E2, origin: fmp, value: "50000000000"}
+      - {id: E3, origin: yahoo, value: "55000000000"}
+    expect:
+      conflicts: 1
+      method: highest_tier
+      chosen: [E1]
+      rejected: [E2, E3]
+
+  - id: primary_origin_breaks_a_tier_tie
+    source: "Blueprint §8 step 4: equal tiers prefer primary over derived"
+    records:
+      - {id: E1, origin: sec, value: "100000000000"}
+      - {id: E2, origin: issuer, value: "90000000000"}
+    expect:
+      conflicts: 1
+      method: highest_tier
+      chosen: [E1]
+      rejected: [E2]
+      rationale: ["from a primary origin"]
+
+  - id: newer_as_of_breaks_a_tier_tie
+    source: "Blueprint §8 step 4: equal tiers, neither primary, prefer the newer as_of"
+    records:
+      - {id: E1, origin: fmp, value: "100000000000", as_of: "2026-06-30T00:00:00"}
+      - {id: E2, origin: yahoo, value: "90000000000", as_of: "2026-03-31T00:00:00"}
+    expect:
+      conflicts: 1
+      method: highest_tier
+      chosen: [E1]
+      rejected: [E2]
+      rationale: ["newer as-of date breaks the tie"]
+
+  - id: scale_slip_with_a_better_source
+    source: "Blueprint §8 step 1: unit/scale mismatch is reconciled, not ranked"
+    records:
+      - {id: E1, origin: sec, value: "60900000000"}
+      - {id: E2, origin: fmp, value: "60900000000"}
+      - {id: E3, origin: yahoo, value: "60900000"}
+    expect:
+      conflicts: 1
+      method: reconciled_units
+      cause: unit_or_scale
+      chosen: [E1, E2]
+      rejected: [E3]
+      disclosure: ["power of ten", "set aside as mis-scaled"]
+
+  - id: scale_slip_nothing_says_which_side
+    source: "A scale slip between two equal sources cannot be corrected by guessing"
+    records:
+      - {id: E1, origin: fmp, value: "60900000000"}
+      - {id: E2, origin: yahoo, value: "60900000"}
+    expect:
+      conflicts: 1
+      method: range_reported
+      cause: true_disagreement
+      chosen: [E1, E2]
+      rationale: ["no scale correction was made"]
+
+  - id: unstated_definition_is_not_ranked
+    source: "Blueprint §8 step 1: scope/basis not stated, keep both labelled"
+    records:
+      - {id: E1, origin: sec, value: "100000000000", gaap: true}
+      - {id: E2, origin: fmp, value: "120000000000", gaap: null}
+    expect:
+      conflicts: 1
+      method: scope_separated
+      cause: definition
+      chosen: [E1, E2]
+      disclosure: ["may not measure the same thing", "Financial Modeling Prep", "not combined"]
+      residual: ["could not be confirmed"]
+
+  - id: different_as_of_dates_are_kept_apart
+    source: "Blueprint §8 step 2: different as-of, keep both under proper periods"
+    records:
+      - {id: E1, origin: fmp, value: "3000000000000", metric: MarketCapitalization, source_as_of: "2026-03-31"}
+      - {id: E2, origin: yahoo, value: "3300000000000", metric: MarketCapitalization, source_as_of: "2026-06-30"}
+    expect:
+      conflicts: 1
+      method: period_separated
+      cause: temporal
+      chosen: [E1, E2]
+      disclosure: ["as of 2026-03-31", "as of 2026-06-30", "none replaces another"]
+
+  - id: restatement_with_a_stale_mirror
+    source: "PRD §37: XBRL facts filed twice; an aggregator still carrying the earlier figure"
+    records:
+      - {id: E1, origin: sec, value: "355600000", filed: "2026-02-17", metric: AccruedLiabilitiesCurrent}
+      - {id: E2, origin: sec, value: "409600000", filed: "2026-08-04", metric: AccruedLiabilitiesCurrent}
+      - {id: E3, origin: fmp, value: "355600000", metric: AccruedLiabilitiesCurrent}
+    expect:
+      conflicts: 1
+      method: restatement_latest
+      chosen: [E2]
+      superseded: [E1]
+      rejected: [E3]
+      disclosure: ["restated from $355.6 million", "to $409.6 million"]
+      residual: ["without saying which filing"]
+
+  - id: two_origins_agree_one_does_not
+    source: "PRD §39: 2-of-3 agreement within tolerance is HIGH confidence"
+    records:
+      - {id: E1, origin: sec, value: "100000000000"}
+      - {id: E2, origin: fmp, value: "100200000000"}
+      - {id: E3, origin: yahoo, value: "90000000000"}
+    expect:
+      conflicts: 1
+      triangulations: [{metric: Revenue, outcome: high, origins: 3, agreeing: 2}]
+
+  - id: mirrors_are_one_origin
+    source: "PRD §39: independence is the originating dataset, not the number of mirrors"
+    records:
+      - {id: E1, origin: fmp, value: "100000000000"}
+      - {id: E2, origin: fmp_web, value: "100000000000"}
+    expect:
+      conflicts: 0
+      triangulations: [{metric: Revenue, outcome: single_source, origins: 1, agreeing: 0}]
+
+  - id: three_origins_no_two_agree
+    source: "PRD §39: all disagree, report the range"
+    records:
+      - {id: E1, origin: sec, value: "100000000000"}
+      - {id: E2, origin: fmp, value: "90000000000"}
+      - {id: E3, origin: yahoo, value: "80000000000"}
+    expect:
+      conflicts: 1
+      triangulations: [{metric: Revenue, outcome: range, origins: 3, agreeing: 1}]
+
+  - id: lone_critical_metric_is_single_source
+    source: "PRD §39: fewer than two sources is flagged and capped"
+    records:
+      - {id: E1, origin: sec, value: "100000000000"}
+    expect:
+      conflicts: 0
+      triangulations: [{metric: Revenue, outcome: single_source, origins: 1, agreeing: 0}]
+
+  - id: lone_ordinary_metric_is_not_triangulated
+    source: "A lone record of a non-critical metric is just a record"
+    records:
+      - {id: E1, origin: sec, value: "5000000000", metric: Goodwill}
+    expect:
+      conflicts: 0
+      triangulations: []

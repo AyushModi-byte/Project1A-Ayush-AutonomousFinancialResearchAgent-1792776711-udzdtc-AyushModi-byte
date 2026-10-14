@@ -285,6 +285,8 @@ class Provenance(AraModel):
         raw_hash: Hash of the raw payload, so a citation can be checked against what was fetched.
         snippet: Short excerpt supporting the extraction.
         char_span: Offsets of ``snippet`` within the source document.
+        confidence_penalty: Penalty the tool attached because a fallback source served the call
+            (``ToolResult.confidence_penalty``); synthesis subtracts it from confidence (P29).
     """
 
     tool: str = Field(min_length=1, max_length=64)
@@ -297,6 +299,7 @@ class Provenance(AraModel):
     raw_hash: str | None = Field(default=None, min_length=8, max_length=64)
     snippet: str | None = Field(default=None, max_length=2000)
     char_span: tuple[int, int] | None = None
+    confidence_penalty: float = Field(default=0.0, ge=0.0, le=1.0)
 
     @field_validator("retrieved_at")
     @classmethod

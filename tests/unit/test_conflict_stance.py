@@ -300,7 +300,7 @@ async def test_the_adapter_lets_a_model_error_through_for_the_engine_to_catch() 
 
 # ========================================================================== the graph node
 def _rt(engine: ConflictEngine | None) -> Any:
-    return SimpleNamespace(conflict_engine=engine)
+    return SimpleNamespace(conflict_engine=engine, settler=None)
 
 
 async def test_the_synthesizer_publishes_conflicts_and_still_discloses_the_missing_stages() -> None:
@@ -308,7 +308,7 @@ async def test_the_synthesizer_publishes_conflicts_and_still_discloses_the_missi
     delta = await synthesizer(_rt(ConflictEngine()))(state)
     assert [c.members for c in delta["conflicts"]] == [("E1", "E2")]
     (note,) = delta["degradation_notes"]
-    assert "not_yet_implemented" in note.cause  # resolution and the rest are P29-P30
+    assert "not_yet_implemented" in note.cause  # sentiment alignment and threads are P30
 
 
 async def test_the_synthesizer_publishes_comparability_findings_too() -> None:

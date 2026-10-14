@@ -25,6 +25,7 @@ __all__ = [
     "is_scale_slip",
     "period_of",
     "quantity_of",
+    "rank_key",
     "reference_of",
     "relative_difference",
     "rounding_half_width",
@@ -71,6 +72,15 @@ def canonical_value(evidence: Evidence) -> Decimal:
     return canonical_quantity(evidence.quantity).value
 
 
+def rank_key(item: Evidence) -> tuple[int, float, str]:
+    """Order records best first: better tier, newer filing, then evidence id (deterministic)."""
+    return (
+        item.source.tier,
+        -(item.filing_date.timestamp() if item.filing_date else 0.0),
+        item.evidence_id,
+    )
+
+
 def reference_of(members: list[Evidence]) -> Evidence:
     """Return the record other values are measured against: best tier, then newest filing.
 
@@ -78,14 +88,7 @@ def reference_of(members: list[Evidence]) -> Evidence:
     group has one. Ties go to the later filing date, then the lower evidence id, so the choice is
     deterministic and the same whichever order the evidence arrived in.
     """
-    return min(
-        members,
-        key=lambda e: (
-            e.source.tier,
-            -(e.filing_date.timestamp() if e.filing_date else 0.0),
-            e.evidence_id,
-        ),
-    )
+    return min(members, key=rank_key)
 
 
 def relative_difference(value: Decimal, reference: Decimal) -> Decimal | None:

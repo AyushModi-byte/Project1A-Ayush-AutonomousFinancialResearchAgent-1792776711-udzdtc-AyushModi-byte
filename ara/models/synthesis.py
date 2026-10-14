@@ -24,6 +24,7 @@ from ara.models.enums import (
     ConflictKind,
     InsightKind,
     ResolutionMethod,
+    TriangulationOutcome,
 )
 from ara.models.primitives import Period, Quantity
 
@@ -166,6 +167,9 @@ class Triangulation(AraModel):
     single_source: bool = False
     confidence_cap: float | None = Field(default=None, ge=0.0, le=1.0)
     note: str | None = Field(default=None, max_length=1000)
+    low: Decimal | None = None
+    high: Decimal | None = None
+    """Smallest and largest canonical value held, set for a RANGE (never an average)."""
 
     @model_validator(mode="after")
     def _check_counts(self) -> Self:
@@ -194,7 +198,16 @@ class Triangulation(AraModel):
             raise ValueError(
                 f"{self.triangulation_id}: agreement requires at least two agreeing sources"
             )
+        if self.outcome is TriangulationOutcome.RANGE and (self.low is None or self.high is None):
+            raise ValueError(f"{self.triangulation_id}: a reported range needs its low and high")
         return self
+
+    @property
+    def outcome(self) -> TriangulationOutcome:
+        """HIGH, RANGE or SINGLE_SOURCE, always consistent with the counts."""
+        if self.single_source:
+            return TriangulationOutcome.SINGLE_SOURCE
+        return TriangulationOutcome.HIGH if self.agreed else TriangulationOutcome.RANGE
 
 
 class Insight(AraModel):

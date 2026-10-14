@@ -101,10 +101,36 @@
       "title": "Evidence Ids",
       "type": "array"
     },
+    "high": {
+      "anyOf": [
+        {
+          "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "High"
+    },
     "independent_origins": {
       "minimum": 1,
       "title": "Independent Origins",
       "type": "integer"
+    },
+    "low": {
+      "anyOf": [
+        {
+          "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Low"
     },
     "metric": {
       "maxLength": 80,

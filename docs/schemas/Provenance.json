@@ -28,7 +28,7 @@
   "$id": "https://zetheta.local/ara-1/schemas/Provenance.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "Where a piece of data came from (Blueprint §5).\n\nArgs:\n    tool: Registry id of the tool that fetched it.\n    doc_type: Kind of document.\n    tier: Source reliability tier, 1 (best) to 5, from `config/source_tiers.yaml`. The ordering\n        was corrected by the Error Audit (ERROR_LOG.md E2).\n    url: Location, for web and filing sources.\n    accession: SEC accession number, for EDGAR sources.\n    retrieved_at: When ARA-1 fetched it.\n    as_of: The date the data itself describes, which is not the retrieval date.\n    raw_hash: Hash of the raw payload, so a citation can be checked against what was fetched.\n    snippet: Short excerpt supporting the extraction.\n    char_span: Offsets of ``snippet`` within the source document.",
+  "description": "Where a piece of data came from (Blueprint §5).\n\nArgs:\n    tool: Registry id of the tool that fetched it.\n    doc_type: Kind of document.\n    tier: Source reliability tier, 1 (best) to 5, from `config/source_tiers.yaml`. The ordering\n        was corrected by the Error Audit (ERROR_LOG.md E2).\n    url: Location, for web and filing sources.\n    accession: SEC accession number, for EDGAR sources.\n    retrieved_at: When ARA-1 fetched it.\n    as_of: The date the data itself describes, which is not the retrieval date.\n    raw_hash: Hash of the raw payload, so a citation can be checked against what was fetched.\n    snippet: Short excerpt supporting the extraction.\n    char_span: Offsets of ``snippet`` within the source document.\n    confidence_penalty: Penalty the tool attached because a fallback source served the call\n        (``ToolResult.confidence_penalty``); synthesis subtracts it from confidence (P29).",
   "properties": {
     "accession": {
       "anyOf": [
@@ -76,6 +76,13 @@
       ],
       "default": null,
       "title": "Char Span"
+    },
+    "confidence_penalty": {
+      "default": 0.0,
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "title": "Confidence Penalty",
+      "type": "number"
     },
     "doc_type": {
       "$ref": "#/$defs/DocType"

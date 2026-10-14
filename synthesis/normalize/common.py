@@ -38,6 +38,8 @@ class ExtractContext:
     tool: str
     retrieved_at: datetime
     """When the tool call ran: the fallback ``retrieved_at`` when a payload states none."""
+    confidence_penalty: float = 0.0
+    """What the tool attached when a fallback served the call; copied onto every record's source."""
 
 
 def midnight(day: date) -> datetime:
@@ -119,6 +121,7 @@ def tiered_source(
         raw_hash=raw_hash,
         snippet=snippet,
         char_span=char_span,
+        confidence_penalty=ctx.confidence_penalty,
     )
 
 

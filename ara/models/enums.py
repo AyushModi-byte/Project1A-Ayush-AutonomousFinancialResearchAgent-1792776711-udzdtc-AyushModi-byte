@@ -297,6 +297,17 @@ class ResolutionMethod(StrEnum):
     UNRESOLVED = "unresolved"
 
 
+class TriangulationOutcome(StrEnum):
+    """What independent corroboration of one figure came to (PRD §39)."""
+
+    HIGH = "high"
+    """Two or more independent origins agree within tolerance."""
+    RANGE = "range"
+    """At least two independent origins and no two agree: report the range, with reasons."""
+    SINGLE_SOURCE = "single_source"
+    """Fewer than two independent origins: flagged, and confidence is capped."""
+
+
 class InsightKind(StrEnum):
     """Category of a non-obvious observation (PRD §40, AD-1)."""
 

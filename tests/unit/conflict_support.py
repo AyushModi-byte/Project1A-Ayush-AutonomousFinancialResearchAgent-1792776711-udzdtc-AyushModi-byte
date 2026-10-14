@@ -66,6 +66,10 @@ def make_evidence(
     text: str | None = None,
     as_of: str | None = None,
     source_as_of: str | None = None,
+    url: str | None = None,
+    retrieved: datetime | None = None,
+    extraction: float = 1.0,
+    penalty: float = 0.0,
 ) -> Evidence:
     """Build one evidence record; unspecified fields take plain defaults."""
     numeric = kind == "numeric"
@@ -96,12 +100,13 @@ def make_evidence(
             tool="test",
             doc_type=DocType(doc_type),
             tier=tier,
-            url=f"https://example.test/{evidence_id}",
+            url=url or f"https://example.test/{evidence_id}",
             accession=accession,
-            retrieved_at=RETRIEVED,
+            retrieved_at=retrieved or RETRIEVED,
             as_of=date.fromisoformat(source_as_of) if source_as_of else None,
+            confidence_penalty=penalty,
         ),
-        extraction_confidence=1.0,
+        extraction_confidence=extraction,
         gaap_basis=gaap,
         scope=scope,
         restated=restated,

@@ -15,8 +15,12 @@ from agent.query_analyzer import StructuredLLM
 from agent.span_llm import LlmFigureProposer
 from agent.stance_llm import LlmStanceClassifier
 from ara.ids import IdFactory
+from ara.origins import load_origin_map
 from memory.service import LongTermMemory
+from synthesis.confidence import ConfidenceModel
+from synthesis.conflict_compare import Comparator
 from synthesis.conflict_config import load_conflict_config
+from synthesis.conflict_resolver import ConflictResolver
 from synthesis.engine import ConflictEngine
 from synthesis.normalize.config import load_normalization_config
 from synthesis.normalize.entity import Registrant, load_entity_dictionary
@@ -24,9 +28,12 @@ from synthesis.normalize.metric import load_metric_registry
 from synthesis.normalize.normalizer import EvidenceNormalizer
 from synthesis.normalize.sink import EvidenceCollector
 from synthesis.normalize.tiers import load_tier_table
+from synthesis.resolution_config import load_resolution_config
+from synthesis.settlement import Settler
+from synthesis.triangulation import Triangulator
 from tools.sec_index import CompanyRef
 
-__all__ = ["build_collector", "build_conflict_engine"]
+__all__ = ["build_collector", "build_conflict_engine", "build_settler"]
 
 
 def build_collector(
@@ -72,4 +79,37 @@ def build_conflict_engine(config_dir: Path, *, llm: StructuredLLM | None) -> Con
     return ConflictEngine(
         load_conflict_config(config_dir),
         classifier=None if llm is None else LlmStanceClassifier(llm),
+    )
+
+
+def build_settler(config_dir: Path) -> Settler:
+    """Assemble conflict resolution, triangulation and confidence scoring (P29).
+
+    Args:
+        config_dir: Holds ``conflict.yaml``, ``resolution.yaml``, ``source_tiers.yaml`` and
+            ``source_origins.yaml``.
+    """
+    quantitative = load_conflict_config(config_dir).quantitative
+    config = load_resolution_config(config_dir)
+    origins = load_origin_map(config_dir / "source_origins.yaml")
+    comparator = Comparator(quantitative)
+    confidence = ConfidenceModel(config.confidence, load_tier_table(config_dir), origins)
+    return Settler(
+        resolver=ConflictResolver(
+            quantitative=quantitative,
+            config=config,
+            comparator=comparator,
+            confidence=confidence,
+            origins=origins,
+        ),
+        triangulator=Triangulator(
+            quantitative=quantitative,
+            triangulation=config.triangulation,
+            confidence=config.confidence,
+            comparator=comparator,
+            origins=origins,
+        ),
+        confidence=confidence,
+        comparator=comparator,
+        origins=origins,
     )
