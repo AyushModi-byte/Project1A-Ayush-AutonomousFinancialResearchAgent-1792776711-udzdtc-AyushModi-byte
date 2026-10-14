@@ -1,6 +1,6 @@
 """Pass-through adapters for the nodes whose real implementation lands later (P25; req. 1).
 
-Blueprint §2 draws the whole graph; P25 wires all of it so the skeleton runs end to end. Seven
+Blueprint §2 draws the whole graph; P25 wires all of it so the skeleton runs end to end. Six
 nodes have no implementation yet. Each is declared once in :data:`PLACEHOLDERS` and does exactly
 one thing: it returns an explicit ``not_yet_implemented``
 :class:`~ara.models.report.DegradationNote` naming the prompt that will replace it. It produces
@@ -40,15 +40,6 @@ class Placeholder(NamedTuple):
 PLACEHOLDERS: Final[dict[str, Placeholder]] = {
     p.node: p
     for p in (
-        Placeholder(
-            "evidence_normalizer",
-            "P27",
-            "TD-132",
-            ReportSection.SOURCES,
-            "convert raw tool results into tiered, deduplicated Evidence records",
-            "tool results are held as raw observations; no Evidence records exist, so nothing can "
-            "be cited yet",
-        ),
         Placeholder(
             "synthesizer",
             "P28-P30",

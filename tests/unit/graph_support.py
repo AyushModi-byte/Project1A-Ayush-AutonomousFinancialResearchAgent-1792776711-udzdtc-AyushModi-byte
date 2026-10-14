@@ -38,6 +38,7 @@ from graph.state import GraphState
 from memory.context_manager import ContextManager
 from tests.unit.disambig_support import disambiguator
 from tests.unit.exec_support import DEFAULT_TOOLS, build, make_registry, task_budget
+from tests.unit.norm_support import SMALL_TABLE, make_collector
 from tests.unit.plan_support import POLICY
 from tests.unit.query_support import FixedClock, analyzer, load_cases
 from tools.tool_registry import ToolRegistry
@@ -160,7 +161,15 @@ def make_runtime(
     )
     tracer = Tracer(trace_id="tr_graphtest", clock=clock, exporter=exporter)
     context = ContextManager(query, clock=clock, session_id=SESSION)
-    executor = build(brain, reg, budget=tbudget, tracer=tracer, context=context)  # type: ignore[arg-type]
+    collector = make_collector(SMALL_TABLE)
+    executor = build(
+        brain,  # type: ignore[arg-type]
+        reg,
+        budget=tbudget,
+        tracer=tracer,
+        context=context,
+        sink=collector,
+    )
     planning = load_planning_config()
     rt = GraphRuntime(
         analyzer=analyzer(None),
@@ -179,6 +188,7 @@ def make_runtime(
         graph_config=config or CFG,
         options=options or RunOptions(interactive=False),
         clock=clock,
+        collector=collector,
         **extra,
     )
     return Rig(rt, reg, brain, tracer, tbudget)

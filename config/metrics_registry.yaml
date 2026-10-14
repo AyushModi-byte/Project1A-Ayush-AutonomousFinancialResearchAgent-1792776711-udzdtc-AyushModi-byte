@@ -1,0 +1,507 @@
+# Canonical metric registry (P27; PRD §32, §36; Blueprint §8 "metric"; SYN-006).
+#
+# One name per financial concept, with every name a source is known to use for it. The synthesis
+# layer groups evidence by (entity, metric, period): two records only meet if they carry the SAME
+# canonical name, so a missing alias silently turns a corroboration into two unrelated facts.
+#
+# Provenance of each alias, so a reviewer can audit rather than trust:
+#   * XBRL tags, FMP / Yahoo / Alpha Vantage field names: copied from the T04 mapping table
+#     (`tools/fin_metrics.py`, each found in a recorded payload). A test cross-checks that every one
+#     of them resolves to the canonical name T04 gave it, so the two tables cannot drift apart.
+#   * Prose aliases ("net sales", "cash from operations"): the wording filings and earnings calls use
+#     for the same line item.
+#
+# Matching ignores case, spaces, hyphens and punctuation ("Net sales" == "net-sales" == "NetSales"),
+# so write each alias once, in its natural form. An alias may belong to ONE metric only; the loader
+# rejects a collision. A word that could mean two metrics ("EPS": basic or diluted?) is listed under
+# `ambiguous` instead, and a lookup of it answers "ambiguous", never a guess.
+#
+# `fields`: source-field identifiers resolved only by `resolve_field` (a payload that names a field),
+# never in prose, for the few that collide with an ambiguous word.
+#
+# `gaap`: true = a GAAP line item, false = a definition the company or provider chooses (EBITDA, free
+# cash flow), null = not applicable (a share count). A qualifier in the source text overrides it:
+# "adjusted EBITDA" and "non-GAAP operating income" are non-GAAP whatever the base metric is.
+#
+# `unit`: the kind of quantity (currency | per_share | shares | ratio | count). Margins and rates are RATIO
+# (0.69 for 69%), the one canonical form for every fractional quantity; T04 does the same.
+# `instant`: a balance-sheet date (a point in time) rather than a duration.
+
+version: 1
+
+qualifiers:
+  non_gaap: ["non-gaap", "non gaap", "nongaap", "adjusted", "pro forma", "excluding", "ex-"]
+  gaap: ["u.s. gaap", "us gaap", "gaap"]
+
+# Single words safe to look for in running prose. Any other alias is looked for in prose only when
+# it is a phrase (several words, an acronym or a symbol like "R&D"): a lone "assets" or "cash" in a
+# sentence is too often something else, and a wrong metric is worse than a missed one.
+single_word_prose: [revenue, revenues, capex, buybacks, ebitda, goodwill, inventory, inventories]
+
+ambiguous:
+  eps: [EPSBasic, EPSDiluted]
+  earnings per share: [EPSBasic, EPSDiluted]
+  shares outstanding: [SharesBasic, SharesDiluted]
+  debt: [LongTermDebt, TotalDebt]
+  income: [OperatingIncome, NetIncome]
+  margin: [GrossMargin, OperatingMargin, NetMargin]
+
+metrics:
+  # ------------------------------------------------------------------------------ income statement
+  - name: Revenue
+    statement: income
+    unit: currency
+    gaap: true
+    aliases:
+      - RevenueFromContractWithCustomerExcludingAssessedTax
+      - RevenueFromContractWithCustomerIncludingAssessedTax
+      - Revenues
+      - SalesRevenueNet
+      - revenue
+      - total revenue
+      - total revenues
+      - net revenue
+      - net revenues
+      - net sales
+      - total net sales
+      - sales
+      - TotalRevenue
+      - totalRevenue
+  - name: CostOfRevenue
+    statement: income
+    unit: currency
+    gaap: true
+    aliases:
+      - CostOfRevenue
+      - CostOfGoodsAndServicesSold
+      - CostOfGoodsSold
+      - costOfRevenue
+      - cost of revenue
+      - cost of sales
+      - cost of goods sold
+      - total cost of revenue
+  - name: GrossProfit
+    statement: income
+    unit: currency
+    gaap: true
+    aliases: [GrossProfit, grossProfit, gross profit, gross income]
+  - name: ResearchAndDevelopment
+    statement: income
+    unit: currency
+    gaap: true
+    aliases:
+      - ResearchAndDevelopmentExpense
+      - ResearchAndDevelopmentExpenseExcludingAcquiredInProcessCost
+      - researchAndDevelopmentExpenses
+      - ResearchAndDevelopment
+      - researchAndDevelopment
+      - research and development
+      - research and development expense
+      - research and development expenses
+      - R&D
+      - R&D expense
+  - name: SellingGeneralAdministrative
+    statement: income
+    unit: currency
+    gaap: true
+    aliases:
+      - SellingGeneralAndAdministrativeExpense
+      - sellingGeneralAndAdministrativeExpenses
+      - SellingGeneralAndAdministration
+      - sellingGeneralAndAdministrative
+      - selling general and administrative
+      - selling, general and administrative expenses
+      - SG&A
+  - name: OperatingExpenses
+    statement: income
+    unit: currency
+    gaap: true
+    aliases:
+      - OperatingExpenses
+      - OperatingExpense
+      - operatingExpenses
+      - operating expenses
+      - total operating expenses
+  - name: OperatingIncome
+    statement: income
+    unit: currency
+    gaap: true
+    aliases:
+      - OperatingIncomeLoss
+      - OperatingIncome
+      - operatingIncome
+      - operating income
+      - income from operations
+      - operating profit
+      - operating earnings
+  - name: InterestExpense
+    statement: income
+    unit: currency
+    gaap: true
+    aliases:
+      - InterestExpense
+      - InterestExpenseNonoperating
+      - InterestExpenseDebt
+      - interestExpense
+      - interest expense
+  - name: IncomeBeforeTax
+    statement: income
+    unit: currency
+    gaap: true
+    aliases:
+      - IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest
+      - IncomeLossFromContinuingOperationsBeforeIncomeTaxesMinorityInterestAndIncomeLossFromEquityMethodInvestments
+      - incomeBeforeTax
+      - PretaxIncome
+      - income before income taxes
+      - income before tax
+      - pretax income
+      - earnings before income taxes
+  - name: IncomeTaxExpense
+    statement: income
+    unit: currency
+    gaap: true
+    aliases:
+      - IncomeTaxExpenseBenefit
+      - incomeTaxExpense
+      - TaxProvision
+      - provision for income taxes
+      - income tax expense
+      - income taxes
+  - name: NetIncome
+    statement: income
+    unit: currency
+    gaap: true
+    aliases:
+      - NetIncomeLoss
+      - ProfitLoss
+      - NetIncome
+      - netIncome
+      - net income
+      - net earnings
+      - net profit
+      - net income attributable to common shareholders
+  - name: EPSBasic
+    statement: income
+    unit: per_share
+    gaap: true
+    fields: [eps]  # FMP's field for basic EPS; the word "EPS" alone is ambiguous in prose
+    aliases:
+      - EarningsPerShareBasic
+      - BasicEPS
+      - basic EPS
+      - basic earnings per share
+  - name: EPSDiluted
+    statement: income
+    unit: per_share
+    gaap: true
+    aliases:
+      - EarningsPerShareDiluted
+      - epsDiluted
+      - DilutedEPS
+      - diluted EPS
+      - diluted earnings per share
+  - name: SharesBasic
+    statement: income
+    unit: shares
+    gaap: null
+    aliases:
+      - WeightedAverageNumberOfSharesOutstandingBasic
+      - weightedAverageShsOut
+      - BasicAverageShares
+      - basic shares
+      - weighted average shares basic
+  - name: SharesDiluted
+    statement: income
+    unit: shares
+    gaap: null
+    aliases:
+      - WeightedAverageNumberOfDilutedSharesOutstanding
+      - weightedAverageShsOutDil
+      - DilutedAverageShares
+      - diluted shares
+      - weighted average shares diluted
+  - name: DepreciationAndAmortization
+    statement: income
+    unit: currency
+    gaap: true
+    aliases:
+      - DepreciationDepletionAndAmortization
+      - DepreciationAndAmortization
+      - depreciationAndAmortization
+      - depreciation and amortization
+      - D&A
+  - name: EBITDA
+    statement: income
+    unit: currency
+    gaap: false
+    aliases: [EBITDA, ebitda, earnings before interest taxes depreciation and amortization]
+  # ------------------------------------------------------------------------------- balance sheet
+  - name: Cash
+    statement: balance
+    unit: currency
+    gaap: true
+    instant: true
+    aliases:
+      - CashAndCashEquivalentsAtCarryingValue
+      - cashAndCashEquivalents
+      - CashAndCashEquivalents
+      - cash and cash equivalents
+      - cash
+  - name: AccountsReceivable
+    statement: balance
+    unit: currency
+    gaap: true
+    instant: true
+    aliases:
+      - AccountsReceivableNetCurrent
+      - netReceivables
+      - currentNetReceivables
+      - AccountsReceivable
+      - accounts receivable
+      - receivables
+  - name: Inventory
+    statement: balance
+    unit: currency
+    gaap: true
+    instant: true
+    aliases: [InventoryNet, Inventory, inventory, inventories]
+  - name: TotalCurrentAssets
+    statement: balance
+    unit: currency
+    gaap: true
+    instant: true
+    aliases: [AssetsCurrent, totalCurrentAssets, CurrentAssets, total current assets]
+  - name: TotalAssets
+    statement: balance
+    unit: currency
+    gaap: true
+    instant: true
+    aliases: [Assets, totalAssets, TotalAssets, total assets]
+  - name: TotalCurrentLiabilities
+    statement: balance
+    unit: currency
+    gaap: true
+    instant: true
+    aliases:
+      - LiabilitiesCurrent
+      - totalCurrentLiabilities
+      - CurrentLiabilities
+      - total current liabilities
+  - name: TotalLiabilities
+    statement: balance
+    unit: currency
+    gaap: true
+    instant: true
+    aliases:
+      - Liabilities
+      - totalLiabilities
+      - TotalLiabilitiesNetMinorityInterest
+      - total liabilities
+  - name: ShareholdersEquity
+    statement: balance
+    unit: currency
+    gaap: true
+    instant: true
+    aliases:
+      - StockholdersEquity
+      - totalStockholdersEquity
+      - totalShareholderEquity
+      - shareholders equity
+      - stockholders equity
+      - total shareholders equity
+      - total stockholders equity
+  - name: LongTermDebt
+    statement: balance
+    unit: currency
+    gaap: true
+    instant: true
+    aliases:
+      - LongTermDebtNoncurrent
+      - longTermDebt
+      - longTermDebtNoncurrent
+      - LongTermDebt
+      - long-term debt
+  - name: TotalDebt
+    statement: balance
+    unit: currency
+    gaap: false
+    instant: true
+    aliases: [totalDebt, TotalDebt, shortLongTermDebtTotal, total debt]
+  - name: Goodwill
+    statement: balance
+    unit: currency
+    gaap: true
+    instant: true
+    aliases: [Goodwill, goodwill]
+  - name: RetainedEarnings
+    statement: balance
+    unit: currency
+    gaap: true
+    instant: true
+    aliases:
+      - RetainedEarningsAccumulatedDeficit
+      - retainedEarnings
+      - RetainedEarnings
+      - retained earnings
+  # --------------------------------------------------------------------------------- cash flow
+  - name: OperatingCashFlow
+    statement: cashflow
+    unit: currency
+    gaap: true
+    aliases:
+      - NetCashProvidedByUsedInOperatingActivities
+      - netCashProvidedByOperatingActivities
+      - operatingCashflow
+      - OperatingCashFlow
+      - operating cash flow
+      - cash flow from operations
+      - cash from operations
+      - net cash provided by operating activities
+  - name: InvestingCashFlow
+    statement: cashflow
+    unit: currency
+    gaap: true
+    aliases:
+      - NetCashProvidedByUsedInInvestingActivities
+      - netCashProvidedByInvestingActivities
+      - cashflowFromInvestment
+      - InvestingCashFlow
+      - investing cash flow
+      - net cash used in investing activities
+  - name: FinancingCashFlow
+    statement: cashflow
+    unit: currency
+    gaap: true
+    aliases:
+      - NetCashProvidedByUsedInFinancingActivities
+      - netCashProvidedByFinancingActivities
+      - cashflowFromFinancing
+      - FinancingCashFlow
+      - financing cash flow
+      - net cash used in financing activities
+  - name: CapitalExpenditure
+    statement: cashflow
+    unit: currency
+    gaap: true
+    aliases:
+      - PaymentsToAcquirePropertyPlantAndEquipment
+      - PaymentsToAcquireProductiveAssets
+      - capitalExpenditure
+      - capitalExpenditures
+      - CapitalExpenditure
+      - capital expenditures
+      - capital expenditure
+      - capex
+      - purchases of property and equipment
+  - name: DividendsPaid
+    statement: cashflow
+    unit: currency
+    gaap: true
+    aliases:
+      - PaymentsOfDividends
+      - PaymentsOfDividendsCommonStock
+      - netDividendsPaid
+      - dividendPayout
+      - CashDividendsPaid
+      - dividends paid
+      - cash dividends paid
+      - dividends
+  - name: StockRepurchased
+    statement: cashflow
+    unit: currency
+    gaap: true
+    aliases:
+      - PaymentsForRepurchaseOfCommonStock
+      - commonStockRepurchased
+      - paymentsForRepurchaseOfCommonStock
+      - RepurchaseOfCapitalStock
+      - share repurchases
+      - stock repurchases
+      - buybacks
+      - repurchases of common stock
+  - name: StockBasedCompensation
+    statement: cashflow
+    unit: currency
+    gaap: true
+    aliases:
+      - ShareBasedCompensation
+      - stockBasedCompensation
+      - StockBasedCompensation
+      - stock-based compensation
+      - share-based compensation
+  - name: FreeCashFlow
+    statement: cashflow
+    unit: currency
+    gaap: false
+    aliases: [freeCashFlow, FreeCashFlow, free cash flow, FCF]
+  # ------------------------------------------------------------------------------------ ratios
+  - name: GrossMargin
+    statement: ratios
+    unit: ratio
+    gaap: true
+    aliases: [grossProfitMargin, GrossMargin, gross margin, gross profit margin]
+  - name: OperatingMargin
+    statement: ratios
+    unit: ratio
+    gaap: true
+    aliases: [operatingProfitMargin, OperatingMargin, operating margin, operating profit margin]
+  - name: NetMargin
+    statement: ratios
+    unit: ratio
+    gaap: true
+    aliases: [netProfitMargin, NetMargin, net margin, net profit margin, net income margin]
+  - name: CurrentRatio
+    statement: ratios
+    unit: ratio
+    gaap: null
+    aliases: [currentRatio, CurrentRatio, current ratio]
+  - name: QuickRatio
+    statement: ratios
+    unit: ratio
+    gaap: null
+    aliases: [quickRatio, QuickRatio, quick ratio]
+  - name: DebtToEquity
+    statement: ratios
+    unit: ratio
+    gaap: null
+    aliases: [debtToEquityRatio, DebtToEquity, debt to equity, debt-to-equity ratio]
+  - name: InterestCoverage
+    statement: ratios
+    unit: ratio
+    gaap: null
+    aliases: [interestCoverageRatio, InterestCoverage, interest coverage]
+  - name: PriceToEarnings
+    statement: ratios
+    unit: ratio
+    gaap: null
+    aliases: [priceToEarningsRatio, PriceToEarnings, price to earnings, P/E ratio, P/E]
+  - name: PriceToBook
+    statement: ratios
+    unit: ratio
+    gaap: null
+    aliases: [priceToBookRatio, PriceToBook, price to book, P/B ratio]
+  - name: DividendYield
+    statement: ratios
+    unit: ratio
+    gaap: null
+    aliases: [dividendYield, DividendYield, dividend yield]
+  # --------------------------------------------------------------------- growth (text sources)
+  - name: RevenueGrowth
+    statement: ratios
+    unit: ratio
+    gaap: null
+    aliases: [revenue growth, sales growth, revenue grew, revenue increased, revenue rose]
+  # ------------------------------------------------------------- profile facts (a point in time)
+  - name: MarketCapitalization
+    statement: profile
+    unit: currency
+    gaap: null
+    instant: true
+    aliases: [market capitalization, market cap, marketCap, MarketCapitalization]
+  - name: Employees
+    statement: profile
+    unit: count
+    gaap: null
+    instant: true
+    aliases: [employees, number of employees, headcount, fullTimeEmployees]

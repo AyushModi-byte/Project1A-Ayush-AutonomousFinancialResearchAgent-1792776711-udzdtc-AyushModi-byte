@@ -122,18 +122,29 @@ class CallIO:
         return record
 
     async def observe(self, st: StepState, record: ToolCallRecord, result: ToolResult) -> str:
-        """Summarise a result for the model, store it in the context, hand it to the sink."""
+        """Summarise a result for the model, store it in the context, hand it to the sink.
+
+        The evidence ids a step is credited with come from the sink when there is one: those are
+        the normalised, tiered records (P27) that a report can cite. The context's own chunk ids
+        (raw slices of the payload, kept so the model can read it) are credited only when no sink is
+        wired, which is the state of the world before the normaliser existed.
+        """
         text = summarize_result(result, self._cfg.loop.observation_max_chars)
+        digest = None
         if self._context is not None and result.succeeded and result.provenance:
             digest = self._context.ingest_tool_output(
                 result.tool, result.data, result.provenance[0], group=record.call_id
             )
-            st.evidence += list(digest.evidence_ids)
-            text = (
-                f"[{result.tool}] status={result.status.value}\n{digest.digest}\n"
-                f"evidence: {', '.join(digest.evidence_ids)}"
-            )
+        ids: list[str] = []
         if self._sink is not None and result.succeeded:
             with self._trace.span(SpanKind.EVIDENCE, record.tool, {"call_id": record.call_id}):
-                st.evidence += list(await self._sink.ingest(st.step.step_id, record))
+                ids = list(await self._sink.ingest(st.step.step_id, record))
+        elif digest is not None:
+            ids = list(digest.evidence_ids)
+        st.evidence += ids
+        if digest is not None:
+            text = (
+                f"[{result.tool}] status={result.status.value}\n{digest.digest}\n"
+                f"evidence: {', '.join(ids)}"
+            )
         return text

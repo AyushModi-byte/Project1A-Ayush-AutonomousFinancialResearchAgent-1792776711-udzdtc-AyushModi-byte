@@ -1,0 +1,135 @@
+# Evidence normalisation policy (P27; PRD §32-§36; docs/normalization.md).
+#
+# EVERY NUMBER BELOW IS A POLICY DEFAULT, NOT A MEASUREMENT (TD-146). They set how much an extractor
+# trusts its own reading; none has been calibrated against a labelled corpus, and the evaluation
+# framework (P38-P41) is where that happens. They are config so that calibration changes data, not
+# code. `extraction_confidence` is how sure the EXTRACTOR is that it read the source correctly; how
+# far to trust the SOURCE is the tier (`config/source_tiers.yaml`), and the two are never merged.
+
+version: 1
+
+confidence:
+  # A provider's own structured field, read as stated.
+  structured: 1.0
+  # A figure the provider or tool computed from other fields rather than reported (a margin).
+  structured_derived: 0.95
+  # A sentence quoted verbatim from a document: the text is exact; what it means is not judged here.
+  verbatim_text: 1.0
+  # A figure found in prose by the rules: unit and period come from context, so it is less certain.
+  rule_figure: 0.6
+  # A figure a language model proposed that survived the verbatim-quote and number checks.
+  llm_figure: 0.7
+  # A sentiment score from the tool's model: its own confidence is not exposed, so this is a floor.
+  sentiment: 0.6
+
+text:
+  # Longest snippet kept as the verifiable excerpt, and the window cut around a figure found in
+  # prose. A snippet is always a verbatim slice of the source, and its char span says where.
+  snippet_max_chars: 600
+  figure_window_chars: 200
+  # At most this many text evidence records from one tool call; the rest are counted, not dropped
+  # silently (the report says how many were left out).
+  max_text_evidence_per_call: 60
+  # At most this many chunks per call go to the language model for figure extraction. Free-tier
+  # token limits are the constraint (ADR-002); the rules path has no such limit.
+  max_llm_chunks_per_call: 4
+  llm_chunk_max_chars: 3000
+  # A metric mention is read as the COMPANY-WIDE figure only when the word just before it is a
+  # generic modifier, a period word or the company's own name. "Data Center revenue", "H20 revenue"
+  # and "Azure revenue" name a part of the business, and attributing their figures to consolidated
+  # revenue would put a segment's number beside the company's. Anything else before the metric
+  # (a capitalised word that is not listed, or one of `scope_words`) is treated as a scope and the
+  # figure is left in the text rather than emitted as a company-wide number.
+  generic_modifiers:
+    - total
+    - net
+    - our
+    - the
+    - a
+    - an
+    - its
+    - reported
+    - consolidated
+    - quarterly
+    - annual
+    - record
+    - gaap
+    - non-gaap
+    - adjusted
+    - full-year
+    - full
+    - year
+    - quarter
+    - fiscal
+    - and
+    - of
+    - in
+    - for
+    - was
+    - were
+    - is
+    - to
+    - at
+  # Between a metric and the figure that states it, only these words may stand: a linking verb,
+  # a preposition, a period phrase or an approximation. "gross margin WAS 72.4%" and "revenue FOR
+  # THE QUARTER WAS $94.9 billion" pair; "gross margin was an unfavorable IMPACT of 1.1%" does
+  # not, because the figure is then about something else (a change, a charge, a release).
+  link_words:
+    - was
+    - were
+    - is
+    - are
+    - of
+    - at
+    - to
+    - for
+    - in
+    - "on"  # quoted: a bare on is the boolean true in YAML
+    - the
+    - a
+    - an
+    - quarter
+    - year
+    - fiscal
+    - first
+    - second
+    - third
+    - fourth
+    - half
+    - full
+    - period
+    - ended
+    - approximately
+    - about
+    - roughly
+    - nearly
+    - over
+    - under
+    - reached
+    - totaled
+    - totalled
+    - came
+    - stood
+    - rose
+    - fell
+    - increased
+    - decreased
+    - grew
+    - declined
+    - record
+    - and
+    - or
+  scope_words:
+    - segment
+    - segments
+    - division
+    - business
+    - unit
+    - region
+    - platform
+
+units:
+  # A bare number in this range and no stated scale is not guessed at: a revenue "391,035" could be
+  # thousands, millions or units, and the answers differ by 1000x. Only a stated scale (a "(in
+  # millions)" header, "billion", a provider's base units) or a reference value resolves it.
+  scale_reference_tolerance: 0.02

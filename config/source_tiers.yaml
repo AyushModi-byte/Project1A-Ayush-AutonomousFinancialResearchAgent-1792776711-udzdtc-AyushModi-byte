@@ -165,3 +165,34 @@ web_publishers:
       - linkedin.com
       - seekingalpha.com
 
+
+# ---------------------------------------------------------------------------------------------------
+# Document type -> tier (P27; PRD section 34; docs/normalization.md).
+#
+# `web_publishers` above tiers a WEB host. This section tiers a DOCUMENT TYPE, for the evidence
+# normaliser, which has to give every Evidence record a tier whatever tool it came from:
+#
+#   fixed    - the document type decides the tier. A 10-K is tier 1 whoever fetched it and whatever
+#              the fetching tool declared; a tool that says otherwise is overruled and the overruling
+#              is disclosed.
+#   declared - the tool knows better than the type: a financial-API provider has its own tier (SEC
+#              XBRL through the API is tier 1, FMP tier 2) and a news article or web page has its
+#              publisher's. The declared tier is used if it is 1-5; `undeclared` is the fallback
+#              when the tool gave none, and it is deliberately the conservative end.
+doc_types:
+  fixed:
+    "10-K": 1
+    "10-K/A": 1
+    "10-Q": 1
+    "8-K": 1
+    "DEF 14A": 1
+    "S-1": 1
+    xbrl_companyfacts: 1
+    earnings_transcript: 3
+    earnings_release: 3
+  declared:
+    financial_statement: 2
+    analyst_estimates: 2
+    company_profile: 2
+    news_article: 5
+    web_page: 5

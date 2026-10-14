@@ -13,14 +13,15 @@ from __future__ import annotations
 
 from agent.exec_models import ExecEventKind, StepRun
 from agent.exec_plan import dependency_block, skipped_run
-from ara.models.enums import StepStatus
+from ara.models.enums import ReportSection, StepStatus
+from ara.models.report import DegradationNote
 from graph.gap import stopped_early
 from graph.instrument import Delta, NodeFn
 from graph.progress import next_step
 from graph.runtime import GraphRuntime
 from graph.state import GraphState, need
 
-__all__ = ["executor", "step_selector"]
+__all__ = ["evidence_normalizer", "executor", "step_selector"]
 
 
 def step_selector(rt: GraphRuntime) -> NodeFn:
@@ -73,6 +74,49 @@ def executor(rt: GraphRuntime) -> NodeFn:
             )
             delta["degrade_reason"] = f"during {step_id}: {why}"
             delta["degradation_notes"] = (stopped_early(delta["degrade_reason"]),)
+        return delta
+
+    return node
+
+
+def _no_evidence_note(step_id: str, detail: str) -> DegradationNote:
+    """Disclose that a step's successful calls yielded no evidence, and why."""
+    return DegradationNote(
+        section=ReportSection.SOURCES,
+        cause=f"step {step_id}: tool results could not be turned into evidence ({detail})",
+        tried=("each result was read by its tool's extractor; every item was rejected",),
+        impact="nothing from this step can be cited; the sections that needed it are less certain",
+        user_suggestion="Re-run with a narrower request, or check the run's normalisation counts.",
+        confidence_delta=0.0,
+    )
+
+
+def evidence_normalizer(rt: GraphRuntime) -> NodeFn:
+    """Put the evidence the step's calls produced into the state (P27).
+
+    The records themselves were made as each call completed (the collector is the executor's
+    evidence sink), because the executor needs their ids to judge coverage. This node publishes
+    them to the shared state and discloses a step whose successful calls produced none.
+    """
+
+    async def node(state: GraphState) -> Delta:
+        collector = rt.collector
+        step_id = state.get("current_step", "")
+        if collector is None:
+            return {
+                "degradation_notes": (
+                    _no_evidence_note(step_id or "-", "no evidence normaliser is configured"),
+                )
+            }
+        delta: Delta = {"evidence": collector.evidence_for_step(step_id)}
+        dry = [
+            r
+            for r in collector.reports_for_step(step_id)
+            if r.handled and r.emitted + r.duplicates == 0 and r.rejections
+        ]
+        if dry:
+            codes = sorted({x.code for r in dry for x in r.rejections})
+            delta["degradation_notes"] = (_no_evidence_note(step_id, ", ".join(codes)),)
         return delta
 
     return node

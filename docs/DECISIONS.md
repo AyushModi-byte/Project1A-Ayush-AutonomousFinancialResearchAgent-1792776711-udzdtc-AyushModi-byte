@@ -1300,5 +1300,50 @@ Record every important decision here. Do not change an accepted decision without
 - **Date:** 2026-10-09
 - **Status:** Accepted
 
+## ADR-092 - Normalisation reads the tool's JSON, builds drafts, and gives a record its identity from what it is
+- **Context:** P27 must turn eight tools' outputs into `Evidence`. `synthesis` is a sibling of `tools` in the import contract, evidence ids are a run-wide citation counter, and a repeated call must not double every record.
+- **Options considered:** (a) import each tool's result classes and build `Evidence` directly; (b) read `ToolResult.data` through lenient per-tool views, build id-less `Draft`s with a content key, and let one normalizer assign ids and de-duplicate; (c) normalise inside each tool.
+- **Selected option:** (b). The key hashes entity, metric, period label and convention, scope, origin (provider), value, unit, currency, filing date and accession, and never the retrieval time. The same call twice, or a replay within one process, yields the same records (a resume in a new process starts a fresh collector: TD-158); two providers' figures for one period are two records. Whatever cannot be turned into evidence is a counted rejection with a code from `REJECTION_CODES`.
+- **Reason:** (a) breaks the layer contract; (c) spreads one policy over twelve tools. A payload that changes shape becomes a `malformed` count, not a crash.
+- **Trade-offs:** the views duplicate field names of the tools' models (a payload test per extractor over real output catches drift); a changed field is found by a test, not by the type checker.
+- **Date:** 2026-10-14
+- **Status:** Accepted
+
+## ADR-093 - Periods are labelled from the calendar and the dates, and comparability is decided by label and compatible convention
+- **Context:** PRD §36 asks for Gregorian, April-March, October-September and 52/53-week years, fiscal-calendar mapping and as-of versus period-of-record. Real data showed the tools disagree: the transcript tool calls Apple's FY2026Q3 `fiscal_oct_sep` with month-end dates, `financial_data_api` calls it `fiscal_52_53_week` with the real date (27 June).
+- **Options considered:** (a) one convention per company from the year-end month; (b) the convention of each *period* from its dates, with comparison tolerant of the 52/53-week rendering; (c) refuse any convention mismatch.
+- **Selected option:** (b). `label_period` names a period from the SEC `fiscalYearEnd` and the end date (a year is named for the calendar year it ends in; an end in the first six days of a month belongs to the month before); a period end that is not a month end is 52/53-week. `compare_periods` accepts the same label under a 52/53-week and a month-based convention when the ends are within the 7-day slack, and refuses every other convention pair (a calendar Q1 is not NVIDIA's Q1). `TemporalStamp` keeps period of record, as-of and filing date apart.
+- **Reason:** (a) would label Apple's 27 June quarter by the month-end convention and hide that the end is not a month end; (c) would make every Apple cross-source check fail on a labelling difference between two correct tools.
+- **Trade-offs:** `fiscalYearEnd` is nominal for a 52/53-week filer (TD-155); `tools.fin_normalize` keeps a private copy of the labelling rule, held equal by a test (TD-047).
+- **Date:** 2026-10-14
+- **Status:** Accepted
+
+## ADR-094 - A figure in prose is numeric evidence only when the sentence ties it to one metric, the whole company and one period
+- **Context:** Running a first rule extractor over NVIDIA's real fiscal Q2 2026 release produced a dozen figures, several wrong: Data Center revenue as the company's revenue, a `$180 million` release as diluted EPS, every amount of a list pinned to the same quarter, "a favorable impact of 1.1%" as gross margin.
+- **Options considered:** (a) extract every figure near a metric; (b) extract only what a sentence ties to a metric, a company-wide scope, a current period and a period cue, and keep the rest as text; (c) leave figures to a model.
+- **Selected option:** (b), with a model as an optional *proposer* checked by `verify_proposal` (verbatim quote, the amount inside it, a registered metric, a fitting unit). A metric takes one figure and a figure serves one metric; only linking words may stand between them; a capitalised qualifier ("Data Center") scopes the metric to a part of the business; a figure after *from / versus* is a comparison; forward-looking and hypothetical sentences are guidance; a quarter cue maps to the call's quarter and a year cue only for a fourth-quarter call; a later different value for the same metric and period in a document is dropped. Confidences 0.6 (rules) and 0.7 (verified model) are policy defaults.
+- **Reason:** a wrong figure beside the right one is worse than a missing one, and structured sources carry the same numbers. After the rules the NVIDIA release yields one figure, the correct headline revenue.
+- **Trade-offs:** recall (TD-151); the word lists are English and unmeasured (TD-146); the model path has not run live (TD-153).
+- **Date:** 2026-10-14
+- **Status:** Accepted
+
+## ADR-095 - One canonical quantity form; scale is settled from evidence or refused; currency is never silently converted
+- **Context:** Source A4.2's "unit confusion": the same digits are thousands, millions or billions, and a margin is 69 in one source and 0.69 in another. T04 already reports margins as ratios and money in base units.
+- **Options considered:** (a) assume a scale by magnitude; (b) settle it from a stated word, a statement header or a trusted reference value, otherwise refuse; and for fractions choose percent or ratio as canonical.
+- **Selected option:** (b), canonical = base units and **ratio** (18.5% is `0.185`, 150 bps `0.015`), `canonical_quantity` idempotent, `as_reported` kept. Currency stays in its own unit with a note; `convert_currency` needs an explicit dated `FxRate`. A headcount or market cap (a point in time) is a textual record with a `quantity` and `as_of`, a sentiment score a `SENTIMENT` record whose quantity is a signed ratio, because numeric evidence requires a period (TD-149).
+- **Reason:** a number guessed across a thousand-fold range is worse than a gap; matching T04's ratio form means margins from text and from a provider compare without a conversion step.
+- **Trade-offs:** no FX source (TD-156); the point-in-time forms borrow fields.
+- **Date:** 2026-10-14
+- **Status:** Accepted
+
+## ADR-096 - Registries are data cross-checked against the tools; the sink is the single citable source; the memory write is incremental and unverified
+- **Context:** The metric names, entity dictionary and tier rules are three hand-edited tables that change what the agent believes; the executor already tracks coverage by evidence ids; P19 offers an incremental memory write.
+- **Options considered:** (a) hard-code the tables; (b) YAML validated at load, with tests tying each to the table the tools already have; for evidence ids, keep both the context chunk ids and the normalised ids or credit only the sink's; for memory, write at close only or as each call is normalised.
+- **Selected option:** (b). `config/metrics_registry.yaml` (every FMP / XBRL / Yahoo / Alpha Vantage field `tools/fin_metrics.py` maps must resolve to the same canonical name and unit - tested), `config/entity_dictionary.yaml` (no executive: those come from `company_profile` per run), and a `doc_types` section in `config/source_tiers.yaml` (fixed or declared; a weight that increases with the tier number is refused, so E2 cannot return). The executor credits a step with the sink's ids when a sink is wired (`agent/exec_io.py`); new records are offered to `LongTermMemory.write_incremental` as each call is normalised, unverified, and a failed write is recorded and survived.
+- **Reason:** the cross-check is what keeps two tables of one mapping from drifting; crediting raw chunk ids would put ids in a report that are not normalised, tiered records.
+- **Trade-offs:** the context's raw chunks are still written to memory at close (TD-152).
+- **Date:** 2026-10-14
+- **Status:** Accepted
+
 ## ADR template
 ADR ID · Decision · Context · Options considered · Selected option · Reason · Trade-offs · Consequences · Date · Status

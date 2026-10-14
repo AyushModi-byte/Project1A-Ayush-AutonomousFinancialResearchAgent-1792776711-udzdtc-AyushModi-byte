@@ -76,7 +76,7 @@ async def test_the_skeleton_produces_no_research_output_only_disclosed_gaps(tmp_
     assert out["metrics"] == {}
     assert out["verification_status"] == "not_run"
     causes = [n.cause for n in out["degradation_notes"]]
-    for stage in ("evidence_normalizer", "synthesizer", "drafter", "verifier", "reporter"):
+    for stage in ("synthesizer", "drafter", "verifier", "reporter"):
         assert any(c.startswith("not_yet_implemented") and stage in c for c in causes), stage
     assert any("long-term memory is not configured" in c for c in causes)
 

@@ -343,3 +343,12 @@ against primary sources before being admitted (CLAUDE.md section 0.4; Error Audi
   contains `key` or `token`; the graph's first log field (`keys`) and span attribute (`tokens_spent`) were
   redacted to `***REDACTED***`. Renamed (`changed`, `model_usage`), and a test pins the delta log's content.
 
+## P27 verification note (evidence normalization)
+
+P27 implements PRD §32-§36 and relied on three things in the source text; each was checked rather than copied (CLAUDE.md §0.4).
+
+* **Fiscal calendars (PRD §36).** The PRD lists the conventions to support (calendar, April-March, October-September, 52/53-week). Checked against real SEC submissions, which is how Apple and NVIDIA actually report: Apple's `fiscalYearEnd` is `0926` and its recorded period ends (27 Jun 2026, 28 Mar 2026, 27 Sep 2025) are all Saturdays; NVIDIA's is `0131` and its ends (25 Jan 2026, 26 Apr 2026) are Sundays; Microsoft ends 30 June; Take-Two (the April-March filer, recorded by `scripts/record_normalization_fixtures.py`) ends 31 March. A period end that is not a month end is therefore classed `fiscal_52_53_week`, and the engine refuses to treat Apple's FY2026Q3 as the calendar quarter it nearly coincides with. No error in the source.
+* **Unit confusion (source A4.2).** Confirmed as a real hazard in real text: NVIDIA's recorded fiscal Q2 2026 release states "($ in millions, except per share data)" in table headers and "$46.7 billion" in prose, and a first version of the prose extractor attributed a segment's revenue to the company. The rules in ADR-094 are the result; no change to the source's claim.
+* **Source-tier ordering (E2).** Unchanged and still guarded: the new tier loader refuses a weight that increases with the tier number, so a later edit cannot reintroduce the inversion (`tests/unit/test_normalize_registry.py`).
+
+**Findings in our own code, recorded because they are the kind a reviewer should know about** (all found by running real tool output through the first version, none in the source): segment revenue read as company revenue; a `$180 million` release paired with a per-share metric; every amount in a list attributed to one quarter; "unfavorable impact of 1.1%" read as a gross margin; a snippet with trailing whitespace whose span no longer matched it (the model layer strips strings); and `on` read by YAML as the boolean true inside a word list. Each has a regression test. Cross-tool disagreement found: the transcript tool and `financial_data_api` name Apple's quarter with different conventions (ADR-093).

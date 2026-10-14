@@ -1,0 +1,58 @@
+"""Building the run's evidence collector (P27): the composition of the normalisation layer.
+
+One place decides which concrete pieces the normaliser uses in a run: the SEC company table (already
+fetched for the query analyzer, so no extra request), the three configuration files, the run's
+evidence-id counter, and - when a model is available - the figure proposer. The memory hook is the
+long-term memory's ``write_incremental``: unverified, entity-tagged, tier-capped (P19).
+"""
+
+from __future__ import annotations
+
+from collections.abc import Mapping
+from pathlib import Path
+
+from agent.query_analyzer import StructuredLLM
+from agent.span_llm import LlmFigureProposer
+from ara.ids import IdFactory
+from memory.service import LongTermMemory
+from synthesis.normalize.config import load_normalization_config
+from synthesis.normalize.entity import Registrant, load_entity_dictionary
+from synthesis.normalize.metric import load_metric_registry
+from synthesis.normalize.normalizer import EvidenceNormalizer
+from synthesis.normalize.sink import EvidenceCollector
+from synthesis.normalize.tiers import load_tier_table
+from tools.sec_index import CompanyRef
+
+__all__ = ["build_collector"]
+
+
+def build_collector(
+    tickers: Mapping[str, CompanyRef],
+    *,
+    config_dir: Path,
+    ids: IdFactory,
+    memory: LongTermMemory | None,
+    llm: StructuredLLM | None,
+) -> EvidenceCollector:
+    """Assemble the normaliser and the collector the executor hands each tool call to.
+
+    Args:
+        tickers: SEC's ticker table (ticker to company), the authority on who a ticker is.
+        config_dir: Holds ``metrics_registry.yaml``, ``entity_dictionary.yaml``,
+            ``normalization.yaml`` and ``source_tiers.yaml``.
+        ids: The run's id factory, so evidence ids continue the run's ``E<n>`` sequence.
+        memory: Long-term memory, written to as evidence is normalised; ``None`` disables the hook.
+        llm: A model for reading figures out of call text; ``None`` uses the rules alone.
+    """
+    registrants = [Registrant(ticker, ref.cik, ref.name) for ticker, ref in tickers.items()]
+    normalizer = EvidenceNormalizer(
+        entities=load_entity_dictionary(registrants, config_dir),
+        metrics=load_metric_registry(config_dir),
+        tiers=load_tier_table(config_dir),
+        config=load_normalization_config(config_dir),
+        next_id=ids.next_evidence_id,
+        proposer=None if llm is None else LlmFigureProposer(llm),
+    )
+    return EvidenceCollector(
+        normalizer, memory_writer=None if memory is None else memory.write_incremental
+    )

@@ -8,8 +8,9 @@ Code: `graph/` (`build.py`, `nodes*.py`, `routing.py`, `gap*.py`, `nodes_gap.py`
 `config/gap.yaml` (P26), `config/rule_reasoner.yaml`, `config/offline_replay.yaml`.
 
 P25 wires every Blueprint §2 node into one LangGraph `StateGraph`, so a request travels from the command line
-to a finished run with a checkpoint, a trace and a summary. **Seven nodes are placeholders** (evidence
-normalizer, synthesizer, drafter, verifier, corrector, reporter, evaluator): each returns an explicit
+to a finished run with a checkpoint, a trace and a summary. **Six nodes are placeholders** (synthesizer,
+drafter, verifier, corrector, reporter, evaluator; the evidence normalizer was built in P27, see
+[normalization.md](normalization.md)): each returns an explicit
 `not_yet_implemented` degradation note and produces nothing else. The run's deliverable at this stage is a
 **run summary, not a research report**, and it says so.
 
@@ -51,7 +52,8 @@ flowchart TD
 | `gap_checker` | change signals, coverage checklist, low-confidence sections, one self-reflection pass, then `decide_gap_route` (section 3a) | `node` |
 | `temporal_recheck` | repeats the volatile calls once with the cache bypassed and stamps what is true as of when (section 3b) | `node` |
 | `memory_writer` | episode to episodic memory, context write-back, `finalize_session` (nothing was verified, so nothing is upgraded) | `memory_write` |
-| the seven placeholders | a `not_yet_implemented` note | `evidence`, `conflict`, `report`, `verification`, `report`, `metric` |
+| `evidence_normalizer` | publishes the evidence the step's calls produced (made as each call completed, because the executor's evidence sink is the normalizer) and discloses a step whose calls produced none (P27) | `evidence` |
+| the six placeholders | a `not_yet_implemented` note | `conflict`, `report`, `verification`, `report`, `metric` |
 
 `tool_runner` and `memory_write_incremental`, drawn inside the loop in Blueprint §2, are the executor's own
 micro-loop (every call goes through `ToolExecutor`; memory is consulted before it), so there is no separate node
@@ -195,7 +197,7 @@ imports them, as the recorders do (ADR-024, ADR-085).
 
 ## 9. What is not here yet
 
-Placeholders and their debt: normalizer P27 (TD-132), synthesizer P28–P30 (TD-133), drafter P37 (TD-134),
+Placeholders and their debt: synthesizer P28–P30 (TD-133), drafter P37 (TD-134),
 verifier and corrector P31 (TD-135), reporter P37 (TD-136), evaluator P38–P41 (TD-137). The gap checker only
 was extended in P26 (TD-131 closed; its policy is unmeasured, TD-142-TD-145). `fact_checker` is not wired in the composition
 root (TD-138). A resumed run loses the in-memory duplicate-call cache, and `tool_attempts` / `circuit_state` stay

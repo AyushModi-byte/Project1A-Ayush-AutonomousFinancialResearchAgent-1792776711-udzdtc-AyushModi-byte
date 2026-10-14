@@ -61,7 +61,7 @@ def _specs(rt: GraphRuntime) -> tuple[NodeSpec, ...]:
         NodeSpec("plan_validator", SpanKind.PLAN, nodes_front.plan_validator(rt)),
         NodeSpec("step_selector", SpanKind.NODE, nodes_run.step_selector(rt)),
         NodeSpec("executor", SpanKind.NODE, nodes_run.executor(rt)),
-        NodeSpec("evidence_normalizer", SpanKind.EVIDENCE, ph("evidence_normalizer")),
+        NodeSpec("evidence_normalizer", SpanKind.EVIDENCE, nodes_run.evidence_normalizer(rt)),
         NodeSpec("gap_checker", SpanKind.NODE, nodes_gap.gap_checker(rt)),
         NodeSpec("temporal_recheck", SpanKind.NODE, nodes_gap.temporal_recheck(rt)),
         NodeSpec("synthesizer", SpanKind.CONFLICT, ph("synthesizer")),

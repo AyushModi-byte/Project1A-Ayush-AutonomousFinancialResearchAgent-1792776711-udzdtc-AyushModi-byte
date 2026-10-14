@@ -3,13 +3,13 @@
 > Single source of truth. Claude Code MUST read this before every task and update it after every task (see CLAUDE.md §3). Never mark COMPLETED merely because code was written.
 
 ## Current Phase
-Phase 2 — The twelve tools (P07–P17). T01 `sec_filing_search` (P07), T04 `financial_data_api` (P08), T02 `web_search` (P09), T03 `earnings_transcript` (P10) and T05 `news_sentiment` (P11), T08 `company_profile` (P12), T09 `peer_comparison` (P13) T12 `calculation_engine` (P14), T06 `vector_db_search` and T07 `vector_db_store` (P15), T11 `fact_checker` (P16), T10 `report_generator` (P17) complete - all twelve tools exist; P18 short-term memory (context manager) complete; P19 long-term memory service and P20 episodic memory complete; P21-P25 complete (analysis, planning, execution, graph); P26 gap checker and routing complete; next: P27.
+Phase 2 — The twelve tools (P07–P17). T01 `sec_filing_search` (P07), T04 `financial_data_api` (P08), T02 `web_search` (P09), T03 `earnings_transcript` (P10) and T05 `news_sentiment` (P11), T08 `company_profile` (P12), T09 `peer_comparison` (P13) T12 `calculation_engine` (P14), T06 `vector_db_search` and T07 `vector_db_store` (P15), T11 `fact_checker` (P16), T10 `report_generator` (P17) complete - all twelve tools exist; P18 short-term memory (context manager) complete; P19 long-term memory service and P20 episodic memory complete; P21-P25 complete (analysis, planning, execution, graph); P26 gap checker and routing complete; P27 evidence normalization complete (all tool output becomes tiered, dated, cited `Evidence`); next: P28.
 
 ## Current Task
-P26 — Conditional routing, replanning and gap checker (COMPLETED); awaiting P27
+P27 — Evidence normalization (COMPLETED); next: P28
 
 ## Overall Completion
-26 / 57 prompts COMPLETED (45.6%)
+27 / 57 prompts COMPLETED (47.4%)
 
 ## Task Register
 Statuses: NOT_STARTED · IN_PROGRESS · BLOCKED · COMPLETED · NEEDS_REWORK
@@ -42,7 +42,7 @@ Statuses: NOT_STARTED · IN_PROGRESS · BLOCKED · COMPLETED · NEEDS_REWORK
 | P24 | ReAct executor & guards | COMPLETED | 2026-10-09 | 2026-10-09 | `agent/{core,guards,parser,exec_plan,exec_io,exec_state,exec_models,exec_prompt,exec_config}.py`, `agent/prompts.py` (executor/v1), `config/executor.yaml`, `ara/models/enums.py` (`SpanKind.GUARD`), `docs/executor.md` | 5 unit modules (guards, parser, exec_prompt, executor, executor_plan) + live test (skipped) | `make check` green: 4541 passed, 61 skipped, 96.47% | see P24 record; ADR-079..081, TD-126..130 |
 | P25 | LangGraph assembly + CLI | COMPLETED | 2026-10-09 | 2026-10-09 | `graph/{build,nodes,nodes_front,nodes_run,nodes_back,routing,gap,progress,instrument,state,runtime,checkpoint,driver,summary,episode,placeholders,config,wiring,wiring_memory,wiring_tools}.py`, `agent/rule_reasoner.py`, `scripts/{cli,research_run,offline_replay}.py`, `config/{graph,rule_reasoner,offline_replay}.yaml`, `docs/graph.md`; fixes in `agent/{planner,plan_validator,exec_plan}.py` | graph paths, routing, gap, nodes, units, wiring, offline replay, rule driver, research run, CLI + live (skipped) | `make check` green: 4730 passed, 62 skipped, 96.58% | see P25 record; ADR-082..087, TD-131..141 |
 | P26 | Routing, replanning, gap checker | COMPLETED | 2026-10-09 | 2026-10-09 | `graph/{gap_config,gap_signals,gap_confidence,gap_reflect,gap_prompts,gap_steps,gap_temporal,nodes_gap}.py`, `graph/{routing,gap,state,runtime,nodes,nodes_run,nodes_front,build,wiring}.py` (edited), `agent/exec_refresh.py`, `agent/core.py` (`refresh`), `config/gap.yaml`, `config/graph.yaml` (`max_replans` 3), `docs/graph.md` | gap signals, confidence, reflect, route table, graph gap paths, refresh helper + config | `make check` green (see Last Validation) | see P26 record; ADR-088..091, TD-142..145 |
-| P27 | Evidence normalization | NOT_STARTED | – | – | – | – | – | – |
+| P27 | Evidence normalization | COMPLETED | 2026-10-14 | 2026-10-15 | `synthesis/{temporal}.py`, `synthesis/normalize/*` (config, metric, unit, entity, tiers, models, common, spans, extract*, normalizer, sink), `agent/{span_llm,exec_io}.py`, `graph/{wiring_evidence,wiring,runtime,nodes,nodes_run,placeholders}.py`, `config/{metrics_registry,entity_dictionary,normalization,source_tiers}.yaml`, `scripts/record_normalization_fixtures.py`, `docs/normalization.md` | `tests/unit/{test_temporal_engine (70), test_normalize_units (62), test_normalize_registry (82), test_normalize_spans (45), test_normalizer (44)}.py`, `tests/component/test_normalization_real.py` (24, real recorded output), graph tests extended | GATE green in slices (see Last Validation) | ADR-092..096, TD-146..159 (TD-129, TD-132 closed; TD-047 partly); no mutation check run; no live model-pass run (TD-153) |
 | P28 | Conflict detection | NOT_STARTED | – | – | – | – | – | – |
 | P29 | Conflict resolution | NOT_STARTED | – | – | – | – | – | – |
 | P30 | Synthesis engine (threads, alignment) | NOT_STARTED | – | – | – | – | – | – |
@@ -73,6 +73,24 @@ Statuses: NOT_STARTED · IN_PROGRESS · BLOCKED · COMPLETED · NEEDS_REWORK
 | P55 | README | NOT_STARTED | – | – | – | – | – | – |
 | P56 | Final repository audit | NOT_STARTED | – | – | – | – | – | – |
 | P57 | Final acceptance & submission readiness | NOT_STARTED | – | – | – | – | – | – |
+
+## P27 record — Evidence normalization (entity, temporal, unit, metric)
+**Plan (written before coding):**
+1. Baseline (2026-10-14): ruff, format, mypy strict (465 files) and lint-imports 2/2 green; pytest baseline run per directory (below).
+2. Import contract: `synthesis` is a sibling of `tools`, so it cannot import tool models; extractors read the plain JSON in `ToolResult.data`. Shared fiscal core stays in `ara/fiscal.py`; `synthesis/temporal.py` extends it.
+3. `synthesis/temporal.py`: label a period from a fiscal calendar and dates (Gregorian, Apr-Mar, Jul-Jun, Oct-Sep, 52/53-week), convention per period, as-of vs period-of-record stamp, a comparability check that refuses calendar-vs-fiscal; a typed error, never December.
+4. `config/metrics_registry.yaml` + `synthesis/normalize/metric.py`: canonical names (a superset of T04's 37), aliases incl. XBRL/FMP/Yahoo/AV fields, GAAP flag, qualifier words ("non-GAAP", "adjusted"); unknown names are reported, never guessed.
+5. `unit.py`: scale (thousands/millions/billions, statement headers), percent vs bps, currency; an unscaled currency figure is flagged ambiguous; canonical form = base units, percent; no FX conversion without an explicit dated rate.
+6. `entity.py`: SEC ticker/CIK/name table (injected) + `config/entity_dictionary.yaml` aliases and products; executives only from company_profile output at runtime (nothing typed in).
+7. `tiers.py`: load and validate `config/source_tiers.yaml` (+ `doc_type_tiers` section), weights configurable; payload tiers from T02/T05 are validated, not re-derived.
+8. Extractors per tool output (T04, T09 cells, T01 XBRL with restatement chain and section text, T03, T05, T02, T08) -> `Evidence`; text figures through `spans.py` (rules; optional LLM port) with verbatim snippet + char span + extraction_confidence; no period -> textual evidence, disclosed.
+9. `EvidenceCollector` (the executor's `EvidenceSink`): normalise, dedupe by content key (idempotent), assign ids, write unverified to memory via P19; graph node replaces the `evidence_normalizer` placeholder; wiring + placeholder table + docs updated.
+10. Tests (golden fiscal labels on real Apple/Microsoft/NVIDIA/Take-Two submissions, scale/bps, span correctness, tier validation, hypothesis idempotence), `docs/normalization.md`, GATE, mutation check, traceability, ADRs, TD; stop.
+
+**Baseline before P27 (2026-10-14):** ruff ✓, ruff format ✓ (473 files), mypy strict ✓ (465 files), lint-imports 2/2 KEPT. Commit `01e4c2b`.
+
+**Outcome (2026-10-15):** COMPLETED. Acceptance: MSFT / NVDA / Apple / Take-Two statement evidence carries correct fiscal labels (golden tests on real submissions); every text-derived figure has a snippet whose span is verified against the document; `renormalize` is idempotent (property test). Gate green in slices (see Last Validation).
+**Not done / disclosed:** no mutation check run; model figure pass exercised with scripted proposers only (TD-153); a resume in a new process starts with an empty collector (TD-158); T03 provenance is per call and the run summary has no evidence section yet (TD-159); `spans.py` (441 lines) and `unit.py` (417) exceed the ~400-line guide, under the 600 hard stop. Files created/modified are listed in the register row and `git status` for this commit.
 
 ## P01 record — Repository Foundation and Engineering Standards
 **Plan (written before coding):**
@@ -1131,6 +1149,8 @@ TECHNICAL_DEBT with its prompt reference.
 **Status:** COMPLETED
 
 ## Completed Tasks
+- P27 Evidence normalization (2026-10-15)
+- P24-P26 (see register)
 - P01 Repository foundation & standards (2026-10-01)
 - P02 Configuration, environment, free-tier verification and LLM provider layer (2026-10-01)
 - P03 Error Audit: claims ledger, seven confirmed errors, guards (2026-10-01)
@@ -1701,11 +1721,14 @@ Not started (P38–P41).
 - Record 10-min Loom (Challenge 4), rename/transfer repo, submit portal form — P57.
 
 ## Next Recommended Task
+P28 - Conflict detection (reads the normalized `Evidence`; needs both providers' records per period, which normalization keeps apart; see TD-148, TD-158, TD-143). Earlier note (P27 prompt, now done):
 P27 - Evidence normalizer (replaces the `evidence_normalizer` placeholder: turns each tool result into `Evidence` records with tier, as-of and provenance; the gap checker's section confidence (TD-143) and the temporal stamps (TD-144) are its first consumers). Earlier note: P26 - routing, replanning and gap checker (done; TD-142..145). Earlier note: P25 - LangGraph assembly + CLI (wires analyzer, disambiguator, planner and `StepExecutor.run_plan` into a run; TD-113, TD-117, TD-121, TD-128). Earlier note: P24 - ReAct executor and guards (runs the plan: bounded thought-action-observation loop per step, circular-reasoning and premature-termination guards, memory-first lookup before each call, token accounting). Leftovers: the planner, disambiguator and analyzer are not wired into a run (TD-113, TD-117, TD-121). Earlier note: P23 - Planner (consumes `QueryProfile`, `DecisionRecord` assumptions and policy effects, memory hits and episodic hints). Leftovers: the analyzer, disambiguator and SEC table are not wired into a run (TD-113, TD-117). Earlier note: P22 - Query disambiguation and edge-case policy (consumes `QueryProfile`, `AnalysisResult.flags`, `unresolved_entities`). Leftovers: the analyzer and SEC table are not wired into a run (TD-113); model-path tests are scripted (TD-110). Earlier note: P21 (next in the register). Leftovers: nothing constructs the semantic or episodic services in a run (TD-104, TD-109); T10 and T11 are not yet called in a run (TD-096, TD-086). Earlier note:
 P20 - Episodic memory (the third layer: process experience; registers the episodic write-back hook, TD-099). Leftovers: the semantic service is not constructed in a run (TD-104); T10 and T11 are not yet called in a run (TD-096, TD-086). Earlier note:
 P19 - Semantic memory service (composition over the P15 store; registers the semantic write-back hook, TD-099). Leftovers: T10 and T11 are not yet called in a run (TD-096, TD-086). Earlier note: P16 - Tool T11 `fact_checker` shell (depends on P14 and P15: it recomputes numbers through the calculation engine and checks claims against recalled evidence). Memory leftovers: TD-082 (nothing writes to or recalls from memory during a run until the composition root exists - P19 memory service, P23 planner), TD-079 (re-measure the similarity floor against the verifier's needs), TD-085 (migrate any collection built with the old default). P14 leftovers stand: TD-074, TD-069, TD-075.
 
 ## Last Validation
+P27 gate (venv Python 3.13, 2026-10-15): ruff check ✓, ruff format --check ✓ (502 files), mypy strict ✓ (494 files), lint-imports 2/2 KEPT; pytest run in sequential slices (one process at a time because a single full run exhausts memory on this machine): unit 4845 passed (after fixing one stale `test_fiscal` assertion), component 226 passed / 55 skipped, integration 38 / 7 skipped, faults 53; total **5162 passed, 62 skipped, 0 failed**, coverage **96%** (24257 statements, 769 missed); `export_schemas.py --check` ✓ (61 schemas), `check_ledger.py` OK. Five component tests initially failed from a test-helper misuse (asserting a field present where the test expects None); fixed in the tests, not the code.
+
 P26 gate (venv Python 3.13, 2026-10-09): ruff check ✓, ruff format --check ✓, mypy strict ✓ (465 files), lint-imports 2/2 KEPT; pytest run in sequential slices (a single `make check` process was stopped by system memory pressure, not by a failure; same command per slice with `--cov-append`): **4836 passed, 62 skipped, 0 failed**, combined coverage **97%**; `export_schemas.py --check` current (61); `check_ledger.py` OK. The per-slice exit code 1 is the 80% coverage threshold firing on partial coverage; `tests/e2e` and `tests/stress` hold no tests. Validation run: `ara research "<challenge 1>" --offline-replay --non-interactive` completed with a valid trace (42 node visits, 2 replans, route `degrade`, key_developments disclosed). Live tests not run (no keys). Mutation check not run for P26.
 
 P25 gate (venv Python 3.13, 2026-10-09): `make check` = ruff ✓, format ✓, mypy strict ✓ (449 files), lint-imports 2/2 KEPT, pytest **4730 passed, 62 skipped**, coverage 96.58%; `export_schemas.py --check` current (61); `check_ledger.py` OK. Validation run: `ara research "<challenge 1>" --offline-replay` completed with a valid trace. Mutation check: 97 mutations, 0 meaningful survivors. Live tests not run (no keys).
@@ -1805,4 +1828,4 @@ Live (P02, unchanged): `ARA_LIVE=1 scripts/verify_quotas.py` → 5/5 configured 
 `ARA_LIVE=1 pytest -m live` → 5 passed.
 
 ## Last Updated
-2026-10-09 (P26)
+2026-10-15 (P27)

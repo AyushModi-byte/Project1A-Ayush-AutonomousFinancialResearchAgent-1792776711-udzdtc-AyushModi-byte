@@ -1,0 +1,96 @@
+# Entity dictionary for evidence normalisation (P27; PRD §32, §55; Blueprint §8 "entity").
+#
+# The SEC's company-tickers table is the authority on WHO a ticker, a CIK or a registered name is
+# (it is loaded at run time and never typed in here). This file adds only what that table cannot say:
+#
+#   * `aliases`   - names a company is known by that are not its registered name ("Google" for
+#                   Alphabet, "Facebook" for Meta). Matched as whole phrases, case-insensitively.
+#   * `products`  - product and brand names that identify the company they belong to ("Azure" is
+#                   Microsoft's). A product mention tags a text as being ABOUT that company; it does
+#                   not make the product a company.
+#
+# What it deliberately does NOT hold: executives. Who runs a company changes, and a typed-in name is
+# a historical claim with no source (CLAUDE.md §0.2). Executive names come from the `company_profile`
+# tool's output during the run, each with the filing it was read from, and live only for that run.
+#
+# This is a short list for the companies the project's challenges and examples name, not a
+# knowledge base (TD-147). Generic words that are also products (a "foundry", a "quest") are left out
+# on purpose: tagging a text with the wrong company is worse than not tagging it. A name that is not here still resolves through the SEC table when it is a
+# registered name; it is just not recognised as a brand or nickname.
+#
+# Matching ignores case and treats spaces and hyphens as the same. A term may belong to ONE company;
+# the loader rejects a collision.
+
+version: 1
+
+# Words stripped from the end of a registered name before comparing ("Apple Inc." -> "apple").
+legal_suffixes:
+  - inc
+  - incorporated
+  - corp
+  - corporation
+  - co
+  - company
+  - ltd
+  - limited
+  - plc
+  - llc
+  - lp
+  - holdings
+  - holding
+  - group
+  - sa
+  - nv
+  - ag
+  - de
+  - the
+
+companies:
+  - ticker: MSFT
+    aliases: ["Microsoft", "MSFT"]
+    products: ["Azure", "Microsoft 365", "Office 365", "Windows", "LinkedIn", "GitHub", "Xbox", "Copilot", "Dynamics 365", "Surface"]
+  - ticker: AAPL
+    aliases: ["Apple", "AAPL"]
+    products: ["iPhone", "iPad", "MacBook", "Apple Watch", "App Store", "iOS", "AirPods", "Apple Vision Pro"]
+  - ticker: NVDA
+    aliases: ["NVIDIA", "Nvidia", "NVDA"]
+    products: ["GeForce", "CUDA", "Blackwell", "DGX"]
+  - ticker: TSLA
+    aliases: ["Tesla", "TSLA"]
+    products: ["Model 3", "Model Y", "Model S", "Model X", "Cybertruck", "Powerwall", "Supercharger"]
+  - ticker: PLTR
+    aliases: ["Palantir", "PLTR"]
+    products: []
+  - ticker: AMZN
+    aliases: ["Amazon", "Amazon.com", "AMZN"]
+    products: ["AWS", "Amazon Web Services", "Prime Video", "Alexa", "Kindle"]
+  - ticker: GOOGL
+    aliases: ["Alphabet", "Google", "GOOGL", "GOOG"]
+    products: ["Google Cloud", "YouTube", "Android", "Waymo", "Google Search"]
+  - ticker: META
+    aliases: ["Meta", "Meta Platforms", "Facebook", "META"]
+    products: ["Instagram", "WhatsApp"]
+  - ticker: JPM
+    aliases: ["JPMorgan", "JPMorgan Chase", "JP Morgan", "JPM"]
+    products: []
+  - ticker: BAC
+    aliases: ["Bank of America", "BofA", "BAC"]
+    products: []
+  - ticker: C
+    aliases: ["Citigroup", "Citi"]
+    products: []
+  - ticker: WFC
+    aliases: ["Wells Fargo", "WFC"]
+    products: []
+  - ticker: GS
+    aliases: ["Goldman Sachs", "Goldman"]
+    products: []
+  - ticker: ORCL
+    aliases: ["Oracle", "ORCL"]
+    products: ["Oracle Cloud Infrastructure", "OCI"]
+  - ticker: IBM
+    aliases: ["IBM", "International Business Machines"]
+    products: ["watsonx", "Red Hat"]
+  - ticker: TTWO
+    aliases: ["Take-Two", "Take-Two Interactive", "TTWO"]
+    products: ["Grand Theft Auto", "NBA 2K"]

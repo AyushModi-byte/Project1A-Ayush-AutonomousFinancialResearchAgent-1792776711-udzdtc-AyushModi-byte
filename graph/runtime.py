@@ -33,6 +33,7 @@ from graph.gap_signals import NameResolver
 from memory.context_manager import ContextManager
 from memory.episodic import EpisodicStore
 from memory.service import LongTermMemory
+from synthesis.normalize.sink import EvidenceCollector
 from tools.tool_registry import ToolRegistry
 
 __all__ = ["LIVE", "OFFLINE_REPLAY", "TEST", "GraphRuntime", "RunMode", "RunOptions"]
@@ -91,5 +92,7 @@ class GraphRuntime:
     """The model the self-reflection pass proposes with; ``None`` runs its rules alone."""
     name_resolver: NameResolver | None = None
     """Company name to SEC-table entity, for new-entity discovery; ``None`` disables discovery."""
+    collector: EvidenceCollector | None = None
+    """Turns each completed tool call into evidence (P27); ``None`` leaves tool results raw."""
     trace_ref: str | None = None
     """Where this run writes its trace, recorded in the state by the memory writer."""

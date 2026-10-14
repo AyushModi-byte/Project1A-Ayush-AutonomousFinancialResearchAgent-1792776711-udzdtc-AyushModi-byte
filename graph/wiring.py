@@ -52,6 +52,7 @@ from graph.config import load_graph_config
 from graph.gap_config import load_gap_config
 from graph.gap_signals import table_resolver
 from graph.runtime import GraphRuntime, RunOptions
+from graph.wiring_evidence import build_collector
 from graph.wiring_memory import MemoryServices, open_memory
 from graph.wiring_tools import ToolServices, build_registry
 from memory.context_manager import ContextManager
@@ -183,7 +184,15 @@ async def open_runtime(spec: WiringSpec) -> AsyncIterator[GraphRuntime]:
         if memory.long_term is not None:
             context.add_write_back("semantic", memory.long_term.write_back)
 
-        table = TickerTable(await edgar.tickers(), analysis_cfg)
+        tickers = await edgar.tickers()
+        table = TickerTable(tickers, analysis_cfg)
+        collector = build_collector(
+            tickers,
+            config_dir=settings.config_dir,
+            ids=ids,
+            memory=memory.long_term,
+            llm=spec.llm,
+        )
         executor = StepExecutor(
             llm=spec.reasoner,
             runner=runner,
@@ -192,6 +201,7 @@ async def open_runtime(spec: WiringSpec) -> AsyncIterator[GraphRuntime]:
             budget=budget,
             memory=memory.long_term,
             context=context,
+            sink=collector,
             tracer=tracer,
             clock=clock,
             ids=ids,
@@ -233,6 +243,7 @@ async def open_runtime(spec: WiringSpec) -> AsyncIterator[GraphRuntime]:
             clock=clock,
             ids=ids,
             memory_unavailable=memory.unavailable,
+            collector=collector,
             trace_ref=str(exporter.path_for(spec.trace_id)),
         )
 

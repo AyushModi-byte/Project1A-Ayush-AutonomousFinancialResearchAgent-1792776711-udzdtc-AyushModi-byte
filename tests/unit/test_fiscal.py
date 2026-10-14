@@ -162,5 +162,7 @@ def test_the_temporal_stub_re_exports_the_same_objects() -> None:
     """P27's engine extends ``synthesis.temporal``; tools import from ``ara.fiscal``."""
     import ara.fiscal as core
 
-    for name in temporal.__all__:
+    shared = [name for name in temporal.__all__ if hasattr(core, name)]
+    assert {"FiscalCalendar", "FiscalQuarter"} <= set(shared)
+    for name in shared:
         assert getattr(temporal, name) is getattr(core, name)
