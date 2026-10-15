@@ -50,22 +50,6 @@ PLACEHOLDERS: Final[dict[str, Placeholder]] = {
             "no report draft was written",
         ),
         Placeholder(
-            "verifier",
-            "P31",
-            "TD-135",
-            ReportSection.CONFIDENCE_AND_VERIFICATION,
-            "check every claim against its evidence",
-            "no claim was verified; verification status is 'not_run', not 'passed'",
-        ),
-        Placeholder(
-            "corrector",
-            "P31",
-            "TD-135",
-            ReportSection.CONFIDENCE_AND_VERIFICATION,
-            "repair claims the verifier rejected",
-            "no correction was attempted",
-        ),
-        Placeholder(
             "reporter",
             "P37",
             "TD-136",

@@ -3,13 +3,13 @@
 > Single source of truth. Claude Code MUST read this before every task and update it after every task (see CLAUDE.md §3). Never mark COMPLETED merely because code was written.
 
 ## Current Phase
-Phase 2 — The twelve tools (P07–P17). T01 `sec_filing_search` (P07), T04 `financial_data_api` (P08), T02 `web_search` (P09), T03 `earnings_transcript` (P10) and T05 `news_sentiment` (P11), T08 `company_profile` (P12), T09 `peer_comparison` (P13) T12 `calculation_engine` (P14), T06 `vector_db_search` and T07 `vector_db_store` (P15), T11 `fact_checker` (P16), T10 `report_generator` (P17) complete - all twelve tools exist; P18 short-term memory (context manager) complete; P19 long-term memory service and P20 episodic memory complete; P21-P25 complete (analysis, planning, execution, graph); P26 gap checker and routing complete; P27 evidence normalization complete (all tool output becomes tiered, dated, cited `Evidence`); P28 conflict detection complete (conflicts and comparability findings with cause candidates); P29 conflict resolution complete (ordered rules, never averaging; confidence; triangulation by independence group; every decision in state and trace); P30 multi-source synthesis complete (derived calculations from the calculation engine, sentiment-fact alignment, cited narrative threads, interpretation insights with premises; the `synthesizer` node is no longer a placeholder); next: P31.
+Phase 2 — The twelve tools (P07–P17). T01 `sec_filing_search` (P07), T04 `financial_data_api` (P08), T02 `web_search` (P09), T03 `earnings_transcript` (P10) and T05 `news_sentiment` (P11), T08 `company_profile` (P12), T09 `peer_comparison` (P13) T12 `calculation_engine` (P14), T06 `vector_db_search` and T07 `vector_db_store` (P15), T11 `fact_checker` (P16), T10 `report_generator` (P17) complete - all twelve tools exist; P18 short-term memory (context manager) complete; P19 long-term memory service and P20 episodic memory complete; P21-P25 complete (analysis, planning, execution, graph); P26 gap checker and routing complete; P27 evidence normalization complete (all tool output becomes tiered, dated, cited `Evidence`); P28 conflict detection complete (conflicts and comparability findings with cause candidates); P29 conflict resolution complete (ordered rules, never averaging; confidence; triangulation by independence group; every decision in state and trace); P30 multi-source synthesis complete (derived calculations from the calculation engine, sentiment-fact alignment, cited narrative threads, interpretation insights with premises; the `synthesizer` node is no longer a placeholder); P31 fact verification complete (eleven-stage deterministic-first pipeline, bounded correction loop, seeded-error suite 100 % per class; the `verifier` and `corrector` nodes are no longer placeholders, but with no drafter yet a real run has nothing to verify, TD-175); next: P32.
 
 ## Current Task
-P30 — Multi-source synthesis engine (COMPLETED); next: P31
+P31 — Fact verification pipeline (COMPLETED); next: P32
 
 ## Overall Completion
-30 / 57 prompts COMPLETED (52.6%)
+31 / 57 prompts COMPLETED (54.4%)
 
 ## Task Register
 Statuses: NOT_STARTED · IN_PROGRESS · BLOCKED · COMPLETED · NEEDS_REWORK
@@ -48,7 +48,7 @@ Statuses: NOT_STARTED · IN_PROGRESS · BLOCKED · COMPLETED · NEEDS_REWORK
 | P29 | Conflict resolution | COMPLETED | 2026-10-15 | 2026-10-15 | `synthesis/{conflict_resolver,resolution_rules,resolution_text,resolution_config,confidence,triangulation,independence,conflict_compare,settlement}.py`, `ara/origins.py` (moved from `tools/fc_config.py`, re-exported), `graph/{nodes_synth,wiring_evidence,runtime,state,placeholders,wiring}.py`, `ara/models/{synthesis,enums,primitives,__init__}.py` (additive: `TriangulationOutcome`, `Triangulation.low/high/outcome`, `Provenance.confidence_penalty`), `synthesis/normalize/{common,normalizer}.py` (carry the tool's fallback penalty), `config/resolution.yaml`, `docs/synthesis.md`, schemas | `tests/unit/{test_resolution_worked (22), test_resolution_properties (21), test_confidence (16), test_triangulation (22), test_settlement (9)}.py`, `tests/component/test_resolution_real.py` (6), worked examples `tests/fixtures/conflicts/worked_examples.yaml` (17 cases) | GATE green in slices (see Last Validation): 5336 passed, 62 skipped, 96%; 22-mutation check, 22/22 killed after six added tests | ADR-100..102, TD-165..167 (TD-133 partly closed); every worked example yields the expected method and disclosure; real recorded evidence: Palantir restatement resolved to the 2026-08-04 filing, five FMP-vs-Yahoo differences reported as ranges, Microsoft revenue HIGH from 2-3 independent origins |
 | P29 | Conflict resolution | NOT_STARTED | – | – | – | – | – | – |
 | P30 | Synthesis engine (threads, alignment) | NOT_STARTED | – | – | – | – | – | – |
-| P31 | Fact verification pipeline | NOT_STARTED | – | – | – | – | – | – |
+| P31 | Fact verification pipeline | COMPLETED | 2026-10-15 | 2026-10-15 | `verification/{models,config,figures,compare,claims,classify,mapping,numeric,citations,temporal,entity,contradiction,principles,policy,sources,support,confidence,correct,assessment,assemble,pipeline,context,ports}.py`, `graph/{nodes_verify,wiring_verify,nodes,nodes_back,placeholders,runtime,state,wiring,summary}.py` (`verifier`, `corrector` left `PLACEHOLDERS`), `config/verification.yaml`, `docs/verification.md` | `tests/unit/test_verification_{seeded (78), pipeline (42), units (20), figures (37), policy (27), config (9), nodes (10)}.py`, `tests/component/test_verification_real.py` (9) | GATE green: ruff, format, mypy strict (579 files), lint-imports 2/2; 5662 passed, 62 skipped, 96 %; 26-mutation check, 26/26 killed after three added tests | ADR-106..110, TD-172..177 (TD-135, TD-003 closed); seeded errors 32/32 (100 % in every class) plus 6 controls untouched; on 30 real recorded claims every mutation in six classes caught (180/180); 47 real-engine calculation reruns exact |
 | P32 | Error handling framework | NOT_STARTED | – | – | – | – | – | – |
 | P33 | Retry/backoff/jitter | NOT_STARTED | – | – | – | – | – | – |
 | P34 | Fallback chains | NOT_STARTED | – | – | – | – | – | – |
@@ -76,6 +76,23 @@ Statuses: NOT_STARTED · IN_PROGRESS · BLOCKED · COMPLETED · NEEDS_REWORK
 | P56 | Final repository audit | NOT_STARTED | – | – | – | – | – | – |
 | P57 | Final acceptance & submission readiness | NOT_STARTED | – | – | – | – | – | – |
 
+## P31 record — Fact verification pipeline
+
+**Plan (written before coding):**
+1. Baseline = P30 gate (5430 passed, 62 skipped, 96%); `make check` re-run with the project venv first. Read PRD §43/§45/§55, Blueprint §5/§10, `Claim`, `VerifResult`, `ReportDoc`, the T11 comparison code, `ara.origins`.
+2. Layering: `verification` may import `ara` only, so calculation recompute, entity table, entailment and link checks are protocols injected from `graph` wiring; nothing in the package touches `tools`.
+3. Spec check (CLAUDE.md §0.4): "max 2 correction loops" versus the P25 router bound; "single-source numeric" versus per-origin independence in `config/source_origins.yaml`; "strong growth needs an industry median" is [OPT] (ARCH-004).
+4. `config/verification.yaml` + `verification/config.py`: tolerances, severity per issue code, policy patterns, principle rules; every number a policy default (not calibrated).
+5. Stages as small modules: claims (structured + deterministic sweep), classify, mapping, numeric (+ recompute), citations, temporal, entity, contradiction + principles, confidence, correct, pipeline; `policy.py` blocks recommendations and price predictions first.
+6. Deterministic first: entailment runs only for qualitative claims, needs a verbatim quote, and can never lift a failed numeric, citation, temporal or entity check.
+7. Correction from evidence only when unambiguous (one evidence value, token found in the text); anything else is removed. Loop bound 2; at the bound every unresolved failure is removed. Appendix data (`VerificationAppendix`) for the report.
+8. Graph: real `verifier` and `corrector` nodes replace the placeholders (`verifier` leaves `PLACEHOLDERS`; with no draft it says so and stays `not_run`, because the drafter is still P37).
+9. Tests: seeded-error suite (8 classes, per-class catch rate asserted at 100%), clean draft untouched, loop bound, policy block, deterministic-over-LLM, graph integration; mutation spot-check.
+10. `docs/verification.md`, ADRs, TD, traceability, ERROR_LOG note, progress; GATE; STOP before P32.
+
+**Outcome (2026-10-15):** COMPLETED. Acceptance: every seeded error caught, per class (wrong number 6/6, wrong period 3/3, wrong entity 4/4, invented citation 5/5, unit slip 4/4, contradiction 4/4, recommendation 4/4, single-source 2/2 = 32/32), six controls pass untouched, a clean draft comes back as the same object, and every survivor of every case cites sources that exist, passes again unchanged and names a source for every figure. On real recorded MSFT and NVDA claims (30 sound claims, 28 corroborated and 2 single-origin downgraded) the mutations wrong number, unit slip, wrong entity, invented citation, recommendation and wrong period were caught 30/30 each. The real calculation engine reproduced all 47 calculations from the synthesis stage and caught a tampered result. The loop is bounded at two corrections (a repair that never settles is removed on the third pass). Findings in our own code: the scale-slip repair first wrote `$61,858.0 million` (1/30 repaired on real data; now 30/30), and the mutation check found three untested decisions (disclaimer exemption, opposite directions inside the report, model consulted after a failure), each now covered. The pipeline module was split (492 to 237 lines) after review.
+
+**Not done / disclosed:** policy numbers and patterns are uncalibrated (TD-172); the sweep misses figures written in words and chart series are unchecked (TD-173); calculations whose parameters the record does not keep cannot be rerun (TD-174); a real run verifies nothing until the drafter exists (TD-175); entity and relabel limits (TD-176); no live HEAD check (TD-177). The user's working copy of `docs/IMPLEMENTATION_PROMPTS_PART2.md` still has the P28 prompt replaced by a stray `/U`; it was not touched.
 ## P30 record — Multi-source synthesis engine
 
 **Plan (written before coding):**
@@ -1202,6 +1219,7 @@ TECHNICAL_DEBT with its prompt reference.
 **Status:** COMPLETED
 
 ## Completed Tasks
+- P31 Fact verification pipeline (2026-10-15)
 - P30 Multi-source synthesis engine (2026-10-15)
 - P29 Conflict resolution (2026-10-15)
 - P28 Conflict detection (2026-10-15)
@@ -1777,6 +1795,7 @@ Not started (P38–P41).
 - Record 10-min Loom (Challenge 4), rename/transfer repo, submit portal form — P57.
 
 ## Next Recommended Task
+P32 - Error handling framework (the typed error taxonomy, per-class detection / recovery / disclosure matrix; consumes the `errors` field and the degradation notes the nodes already emit; the verifier's `not_run` and removal notes are the first consumers). Earlier note (P31, now done):
 P31 - Fact verification pipeline (replaces the `verifier` and `corrector` placeholders, TD-135: 11-stage verification with correction or removal; consumes `bundle` threads and insights and their cited ids, `confidence`, `resolutions`; every claim must resolve to evidence or a calculation). Earlier note (P30, now done):
 P30 - Sentiment-fact alignment and narrative threading (the last two jobs of the `synthesizer` node, PRD §40-§41; consumes `conflicts`, `resolutions`, `triangulations`, `confidence` and the sentiment evidence; replaces the remaining `not_yet_implemented` note, TD-133). Earlier note (P29, now done):
 P29 - Conflict resolution (the six-step protocol over P28's `Conflict` records: rule out the reconcilable causes the detector listed before applying the tier rule; `Resolution` with disclosure text; never average). Earlier note (P28, now done):
@@ -1786,6 +1805,8 @@ P20 - Episodic memory (the third layer: process experience; registers the episod
 P19 - Semantic memory service (composition over the P15 store; registers the semantic write-back hook, TD-099). Leftovers: T10 and T11 are not yet called in a run (TD-096, TD-086). Earlier note: P16 - Tool T11 `fact_checker` shell (depends on P14 and P15: it recomputes numbers through the calculation engine and checks claims against recalled evidence). Memory leftovers: TD-082 (nothing writes to or recalls from memory during a run until the composition root exists - P19 memory service, P23 planner), TD-079 (re-measure the similarity floor against the verifier's needs), TD-085 (migrate any collection built with the old default). P14 leftovers stand: TD-074, TD-069, TD-075.
 
 ## Last Validation
+P31 gate (venv Python 3.13, 2026-10-15): ruff check ✓, ruff format --check ✓ (587 files), mypy strict ✓ (579 files), lint-imports 2/2 KEPT, `export_schemas.py --check` ✓ (62 schemas), `check_ledger.py` OK; `pytest -q --cov` (whole suite, one run, 862 s): **5662 passed, 62 skipped, 0 failed**, coverage **96 %** (28050 statements, 838 missed; every `verification/` module 97-100 %, `graph/nodes_verify.py` 100 %). Baseline before the work: 5090 unit tests passed. Mutation check: 26 mutations of the verification decisions (policy, tolerance, unit, sign, citation, entity, period, contradiction, single-source, entailment, confidence, loop bound, bibliography, tables, sweep), 26/26 killed after three tests were added for the first run's survivors. Real-data check: `tests/component/test_verification_real.py`. Note: `make check` itself needs the venv on PATH (`make check PYTHON=.venv/Scripts/python.exe` plus `lint-imports` on PATH); it was run as its parts.
+
 P30 gate (venv Python 3.13, 2026-10-15): ruff check ✓, ruff format --check ✓ (551 files), mypy strict ✓ (543 files), lint-imports 2/2 KEPT; pytest run in sequential slices: unit 5090 passed, component 249 passed / 55 skipped, integration 38 / 7 skipped, faults 53; total **5430 passed, 62 skipped, 0 failed**, coverage **96%** (26382 statements, 805 missed); `export_schemas.py --check` ✓ (62 schemas; `Insight` regenerated, `InsightPremise` new), `check_ledger.py` OK. Along the way `test_graph_units` (pinned control-field set; `bundle` added), `test_graph_paths` and the P28/P29 node tests (the synthesizer is no longer a placeholder) needed updating. Mutation check: 23 mutations of the alignment, derivation, insight, thread and traceability decisions, 23 killed after two added tests.
 
 P29 gate (venv Python 3.13, 2026-10-15): ruff check ✓, ruff format --check ✓ (534 files), mypy strict ✓ (526 files), lint-imports 2/2 KEPT; pytest run in sequential slices: unit 5006 passed, component 239 passed / 55 skipped, integration 38 / 7 skipped, faults 53; total **5336 passed, 62 skipped, 0 failed**, coverage **96%** (25499 statements, 795 missed); `export_schemas.py --check` ✓ (61 schemas; `Triangulation`, `Provenance`, `Evidence`, `ToolResult`, `ToolCallRecord` regenerated), `check_ledger.py` OK. Earlier in the task `test_graph_units` (pinned control-field set; `confidence` added) and the P28 node tests (`settler` on the stub runtime) needed updating. Mutation check: 22 mutations of resolution, confidence and triangulation decisions, 22 killed after six added tests.
@@ -1893,4 +1914,4 @@ Live (P02, unchanged): `ARA_LIVE=1 scripts/verify_quotas.py` → 5/5 configured 
 `ARA_LIVE=1 pytest -m live` → 5 passed.
 
 ## Last Updated
-2026-10-15 (P30)
+2026-10-15 (P31)

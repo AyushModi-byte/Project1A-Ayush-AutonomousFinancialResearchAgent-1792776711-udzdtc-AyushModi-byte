@@ -1,0 +1,120 @@
+# Fact verification pipeline (P31; PRD §43, §45, §55; Blueprint §10).
+#
+# Every number here is a policy default, not a measurement (TD-172): the tolerances restate the PRD
+# (1 % for statement-derived figures, 5 % as the review threshold) and the penalties are a defensible
+# ordering, not calibrated values. P53 calibrates them against the evaluation set.
+
+version: 1
+
+numeric:
+  # PRD §35: figures from statements agree within 1 %.
+  tolerance_pct: 1
+  # A claim written as "$1.2 billion" is only precise to half a unit of its last digit. The comparison
+  # widens to that half-width, but never beyond this ceiling (percent of the evidence value), so
+  # "about $2 billion" cannot be matched to a $2.4 billion figure.
+  max_rounding_tolerance_pct: 5
+  # A calculation rerun through the engine must reproduce the stored result this closely.
+  recompute_tolerance_pct: 0.1
+  # Bare integers below this are not figures (section numbers, "3 segments"); a decimal, a comma, a
+  # unit or a scale word always makes a figure.
+  bare_number_floor: 1000
+
+citations:
+  # A numeric claim whose cited snippet contains figures, none of which is the claimed one, is
+  # downgraded: the snippet does not support the claim.
+  check_snippets: true
+
+temporal:
+  # Replace a wrong period label by the label of the one evidence record that carries the claimed
+  # value, when the label appears in the text.
+  allow_relabel: true
+
+single_source:
+  # ERROR_LOG R5: the source says "at least one independent source" in A4.3 and "at least 2" in
+  # A7.1; ARA-1 adopts the stricter one (same as fact_checker).
+  min_independent_origins: 2
+  cap_primary: 0.75   # one primary/issuer origin: the right source, no corroboration
+  cap_other: 0.5      # one relay or commentator
+
+confidence:
+  downgrade_factor: 0.8   # applied once per DOWNGRADE issue on a claim
+  floor: 0.05
+  unscored_cap: 0.6       # evidence the synthesis stage never scored
+  qualitative_cap: 0.8    # entailment is a judgement, not a measurement
+  uncheckable_cap: 0.5    # a qualitative claim nobody could check
+
+contradiction:
+  direction_up: [grew, grow, grows, increased, increase, rose, rise, climbed, expanded, improved, accelerated, higher]
+  direction_down: [declined, decline, declines, decreased, decrease, fell, fall, dropped, shrank, contracted, deteriorated, slowed, lower]
+
+principles:
+  # ARCH-004 [OPT]: research-principle rules. A claim that matches `pattern` must rest on evidence
+  # whose metric starts with one of `requires_metric_prefixes`; otherwise it is removed (PRD §55:
+  # removal, not softening).
+  enabled: true
+  rules:
+    - id: strong_growth
+      pattern: '\b(strong|robust|rapid|exceptional|outsized|impressive|stellar)\s+(?:\w+\s+)?growth\b'
+      requires_metric_prefixes: [IndustryMedian, PeerMedian, SectorMedian]
+      message: "strong growth is a comparison; it needs an industry or peer median among the cited evidence"
+
+policy:
+  # PRD §42 / CLAUDE.md §0.7: no investment recommendation, no price prediction.
+  recommendation_patterns:
+    - '\b(?:you|investors?|readers?|clients?)\s+should\s+(?:buy|sell|hold|invest|own|avoid|accumulate|trim)\b'
+    - '\b(?:we|i|analysts?)\s+(?:strongly\s+)?(?:recommend|advise|suggest)\b'
+    - '\brecommend(?:s|ed|ing)?\s+(?:buying|selling|holding|investing|that\s+investors)\b'
+    - '\b(?:buy|sell|hold|overweight|underweight|accumulate|outperform|underperform)\s+(?:rating|recommendation)\b'
+    - '\b(?:is|are|looks?)\s+(?:a\s+|an\s+)?(?:good|great|strong|compelling|attractive|screaming)\s+(?:buy|investment|opportunity\s+to\s+(?:buy|invest))\b'
+    - '\b(?:should|worth|time\s+to)\s+(?:buy|buying|sell|selling)\b'
+    - '\b(?:buy|sell)\s+the\s+(?:stock|shares?|dip)\b'
+    - '\b(?:undervalued|overvalued|mispriced)\b'
+    - '\bprice\s+target\b'
+  prediction_patterns:
+    - '\b(?:stock|shares?|share\s+price|stock\s+price|price|valuation|market\s+cap(?:italization)?)\s+(?:will|is\s+going\s+to|is\s+set\s+to|is\s+expected\s+to|is\s+likely\s+to|is\s+poised\s+to|should)\s+(?:\w+\s+)?(?:rise|fall|drop|climb|soar|surge|plunge|increase|decrease|reach|hit|exceed|double|triple|rally|decline|rebound|crash|gain|lose)\b'
+    - '\bwill\s+(?:\w+\s+)?(?:outperform|underperform|beat\s+the\s+market)\b'
+    - '\b(?:guaranteed|certain)\s+(?:to\s+)?(?:rise|fall|return|profit|gain)\b'
+    - '\bprice\s+(?:of\s+\w+\s+)?(?:will|to)\s+(?:reach|hit|exceed|rise|fall)\b'
+  # A sentence that disclaims advice is not advice.
+  disclaimer_markers:
+    - 'not\s+(?:an?\s+)?(?:investment\s+)?(?:advice|recommendation)'
+    - 'does\s+not\s+(?:constitute|provide|give|make|offer)'
+    - '\bnot\s+recommend'
+    - 'no\s+(?:investment\s+)?(?:advice|recommendation)'
+  # An INTERPRETATION that states its scenario may use conditional forecast wording; the
+  # prediction patterns do not apply to it (the recommendation patterns always do).
+  scenario_markers: ['\bif\b', '\bassum', '\bscenario\b', '\bwould\b', '\bhypothetical']
+
+# What each finding does to the claim. block: removed at once. fix: corrected from evidence when the
+# correction is unambiguous, otherwise removed. downgrade: kept with lower confidence and a
+# disclosure.
+severity:
+  policy_recommendation: block
+  policy_prediction: block
+  unmapped: block
+  evidence_missing: fix
+  calc_missing: fix
+  citation_provenance: block
+  snippet_mismatch: downgrade
+  link_unreachable: downgrade
+  number_mismatch: fix
+  scale_slip: fix
+  unit_mismatch: block
+  sign_mismatch: block
+  ungrounded_number: block
+  recompute_mismatch: block
+  recompute_unavailable: downgrade
+  period_mismatch: fix
+  period_unstated: downgrade
+  period_mixing: block
+  entity_mismatch: fix
+  entity_unknown: block
+  entity_contamination: block
+  contradiction_report: block
+  contradiction_evidence: block
+  principle: block
+  single_source: downgrade
+  entail_contradicts: block
+  entail_unsupported: downgrade
+  not_checked: downgrade
+  interpretation_no_premise: block

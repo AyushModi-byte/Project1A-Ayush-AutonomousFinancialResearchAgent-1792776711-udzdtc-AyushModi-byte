@@ -28,6 +28,7 @@ from agent.query_config import load_query_analysis_config
 from ara.budget import TaskBudget
 from ara.config import BudgetsConfig, load_budgets_config
 from ara.models.planning import Budgets
+from ara.origins import load_origin_map
 from ara.tracing import SpanExporter, Tracer
 from ara.usage import TokenUsage
 from graph.build import build_graph
@@ -42,6 +43,8 @@ from tests.unit.norm_support import SMALL_TABLE, make_collector
 from tests.unit.plan_support import POLICY
 from tests.unit.query_support import FixedClock, analyzer, load_cases
 from tools.tool_registry import ToolRegistry
+from verification.config import load_verification_config
+from verification.pipeline import VerificationPipeline
 
 CFG: GraphConfig = load_graph_config()
 SESSION = "ses_graphtest01"
@@ -171,6 +174,9 @@ def make_runtime(
         sink=collector,
     )
     planning = load_planning_config()
+    extra.setdefault(
+        "verifier", VerificationPipeline(load_verification_config(), load_origin_map())
+    )
     rt = GraphRuntime(
         analyzer=analyzer(None),
         disambiguator=disambiguator_ or disambiguator(),

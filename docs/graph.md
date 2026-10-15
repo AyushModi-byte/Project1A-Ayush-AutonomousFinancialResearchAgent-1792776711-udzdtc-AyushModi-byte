@@ -8,10 +8,11 @@ Code: `graph/` (`build.py`, `nodes*.py`, `routing.py`, `gap*.py`, `nodes_gap.py`
 `config/gap.yaml` (P26), `config/rule_reasoner.yaml`, `config/offline_replay.yaml`.
 
 P25 wires every Blueprint §2 node into one LangGraph `StateGraph`, so a request travels from the command line
-to a finished run with a checkpoint, a trace and a summary. **Five nodes are placeholders** (drafter, verifier,
-corrector, reporter, evaluator; the evidence normalizer was built in P27, see
-[normalization.md](normalization.md), and the synthesizer in P28-P30, see
-[synthesis.md](synthesis.md)): each returns an explicit
+to a finished run with a checkpoint, a trace and a summary. **Three nodes are placeholders** (drafter,
+reporter, evaluator; the evidence normalizer was built in P27, see
+[normalization.md](normalization.md), the synthesizer in P28-P30, see
+[synthesis.md](synthesis.md), and the verifier and corrector in P31, see
+[verification.md](verification.md)): each returns an explicit
 `not_yet_implemented` degradation note and produces nothing else. The run's deliverable at this stage is a
 **run summary, not a research report**, and it says so.
 
@@ -52,10 +53,12 @@ flowchart TD
 | `executor` | `StepExecutor.run_step`: the bounded Thought→Action→Observation loop (P24) | `node` |
 | `gap_checker` | change signals, coverage checklist, low-confidence sections, one self-reflection pass, then `decide_gap_route` (section 3a) | `node` |
 | `temporal_recheck` | repeats the volatile calls once with the cache bypassed and stamps what is true as of when (section 3b) | `node` |
-| `memory_writer` | episode to episodic memory, context write-back, `finalize_session` (nothing was verified, so nothing is upgraded) | `memory_write` |
+| `memory_writer` | episode to episodic memory, context write-back, `finalize_session` (upgrades the evidence behind verified or corrected claims to `verified`, P31) | `memory_write` |
 | `evidence_normalizer` | publishes the evidence the step's calls produced (made as each call completed, because the executor's evidence sink is the normalizer) and discloses a step whose calls produced none (P27) | `evidence` |
 | `synthesizer` | detects, resolves and triangulates conflicts, derives calculations, aligns sentiment with facts, writes insights and threads (`SynthesisBundle`) | `conflict`, `resolution`, `evidence` (`thread`, `insight`) |
-| the five placeholders | a `not_yet_implemented` note | `report`, `verification`, `report`, `metric` |
+| `verifier` | the eleven-stage fact verification of the draft's claims; `failed` (repairs pending), `passed`, or `not_run` when nothing was drafted (P31) | `verification` (one per claim) |
+| `corrector` | folds the pending repairs into `claim_fixes` and counts the round (P31) | `verification` |
+| the three placeholders | a `not_yet_implemented` note | `report`, `report`, `metric` |
 
 `tool_runner` and `memory_write_incremental`, drawn inside the loop in Blueprint §2, are the executor's own
 micro-loop (every call goes through `ToolExecutor`; memory is consulted before it), so there is no separate node
@@ -200,7 +203,7 @@ imports them, as the recorders do (ADR-024, ADR-085).
 ## 9. What is not here yet
 
 Placeholders and their debt: drafter P37 (TD-134) (the synthesizer was a placeholder until P28-P30, TD-133 closed),
-verifier and corrector P31 (TD-135), reporter P37 (TD-136), evaluator P38–P41 (TD-137). The gap checker only
+reporter P37 (TD-136) (the verifier and corrector were placeholders until P31, TD-135 closed; with no drafter yet the verifier reports `not_run`, TD-175), evaluator P38–P41 (TD-137). The gap checker only
 was extended in P26 (TD-131 closed; its policy is unmeasured, TD-142-TD-145). `fact_checker` is not wired in the composition
 root (TD-138). A resumed run loses the in-memory duplicate-call cache, and `tool_attempts` / `circuit_state` stay
 empty until retry and breaker exist (TD-139). The live path is untested without keys (TD-141).

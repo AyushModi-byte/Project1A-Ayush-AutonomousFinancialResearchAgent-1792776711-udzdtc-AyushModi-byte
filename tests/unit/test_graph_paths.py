@@ -66,8 +66,9 @@ async def test_the_happy_path_visits_every_node_in_blueprint_order(tmp_path: Pat
 
 
 async def test_the_skeleton_produces_no_research_output_only_disclosed_gaps(tmp_path: Path) -> None:
-    """No fake results: evidence, claims, draft, report and metrics stay empty, and each missing
-    stage says so with a ``not_yet_implemented`` note."""
+    """No fake results: evidence, claims, draft, report and metrics stay empty, each missing
+    stage says so with a ``not_yet_implemented`` note, and the verifier - which now exists - says
+    there was nothing to verify instead of passing."""
     out = await run_graph(make_runtime(), tmp_path)
     assert tuple(out["evidence"]) == ()
     assert tuple(out["claims"]) == ()
@@ -76,8 +77,9 @@ async def test_the_skeleton_produces_no_research_output_only_disclosed_gaps(tmp_
     assert out["metrics"] == {}
     assert out["verification_status"] == "not_run"
     causes = [n.cause for n in out["degradation_notes"]]
-    for stage in ("drafter", "verifier", "reporter"):
+    for stage in ("drafter", "reporter"):
         assert any(c.startswith("not_yet_implemented") and stage in c for c in causes), stage
+    assert any("no draft report and no claims to verify" in c for c in causes)
     assert any("long-term memory is not configured" in c for c in causes)
 
 

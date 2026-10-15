@@ -380,3 +380,13 @@ P30 implements PRD §33, §40-§41 and Blueprint §8 steps 7-9; the claims it re
 * **AD-2 "thread/evidence link count >= 5 per report"** counts cross-source instances; a thread of two mirrors of one origin is one source type, so mirrors cannot inflate it.
 * **PRD §40 "divergence beyond threshold".** The threshold is a neutral band on each side. Checked on the recorded data: Tesla's seven scored articles have a mean of -0.17, which is neutral under the 0.25 band, so no divergence is claimed for Tesla; the band was not moved to produce one (ADR-105).
 * **Finding in our own code:** a citation-bearing sentence was first split at full stops, which cut a quoted passage at "U.S."; the traceability unit is now the run of text ending in its citation handles.
+
+## P31 verification note (fact verification)
+
+P31 implements PRD §43, §45, §55 and Blueprint §10; the claims it relied on were checked against the code and the recorded data, not copied (CLAUDE.md §0.4). No new error in the source text was found.
+
+* **"Max 2 correction loops; remaining failures are removed" (Blueprint §10)** is implemented as the router's bound (`max_corrections`, config/graph.yaml) handed to the pipeline, so the two cannot disagree; the test drives a repair that never settles and shows exactly two correction rounds and a removal on the third pass (ADR-106).
+* **"Unmapped = suspect" and "no numeric claim without evidence or calc id"** are enforced twice: `Claim` refuses a number with no id at construction (P04), and the verifier removes a sentence whose *text* carries a figure that no cited record states, which the model cannot see.
+* **Single-source numeric (ERROR_LOG R5):** the source's "at least one independent source" (A4.3) and "at least 2" (A7.1) disagree; ARA-1 keeps the stricter, counted in origins, not records (ADR-108).
+* **Finding in our own code, found by the real-data run:** the scale-slip repair first wrote "$61,858.0 million" for "$61.9 million" (it kept the wrong scale word and re-expressed the digits). Planting the mutation on 30 real claims found it (1/30 repaired); the repair now keeps the digits when they already equal the evidence at another scale and changes only the scale word (30/30).
+* **Finding in our own tests:** the disclaimer exemption in the policy check was not exercised: the control sentence matched no recommendation pattern, so removing the exemption changed nothing. The mutation check found it; the control now names a pattern the exemption must stop.

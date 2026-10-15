@@ -45,6 +45,7 @@ FACT / CALCULATION / INTERPRETATION / UNCERTAINTY.
 | `docs/planner.md` | The planner: context, model plan with repair and a disclosed default, validation and PRD §20 lint, memory-aware steps, budget pruning, replan, AB-3 data |
 | `docs/executor.md` | The executor: bounded ReAct loop, strict intent parser, memory-first calls, circular-reasoning / premature-termination / budget guards, coverage checklist, GUARD spans |
 | `docs/graph.md` | The research graph (diagram, routing and the bound on every cycle, checkpoint and resume, the clarification interrupt), the `ara` command line, offline replay, and what is still a placeholder |
+| `docs/verification.md` | Fact verification: the eleven stages, what counts as a figure, every finding and its severity, single-source and recomputed figures, the bounded correction loop, the seeded-error acceptance suite |
 | `docs/schemas/` | Generated JSON Schema per model |
 | `docs/DECISIONS.md` | Architecture Decision Records |
 | `docs/REQUIREMENT_TRACEABILITY.md` | Requirement → component → file → test → status |
@@ -122,7 +123,8 @@ ara resume <session_id> --output-dir results/runs/<session_id> --live
 Exactly one of `--live` / `--offline-replay` is required: nothing defaults to the network. A run writes
 `run_summary.md`, `final_state.json`, `traces/<trace_id>.jsonl`, `run.log` and `checkpoints.sqlite` to
 `--output-dir` (default `results/runs/<session_id>`). **At this stage the output is a run summary, not a research
-report**: synthesis, verification and report writing are placeholders that say so (`docs/graph.md`).
+report**: the drafter, the reporter and the evaluator are placeholders that say so (`docs/graph.md`), and
+the verifier has nothing to verify until the drafter exists (`docs/verification.md`).
 
 ## Make targets
 | Target | What it runs |

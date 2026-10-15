@@ -38,6 +38,7 @@ from synthesis.engine import ConflictEngine
 from synthesis.normalize.sink import EvidenceCollector
 from synthesis.settlement import Settler
 from tools.tool_registry import ToolRegistry
+from verification.pipeline import VerificationPipeline
 
 __all__ = ["LIVE", "OFFLINE_REPLAY", "TEST", "GraphRuntime", "RunMode", "RunOptions"]
 
@@ -103,5 +104,7 @@ class GraphRuntime:
     """Derived analysis, alignment, insights and threads (P30); ``None`` skips them."""
     settler: Settler | None = None
     """Resolves conflicts, triangulates and scores confidence (P29); ``None`` skips it."""
+    verifier: VerificationPipeline | None = None
+    """Verifies the draft's claims and repairs or removes what fails (P31); ``None`` skips it."""
     trace_ref: str | None = None
     """Where this run writes its trace, recorded in the state by the memory writer."""

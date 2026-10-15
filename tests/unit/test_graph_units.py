@@ -98,6 +98,10 @@ def test_the_graph_state_extends_the_blueprint_state_without_changing_it() -> No
         "comparability",
         "confidence",
         "bundle",
+        "claim_fixes",
+        "pending_fixes",
+        "verified_claims",
+        "verification_appendix",
         "step_runs",
         "coverage_report",
         "verification_status",
@@ -135,12 +139,11 @@ def test_an_unknown_placeholder_is_an_error() -> None:
         not_yet_implemented("planner")
 
 
-async def test_the_corrector_counts_its_attempts_and_repairs_nothing() -> None:
-    from graph.nodes_back import corrector
+async def test_the_corrector_folds_pending_repairs_and_counts_the_round() -> None:
+    from graph.nodes_verify import corrector
 
     delta = await corrector()({"corrections": 1})
-    assert delta["corrections"] == 2
-    assert set(delta) == {"corrections", "degradation_notes"}
+    assert delta == {"claim_fixes": {}, "pending_fixes": {}, "corrections": 2}
 
 
 # ---------------------------------------------------------------------------- topology

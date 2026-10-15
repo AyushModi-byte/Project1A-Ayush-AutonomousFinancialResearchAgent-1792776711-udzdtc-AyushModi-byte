@@ -1434,5 +1434,60 @@ Record every important decision here. Do not change an accepted decision without
 - **Date:** 2026-10-15
 - **Status:** Accepted
 
+## ADR-106 - Verification passes are stateless; the loop carries only the accumulated repairs
+
+- **Context:** Blueprint §10 draws verifier -> corrector -> verifier with at most two corrections, and `claims` is a deduplicating (first-wins) reducer, so a corrected claim cannot replace the drafted one in the state. The prompt: deterministic first, correction loop bounded at 2, unresolved failures removed, never shipped.
+- **Options considered:** (a) the corrector rewrites `claims` and `draft_report` in place and the verifier re-reads them; (b) a pass keeps its own memory of what it removed and corrected; (c) every pass re-reads the drafted claims and the draft and applies the accumulated repairs (`claim_fixes`), so a pass depends only on its inputs; the corrector only folds proposed repairs into `claim_fixes` and counts the round.
+- **Selected option:** (c). The bound is `routing.max_corrections` (config/graph.yaml, 2), passed to the pipeline by the node, so the router and the pipeline cannot disagree; at the bound every unresolved failure is removed. The draft is replaced once, by the final pass.
+- **Reason:** (a) fights the reducer and makes a pass depend on the previous one's side effects; (b) hides state. With (c) a repair that introduces a new problem is caught by the next pass from scratch, a checkpoint replay is idempotent, and the pass is a pure function the tests drive directly.
+- **Trade-offs:** each correction round re-runs every claim (cheap: no network, no model on the numeric path); the repair history is a field that must be kept in the state.
+- **Consequences:** new state fields `claim_fixes`, `pending_fixes`, `verified_claims`, `verification_appendix`; `verifier` and `corrector` left `PLACEHOLDERS`; the corrector no longer emits a `not_yet_implemented` note.
+- **Date:** 2026-10-15
+- **Status:** Accepted
+
+## ADR-107 - A finding has a severity; a claim is corrected only when the evidence leaves no choice
+
+- **Context:** Blueprint §10: "fix from evidence if unambiguous; else remove". PRD §55: removal, not softening. Different findings call for different responses: advice is never repairable, a wrong number sometimes is, a missing second source is not an error in the claim at all.
+- **Options considered:** (a) every failure removes the claim; (b) the pipeline guesses the closest evidence value; (c) each finding code has a configured severity (`block`, `fix`, `downgrade`), a `fix` finding carries an explicit repair (text edit, dropped id, period) only when exactly one cited figure could be meant and the token to replace is written in the sentence, and a `fix` without a repair is a removal.
+- **Selected option:** (c), table in `config/verification.yaml`, validated complete at load (a missing code is a `ConfigError`).
+- **Reason:** (a) throws away claims a one-token repair would save and hides the cause; (b) is the failure the verifier exists to prevent. The severity table is reviewable data and the repair is a small edit, never a rewrite.
+- **Trade-offs:** two cited figures that could both be meant, or a period label not written as `FY2023` or `fiscal 2023`, remove the claim even though a human could repair it.
+- **Consequences:** the real recorded-data run corrects mutated figures back to exactly the sound text (30/30 for number, scale and period).
+- **Date:** 2026-10-15
+- **Status:** Accepted
+
+## ADR-108 - A single-source figure is downgraded, not removed; corroboration is searched in the whole store, by origin
+
+- **Context:** The prompt lists "single-source numeric" among the errors to catch. ERROR_LOG R5: ARA-1 requires two independent origins (the stricter of the source's two statements). `fact_checker` already caps a one-origin figure at `unverifiable_single_source`.
+- **Options considered:** (a) remove every single-origin figure; (b) ignore it; (c) keep it, mark the claim `downgraded` with a disclosure and cap its confidence (0.75 for a primary origin, 0.5 otherwise), counting independent origins (`config/source_origins.yaml`) among all store records that state the same figure for the same entity, metric and period - not only among the ids the claim cites.
+- **Selected option:** (c).
+- **Reason:** the figure is sourced, so removing it would delete true content (a net-income figure that only the SEC XBRL feed carries); the reader needs to know it is uncorroborated. A claim cites the figure the synthesis stage settled on while the agreeing providers sit elsewhere in the store, so cited ids alone would call every settled figure single-source.
+- **Trade-offs:** a figure with a stale or absent second provider is shown with a lower confidence rather than hidden; two mirrors of one origin never corroborate each other.
+- **Consequences:** on the 30 real recorded claims, 28 are corroborated and 2 are downgraded as single-origin; the appendix reports the count.
+- **Date:** 2026-10-15
+- **Status:** Accepted
+
+## ADR-109 - Calculations are rerun through the engine from current evidence, only where the record allows
+
+- **Context:** Blueprint §10: "derived numbers recomputed via calculation_engine". A `CalcRecord` keeps inputs, result, formula text and the evidence each input came from, but not every parameter the engine was run with (the margin kind and the years of a CAGR are not stored).
+- **Options considered:** (a) trust the stored result; (b) recompute in `verification` with `Decimal`; (c) rerun the real tool with operands taken from the current evidence, inferring the variant by matching the record's formula text, and rerun only the calculation types whose variant is readable (growth, margins, returns, leverage, coverage, efficiency, basis-point delta, ratio); the others are reported as not rerun.
+- **Selected option:** (c), adapter `graph/wiring_verify.py::ToolRecomputer` behind a `Recomputer` port; the engine gets its own `IdFactory` so reruns never consume the run's `C<n>` ids.
+- **Reason:** (a) is what the verifier exists to avoid; (b) duplicates the audited arithmetic outside it; (c) also detects altered inputs, because the operands are re-read from the evidence store and not from the record. Honest about the gap: a calculation that cannot be rerun downgrades its claim and says so (`recompute_unavailable`).
+- **Trade-offs:** all 47 calculations on the recorded set are reproducible today; CAGR and DCF records would not be until the record stores its parameters (TD-174).
+- **Consequences:** a stored result the engine does not reproduce, or inputs the engine refuses, remove the claim.
+- **Date:** 2026-10-15
+- **Status:** Accepted
+
+## ADR-110 - Unregistered sentences are swept and refused; the verifier says `not_run` when nothing was drafted
+
+- **Context:** the hallucinated number is usually in the prose, not in the structured field; and the drafter is a placeholder until P37, so today no run produces a draft.
+- **Options considered:** (a) verify only the registered claims; (b) sweep the draft: figures in every claim's text, and every statement without a claim, turned into a claim when valid and removed when not; (c) pass the node trivially when there is nothing to check.
+- **Selected option:** (b), and for an empty input the node returns `verification_status = "not_run"` with a degradation note (never `passed`).
+- **Reason:** (a) lets an unregistered sentence carry any number; (c) would let an unverified report read as verified.
+- **Trade-offs:** the sweep is deterministic and misses figures written as words (TD-173).
+- **Consequences:** `routing.after_verification` still sends `not_run` to the reporter; the P25 skeleton test now expects "no draft report and no claims to verify" instead of a `not_yet_implemented` note.
+- **Date:** 2026-10-15
+- **Status:** Accepted
+
 ## ADR template
 ADR ID · Decision · Context · Options considered · Selected option · Reason · Trade-offs · Consequences · Date · Status

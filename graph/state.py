@@ -23,12 +23,14 @@ from agent.plan_models import PlanContext
 from agent.query_models import AnalysisResult
 from ara.errors import GraphStateError
 from ara.models.planning import PlanStep
+from ara.models.report import Claim
 from ara.models.state import ResearchState, merge_mapping, union_set
 from graph.gap_reflect import Reflection
 from graph.gap_temporal import TemporalStamp
 from memory.episodic_models import RankedHint
 from synthesis.bundle import SynthesisBundle
 from synthesis.conflict_models import ComparabilityFinding
+from verification.models import ClaimFix, PendingFix, VerificationAppendix
 
 __all__ = ["GraphState", "control_fields", "need"]
 
@@ -75,7 +77,15 @@ class GraphState(ResearchState, total=False):
     step_runs: Annotated[dict[str, StepRun], merge_mapping]
     coverage_report: CoverageReport | None
     verification_status: str
-    """``not_run`` until a real verifier exists (P31), then ``passed`` or ``failed``."""
+    """``not_run`` (nothing to verify), ``failed`` (repairs pending) or ``passed`` (P31)."""
+    claim_fixes: Annotated[dict[str, ClaimFix], merge_mapping]
+    """Repairs applied to claims during the correction loop, by claim id (P31)."""
+    pending_fixes: dict[str, PendingFix]
+    """Repairs the verifier proposed and the corrector has not yet applied."""
+    verified_claims: tuple[Claim, ...]
+    """The claims that survived verification, with their final text and confidence."""
+    verification_appendix: VerificationAppendix | None
+    """Verification data for the report's confidence-and-verification section."""
     mode: str
     """``live``, ``offline_replay`` or ``test``; disclosed in the summary and the trace."""
 

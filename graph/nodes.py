@@ -10,7 +10,7 @@ from __future__ import annotations
 from typing import Final, NamedTuple
 
 from ara.models.enums import SpanKind
-from graph import nodes_back, nodes_front, nodes_gap, nodes_run, nodes_synth
+from graph import nodes_back, nodes_front, nodes_gap, nodes_run, nodes_synth, nodes_verify
 from graph.instrument import NodeFn, instrument
 from graph.placeholders import PLACEHOLDERS
 from graph.runtime import GraphRuntime
@@ -66,8 +66,8 @@ def _specs(rt: GraphRuntime) -> tuple[NodeSpec, ...]:
         NodeSpec("temporal_recheck", SpanKind.NODE, nodes_gap.temporal_recheck(rt)),
         NodeSpec("synthesizer", SpanKind.CONFLICT, nodes_synth.synthesizer(rt)),
         NodeSpec("drafter", SpanKind.REPORT, ph("drafter")),
-        NodeSpec("verifier", SpanKind.VERIFICATION, ph("verifier")),
-        NodeSpec("corrector", SpanKind.VERIFICATION, nodes_back.corrector()),
+        NodeSpec("verifier", SpanKind.VERIFICATION, nodes_verify.verifier(rt)),
+        NodeSpec("corrector", SpanKind.VERIFICATION, nodes_verify.corrector()),
         NodeSpec("reporter", SpanKind.REPORT, ph("reporter")),
         NodeSpec("evaluator", SpanKind.METRIC, ph("evaluator")),
         NodeSpec("memory_writer", SpanKind.MEMORY_WRITE, nodes_back.memory_writer(rt)),

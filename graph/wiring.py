@@ -61,6 +61,7 @@ from graph.wiring_evidence import (
 )
 from graph.wiring_memory import MemoryServices, open_memory
 from graph.wiring_tools import ToolServices, build_registry
+from graph.wiring_verify import build_verifier
 from memory.context_manager import ContextManager
 from memory.recall_policy import load_recall_policy
 from tools.calculation_engine import CalculationEngineTool
@@ -258,6 +259,12 @@ async def open_runtime(spec: WiringSpec) -> AsyncIterator[GraphRuntime]:
             ids=ids,
             memory_unavailable=memory.unavailable,
             collector=collector,
+            verifier=build_verifier(
+                settings.config_dir,
+                calculator=CalculationEngineTool(clock=clock, ids=IdFactory()),
+                router=spec.router,
+                table=table,
+            ),
             conflict_engine=conflict_engine,
             settler=settler,
             composer=composer,

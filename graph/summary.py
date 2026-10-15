@@ -142,8 +142,18 @@ def render_summary(state: GraphState, *, absent_tools: tuple[str, ...] = ()) -> 
             f"tokens: {budgets.tokens_used} of {budgets.max_tokens}; "
             f"degraded: {budgets.degraded}."
         )
+    appendix = state.get("verification_appendix")
     lines += [
         f"- Verification status: {state.get('verification_status', 'not_run')}",
+        *(
+            [
+                f"- Claims: {appendix.verified} verified, {appendix.corrected} corrected, "
+                f"{appendix.downgraded} downgraded, {appendix.unverifiable} unverifiable, "
+                f"{appendix.removed} removed (of {appendix.total})."
+            ]
+            if appendix is not None
+            else []
+        ),
         f"- Trace: {state.get('trace_ref') or 'not recorded'}",
         "",
     ]
