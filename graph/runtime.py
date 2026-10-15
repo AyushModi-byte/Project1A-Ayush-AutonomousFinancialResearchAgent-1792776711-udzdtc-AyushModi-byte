@@ -33,6 +33,7 @@ from graph.gap_signals import NameResolver
 from memory.context_manager import ContextManager
 from memory.episodic import EpisodicStore
 from memory.service import LongTermMemory
+from synthesis.composer import SynthesisComposer
 from synthesis.engine import ConflictEngine
 from synthesis.normalize.sink import EvidenceCollector
 from synthesis.settlement import Settler
@@ -98,6 +99,8 @@ class GraphRuntime:
     """Turns each completed tool call into evidence (P27); ``None`` leaves tool results raw."""
     conflict_engine: ConflictEngine | None = None
     """Detects conflicts and comparability differences in the evidence (P28); ``None`` skips it."""
+    composer: SynthesisComposer | None = None
+    """Derived analysis, alignment, insights and threads (P30); ``None`` skips them."""
     settler: Settler | None = None
     """Resolves conflicts, triangulates and scores confidence (P29); ``None`` skips it."""
     trace_ref: str | None = None

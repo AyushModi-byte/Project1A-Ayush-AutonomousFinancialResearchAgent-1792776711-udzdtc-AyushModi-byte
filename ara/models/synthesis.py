@@ -20,6 +20,7 @@ from ara.models.base import AraModel
 from ara.models.enums import (
     RECONCILABLE_CAUSES,
     CalcType,
+    ClaimKind,
     ConflictCause,
     ConflictKind,
     InsightKind,
@@ -33,6 +34,7 @@ __all__ = [
     "CalcStep",
     "Conflict",
     "Insight",
+    "InsightPremise",
     "Resolution",
     "Thread",
     "ThreadNode",
@@ -210,6 +212,25 @@ class Triangulation(AraModel):
         return TriangulationOutcome.HIGH if self.agreed else TriangulationOutcome.RANGE
 
 
+class InsightPremise(AraModel):
+    """One thing an insight takes as given, with the records that show it (PRD §40, AD-1).
+
+    An interpretation is only as good as its premises; listing them, each resolvable to evidence or
+    a calculation, is what lets a reader (and the verifier) check the step from facts to inference.
+    """
+
+    text: str = Field(min_length=1, max_length=600)
+    evidence_ids: tuple[str, ...] = ()
+    calc_ids: tuple[str, ...] = ()
+
+    @model_validator(mode="after")
+    def _check_grounded(self) -> Self:
+        """A premise that points at nothing is an assertion, not a premise."""
+        if not self.evidence_ids and not self.calc_ids:
+            raise ValueError(f"premise {self.text[:40]!r} names no evidence or calculation")
+        return self
+
+
 class Insight(AraModel):
     """A non-obvious observation that goes beyond restating a retrieved fact (AD-1, PRD §40).
 
@@ -226,6 +247,12 @@ class Insight(AraModel):
     confidence: float = Field(ge=0.0, le=1.0)
     counter_evidence_ids: tuple[str, ...] = ()
     """Evidence that argues against the insight. Recorded, not hidden."""
+    label: ClaimKind = ClaimKind.INTERPRETATION
+    """The statement tag (CLAUDE.md §0.8): an insight is an inference, never a FACT."""
+    premises: tuple[InsightPremise, ...] = ()
+    """What the inference takes as given; required for an INTERPRETATION."""
+    rule: str | None = Field(default=None, max_length=60)
+    """The generation rule that produced it, for the audit trail."""
 
     @model_validator(mode="after")
     def _check_cross_source(self) -> Self:
@@ -234,6 +261,15 @@ class Insight(AraModel):
             raise ValueError(
                 f"insight {self.insight_id} claims cross-source synthesis from a single "
                 "evidence record"
+            )
+        return self
+
+    @model_validator(mode="after")
+    def _check_premises(self) -> Self:
+        """An interpretation lists its premises (P30, PRD §40)."""
+        if self.label is ClaimKind.INTERPRETATION and not self.premises:
+            raise ValueError(
+                f"insight {self.insight_id} is an interpretation and lists no premises"
             )
         return self
 

@@ -11,16 +11,19 @@ from __future__ import annotations
 from collections.abc import Mapping
 from pathlib import Path
 
+from agent.narrative_llm import LlmThesisWriter
 from agent.query_analyzer import StructuredLLM
 from agent.span_llm import LlmFigureProposer
 from agent.stance_llm import LlmStanceClassifier
 from ara.ids import IdFactory
 from ara.origins import load_origin_map
 from memory.service import LongTermMemory
+from synthesis.composer import SynthesisComposer
 from synthesis.confidence import ConfidenceModel
 from synthesis.conflict_compare import Comparator
 from synthesis.conflict_config import load_conflict_config
 from synthesis.conflict_resolver import ConflictResolver
+from synthesis.derived import CalculationProvider
 from synthesis.engine import ConflictEngine
 from synthesis.normalize.config import load_normalization_config
 from synthesis.normalize.entity import Registrant, load_entity_dictionary
@@ -30,10 +33,11 @@ from synthesis.normalize.sink import EvidenceCollector
 from synthesis.normalize.tiers import load_tier_table
 from synthesis.resolution_config import load_resolution_config
 from synthesis.settlement import Settler
+from synthesis.synth_config import load_synthesis_config
 from synthesis.triangulation import Triangulator
 from tools.sec_index import CompanyRef
 
-__all__ = ["build_collector", "build_conflict_engine", "build_settler"]
+__all__ = ["build_collector", "build_composer", "build_conflict_engine", "build_settler"]
 
 
 def build_collector(
@@ -112,4 +116,28 @@ def build_settler(config_dir: Path) -> Settler:
         confidence=confidence,
         comparator=comparator,
         origins=origins,
+    )
+
+
+def build_composer(
+    config_dir: Path, *, llm: StructuredLLM | None, calculator: CalculationProvider | None
+) -> SynthesisComposer:
+    """Assemble the synthesis composer (P30).
+
+    Args:
+        config_dir: Holds ``synthesis.yaml``, ``conflict.yaml``, ``resolution.yaml``,
+            ``source_tiers.yaml`` and ``source_origins.yaml``.
+        llm: A model for scoring management tone and proposing a summary sentence per thread;
+            ``None`` leaves both off (the bundle says so).
+        calculator: Runs growth and margin calculations (tool T12); ``None`` derives nothing.
+    """
+    resolution = load_resolution_config(config_dir)
+    origins = load_origin_map(config_dir / "source_origins.yaml")
+    return SynthesisComposer(
+        config=load_synthesis_config(config_dir),
+        stance_config=load_conflict_config(config_dir).stance,
+        confidence=ConfidenceModel(resolution.confidence, load_tier_table(config_dir), origins),
+        calculator=calculator,
+        classifier=None if llm is None else LlmStanceClassifier(llm),
+        writer=None if llm is None else LlmThesisWriter(llm),
     )

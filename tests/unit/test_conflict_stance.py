@@ -303,12 +303,11 @@ def _rt(engine: ConflictEngine | None) -> Any:
     return SimpleNamespace(conflict_engine=engine, settler=None)
 
 
-async def test_the_synthesizer_publishes_conflicts_and_still_discloses_the_missing_stages() -> None:
+async def test_the_synthesizer_publishes_the_conflicts_it_detects() -> None:
     state: Any = {"evidence": [make_evidence("E1", "1000"), make_evidence("E2", "1300")]}
     delta = await synthesizer(_rt(ConflictEngine()))(state)
     assert [c.members for c in delta["conflicts"]] == [("E1", "E2")]
-    (note,) = delta["degradation_notes"]
-    assert "not_yet_implemented" in note.cause  # sentiment alignment and threads are P30
+    assert "degradation_notes" not in delta  # nothing was left unchecked, and no stage is a stub
 
 
 async def test_the_synthesizer_publishes_comparability_findings_too() -> None:
@@ -326,15 +325,14 @@ async def test_the_synthesizer_publishes_comparability_findings_too() -> None:
 async def test_the_synthesizer_discloses_what_detection_could_not_check() -> None:
     state: Any = {"evidence": [_text("E1", GOOD), _text("E2", BAD)]}
     delta = await synthesizer(_rt(ConflictEngine()))(state)
-    notes = delta["degradation_notes"]
-    assert len(notes) == 2
-    assert notes[1].section.value == "cross_source_findings"
-    assert "no stance classifier" in notes[1].tried[0]
+    (note,) = delta["degradation_notes"]
+    assert note.section.value == "cross_source_findings"
+    assert "no stance classifier" in note.tried[0]
 
 
-async def test_a_run_without_an_engine_keeps_the_original_placeholder_behaviour() -> None:
+async def test_a_run_without_an_engine_produces_nothing_and_says_nothing_false() -> None:
     delta = await synthesizer(_rt(None))({"evidence": ()})
-    assert set(delta) == {"degradation_notes"}
+    assert delta == {}
 
 
 def test_the_composition_root_wires_the_classifier_only_with_a_model() -> None:

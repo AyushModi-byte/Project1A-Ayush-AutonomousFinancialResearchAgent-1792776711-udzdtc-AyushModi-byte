@@ -35,6 +35,7 @@ __all__ = [
     "Stance",
     "StanceClassifier",
     "StanceProposal",
+    "classify_stances",
     "detect_stance_conflicts",
     "verify_stance",
 ]
@@ -152,13 +153,29 @@ async def _classify(
         ):
             refused += 1
             continue
-        if proposal.stance != "neutral":
-            positions.append(_Position(item, proposal.stance, "model", when))
+        positions.append(_Position(item, proposal.stance, "model", when))
     if refused:
         notes.append(
             f"{refused} stance proposal(s) for {key[0]}/{key[1]} were refused (not in the text)"
         )
     return positions
+
+
+async def classify_stances(
+    classifier: StanceClassifier,
+    entity: str,
+    topic: str,
+    items: list[Evidence],
+    cfg: StanceConfig,
+    notes: list[str],
+) -> list[tuple[Evidence, Stance]]:
+    """Return the verified stance of each passage (neutral included); refused ones are dropped.
+
+    The same quote-in-text check as conflict detection applies, so a tone is never the model's
+    opinion alone. Used by sentiment-fact alignment (P30) for management commentary.
+    """
+    positions = await _classify(classifier, (entity, topic), items, cfg, notes)
+    return [(p.evidence, p.stance) for p in positions]
 
 
 def _opposed(positions: list[_Position], window_days: int) -> list[_Position]:

@@ -26,6 +26,9 @@ RETRIEVED: Final[datetime] = datetime(2026, 10, 15, 9, 0, tzinfo=UTC)
 
 #: (start, end) of the annual / quarterly periods the fixtures use, per convention and label.
 _SPANS: Final[dict[tuple[str, str], tuple[date, date]]] = {
+    ("calendar_jan_dec", "FY2021"): (date(2021, 1, 1), date(2021, 12, 31)),
+    ("calendar_jan_dec", "FY2022"): (date(2022, 1, 1), date(2022, 12, 31)),
+    ("calendar_jan_dec", "FY2025"): (date(2025, 1, 1), date(2025, 12, 31)),
     ("calendar_jan_dec", "FY2023"): (date(2023, 1, 1), date(2023, 12, 31)),
     ("calendar_jan_dec", "FY2024"): (date(2024, 1, 1), date(2024, 12, 31)),
     ("calendar_jan_dec", "FY2023Q1"): (date(2023, 1, 1), date(2023, 3, 31)),

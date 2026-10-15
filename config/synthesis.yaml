@@ -1,0 +1,86 @@
+# Sentiment-fact alignment, derived analysis, narrative threads and insights (P30; PRD §40-§41;
+# Blueprint §8; docs/synthesis.md "Composition").
+#
+# WHAT IS FIXED BY THE SPECIFICATION AND WHAT IS NOT.
+# The existence of a neutral band, of >= 2 source types per thread, of a counter-evidence section,
+# and of INTERPRETATION-with-premises for insights comes from PRD §40-§41 and the prompt. Every
+# NUMBER and every WORD LIST below is a policy default, not a measurement (TD-168): the
+# specification names no threshold and no lexicon, and the evaluation framework (P38-P41) is where
+# they are tuned. `alignment.sentiment_band` is held equal to `stance.neutral_band` in
+# config/conflict.yaml by a test, so "neutral" means one thing.
+
+version: 1
+
+alignment:
+  # |mean sentiment score| at or below this is neutral (scores run from -1 to +1).
+  sentiment_band: 0.25
+  # |year-over-year growth| at or below this is flat (a fraction: 0.02 = 2%).
+  fact_band: 0.02
+  # A direction needs at least this many scored items; fewer is reported as inconclusive.
+  min_items: 2
+  # Metrics whose growth gives the factual direction, in order of preference.
+  trend_metrics: [Revenue, NetIncome, OperatingIncome, EPSDiluted]
+  # Document types whose text is classified for tone (needs a stance classifier; otherwise skipped
+  # and disclosed).
+  tone_doc_types: [earnings_transcript, earnings_release]
+
+derived:
+  # Year-over-year growth requested from the calculation engine for these metrics.
+  growth_metrics: [Revenue, GrossProfit, OperatingIncome, NetIncome, EPSDiluted, OperatingCashFlow, FreeCashFlow]
+  # Margin kind -> numerator metric (the denominator is `revenue_metric`).
+  margins: {gross: GrossProfit, operating: OperatingIncome, net: NetIncome}
+  revenue_metric: Revenue
+  # A prior period ends this many days (+/-) before the current one for a year-over-year pair.
+  period_match_days: 10
+  # Most recent pairs (growth) and periods (margins) per entity and metric.
+  max_per_metric: 3
+
+narrative:
+  max_threads: 24
+  # PRD §41: a thread rests on at least this many source types, else it is labelled single-source.
+  min_source_types: 2
+  max_nodes: 8
+  # A model-proposed summary sentence containing any of these is refused (CLAUDE.md §0.7: no
+  # recommendations, no price predictions).
+  forbidden_phrases: [should buy, should sell, we recommend, recommend buying, recommend selling, will rise, will fall, price target, guaranteed, outperform, underperform, undervalued, overvalued]
+  # Evidence record -> the kind of source it is. Independent of tier: a 10-K and an XBRL fact are
+  # both regulatory filings, a provider statement is structured data.
+  source_types:
+    "10-K": regulatory_filing
+    "10-K/A": regulatory_filing
+    "10-Q": regulatory_filing
+    "8-K": regulatory_filing
+    "DEF 14A": regulatory_filing
+    "S-1": regulatory_filing
+    xbrl_companyfacts: regulatory_filing
+    financial_statement: structured_data
+    analyst_estimates: structured_data
+    company_profile: company_profile
+    earnings_release: management_commentary
+    earnings_transcript: management_commentary
+    news_article: news
+    web_page: web
+    memory_record: memory
+    calculation: derived
+    report: report
+
+insights:
+  max_insights: 40
+  # At most this many growth-versus-risk insights per company.
+  max_per_entity: 3
+  # Longest excerpt quoted from a text record as a premise.
+  quote_max_chars: 300
+  # A second YoY growth rate this many points away from the first (as a fraction) marks an inflection.
+  inflection_points: 0.10
+  # Topic -> phrases (case-insensitive). A phrase found in a text record is a risk or guidance topic.
+  topics:
+    supply: [supply constraint, supply chain, shortage, manufacturing capacity, lead time]
+    demand: [customer concentration, loss of customers, loss of a customer, customer churn, softening demand, demand weakness]
+    regulation: [export control, antitrust, regulatory scrutiny, investigation, tariff]
+    competition: [competitive pressure, pricing pressure, loss of market share, intense competition]
+    legal: [lawsuit, litigation, class action, recall]
+  # A management-commentary record counts as forward-looking when it contains one of these.
+  guidance_terms: [we expect, we anticipate, outlook, guidance, we project, we forecast]
+  # Document types whose text is read as risk disclosure, as management commentary and as news.
+  risk_doc_types: ["10-K", "10-Q", "news_article", "web_page"]
+  management_doc_types: [earnings_transcript, earnings_release]

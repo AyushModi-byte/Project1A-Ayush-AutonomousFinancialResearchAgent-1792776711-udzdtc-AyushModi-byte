@@ -371,3 +371,12 @@ P29 implements PRD §38-§39 and Blueprint §8 steps 1-6; each claim it relied o
 * **Step order.** The spec checks the as-of date (step 2) before the tier tie-break "newer as_of" (step 4). Taken literally, an as-of difference would always be separated first and the tie-break unreachable; they are reconciled by using the source as-of for separation and the record's own `as_of` for the tie-break (ADR-100).
 * **"At least 3 independent sources" (PRD §39) versus 2.** The same text says two agreeing sources make a figure HIGH; ARA-1 follows ERROR_LOG R5 (a minimum of two independent origins, three sought) and says how many were found.
 * **Blueprint example (c)** (news 18.5% against 10-K 5.3%) is illustrative; its numbers appear only in `tests/fixtures/conflicts/worked_examples.yaml`.
+
+## P30 verification note (multi-source synthesis)
+
+P30 implements PRD §33, §40-§41 and Blueprint §8 steps 7-9; the claims it relied on were checked, not copied (CLAUDE.md §0.4). No new error in the source text was found.
+
+* **PRD §41 "thread = ... ordered evidence from at least two source types".** Taken literally, a thread over one provider (NVIDIA statements from FMP and Yahoo, with no XBRL record) cannot exist; it is built and labelled single-source instead, as Blueprint §8 says, so the reader can see the limit rather than lose the thread.
+* **AD-2 "thread/evidence link count >= 5 per report"** counts cross-source instances; a thread of two mirrors of one origin is one source type, so mirrors cannot inflate it.
+* **PRD §40 "divergence beyond threshold".** The threshold is a neutral band on each side. Checked on the recorded data: Tesla's seven scored articles have a mean of -0.17, which is neutral under the 0.25 band, so no divergence is claimed for Tesla; the band was not moved to produce one (ADR-105).
+* **Finding in our own code:** a citation-bearing sentence was first split at full stops, which cut a quoted passage at "U.S."; the traceability unit is now the run of text ending in its citation handles.

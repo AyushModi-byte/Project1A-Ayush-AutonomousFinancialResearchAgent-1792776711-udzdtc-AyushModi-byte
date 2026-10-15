@@ -17,7 +17,7 @@ Design notes that apply throughout:
 - A number is never bare: `Quantity` carries unit, scale and currency, and `Period`
   carries its fiscal convention (PRD §31, §36).
 
-61 models in 8 groups.
+62 models in 8 groups.
 
 ## Value objects
 
@@ -596,6 +596,9 @@ A non-obvious observation that goes beyond restating a retrieved fact (AD-1, PRD
 | `entity_ids` | `tuple` | no | - |
 | `confidence` | `float` | yes | >= 0.0; <= 1.0 |
 | `counter_evidence_ids` | `tuple` | no | - |
+| `label` | `ClaimKind` | no | - |
+| `premises` | `tuple` | no | - |
+| `rule` | `str | None` | no | max len 60 |
 
 ### ThreadNode
 
@@ -941,6 +944,16 @@ Failure detail on a span (Blueprint §12 ``error``).
 | `message_redacted` | `str` | yes | max len 1000 |
 
 ## Other
+
+### InsightPremise
+
+One thing an insight takes as given, with the records that show it (PRD §40, AD-1).
+
+| Field | Type | Required | Constraints / notes |
+|---|---|---|---|
+| `text` | `str` | yes | min len 1; max len 600 |
+| `evidence_ids` | `tuple` | no | - |
+| `calc_ids` | `tuple` | no | - |
 
 ### PlanGap
 

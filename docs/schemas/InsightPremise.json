@@ -1,0 +1,35 @@
+{
+  "$id": "https://zetheta.local/ara-1/schemas/InsightPremise.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "One thing an insight takes as given, with the records that show it (PRD §40, AD-1).\n\nAn interpretation is only as good as its premises; listing them, each resolvable to evidence or\na calculation, is what lets a reader (and the verifier) check the step from facts to inference.",
+  "properties": {
+    "calc_ids": {
+      "default": [],
+      "items": {
+        "type": "string"
+      },
+      "title": "Calc Ids",
+      "type": "array"
+    },
+    "evidence_ids": {
+      "default": [],
+      "items": {
+        "type": "string"
+      },
+      "title": "Evidence Ids",
+      "type": "array"
+    },
+    "text": {
+      "maxLength": 600,
+      "minLength": 1,
+      "title": "Text",
+      "type": "string"
+    }
+  },
+  "required": [
+    "text"
+  ],
+  "title": "InsightPremise",
+  "type": "object"
+}

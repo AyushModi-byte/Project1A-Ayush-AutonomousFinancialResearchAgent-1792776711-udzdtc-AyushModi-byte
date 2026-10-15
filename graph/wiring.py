@@ -38,6 +38,7 @@ from agent.plan_config import load_planning_config
 from agent.planner import Planner
 from agent.query_analyzer import QueryAnalyzer, StructuredLLM
 from agent.query_config import load_query_analysis_config
+from agent.synth_calc import ToolCalculationProvider
 from ara.budget import BudgetGovernor, TaskBudget
 from ara.cache import SqliteCache
 from ara.clock import Clock, SystemClock
@@ -52,11 +53,17 @@ from graph.config import load_graph_config
 from graph.gap_config import load_gap_config
 from graph.gap_signals import table_resolver
 from graph.runtime import GraphRuntime, RunOptions
-from graph.wiring_evidence import build_collector, build_conflict_engine, build_settler
+from graph.wiring_evidence import (
+    build_collector,
+    build_composer,
+    build_conflict_engine,
+    build_settler,
+)
 from graph.wiring_memory import MemoryServices, open_memory
 from graph.wiring_tools import ToolServices, build_registry
 from memory.context_manager import ContextManager
 from memory.recall_policy import load_recall_policy
+from tools.calculation_engine import CalculationEngineTool
 from tools.executor import ToolExecutor, ToolRunner
 from tools.sec_client import EdgarClient
 
@@ -195,6 +202,11 @@ async def open_runtime(spec: WiringSpec) -> AsyncIterator[GraphRuntime]:
         )
         conflict_engine = build_conflict_engine(settings.config_dir, llm=spec.llm)
         settler = build_settler(settings.config_dir)
+        composer = build_composer(
+            settings.config_dir,
+            llm=spec.llm,
+            calculator=ToolCalculationProvider(CalculationEngineTool(clock=clock, ids=ids)),
+        )
         executor = StepExecutor(
             llm=spec.reasoner,
             runner=runner,
@@ -248,6 +260,7 @@ async def open_runtime(spec: WiringSpec) -> AsyncIterator[GraphRuntime]:
             collector=collector,
             conflict_engine=conflict_engine,
             settler=settler,
+            composer=composer,
             trace_ref=str(exporter.path_for(spec.trace_id)),
         )
 

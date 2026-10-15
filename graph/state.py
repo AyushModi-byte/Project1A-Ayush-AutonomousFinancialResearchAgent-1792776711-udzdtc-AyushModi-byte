@@ -27,6 +27,7 @@ from ara.models.state import ResearchState, merge_mapping, union_set
 from graph.gap_reflect import Reflection
 from graph.gap_temporal import TemporalStamp
 from memory.episodic_models import RankedHint
+from synthesis.bundle import SynthesisBundle
 from synthesis.conflict_models import ComparabilityFinding
 
 __all__ = ["GraphState", "control_fields", "need"]
@@ -66,6 +67,8 @@ class GraphState(ResearchState, total=False):
     temporal_stamps: tuple[TemporalStamp, ...]
     comparability: tuple[ComparabilityFinding, ...]
     """Pairs set apart as not comparable (scope, basis, unit, period); never conflicts (P28)."""
+    bundle: SynthesisBundle | None
+    """The synthesis stage product for the drafter (P30): threads, insights, alignments, counts."""
     confidence: Annotated[dict[str, float], merge_mapping]
     """Confidence by evidence id and calculation id (P29); a calculation is its weakest input."""
     corrections: int

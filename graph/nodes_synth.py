@@ -1,11 +1,14 @@
-"""The synthesizer node: detection and resolution are real, the rest of synthesis is not yet (P29).
+"""The synthesizer node: detect, resolve, triangulate, derive, align, thread, insights (P30).
 
-Blueprint §2 draws one ``synthesizer`` node; PRD §33 gives it six jobs. P28 built detection and P29
-builds resolution, triangulation and confidence: the node detects conflicts, resolves each by the
-ordered rules (never averaging), triangulates figures by independence group, scores confidence, and
-puts every decision in the state *and* in the trace with its rationale (disagreement tracking, PRD
-§38). Sentiment-fact alignment and narrative threading (P30) do not exist yet, so the node keeps
-returning the disclosed ``not_yet_implemented`` note for them.
+Blueprint §2 draws one ``synthesizer`` node and PRD §33 gives it its jobs. P28 detects conflicts,
+P29 resolves them, triangulates and scores confidence, and P30 composes the rest: derived
+calculations from the calculation engine, sentiment-fact alignment, cross-source insights and
+narrative threads, all collected in a :class:`~synthesis.bundle.SynthesisBundle`. Nothing here
+chooses a value by itself or does arithmetic; each stage is a class the composition root injects,
+and a missing one is disclosed rather than skipped silently.
+
+Every decision reaches the state and the trace: resolutions with their rationale, the calculations
+requested, the threads and insights with the ids they rest on.
 """
 
 from __future__ import annotations
@@ -14,7 +17,6 @@ from ara.models.enums import ReportSection, SpanKind
 from ara.models.report import DegradationNote
 from ara.models.synthesis import Conflict, Resolution
 from graph.instrument import Delta, NodeFn
-from graph.placeholders import not_yet_implemented
 from graph.runtime import GraphRuntime
 from graph.state import GraphState
 
@@ -61,40 +63,87 @@ def _trace(rt: GraphRuntime, conflict: Conflict, resolution: Resolution) -> None
         pass
 
 
+def _trace_bundle(rt: GraphRuntime, delta: Delta) -> None:
+    """Record the composed threads and insights, so each can be traced to its premises."""
+    for thread in delta.get("narrative_threads", ()):
+        with rt.tracer.span(
+            SpanKind.EVIDENCE,
+            "thread",
+            component="synthesis",
+            attrs={
+                "thread_id": thread.thread_id,
+                "theme": thread.theme,
+                "source_types": list(thread.source_types),
+                "single_source": thread.single_source,
+                "counter_evidence": list(thread.counter_evidence_ids),
+                "confidence": thread.confidence,
+            },
+        ):
+            pass
+    for insight in delta.get("insights", ()):
+        with rt.tracer.span(
+            SpanKind.EVIDENCE,
+            "insight",
+            component="synthesis",
+            attrs={
+                "insight_id": insight.insight_id,
+                "kind": insight.kind.value,
+                "rule": insight.rule,
+                "label": insight.label.value,
+                "evidence": list(insight.evidence_ids),
+                "calcs": list(insight.calc_ids),
+                "premises": [p.text for p in insight.premises],
+            },
+        ):
+            pass
+
+
 def synthesizer(rt: GraphRuntime) -> NodeFn:
-    """Detect, resolve and triangulate; disclose the stages that do not exist yet."""
+    """Detect, resolve, triangulate, derive, align and thread; disclose what could not run."""
 
     async def run(state: GraphState) -> Delta:
-        delta: Delta = {"degradation_notes": (not_yet_implemented("synthesizer"),)}
+        delta: Delta = {}
         engine = rt.conflict_engine
         if engine is None:
             return delta
         evidence = list(state.get("evidence", ()))
-        result = await engine.detect(evidence)
-        delta["conflicts"] = result.conflicts
-        delta["comparability"] = result.findings
-        notes = list(result.notes)
+        detection = await engine.detect(evidence)
+        delta["conflicts"] = detection.conflicts
+        delta["comparability"] = detection.findings
+        notes = list(detection.notes)
         if rt.settler is not None:
-            settlement = rt.settler.settle(
-                evidence, result.conflicts, state.get("calculations", ()), now=rt.clock.now()
-            )
+            calcs = tuple(state.get("calculations", ()))
+            settlement = rt.settler.settle(evidence, detection.conflicts, calcs, now=rt.clock.now())
             delta["resolutions"] = settlement.resolutions
             delta["triangulations"] = settlement.triangulations
             delta["confidence"] = settlement.confidence
-            by_id = {c.conflict_id: c for c in result.conflicts}
+            by_id = {c.conflict_id: c for c in detection.conflicts}
             for resolution in settlement.resolutions:
                 _trace(rt, by_id[resolution.conflict_id], resolution)
             notes.extend(settlement.notes)
+            if rt.composer is not None:
+                bundle = await rt.composer.compose(
+                    evidence=evidence,
+                    detection=detection,
+                    settlement=settlement,
+                    calculations=calcs,
+                )
+                delta["bundle"] = bundle
+                delta["calculations"] = bundle.calculations
+                delta["narrative_threads"] = bundle.threads
+                delta["insights"] = bundle.insights
+                delta["confidence"] = bundle.confidence
+                _trace_bundle(rt, delta)
+                notes = [n for n in bundle.notes if n not in notes] + notes
         if notes:
             delta["degradation_notes"] = (
-                *delta["degradation_notes"],
                 DegradationNote(
                     section=ReportSection.CROSS_SOURCE_FINDINGS,
-                    cause="conflict detection or scoring was incomplete",
-                    tried=tuple(notes),
-                    impact="some disagreements between sources may not have been looked for",
-                    user_suggestion="Treat the absence of a listed conflict as 'not checked' for "
-                    "the items named above.",
+                    cause="synthesis was incomplete",
+                    tried=tuple(dict.fromkeys(notes)),
+                    impact="some disagreements, trends or cross-source observations may be missing",
+                    user_suggestion="Treat the absence of a listed conflict, insight or thread as "
+                    "not checked for the items named above.",
                     confidence_delta=0.0,
                 ),
             )

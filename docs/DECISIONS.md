@@ -1403,5 +1403,36 @@ Record every important decision here. Do not change an accepted decision without
 - **Date:** 2026-10-15
 - **Status:** Accepted
 
+## ADR-103 - Calculations are requested through an injected hook, and only from settled values
+
+- **Context:** PRD §42 and the prompt: the model never does arithmetic; growth and margins come from the calculation engine (T12) and count as original calculations (AD-3). `synthesis` may not import `tools` (Blueprint §13). P29 can leave a figure as a range, a separated scope or an unresolved disagreement.
+- **Options considered:** (a) compute growth in `synthesis` with `Decimal`; (b) import the tool; (c) a `CalculationProvider` protocol in `synthesis`, adapted to T12 in `agent/synth_calc.py`; and for inputs (d) any record, (e) only a settled value.
+- **Selected option:** (c) and (e). Only the figure P29 resolved to, or the best-tier record where sources agree, feeds a calculation; an unsettled group is skipped and named. Calculations already in the state are reused, so only new ones count as original.
+- **Reason:** (a) would put arithmetic outside the audited engine and duplicate its guards; (b) breaks the layering; (d) would produce precise-looking growth rates from figures nobody could settle.
+- **Trade-offs:** a metric with an unsettled year loses its growth for that year; the notes say which.
+- **Date:** 2026-10-15
+- **Status:** Accepted
+
+## ADR-104 - Insights are rule-generated interpretations with listed premises; threads cite every sentence; a model may only propose one verified sentence
+
+- **Context:** PRD §40-§41 and the prompt: insights labelled INTERPRETATION with premises listed; a thesis grounded in cited evidence with a model constrained; every sentence traceable. Free-text insight generation would put a model's opinion in the report.
+- **Options considered:** (a) a model writes theses and insights from the evidence; (b) deterministic templates filled from records, with a model allowed to add one summarising sentence that is verified; (c) templates only.
+- **Selected option:** (b). Insight rules are code (divergence, growth against risk text, guidance against risk, inflection) over word lists in config; each states its premises as ids that must resolve; threads are cited units; a model sentence is kept only if its ids are the thread's own, its figures appear in the thread and it contains none of the configured recommendation or prediction wording. The composer drops any thread or insight that does not trace.
+- **Reason:** the same pattern as spans and stances (ADR-070, ADR-099): the model supplies wording at most, the records supply the content. (a) cannot be audited; (c) would leave the constrained-model requirement unmet.
+- **Trade-offs:** the rules have limited recall (word lists), so the absence of an insight proves nothing; templated prose is plain.
+- **Consequences:** `Insight` gained `label`, `premises`, `rule`; a new `InsightPremise`; an interpretation without premises is refused by the model.
+- **Date:** 2026-10-15
+- **Status:** Accepted
+
+## ADR-105 - Cross-source instances are counted by kind of source, and the alignment demonstration states its synthetic part
+
+- **Context:** AD-2 counts cross-source synthesis; the acceptance asks for at least five instances and an alignment insight on a recorded MSFT/AAPL/TSLA set. The recorded set has no company with both sentiment and fundamentals, and Tesla's recorded sentiment is neutral under the band.
+- **Options considered:** (a) loosen the neutral band until Tesla diverges; (b) fabricate Tesla fundamentals; (c) keep the real data as it is and add clearly labelled synthetic news about Microsoft, whose fundamentals are real, to demonstrate the rule.
+- **Selected option:** (c). A cross-source instance is a thread or insight whose evidence spans at least two kinds of source (`narrative.source_types`: regulatory filing, structured data, management commentary, news, web, profile). The synthetic items are test-only and named in the test and the docs.
+- **Reason:** (a) tunes a threshold to the answer; (b) invents financial data. (c) shows the machinery on real growth figures without a claim about the real coverage.
+- **Trade-offs:** the alignment finding is a demonstration, not a result (TD-171).
+- **Date:** 2026-10-15
+- **Status:** Accepted
+
 ## ADR template
 ADR ID · Decision · Context · Options considered · Selected option · Reason · Trade-offs · Consequences · Date · Status

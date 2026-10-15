@@ -3,9 +3,9 @@
 Synthesis turns normalised [`Evidence`](normalization.md) into findings: it detects where sources
 disagree, decides what is a real disagreement and what is only a difference in what was measured,
 resolves it, triangulates, aligns sentiment with facts and threads narratives (PRD §33). This page
-documents the stages that exist: **detection (P28)** and **resolution, confidence and
-triangulation (P29)**. Sentiment alignment and narrative threading (P30) have not been built, and
-the `synthesizer` graph node says so in every run (TD-133).
+documents all of it: **detection (P28)**, **resolution, confidence and triangulation (P29)** and
+**composition (P30)**: derived calculations, sentiment-fact alignment, insights and narrative
+threads, collected in a `SynthesisBundle`. The `synthesizer` graph node is no longer a placeholder.
 
 ## Detection
 
@@ -252,10 +252,112 @@ On the real recorded evidence (`tests/component/test_resolution_real.py`; 178 gr
 * Triangulation: 160 `HIGH` (Microsoft revenue FY2022-FY2026: 2-3 independent origins agree),
   5 `RANGE` (exactly the five above), 13 `SINGLE_SOURCE`.
 
+## Composition (P30)
+
+`synthesis/composer.py` (`SynthesisComposer`) runs after detection and settlement and returns a
+`SynthesisBundle` (`synthesis/bundle.py`): conflicts, comparability findings, resolutions,
+triangulations, the calculations it requested, alignments, threads, insights, confidence by id, the
+counts the metrics read, and notes saying what was not done. Order: settled values, derived
+calculations, alignment, insight rules, threads, a traceability check, counts.
+
+### Derived analysis (`derived.py`)
+
+Growth and margins are **requested from the calculation engine (T12)**, never computed in synthesis:
+`CalculationProvider` is a protocol (`synthesis` may not import `tools`) and `agent/synth_calc.py`
+adapts the real tool. Each result is a `CalcRecord` with its formula, named inputs
+(`input_evidence`) and steps; the engine's refusal (a zero prior, mismatched periods) is recorded and
+the pair skipped.
+
+Only a **settled value** is computed from (`settle_values`): the figure P29 resolved to by a tier win,
+a restatement or a scale correction, or, where the sources agree, the best-tier record. A group left
+as a range, a separated scope or an unresolved disagreement is skipped and named in the notes.
+Between buckets, the consolidated GAAP one is preferred. Year-over-year pairs match a period with
+the one ending 365 +/- 10 days earlier of the same length and convention; the latest three per
+metric are requested. A calculation already in the state (same type, kind and inputs) is reused, so
+`original_calculations` (AD-3) counts only genuinely new ones.
+
+### Sentiment-fact alignment (`sentiment_fact.py`, PRD §40)
+
+Per company, the **direction of coverage** is compared with the **direction of the figures**:
+
+* sentiment: the mean score of the scored news items (a mean over *opinions*, never over financial
+  figures); a mean within `sentiment_band` (0.25, equal to the stance neutral band of conflict
+  detection, test-enforced) of zero is neutral, fewer than `min_items` (2) items is inconclusive. With
+  a stance classifier, management commentary is also scored: verified quotes only, net share of
+  positive over negative;
+* facts: the sign of the latest year-over-year growth of the first available trend metric (Revenue,
+  then NetIncome, OperatingIncome, EPSDiluted); within `fact_band` (2%) is flat.
+
+Opposite non-neutral directions are `divergent` and become a `SENTIMENT_FACT_DIVERGENCE` insight;
+the same direction is `aligned` (recorded, no insight); a neutral or inconclusive side makes no claim.
+Coverage with no factual trend to meet is noted, never compared with another company's figures.
+
+### Insight rules (`insights.py`) - each an INTERPRETATION with premises (PRD §40, AD-1)
+
+| Rule | Fires when | Kind |
+|---|---|---|
+| `sentiment_fact_divergence` | coverage and figures point opposite ways | `sentiment_fact_divergence` |
+| `growth_vs_risk_text` | a company's growth is positive and a filing, news item or web page names a risk topic (customer loss, supply, regulation, competition, legal); one per company and topic, at most three per company | `cross_source_synthesis` |
+| `guidance_vs_risk` | management commentary with forward-looking language and a filing risk disclosure name the same topic for one company | `cross_source_synthesis` |
+| `trend_inflection` | a growth rate changed sign or moved by at least 10 points between consecutive years (calculations only) | `trend_inflection` |
+
+Every insight carries `label = INTERPRETATION`, a `rule`, and **premises** (`InsightPremise`: a
+statement and the evidence and calculation ids that show it; a premise that points at nothing is
+refused by the model, and an interpretation with no premises is refused). Text is quoted verbatim
+(whitespace-normalised) from the record; each sentence is followed by the handles it rests on.
+Confidence is the weakest premise, as for calculations. The statements say what the sources report
+side by side and that the records do not say whether one explains the other: no forecast, no
+recommendation. The topic and guidance word lists are defaults in `config/synthesis.yaml` (TD-168);
+a list is a recall limit, so no insight is never evidence that there is nothing to see.
+
+### Narrative threads (`narrative.py`, PRD §41)
+
+* **trend threads** - one per (company, metric): growth records in chronological order, each beat
+  citing the calculation and evidence, with the independent origins that hold the figure;
+* **tone threads** - sentiment against the figures; **risk threads** - verbatim quotes beside the
+  company's latest growth.
+
+**Every sentence cites.** A *unit* is text followed by its citation handles (`[E12]`, `[C3]`); a
+thesis that has text after its last handle, or a handle that does not resolve, is dropped by the
+composer and counted in the notes (`trace_problems`). A thread resting on one source type is flagged
+`single_source` and says so in its text; counter-evidence (records a resolution set aside, sentiment
+pointing the other way) is recorded on the thread and mentioned in it. A language model may add **one**
+summarising sentence per thread, as a proposer only: it is kept only if every id it cites is one the
+thread holds, every figure in it appears in the thread's own text, and it contains none of the
+configured recommendation or prediction wording (`verify_sentence`); otherwise it is dropped and the
+run says so. Without a model the threads are the deterministic sentences alone.
+
+### In the graph
+
+The `synthesizer` node is no longer a placeholder (TD-133 closed). It publishes `conflicts`,
+`comparability`, `resolutions`, `triangulations`, `confidence`, `calculations`, `narrative_threads`,
+`insights` and `bundle`, and emits `thread` and `insight` spans (rule, premises, evidence and
+calculation ids) beside the `conflict` and `resolution` spans.
+
+### Composition: evaluation
+
+`tests/component/test_synthesis_real.py` composes over the real recorded evidence (457 records:
+Microsoft and NVIDIA statements from FMP, Yahoo and SEC XBRL, NVIDIA 10-K risk factors, an Apple
+earnings release and peer matrix, a week of Tesla news with scores, Microsoft web and profile text)
+with the real calculation engine: **49 calculations** (29 growth, 20 margin; all 29 growth results
+re-derived by arithmetic in the test), **12 threads**, **14 insights**, **10 cross-source instances**
+(AD-2: 7 threads spanning two source types and 3 insights), **1 alignment insight**, no uncited text,
+every handle resolving.
+
+**Two things to read carefully.** (1) *No company in the recorded set has both sentiment and
+fundamentals*: Tesla has seven scored articles (mean -0.17, neutral under the 0.25 band) and no
+statements. The one alignment insight is therefore produced with three **synthetic** negative news
+items about Microsoft (test-only, ids `SYN1`-`SYN3`) against Microsoft's real growth: it shows the
+rule working on real figures, not a finding about Microsoft's coverage. (2) Eleven of the 14
+insights are `trend_inflection`, which is arithmetic on two calculations; the cross-source ones are
+the three above. Counts show the machinery runs; they do not show the insights are valuable
+(that is the judge-scored AD-1, P38-P41). TD-168..171.
+
 ## Not done (see TECHNICAL_DEBT.md)
 
-Sentiment-fact alignment and narrative threads (P30, TD-133); recomputing a rejected ratio through
-the calculation engine (TD-166); the confidence coefficients are defaults, not calibrated (TD-165);
-8-K Item 4.02 non-reliance notices as a restatement signal, which needs the filing's text (TD-162);
-stance conflicts on a topic finer than "overall" or a metric, and on number-bearing text (TD-163);
-the thresholds under `stance` are defaults, not measurements (TD-160).
+Recomputing a rejected ratio through the calculation engine (TD-166); the confidence coefficients
+(TD-165) and the synthesis bands, topics and phrases (TD-168) are defaults, not calibrated; the
+alignment compares one trend metric and does not score management tone without a model (TD-169); the
+`peer_outlier`, `risk_emergence` and `guidance_delta` insight kinds are not generated (TD-170); 8-K
+Item 4.02 non-reliance notices as a restatement signal (TD-162); stance conflicts finer than one
+topic per company and on number-bearing text (TD-163); the thresholds under `stance` (TD-160).

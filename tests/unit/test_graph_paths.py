@@ -76,7 +76,7 @@ async def test_the_skeleton_produces_no_research_output_only_disclosed_gaps(tmp_
     assert out["metrics"] == {}
     assert out["verification_status"] == "not_run"
     causes = [n.cause for n in out["degradation_notes"]]
-    for stage in ("synthesizer", "drafter", "verifier", "reporter"):
+    for stage in ("drafter", "verifier", "reporter"):
         assert any(c.startswith("not_yet_implemented") and stage in c for c in causes), stage
     assert any("long-term memory is not configured" in c for c in causes)
 
@@ -154,9 +154,9 @@ async def test_a_placeholder_node_span_is_marked_degraded(tmp_path: Path) -> Non
     rig = make_runtime()
     await run_graph(rig, tmp_path)
     by_name = {s.name: s for s in rig.tracer.spans if s.component == "graph"}
-    assert by_name["synthesizer"].status is SpanStatus.DEGRADED
+    assert by_name["drafter"].status is SpanStatus.DEGRADED
     assert by_name["executor"].status is SpanStatus.OK
-    assert by_name["synthesizer"].attrs["delta"]["degradation_notes"] == 1
+    assert by_name["drafter"].attrs["delta"]["degradation_notes"] == 1
 
 
 # ---------------------------------------------------------------------------- clarification

@@ -41,14 +41,6 @@ PLACEHOLDERS: Final[dict[str, Placeholder]] = {
     p.node: p
     for p in (
         Placeholder(
-            "synthesizer",
-            "P30",
-            "TD-133",
-            ReportSection.CROSS_SOURCE_FINDINGS,
-            "align sentiment with the figures and build narrative threads",
-            "sentiment was not checked against the figures and no narrative threads were built",
-        ),
-        Placeholder(
             "drafter",
             "P37",
             "TD-134",

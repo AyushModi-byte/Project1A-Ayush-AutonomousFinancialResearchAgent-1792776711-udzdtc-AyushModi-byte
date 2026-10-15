@@ -1,5 +1,16 @@
 {
   "$defs": {
+    "ClaimKind": {
+      "description": "Statement tag required on every report claim (CLAUDE.md §0.8, PRD §44).",
+      "enum": [
+        "FACT",
+        "CALCULATION",
+        "INTERPRETATION",
+        "UNCERTAINTY"
+      ],
+      "title": "ClaimKind",
+      "type": "string"
+    },
     "InsightKind": {
       "description": "Category of a non-obvious observation (PRD §40, AD-1).",
       "enum": [
@@ -13,6 +24,39 @@
       ],
       "title": "InsightKind",
       "type": "string"
+    },
+    "InsightPremise": {
+      "additionalProperties": false,
+      "description": "One thing an insight takes as given, with the records that show it (PRD §40, AD-1).\n\nAn interpretation is only as good as its premises; listing them, each resolvable to evidence or\na calculation, is what lets a reader (and the verifier) check the step from facts to inference.",
+      "properties": {
+        "calc_ids": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Calc Ids",
+          "type": "array"
+        },
+        "evidence_ids": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Evidence Ids",
+          "type": "array"
+        },
+        "text": {
+          "maxLength": 600,
+          "minLength": 1,
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "text"
+      ],
+      "title": "InsightPremise",
+      "type": "object"
     }
   },
   "$id": "https://zetheta.local/ara-1/schemas/Insight.json",
@@ -66,6 +110,31 @@
     },
     "kind": {
       "$ref": "#/$defs/InsightKind"
+    },
+    "label": {
+      "$ref": "#/$defs/ClaimKind",
+      "default": "INTERPRETATION"
+    },
+    "premises": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/InsightPremise"
+      },
+      "title": "Premises",
+      "type": "array"
+    },
+    "rule": {
+      "anyOf": [
+        {
+          "maxLength": 60,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Rule"
     },
     "statement": {
       "maxLength": 2000,

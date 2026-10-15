@@ -84,13 +84,10 @@ async def test_the_node_puts_every_resolution_in_state_and_in_the_trace_with_its
     assert spans[SpanKind.CONFLICT].attrs["causes"] == ["true_disagreement"]
 
 
-async def test_the_node_still_discloses_only_what_remains_unbuilt() -> None:
+async def test_the_node_has_no_stub_note_left() -> None:
     rig = make_runtime(conflict_engine=ConflictEngine(), settler=RIG.settler)
     delta = await synthesizer(rig.rt)({"evidence": _world()})  # type: ignore[typeddict-item]
-    (note,) = delta["degradation_notes"]
-    assert "not_yet_implemented" in note.cause
-    assert "sentiment" in note.impact
-    assert "resolve" not in note.impact
+    assert "degradation_notes" not in delta
 
 
 async def test_without_a_settler_detection_still_runs_and_nothing_is_resolved() -> None:
