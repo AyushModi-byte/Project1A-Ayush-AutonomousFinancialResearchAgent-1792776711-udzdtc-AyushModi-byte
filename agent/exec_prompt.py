@@ -83,6 +83,8 @@ def summarize_result(result: ToolResult, max_chars: int) -> str:
         head += f" served_by={result.served_by}"
     if result.cache_hit:
         head += " (cached)"
+    if result.disclosure:
+        head += f"\nNOTE: {result.disclosure}"
     if result.error:
         return f"{head} error: {result.error}"
     body = str(result.data)

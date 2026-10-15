@@ -1555,5 +1555,27 @@ Record every important decision here. Do not change an accepted decision without
 - **Date:** 2026-10-16
 - **Status:** Accepted
 
+## ADR-117 - A fallback chain is executed as same-tool variants; a served fallback costs the larger of two penalties
+
+- **Context:** PRD §52 and Blueprint §6 give every tool a fallback chain, some links of which are other tools (T01 -> web_search on sec.gov), some alternative endpoints inside a tool, and one memory. The walker must return the same output model, record what it did, charge confidence once and never fake a recovery. Two penalty tables existed (`config/error_policy.yaml` per failure kind, `config/fallbacks.yaml` per step; TD-178). The evidence normalizer extracts by `ToolCallRecord.tool` and expects that tool's shape.
+- **Options considered:** (a) call another registered tool and translate its output into the primary's model, with one adapter per pair; (b) call the *same* tool again with other arguments (another provider, no document download), which already returns the primary's output model; (c) both; and for the penalty (i) the sum of the step and the failure, (ii) the larger of the two, (iii) the step alone.
+- **Selected option:** (b) and (ii). `agent/fallback_chains.py` executes only variant steps; memory is the step executor's pre-call gate, internal steps are the tool's own and `unimplemented` steps are declared with their debt and never run. A served fallback has `status=fallback`, the primary's tool name, `served_by="<tool>:<step>"`, a `disclosure`, `material` when quality is materially lower, and a penalty of `max(step.penalty, failure.penalty, served.penalty)`.
+- **Reason:** (a) means an adapter per pair whose drift would put a wrong-shaped payload under the primary's name where the normalizer would silently read it as something else - the kind of unlabelled substitution CLAUDE.md §0.2 forbids; the variants cover the providers that actually exist (FMP/SEC XBRL/Yahoo/Alpha Vantage; Tavily/DuckDuckGo/GDELT; the transcript's three sources). (i) charges one substitution twice (a timeout that forced a 0.05 step would cost 0.10); (iii) ignores that an outage is worse than a 429; (ii) charges the worse of the two once.
+- **Trade-offs:** Blueprint links that need another tool are `unimplemented` (TD-185) and the memory step is not re-run after a failure (TD-186); the chain therefore states what is not built instead of claiming it. The walker is outermost so an injected fault (Challenge 8) is a real failure to it. A *run* budget that is exhausted stops the walk (every later call would be refused identically); a *provider* quota that is exhausted is one more failure and the walk goes on to a different provider. Each variant is a logical call against the run budget.
+- **Consequences:** the one re-fetch of a malformed response (Blueprint §9) is executed by the same walker before the chain (TD-184 closed); `ToolResult` gained `disclosure` and `material`; `ErrorHandler.recovered_in_call` records the failures a successful call recovered from (AB-2, `retry:` or `fallback:`); `graph.gap_confidence.call_is_weak` treats a `material` result as weak, so its section carries a `DegradationNote`; `ChainFallbackHook` is the real `FallbackHook`.
+- **Date:** 2026-10-16
+- **Status:** Accepted
+
+## ADR-118 - A step is skipped when it would repeat what was already tried, and a missing entity is tried once elsewhere
+
+- **Context:** A chain written as data must not re-ask the source that just failed: `web_search` already tries Tavily, DuckDuckGo and GDELT in one call, and a transcript call already lists all four sources. Separately, a ticker that does not exist fails identically everywhere, but a company FMP lacks may be on SEC (TD-071).
+- **Options considered:** (a) walk every step regardless; (b) hard-code which tools have internal chains; (c) describe a variant as an override plus `minus_tried` list arguments, and skip it when what remains is empty or the call is identical; cap variants per failure kind.
+- **Selected option:** (c). `minus_tried` removes from the step's list the values the original call or an earlier step used; `requires` names arguments that must be non-empty (XBRL facts need `concepts`); `walk.max_steps_by_kind: {missing: 1}` and `walk.skip_actions` (run stops, replans, reasoning and synthesis failures) bound the walk.
+- **Reason:** (a) spends quota and budget on certain repeats; (b) puts config in code. The skip is recorded as an event (`outcome=skipped`, with the reason), so the log shows the chain was considered.
+- **Trade-offs:** `missing: 1` means a company that only the third provider carries is not found by the chain; the planner can still name it (`providers`). The caps are judgement (TD-188).
+- **Consequences:** `ChainWalker.events` and one `fallback` span per link considered are the record.
+- **Date:** 2026-10-16
+- **Status:** Accepted
+
 ## ADR template
 ADR ID · Decision · Context · Options considered · Selected option · Reason · Trade-offs · Consequences · Date · Status

@@ -255,7 +255,7 @@
     },
     "ToolResult": {
       "additionalProperties": false,
-      "description": "What a tool returned (Blueprint §5).\n\nArgs:\n    tool: Logical tool id.\n    status: Outcome class.\n    data: Normalised payload. Large bodies are referenced via ``raw_refs`` instead.\n    provenance: One entry per source consulted.\n    raw_refs: References to large payloads in the blob store.\n    error: Redacted error description when ``status`` is ``error``.\n    attempts: Physical attempts made.\n    latency_ms: Wall time for the whole logical call.\n    cache_hit: Whether the cache served it, in which case no quota was spent.\n    confidence_penalty: Deduction applied downstream because a fallback or stale source was\n        used (`config/fallbacks.yaml`).\n    served_by: Tool that actually produced the data, when a fallback was used.",
+      "description": "What a tool returned (Blueprint §5).\n\nArgs:\n    tool: Logical tool id.\n    status: Outcome class.\n    data: Normalised payload. Large bodies are referenced via ``raw_refs`` instead.\n    provenance: One entry per source consulted.\n    raw_refs: References to large payloads in the blob store.\n    error: Redacted error description when ``status`` is ``error``.\n    attempts: Physical attempts made.\n    latency_ms: Wall time for the whole logical call.\n    cache_hit: Whether the cache served it, in which case no quota was spent.\n    confidence_penalty: Deduction applied downstream because a fallback or stale source was\n        used (`config/fallbacks.yaml`).\n    served_by: Tool that actually produced the data, when a fallback was used. A same-tool\n        variant is ``<tool>:<step>`` (``financial_data_api:sec_xbrl``).\n    disclosure: What a reader must be told about how this answer was obtained (the failure, the\n        step that served it, what it costs), when a fallback was walked (P34).\n    material: True when the substitute is of materially lower quality, so the report section\n        it feeds carries a degradation note rather than only a lower confidence (P34).",
       "properties": {
         "attempts": {
           "default": [],
@@ -282,6 +282,19 @@
           "title": "Data",
           "type": "object"
         },
+        "disclosure": {
+          "anyOf": [
+            {
+              "maxLength": 1200,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Disclosure"
+        },
         "error": {
           "anyOf": [
             {
@@ -300,6 +313,11 @@
           "minimum": 0,
           "title": "Latency Ms",
           "type": "integer"
+        },
+        "material": {
+          "default": false,
+          "title": "Material",
+          "type": "boolean"
         },
         "provenance": {
           "default": [],

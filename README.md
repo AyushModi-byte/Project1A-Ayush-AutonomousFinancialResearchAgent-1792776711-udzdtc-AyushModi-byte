@@ -46,6 +46,7 @@ FACT / CALCULATION / INTERPRETATION / UNCERTAINTY.
 | `docs/executor.md` | The executor: bounded ReAct loop, strict intent parser, memory-first calls, circular-reasoning / premature-termination / budget guards, coverage checklist, GUARD spans |
 | `docs/graph.md` | The research graph (diagram, routing and the bound on every cycle, checkpoint and resume, the clarification interrupt), the `ara` command line, offline replay, and what is still a placeholder |
 | `docs/retry.md` | Retry: the backoff and jitter schedule, `Retry-After`, what is retried and what is not, deadline and budget awareness, per-tool connect and read timeouts, the LLM adapters |
+| `docs/fallback_chains.md` | Fallback chains: what a chain step is, when the chain runs, the penalty rule, the disclosure a served fallback carries, the one re-fetch, exhaustion and AB-2 accounting |
 | `docs/error_handling.md` | Error handling: the classification table (kind, class, retries, penalty, disclosure per Blueprint §9 row), detection by type and status, the recovery dispatcher, error records and AB-2 accounting |
 | `docs/verification.md` | Fact verification: the eleven stages, what counts as a figure, every finding and its severity, single-source and recomputed figures, the bounded correction loop, the seeded-error acceptance suite |
 | `docs/schemas/` | Generated JSON Schema per model |

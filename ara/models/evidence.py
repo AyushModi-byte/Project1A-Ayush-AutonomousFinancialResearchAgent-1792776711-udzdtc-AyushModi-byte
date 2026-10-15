@@ -207,7 +207,12 @@ class ToolResult(AraModel):
         cache_hit: Whether the cache served it, in which case no quota was spent.
         confidence_penalty: Deduction applied downstream because a fallback or stale source was
             used (`config/fallbacks.yaml`).
-        served_by: Tool that actually produced the data, when a fallback was used.
+        served_by: Tool that actually produced the data, when a fallback was used. A same-tool
+            variant is ``<tool>:<step>`` (``financial_data_api:sec_xbrl``).
+        disclosure: What a reader must be told about how this answer was obtained (the failure, the
+            step that served it, what it costs), when a fallback was walked (P34).
+        material: True when the substitute is of materially lower quality, so the report section
+            it feeds carries a degradation note rather than only a lower confidence (P34).
     """
 
     tool: str = Field(min_length=1, max_length=64)
@@ -221,6 +226,8 @@ class ToolResult(AraModel):
     cache_hit: bool = False
     confidence_penalty: float = Field(default=0.0, ge=0.0, le=1.0)
     served_by: str | None = Field(default=None, max_length=64)
+    disclosure: str | None = Field(default=None, max_length=1200)
+    material: bool = False
 
     @model_validator(mode="after")
     def _check_status_agreement(self) -> Self:

@@ -25,9 +25,11 @@ _USABLE = (StepStatus.DONE, StepStatus.SATISFIED_BY_MEMORY)
 def call_is_weak(call: ToolCallRecord, config: ConfidenceConfig) -> str | None:
     """Return why a successful call's result is weak evidence, or ``None``."""
     result = call.result
+    if result.material:
+        return (result.disclosure or f"{call.tool} was answered by {result.served_by}")[:300]
     if result.confidence_penalty >= config.penalty_floor > 0:
         return f"{call.tool} answered with a confidence penalty of {result.confidence_penalty:.2f}"
-    if result.served_by and result.served_by != call.tool:
+    if result.served_by and result.served_by.split(":")[0] != call.tool:
         return f"{call.tool} was answered by the fallback {result.served_by}"
     return None
 

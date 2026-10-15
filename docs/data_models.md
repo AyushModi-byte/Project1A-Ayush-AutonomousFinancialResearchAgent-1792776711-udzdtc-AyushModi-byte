@@ -117,6 +117,8 @@ What a tool returned (Blueprint §5).
 | `cache_hit` | `bool` | no | - |
 | `confidence_penalty` | `float` | no | >= 0.0; <= 1.0 |
 | `served_by` | `str | None` | no | max len 64 |
+| `disclosure` | `str | None` | no | max len 1200 |
+| `material` | `bool` | no | - |
 
 ### ToolCallRecord
 

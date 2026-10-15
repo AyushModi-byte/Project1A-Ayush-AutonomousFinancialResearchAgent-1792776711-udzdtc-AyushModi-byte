@@ -10,7 +10,7 @@
 #
 # Steps are listed in the tool's default chain order. A step with penalty 0 is the primary.
 
-version: 1
+version: 2
 
 chains:
   earnings_transcript:
@@ -72,3 +72,232 @@ chains:
     keyword:
       penalty: 0.10
       note: "Nothing relevant by meaning; BM25 keyword matches over the stored text, scored on word overlap."
+
+# ---------------------------------------------------------------------------------------------
+# P34: the chain of every registered tool, as agent/fallback_chains.py walks it when a whole call
+# fails (PRD §52; Blueprint §6 "Fallback chain"; ERR-002).
+#
+# Step kinds
+#   variant        the SAME tool called again with other arguments. It returns the tool's own output
+#                  model, so the answer needs no translation and is validated as the primary's.
+#   memory         answered from memory by the step executor's memory gate, which runs BEFORE the call
+#                  (agent/exec_io.py); listed so the chain is whole.
+#   internal       walked inside the tool, which reports it itself (a `fallback` status with its own
+#                  penalty from `chains` above); listed so the chain is whole.
+#   unimplemented  in the Blueprint chain but not built; names the debt entry. Never executed.
+#
+# A variant is skipped, not attempted, when it would repeat what was already tried: after the
+# `requires` arguments and `minus_tried` list arguments are applied it must differ from the original
+# call. So `financial_data_api` called with providers=[fmp] tries sec_xbrl, then yahoo, then
+# alphavantage, while a call that already named all four tries none of them again.
+#
+# THE PENALTY OF A SERVED FALLBACK is the LARGER of the step's penalty here and the penalty of the
+# failure that forced it (config/error_policy.yaml), never their sum: one substitution is one
+# reduction in confidence, and adding the two tables would charge it twice (TD-178; ADR-117).
+# All numbers are policy defaults, not measurements (TD-049).
+# ---------------------------------------------------------------------------------------------
+
+walk:
+  # Failures whose recovery is not "ask another source": a run-level stop, a replan, a reasoning or
+  # synthesis problem. These never walk a chain.
+  skip_actions: [stop_run, replan, ignore, continue_or_disclose, remove_claim, resolve, use_flagged]
+  # A missing entity is tried once elsewhere (a second provider may carry a company the first does
+  # not - TD-071), then the chain stops: more lookups of a ticker that does not exist spend quota
+  # on nothing.
+  max_steps_by_kind:
+    missing: 1
+  max_steps: 4
+
+tool_chains:
+  sec_filing_search:
+    steps:
+      - id: xbrl_facts
+        kind: variant
+        requires: [concepts]
+        override: {section: null, chunk_offset: 0}
+        penalty: 0.10
+        material: true
+        note: "Blueprint step 2: the XBRL numbers the filing reported, without the filing text (no prose, no risk factors)."
+      - id: memory
+        kind: memory
+        penalty: 0.15
+        note: "Something ARA-1 stored from an earlier filing read; its own staleness and rights notes apply."
+      - id: efts_full_text
+        kind: unimplemented
+        debt: TD-034
+        penalty: 0.10
+        note: "Blueprint step 1: EDGAR full-text search. Declared, not built."
+      - id: web_search_sec_gov
+        kind: unimplemented
+        debt: TD-185
+        penalty: 0.20
+        note: "Blueprint step 3: web_search restricted to sec.gov. Needs an adapter from search hits to a filing; not built."
+
+  web_search:
+    steps:
+      - id: other_providers
+        kind: variant
+        minus_tried: [providers]
+        penalty: 0.05
+        note: "The providers the original call did not name (Tavily, DuckDuckGo, GDELT), when it named only some."
+      - id: memory
+        kind: memory
+        penalty: 0.15
+        note: "Findings stored earlier; their own staleness applies."
+      - id: brave_serpapi
+        kind: unimplemented
+        debt: TD-044
+        penalty: 0.05
+        note: "Blueprint step 1: Brave or SerpAPI, if keys. The project has none."
+
+  news_sentiment:
+    steps:
+      - id: vader
+        kind: internal
+        penalty: 0.10
+        note: "Headline-only VADER when FinBERT cannot run (see `chains.news_sentiment`)."
+      - id: memory
+        kind: memory
+        penalty: 0.15
+        note: "Earlier stored sentiment findings; their own staleness applies."
+      - id: gdelt_tone
+        kind: unimplemented
+        debt: TD-056
+        penalty: 0.10
+        note: "Blueprint step 1: GDELT tone. Throttled from the development host."
+
+  financial_data_api:
+    steps:
+      - id: sec_xbrl
+        kind: variant
+        minus_tried: [providers]
+        override: {providers: [sec_xbrl]}
+        penalty: 0.05
+        note: "SEC XBRL company facts: Tier-1, audited, but only the lines filers tag (no GrossMargin for some issuers)."
+      - id: yahoo
+        kind: variant
+        minus_tried: [providers]
+        override: {providers: [yahoo]}
+        penalty: 0.10
+        material: true
+        note: "Yahoo Finance: unofficial, about four annual and five quarterly periods, lower reliability (TD-035)."
+      - id: alphavantage
+        kind: variant
+        minus_tried: [providers]
+        override: {providers: [alphavantage]}
+        penalty: 0.10
+        note: "Alpha Vantage: needs a key and has 25 requests a day; skipped when not enabled (TD-036)."
+      - id: memory
+        kind: memory
+        penalty: 0.15
+        note: "Statements stored from an earlier run; their own staleness applies."
+
+  earnings_transcript:
+    steps:
+      - id: web
+        kind: variant
+        minus_tried: [sources]
+        override: {sources: [web]}
+        penalty: 0.05
+        note: "A verbatim transcript from the issuer's own page, when the call restricted its sources."
+      - id: sec_filings
+        kind: variant
+        minus_tried: [sources]
+        override: {sources: [sec_filings]}
+        penalty: 0.30
+        material: true
+        note: "NOT a transcript: the Ex-99.1 earnings release and MD&A (no analyst Q&A). Disclosed as not-a-transcript."
+      - id: memory
+        kind: memory
+        penalty: 0.15
+        note: "A transcript stored earlier."
+
+  company_profile:
+    steps:
+      - id: sec_only
+        kind: internal
+        penalty: 0.20
+        material: true
+        note: "SEC identity and filings only when FMP cannot be used (see `chains.company_profile`)."
+      - id: memory
+        kind: memory
+        penalty: 0.15
+        note: "A profile stored earlier."
+      - id: yfinance_info
+        kind: unimplemented
+        debt: TD-061
+        penalty: 0.15
+        note: "Blueprint step 2: Yahoo `info`."
+      - id: web
+        kind: unimplemented
+        debt: TD-061
+        penalty: 0.25
+        note: "Blueprint step 3: a web page."
+
+  peer_comparison:
+    steps:
+      - id: llm_peers
+        kind: internal
+        penalty: 0.10
+        note: "Peers a model suggested, validated against SEC's registry (see `chains.peer_comparison`)."
+      - id: user_supplied
+        kind: internal
+        penalty: 0.00
+        note: "Peers the caller named."
+      - id: memory
+        kind: memory
+        penalty: 0.15
+        note: "A comparison stored earlier."
+
+  vector_db_search:
+    steps:
+      - id: relaxed_filters
+        kind: internal
+        penalty: 0.05
+        note: "The strict filter matched nothing; non-identity filters dropped (see `chains.vector_db_search`)."
+      - id: keyword
+        kind: internal
+        penalty: 0.10
+        note: "BM25 keyword matching over the stored text."
+
+  vector_db_store:
+    steps:
+      - id: retry
+        kind: internal
+        penalty: 0.05
+        note: "The write is retried by the shared retry policy (P33)."
+      - id: write_ahead_queue
+        kind: internal
+        penalty: 0.05
+        note: "The write waits in the write-ahead queue and is replayed later; the result says `queued`."
+
+  report_generator:
+    steps:
+      - id: table_for_chart
+        kind: internal
+        penalty: 0.05
+        note: "A chart that cannot be drawn is rendered as a table."
+      - id: not_completed_section
+        kind: internal
+        penalty: 0.10
+        material: true
+        note: "A section with no content becomes `Not completed: <reason>` from its degradation note, never filler."
+
+  fact_checker:
+    steps:
+      - id: evidence_store_only
+        kind: internal
+        penalty: 0.10
+        note: "Verification against evidence already held when no source can be queried."
+      - id: entailment_unverified
+        kind: internal
+        penalty: 0.15
+        note: "Model entailment over passages; the verdict is capped at UNVERIFIED."
+
+  calculation_engine:
+    pure_local: true
+    justification: >-
+      A pure, deterministic function of its inputs with no network, quota or state. It cannot be
+      unavailable in the way a source is, and a "fallback" calculation would be a second
+      implementation of the same formula, which is a defect, not resilience. A validation error is
+      surfaced, not recovered.

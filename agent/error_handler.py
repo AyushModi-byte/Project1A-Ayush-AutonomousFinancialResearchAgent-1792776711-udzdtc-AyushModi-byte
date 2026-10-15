@@ -38,7 +38,7 @@ from ara.error_policy import (
 )
 from ara.ids import IdFactory
 from ara.models.base import AraModel
-from ara.models.enums import ErrorClass
+from ara.models.enums import AttemptOutcome, ErrorClass, ToolStatus
 from ara.models.evidence import ToolCallRecord, ToolResult
 from ara.models.runtime import ErrorRecord
 
@@ -323,6 +323,45 @@ class ErrorHandler:
         if disclose is Disclosure.IF_FALLBACK:
             return method.startswith(_VISIBLE_METHODS)
         return disclose not in {Disclosure.TRACE_ONLY, Disclosure.IF_GAP}
+
+    def recovered_in_call(self, tool: str, result: ToolResult) -> tuple[ErrorRecord, ...]:
+        """Return the errors a *successful* call recovered from itself (AB-2; TD-180).
+
+        A call that succeeded after failed attempts either retried its way to the answer
+        (``retry:<tool>``) or was served by a fallback step (``fallback:<served_by>``); either way
+        the failures were real and are recorded, one per tool and kind, marked recovered by the
+        method that actually produced the data. A cache hit made no attempts and records nothing.
+        """
+        if not result.succeeded:
+            return ()
+        failed = [a for a in result.attempts if a.outcome is not AttemptOutcome.SUCCESS]
+        if not failed:
+            return ()
+        method = (
+            f"fallback:{result.served_by}"
+            if result.status is ToolStatus.FALLBACK and result.served_by
+            else f"retry:{tool}"
+        )
+        groups: dict[tuple[str, str | None], list[str]] = {}
+        for attempt in failed:
+            groups.setdefault((attempt.tool, attempt.error_kind), []).append(
+                attempt.message or "the attempt failed"
+            )
+        records: list[ErrorRecord] = []
+        for (attempt_tool, kind), messages in groups.items():
+            classification = self._policy.classify_kind(
+                ErrorKind(kind) if kind else ErrorKind.UNKNOWN
+            )
+            record = self.record(
+                classification,
+                exception_type="AttemptFailure",
+                message=messages[-1],
+                component="tool_runner",
+                tool=attempt_tool,
+                attempts=len(messages),
+            )
+            records.append(self.recovered(record, method))
+        return tuple(records)
 
     def reconcile(
         self,

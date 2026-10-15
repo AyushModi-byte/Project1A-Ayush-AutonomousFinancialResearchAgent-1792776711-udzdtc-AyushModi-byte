@@ -46,8 +46,8 @@ exception in `ara.errors` declares).
 | `unknown` | permanent | – | 0 | 0 | fall through the chain | yes | 0.10 | always |
 
 The retry counts are *eligibility and bounds* (PRD §48: at most 5). The delay schedule, jitter and
-`Retry-After` handling are P33's; the per-step fallback penalties are P34's
-(`config/fallbacks.yaml`). Every number is a policy default (TD-178).
+`Retry-After` handling are P33's (`docs/retry.md`); the per-step fallback penalties and the chain walk
+are P34's (`config/fallbacks.yaml`, `docs/fallback_chains.md`). Every number is a policy default (TD-178).
 
 ## Detection
 
@@ -80,8 +80,9 @@ that never declared itself retryable is not retried on a guess.
 * `refetch`: once, then exhausted.
 * `skip_tool` / `mark_unavailable` / `fallback`: exhausted at once (`mark_unavailable` is also set).
 * **Exhausted** means: the fallback chain if it has another source, else memory, else
-  `degrade_step`. The chain is a `FallbackHook`; until P34 it is `NoFallback`, which never claims a
-  fallback exists (TD-179), so today an exhausted source goes to memory or degrades.
+  `degrade_step`. The chain is a `FallbackHook`: in production it is `ChainFallbackHook` (P34), true when
+  the tool has a variant step to try; a handler built without one uses `NoFallback`, which never
+  claims a fallback exists.
 * The penalty is charged only when the run continues with lower-quality data (fallback, flagged
   stale data, memory only, degraded); a retry in progress costs nothing.
 
@@ -95,7 +96,9 @@ error) and settles them when the step ends: `ErrorHandler.reconcile` marks an er
 when a **later** call in the same step returned usable data (same tool: `retry:<tool>`; another:
 `alternative:<tool>`) or memory answered the step (`memory`). Anything else stays unrecovered. An
 error is never marked recovered on optimism, and a record refuses `recovered=True` without a method.
-This is the interim AB-2 accounting; inside a tool, fallback-chain recovery becomes visible in P34.
+A call that *succeeds after failed attempts* is accounted separately (P34):
+`ErrorHandler.recovered_in_call` records its failures as recovered by `retry:<tool>` or, when the
+chain walker served it, `fallback:<served_by>`.
 
 **Disclosure.** The policy's disclosure column governs a *recovered* error: a retry that worked is
 trace-only, a fallback that served is disclosed. An error that was not recovered is always
@@ -109,7 +112,7 @@ disclosed, because the record model refuses an undisclosed unrecovered error (PR
 | executor breaker hook | every failure counted | only kinds with `breaker: true` (outage, timeout, unknown) |
 | `RetryPolicy` hook (`NoRetryPolicy`, TD-001) | inert | still inert; P33 reads `Classification.retries` and `retry_after_s` |
 | `CircuitBreaker` hook (TD-002) | inert | still inert; P35 reads `Classification.breaker` |
-| fallback | none | `FallbackHook` port, inert `NoFallback` (TD-179); P34 implements it |
+| fallback | none | `FallbackHook` port; `ChainFallbackHook` (P34) and `ChainWalker` execute the chain |
 | `agent/core.py` | one `ErrorRecord` per failed step | one per failed call plus the step's own, classified |
 | `graph/nodes_run.py` | `errors = (run.error,)` | `errors = run.errors + run.error` |
 | run summary | none | "Errors: n recorded, r recovered" |
@@ -123,4 +126,5 @@ policy (the classification already works on every `LLMError`).
 * A provider that returns 200 with an error body is classified by whatever exception the tool
   raises for it; the policy cannot see inside a payload.
 * Recovery accounting is per step and per call order: a success that happens to follow an unrelated
-  failure counts as its recovery. P34 replaces this with chain-level accounting (TD-180).
+  failure counts as its recovery across calls (TD-180); inside one call, retries and fallbacks are
+  accounted exactly (P34).

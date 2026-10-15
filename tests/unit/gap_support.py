@@ -30,6 +30,8 @@ def record(
     started: datetime = NOW,
     fingerprint: str = "f" * 16,
     args: dict[str, Any] | None = None,
+    material: bool = False,
+    disclosure: str | None = None,
 ) -> ToolCallRecord:
     """One logical call with the result the test needs."""
     result = (
@@ -42,6 +44,8 @@ def record(
             confidence_penalty=penalty,
             served_by=served_by,
             cache_hit=cache_hit,
+            material=material,
+            disclosure=disclosure,
         )
     )
     return ToolCallRecord(

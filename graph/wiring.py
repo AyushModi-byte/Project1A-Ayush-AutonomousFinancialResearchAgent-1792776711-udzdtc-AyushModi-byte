@@ -30,7 +30,9 @@ from agent.core import StepExecutor
 from agent.disambig_config import load_defaults, load_disambiguation_config, load_reference_facts
 from agent.disambiguation import Disambiguator
 from agent.entity_resolver import TickerTable
+from agent.error_handler import ErrorHandler
 from agent.exec_config import load_executor_config
+from agent.fallback_chains import ChainFallbackHook, ChainWalker
 from agent.fault_injection import FaultInjector, load_fault_config
 from agent.llm import build_default_clients
 from agent.llm.router import LLMRouter
@@ -44,6 +46,7 @@ from ara.cache import SqliteCache
 from ara.clock import Clock, SystemClock
 from ara.config import Settings, load_budgets_config, load_ttl_config
 from ara.errors import ConfigError
+from ara.fallbacks import load_fallbacks
 from ara.http import build_async_client, default_user_agent
 from ara.ids import IdFactory
 from ara.quota import QuotaStore
@@ -196,6 +199,9 @@ async def open_runtime(spec: WiringSpec) -> AsyncIterator[GraphRuntime]:
                 tracer=tracer,
                 clock=clock,
             )
+        # Outermost: an injected fault is a real failure to the chain, so Challenge 8 exercises it.
+        fallbacks = load_fallbacks(settings.config_dir / "fallbacks.yaml")
+        runner = ChainWalker(runner, registry, config=fallbacks, tracer=tracer, clock=clock)
 
         context = ContextManager(spec.query, clock=clock, ids=ids, session_id=spec.session_id)
         if memory.long_term is not None:
@@ -229,6 +235,7 @@ async def open_runtime(spec: WiringSpec) -> AsyncIterator[GraphRuntime]:
             tracer=tracer,
             clock=clock,
             ids=ids,
+            errors=ErrorHandler(ids, clock, fallback=ChainFallbackHook(fallbacks)),
         )
         recall = load_recall_policy(settings.config_dir, ttl)
         yield GraphRuntime(

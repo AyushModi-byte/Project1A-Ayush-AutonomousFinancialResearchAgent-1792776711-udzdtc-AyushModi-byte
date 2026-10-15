@@ -181,7 +181,10 @@ class StepExecutor:
             if st.status is None:
                 self._cap(st, iteration)
             settle(st)
-            settled = self._errors.reconcile(st.errors, st.calls, memory_answered=bool(st.subs))
+            settled = (
+                *self._errors.reconcile(st.errors, st.calls, memory_answered=bool(st.subs)),
+                *st.recovered,
+            )
             span.attrs.update(
                 {"status": str(st.status), "iterations": iteration, "observations": st.successes}
             )
@@ -330,6 +333,7 @@ class StepExecutor:
             result = failure_result(intent.tool, exc, latency_ms=0, policy=self._errors.policy)
         self._io.note_external_call(result)
         record = self._io.record(st, intent, verdict.fingerprint, result)
+        st.recovered.extend(self._errors.recovered_in_call(intent.tool, result))
         if not result.succeeded:
             st.errors.append((len(st.calls), self._errors.tool_failure(intent.tool, result)))
         text = await self._io.observe(st, record, result)

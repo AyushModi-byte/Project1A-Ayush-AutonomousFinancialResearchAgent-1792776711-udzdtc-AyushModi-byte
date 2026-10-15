@@ -58,6 +58,8 @@ class StepState:
     error: ErrorRecord | None = None
     errors: list[tuple[int, ErrorRecord]] = field(default_factory=list)
     """Failed calls, each with the number of calls made when it happened (P32)."""
+    recovered: list[ErrorRecord] = field(default_factory=list)
+    """Errors a successful call recovered from inside itself: a retry or a fallback step (P34)."""
     replan: str | None = None
     budget_exhausted: bool = False
 

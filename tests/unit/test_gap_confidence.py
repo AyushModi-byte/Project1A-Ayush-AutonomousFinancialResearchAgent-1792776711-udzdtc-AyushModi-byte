@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from ara.models.enums import StepStatus
+from ara.models.enums import StepStatus, ToolStatus
 from graph.gap_confidence import call_is_weak, evidence_by_section, low_confidence_sections
 from tests.unit.gap_support import CFG, record
 from tests.unit.plan_support import plan_of, step
@@ -29,6 +29,26 @@ def test_an_answer_from_a_different_tool_is_weak() -> None:
     why = call_is_weak(record("web_search", served_by="search_ddg"), CONF)
     assert why is not None
     assert "search_ddg" in why
+
+
+def test_a_same_tool_variant_below_the_floor_is_not_weak_but_a_material_one_is() -> None:
+    cheap = record(
+        "financial_data_api",
+        penalty=0.05,
+        served_by="financial_data_api:sec_xbrl",
+        status=ToolStatus.FALLBACK,
+    )
+    assert call_is_weak(cheap, CONF) is None
+    note = "financial_data_api failed (outage); the answer comes from the Yahoo step."
+    material = record(
+        "financial_data_api",
+        penalty=0.05,
+        served_by="financial_data_api:yahoo",
+        status=ToolStatus.FALLBACK,
+        material=True,
+        disclosure=note,
+    )
+    assert call_is_weak(material, CONF) == note
 
 
 def test_evidence_maps_to_sections_through_finished_steps_only() -> None:
