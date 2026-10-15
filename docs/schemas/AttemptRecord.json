@@ -21,7 +21,7 @@
   "$id": "https://zetheta.local/ara-1/schemas/AttemptRecord.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "One physical attempt at a tool call (Blueprint §12 ``attempt`` span, metric AB-2).\n\nArgs:\n    attempt: 1-based attempt number within the logical call.\n    tool: Tool actually invoked, which differs from the logical tool once a fallback is used.\n    outcome: What happened.\n    delay_ms: Backoff slept before this attempt.\n    jitter_ms: Jitter component of that delay (ERR-001).\n    latency_ms: How long the attempt itself took.\n    error_class: Error taxonomy value, when it failed.\n    message: Redacted failure description.",
+  "description": "One physical attempt at a tool call (Blueprint §12 ``attempt`` span, metric AB-2).\n\nArgs:\n    attempt: 1-based attempt number within the logical call.\n    tool: Tool actually invoked, which differs from the logical tool once a fallback is used.\n    outcome: What happened.\n    delay_ms: Backoff slept before this attempt.\n    jitter_ms: Jitter component of that delay (ERR-001).\n    latency_ms: How long the attempt itself took.\n    error_class: Error taxonomy value, when it failed.\n    error_kind: Finer kind from ``config/error_policy.yaml`` (P32), when it failed.\n    message: Redacted failure description.",
   "properties": {
     "attempt": {
       "maximum": 20,
@@ -47,6 +47,19 @@
       ],
       "default": null,
       "title": "Error Class"
+    },
+    "error_kind": {
+      "anyOf": [
+        {
+          "maxLength": 40,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Error Kind"
     },
     "jitter_ms": {
       "default": 0,

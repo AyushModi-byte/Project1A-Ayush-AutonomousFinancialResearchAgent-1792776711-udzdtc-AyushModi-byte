@@ -34,6 +34,8 @@ class ErrorRecord(AraModel):
     Args:
         error_id: Identity.
         error_class: Taxonomy value from PRD §46, which decides whether a retry is attempted.
+        error_kind: The finer kind from ``config/error_policy.yaml`` (one per Blueprint §9
+            row), which decides the recovery; ``None`` for a record made before P32.
         exception_type: Class name of the exception raised, e.g. ``LLMRateLimitError``.
         message: **Redacted** description. The logging filter runs over this too, but a secret
             should never reach it in the first place.
@@ -50,6 +52,7 @@ class ErrorRecord(AraModel):
 
     error_id: str = Field(min_length=2, max_length=40)
     error_class: ErrorClass
+    error_kind: str | None = Field(default=None, max_length=40)
     exception_type: str = Field(min_length=1, max_length=80)
     message: str = Field(min_length=1, max_length=1000)
     component: str = Field(min_length=1, max_length=80)

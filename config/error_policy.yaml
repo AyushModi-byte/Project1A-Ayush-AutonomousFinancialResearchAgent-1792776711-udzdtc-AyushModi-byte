@@ -1,0 +1,357 @@
+# Error detection and recovery policy (P32; PRD §46, Blueprint §9).
+#
+# One entry per *kind* of error. A kind says what class of error it is (the PRD §46 taxonomy that
+# the retry policy reads), how an attempt that hit it is recorded, whether it may be retried or
+# re-fetched and how often, the recovery the dispatcher should reach for, whether it counts toward
+# the circuit breaker, what it costs in confidence and how it is disclosed.
+#
+# The numbers are the Blueprint §9 table made executable. The retry counts are *eligibility and
+# bounds*; the delay schedule (1s x 2^n, jitter 0-500 ms) is P33's, and the fallback penalties per
+# chain step are P34's (config/fallbacks.yaml). Every number here is a policy default (TD-178).
+#
+# Fields
+#   error_class   PRD §46 class: transient | quota | permanent | quality | reasoning
+#   outcome       how an attempt is recorded (AttemptOutcome)
+#   retries       how many times the identical request may be retried (0 = never)
+#   refetches     how many times the request may be re-issued because the *response* was unusable
+#   action        the primary recovery (RecoveryAction)
+#   breaker       whether a failure of this kind counts toward opening the circuit (ERR-003)
+#   unavailable   whether the tool should be marked unavailable for the rest of the run
+#   penalty       confidence deducted when the run continues past it (stale uses penalty..penalty_max)
+#   disclose      always | if_fallback | if_gap | trace_only | data_limitations | cross_source |
+#                 verification_notes
+#   row           the Blueprint §9 row this kind implements, or null for an extension
+
+version: 1
+
+kinds:
+  timeout:
+    row: "Timeout"
+    error_class: transient
+    outcome: timeout
+    retries: 5
+    refetches: 0
+    action: retry
+    breaker: true
+    unavailable: false
+    penalty: 0.05
+    disclose: if_fallback
+
+  rate_limited:
+    row: "Rate limit 429"
+    error_class: transient
+    outcome: rate_limited
+    retries: 5
+    refetches: 0
+    action: wait_retry
+    breaker: false
+    unavailable: false
+    penalty: 0.05
+    disclose: if_fallback
+
+  quota_exhausted:
+    row: null
+    error_class: quota
+    outcome: budget_exhausted
+    retries: 0
+    refetches: 0
+    action: skip_tool
+    breaker: false
+    unavailable: false
+    penalty: 0.05
+    disclose: if_fallback
+
+  outage:
+    row: "API outage 5xx"
+    error_class: transient
+    outcome: server_error
+    retries: 5
+    refetches: 0
+    action: retry
+    breaker: true
+    unavailable: false
+    penalty: 0.10
+    disclose: always
+
+  circuit_open:
+    row: null
+    error_class: transient
+    outcome: circuit_open
+    retries: 0
+    refetches: 0
+    action: skip_tool
+    breaker: false
+    unavailable: false
+    penalty: 0.05
+    disclose: if_fallback
+
+  auth:
+    row: "Auth 401/403"
+    error_class: permanent
+    outcome: auth_error
+    retries: 0
+    refetches: 0
+    action: mark_unavailable
+    breaker: false
+    unavailable: true
+    penalty: 0.10
+    disclose: always
+
+  malformed:
+    row: "Malformed response"
+    error_class: permanent
+    outcome: malformed
+    retries: 0
+    refetches: 1
+    action: refetch
+    breaker: false
+    unavailable: false
+    penalty: 0.15
+    disclose: always
+
+  stale:
+    row: "Stale data"
+    error_class: quality
+    outcome: data_quality
+    retries: 0
+    refetches: 0
+    action: use_flagged
+    breaker: false
+    unavailable: false
+    penalty: 0.10
+    penalty_max: 0.30
+    disclose: always
+
+  missing:
+    row: "Missing data"
+    error_class: quality
+    outcome: data_quality
+    retries: 0
+    refetches: 0
+    action: gap
+    breaker: false
+    unavailable: false
+    penalty: 0.0
+    disclose: data_limitations
+
+  contradictory:
+    row: "Contradictory data"
+    error_class: quality
+    outcome: data_quality
+    retries: 0
+    refetches: 0
+    action: resolve
+    breaker: false
+    unavailable: false
+    penalty: 0.0
+    disclose: cross_source
+
+  hallucination:
+    row: "Hallucination"
+    error_class: reasoning
+    outcome: data_quality
+    retries: 0
+    refetches: 0
+    action: remove_claim
+    breaker: false
+    unavailable: false
+    penalty: 0.0
+    disclose: verification_notes
+
+  circular:
+    row: "Circular reasoning"
+    error_class: reasoning
+    outcome: data_quality
+    retries: 0
+    refetches: 0
+    action: replan
+    breaker: false
+    unavailable: false
+    penalty: 0.0
+    disclose: trace_only
+
+  premature_termination:
+    row: "Premature termination"
+    error_class: reasoning
+    outcome: data_quality
+    retries: 0
+    refetches: 0
+    action: continue_or_disclose
+    breaker: false
+    unavailable: false
+    penalty: 0.0
+    disclose: if_gap
+
+  total_failure:
+    row: "Tool failure total"
+    error_class: permanent
+    outcome: server_error
+    retries: 0
+    refetches: 0
+    action: degrade_step
+    breaker: false
+    unavailable: false
+    penalty: 0.30
+    disclose: always
+
+  # ---- extensions: kinds the code already raises that the Blueprint table does not name
+  budget_exhausted:
+    row: null
+    error_class: quota
+    outcome: budget_exhausted
+    retries: 0
+    refetches: 0
+    action: stop_run
+    breaker: false
+    unavailable: false
+    penalty: 0.0
+    disclose: always
+
+  bad_request:
+    row: null
+    error_class: permanent
+    outcome: malformed
+    retries: 0
+    refetches: 0
+    action: fallback
+    breaker: false
+    unavailable: false
+    penalty: 0.05
+    disclose: always
+
+  configuration:
+    row: null
+    error_class: permanent
+    outcome: auth_error
+    retries: 0
+    refetches: 0
+    action: mark_unavailable
+    breaker: false
+    unavailable: true
+    penalty: 0.10
+    disclose: always
+
+  storage_failure:
+    row: null
+    error_class: transient
+    outcome: server_error
+    retries: 1
+    refetches: 0
+    action: ignore
+    breaker: false
+    unavailable: false
+    penalty: 0.0
+    disclose: trace_only
+
+  planning_failure:
+    row: null
+    error_class: reasoning
+    outcome: data_quality
+    retries: 0
+    refetches: 0
+    action: replan
+    breaker: false
+    unavailable: false
+    penalty: 0.0
+    disclose: trace_only
+
+  verification_failed:
+    row: null
+    error_class: quality
+    outcome: data_quality
+    retries: 0
+    refetches: 0
+    action: continue_or_disclose
+    breaker: false
+    unavailable: false
+    penalty: 0.0
+    disclose: verification_notes
+
+  # The safe default for anything not listed: never retried (an exception that never declared
+  # itself retryable must not be retried on a guess), always disclosed, falls through to the chain.
+  unknown:
+    row: null
+    error_class: permanent
+    outcome: server_error
+    retries: 0
+    refetches: 0
+    action: fallback
+    breaker: true
+    unavailable: false
+    penalty: 0.10
+    disclose: always
+
+# HTTP status -> kind. A response status refines an exception that only says "the call failed".
+statuses:
+  - {codes: [408, 504], kind: timeout}
+  - {codes: [429], kind: rate_limited}
+  - {codes: [401, 403], kind: auth}
+  - {codes: [404, 410], kind: missing}
+  - {codes: [400, 405, 409, 413, 414, 415, 422], kind: bad_request}
+  - {range: [500, 503], kind: outage}
+  - {range: [505, 599], kind: outage}
+
+# Exception type -> kind. Tested in order; the first isinstance match wins, so a subclass must
+# precede its base. `refine` lets a status code on the exception override a generic rule.
+# Names resolve against ara.errors, the standard library, httpx, pydantic and json.
+exceptions:
+  - {type: CircuitOpenError, kind: circuit_open}
+  - {type: ToolTimeoutError, kind: timeout}
+  - {type: LLMTimeoutError, kind: timeout}
+  - {type: TimeoutError, kind: timeout}
+  - {type: httpx.TimeoutException, kind: timeout}
+  - {type: ToolRateLimitError, kind: rate_limited}
+  - {type: LLMRateLimitError, kind: rate_limited}
+  - {type: QuotaExhaustedError, kind: quota_exhausted}
+  - {type: BudgetExhaustedError, kind: budget_exhausted}
+  - {type: ToolUnavailableError, kind: outage}
+  - {type: LLMUnavailableError, kind: outage}
+  - {type: httpx.TransportError, kind: outage}
+  - {type: ConnectionError, kind: outage}
+  - {type: ToolAuthError, kind: auth}
+  - {type: LLMAuthError, kind: auth}
+  - {type: EmbedderMismatchError, kind: configuration}
+  - {type: ConfigError, kind: configuration}
+  - {type: SchemaValidationError, kind: malformed}
+  - {type: LLMResponseError, kind: malformed}
+  - {type: pydantic.ValidationError, kind: malformed}
+  - {type: json.JSONDecodeError, kind: malformed}
+  - {type: StaleDataError, kind: stale}
+  - {type: EntityNotFoundError, kind: missing}
+  - {type: FilingNotFoundError, kind: missing}
+  - {type: CalcError, kind: missing}
+  - {type: EvaluationError, kind: missing}
+  - {type: DataQualityError, kind: missing}
+  - {type: SynthesisError, kind: contradictory}
+  - {type: UngroundedClaimError, kind: hallucination}
+  - {type: VerificationError, kind: verification_failed}
+  - {type: CircularReasoningError, kind: circular}
+  - {type: PrematureTerminationError, kind: premature_termination}
+  - {type: PlanningError, kind: planning_failure}
+  - {type: CacheError, kind: storage_failure}
+  - {type: MemoryStoreError, kind: storage_failure}
+  - {type: InvalidRequestError, kind: bad_request}
+  - {type: ToolNotFoundError, kind: bad_request}
+  - {type: ContextError, kind: bad_request}
+  - {type: GraphStateError, kind: bad_request}
+  - {type: httpx.HTTPStatusError, kind: unknown, refine: true}
+  - {type: ToolExecutionError, kind: outage, refine: true}
+  - {type: LLMError, kind: unknown, refine: true}
+  - {type: ToolError, kind: unknown, refine: true}
+  - {type: AraError, kind: unknown, refine: true}
+
+# Names the step executor records for failures that are not exceptions. The class the executor
+# gives with the name is authoritative; a label whose kind has another class is ignored.
+labels:
+  PrematureTermination: premature_termination
+  StepAbandoned: missing
+  IterationCap: missing
+
+# An AraError whose type is in no row above is classified by the class it declares. Every class
+# must be covered, so a new exception type is handled safely before anyone remembers to list it.
+class_defaults:
+  transient: outage
+  quota: quota_exhausted
+  permanent: unknown
+  quality: missing
+  reasoning: planning_failure

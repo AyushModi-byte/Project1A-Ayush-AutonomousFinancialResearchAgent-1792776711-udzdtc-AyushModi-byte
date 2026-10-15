@@ -25,6 +25,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 
+from agent.error_handler import ErrorHandler
 from agent.exec_config import ExecutorConfig
 from agent.exec_io import CallIO
 from agent.exec_models import (
@@ -75,6 +76,7 @@ class StepExecutor:
         tracer: Emits ``step`` / ``thought`` / ``guard`` / ``memory_read`` / ``evidence`` spans.
         clock: Injected time source.
         ids: Injected id factory (call, error and evidence ids).
+        errors: Classifies failures and builds the error records AB-2 counts (P32).
     """
 
     def __init__(
@@ -91,6 +93,7 @@ class StepExecutor:
         tracer: Tracer | None = None,
         clock: Clock | None = None,
         ids: IdFactory | None = None,
+        errors: ErrorHandler | None = None,
     ) -> None:
         self._llm = llm
         self._runner = runner
@@ -100,6 +103,7 @@ class StepExecutor:
         self._context = context
         self._clock = clock or SystemClock()
         self._ids = ids or IdFactory()
+        self._errors = errors or ErrorHandler(self._ids, self._clock)
         self._trace = Trace(tracer)
         self._guard = CallGuard(config.guards.duplicate_replan_after)
         self._budget_guard = BudgetGuard(budget, self._clock)
@@ -177,12 +181,13 @@ class StepExecutor:
             if st.status is None:
                 self._cap(st, iteration)
             settle(st)
+            settled = self._errors.reconcile(st.errors, st.calls, memory_answered=bool(st.subs))
             span.attrs.update(
                 {"status": str(st.status), "iterations": iteration, "observations": st.successes}
             )
         if self._context is not None and st.status is not None:
             self._context.mark_step(step.step_id, st.status)
-        return to_run(st, iteration)
+        return to_run(st, iteration, settled)
 
     # ------------------------------------------------------------------ model turn
     def _system(self) -> str:
@@ -194,7 +199,7 @@ class StepExecutor:
     def _fail(
         self, st: StepState, exc: str, msg: str, cls: ErrorClass, partial: bool = False
     ) -> None:
-        fail_step(st, self._ids, self._clock, exc, msg, cls, partial=partial)
+        fail_step(st, self._errors, exc, msg, cls, partial=partial)
 
     async def _turn(self, st: StepState, iteration: int) -> ParsedTurn | None:
         """Ask for a turn; repair a malformed or invalid one once; fail the step if still bad."""
@@ -322,9 +327,11 @@ class StepExecutor:
             self._budget_stop(st, exc.message[:300], iteration)
             return verdict.fingerprint, memory
         except AraError as exc:
-            result = failure_result(intent.tool, exc, latency_ms=0)
+            result = failure_result(intent.tool, exc, latency_ms=0, policy=self._errors.policy)
         self._io.note_external_call(result)
         record = self._io.record(st, intent, verdict.fingerprint, result)
+        if not result.succeeded:
+            st.errors.append((len(st.calls), self._errors.tool_failure(intent.tool, result)))
         text = await self._io.observe(st, record, result)
         self._guard.record(intent.tool, intent.args, record.call_id, text)
         if result.succeeded:

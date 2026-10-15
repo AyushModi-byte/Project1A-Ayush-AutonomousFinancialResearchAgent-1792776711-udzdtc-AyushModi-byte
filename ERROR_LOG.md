@@ -390,3 +390,17 @@ P31 implements PRD §43, §45, §55 and Blueprint §10; the claims it relied on 
 * **Single-source numeric (ERROR_LOG R5):** the source's "at least one independent source" (A4.3) and "at least 2" (A7.1) disagree; ARA-1 keeps the stricter, counted in origins, not records (ADR-108).
 * **Finding in our own code, found by the real-data run:** the scale-slip repair first wrote "$61,858.0 million" for "$61.9 million" (it kept the wrong scale word and re-expressed the digits). Planting the mutation on 30 real claims found it (1/30 repaired); the repair now keeps the digits when they already equal the evidence at another scale and changes only the scale word (30/30).
 * **Finding in our own tests:** the disclaimer exemption in the policy check was not exercised: the control sentence matched no recommendation pattern, so removing the exemption changed nothing. The mutation check found it; the control now names a pattern the exemption must stop.
+
+## P32 verification note (error handling framework)
+
+P32 implements PRD §46 and Blueprint §9; the Blueprint table was read row by row and a test parses it, so a row cannot be dropped or renamed unnoticed. No new error in the source text was found.
+
+* **The prompt's eight classes versus the PRD's five.** The prompt lists transient, quota, permanent-auth, malformed, stale, missing, contradictory and reasoning; PRD §46 and `ErrorClass` have five (transient, quota, permanent, quality, reasoning). The eight are recovery distinctions, not retry distinctions, so they are a finer `ErrorKind` (one per Blueprint row) and `ErrorClass` is unchanged (ADR-112).
+* **Blueprint §9 "Rate limit 429: transient/quota".** One row, two kinds: a 429 is `rate_limited` (wait, retry) and a spent allowance is `quota_exhausted` (skip, no retry); the row's own text says so ("quota exhausted -> skip"), and collapsing them would make the governor wait out a window that will not move.
+* **Blueprint §9 "Malformed response: permanent-ish; one re-fetch".** Classed permanent (the PRD §47 retry policy never retries it) with a separate `refetches: 1`; a re-fetch is a new request after an unusable response, not a retry of the same one.
+* **Findings in our own code, found by making the executor ask the table:**
+  * the executor recorded a builtin `TimeoutError` with outcome `timeout` but class `permanent`, which could never be retried (P05 noted and worked around it by wrapping); the table now classes it transient;
+  * a `CalcError` (the data cannot be used) was recorded as a `server_error` attempt; it is now `data_quality`, which is what the AB metrics assumed;
+  * the breaker hook was told of **every** failure, so an auth or malformed-response failure, which says nothing about whether the provider is up, would have counted toward opening the circuit once P35 made it real; only timeout, outage and unknown count now;
+  * only a failed *step* produced an `ErrorRecord`; a tool call that failed and was answered by another tool never reached AB-2. Every failed call is a record now, and recovery needs a later success and a named method (ADR-113).
+* **Finding in our own table:** the loader's overlap check caught status 504 listed under both timeout and the 5xx range on the first run; 504 is a gateway timeout and is a timeout.

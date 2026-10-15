@@ -143,7 +143,10 @@ def render_summary(state: GraphState, *, absent_tools: tuple[str, ...] = ()) -> 
             f"degraded: {budgets.degraded}."
         )
     appendix = state.get("verification_appendix")
+    failures = tuple(state.get("errors", ()))
     lines += [
+        f"- Errors: {len(failures)} recorded, {sum(e.recovered for e in failures)} recovered "
+        f"(by retry, an alternative source or memory); the rest are disclosed.",
         f"- Verification status: {state.get('verification_status', 'not_run')}",
         *(
             [

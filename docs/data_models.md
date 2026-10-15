@@ -149,6 +149,7 @@ One physical attempt at a tool call (Blueprint §12 ``attempt`` span, metric AB-
 | `jitter_ms` | `int` | no | >= 0 |
 | `latency_ms` | `int` | no | >= 0 |
 | `error_class` | `str | None` | no | max len 32 |
+| `error_kind` | `str | None` | no | max len 40 |
 | `message` | `str | None` | no | max len 500 |
 
 ### RawDocRef
@@ -853,6 +854,7 @@ One classified error and its recovery (Blueprint §9, metric AB-2).
 |---|---|---|---|
 | `error_id` | `str` | yes | min len 2; max len 40 |
 | `error_class` | `ErrorClass` | yes | - |
+| `error_kind` | `str | None` | no | max len 40 |
 | `exception_type` | `str` | yes | min len 1; max len 80 |
 | `message` | `str` | yes | min len 1; max len 1000 |
 | `component` | `str` | yes | min len 1; max len 80 |

@@ -163,6 +163,7 @@ class AttemptRecord(AraModel):
         jitter_ms: Jitter component of that delay (ERR-001).
         latency_ms: How long the attempt itself took.
         error_class: Error taxonomy value, when it failed.
+        error_kind: Finer kind from ``config/error_policy.yaml`` (P32), when it failed.
         message: Redacted failure description.
     """
 
@@ -173,6 +174,7 @@ class AttemptRecord(AraModel):
     jitter_ms: int = Field(default=0, ge=0)
     latency_ms: int = Field(default=0, ge=0)
     error_class: str | None = Field(default=None, max_length=32)
+    error_kind: str | None = Field(default=None, max_length=40)
     message: str | None = Field(default=None, max_length=500)
 
     @model_validator(mode="after")

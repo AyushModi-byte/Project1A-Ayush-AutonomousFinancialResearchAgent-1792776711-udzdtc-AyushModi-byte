@@ -349,3 +349,16 @@ refer to `docs/ERROR_AUDIT_LEDGER.md`.
 | VER-011 | Deterministic first: a model is consulted last, quote-verified, and never lifts a failed check | verification/support.py | test_verification_pipeline.py (8) | DONE | ADR-106 |
 | VER-012 | Correction loop bounded at 2; unresolved failures removed; appendix data; graph nodes replace the placeholders | verification/{pipeline,correct}.py, graph/{nodes_verify,state,runtime,nodes}.py | test_verification_nodes.py (9), test_verification_pipeline.py | DONE | ADR-106; TD-135 closed |
 | VER-013 | Seeded-error acceptance: 100 % per class, controls untouched, on constructed and on real recorded claims | tests/unit/verify_seeded_cases.py, tests/component/test_verification_real.py | test_verification_seeded.py (40), test_verification_real.py (9) | DONE | per-class rates in PROJECT_PROGRESS.md |
+
+## Error handling detail (P32)
+
+| ID | Requirement | Files | Tests | Status | Notes |
+|---|---|---|---|---|---|
+| EHF-001 | One classifier maps exceptions, HTTP statuses, validation failures and agent signals to an `ErrorKind` and `ErrorClass` | ara/error_policy.py, config/error_policy.yaml | test_error_policy.py (exhaustive: every `ara.errors` type, every status 100-599, foreign exceptions) | DONE | ADR-111, ADR-112 |
+| EHF-002 | Detection rules are a validated table: status to class, retry eligibility, confidence penalty | config/error_policy.yaml, ara/error_policy.py (`ErrorPolicyConfig`) | test_error_policy.py (11 bad-config cases refused at load) | DONE | TD-178 |
+| EHF-003 | Every row of the Blueprint §9 matrix has a classification test, and the matrix itself is parsed | ARCHITECTURE_BLUEPRINT.md §9, config/error_policy.yaml (`row`) | test_error_policy.py (12 row cases, row-coverage check) | DONE | |
+| EHF-004 | Unknown errors default to the safe classification (permanent, never retried, disclosed, falls through) | ara/error_policy.py | test_error_policy.py (unknown exceptions, unlisted `AraError`, status outside the table) | DONE | |
+| EHF-005 | Recovery dispatch: retry / wait / re-fetch / chain / memory / degrade, bounded and time-aware | agent/error_handler.py | test_error_handler.py (every kind x situation) | DONE | TD-179 |
+| EHF-006 | `ErrorRecord` creation with a recovered flag that needs a later success and a method (feeds AB-2) | agent/error_handler.py, agent/core.py, agent/exec_state.py, ara/models/runtime.py | test_error_handler.py (completeness, reconcile), test_error_integration.py | DONE | ADR-113; TD-180 |
+| EHF-007 | The tool pipeline asks the table: attempt outcome and kind, breaker counting, span attributes | tools/executor.py, ara/models/evidence.py | test_error_integration.py, test_tool_executor.py | DONE | retry (TD-001) and breaker (TD-002) hooks stay inert until P33 and P35 |
+| EHF-008 | Errors reach the state and the run summary | graph/nodes_run.py, graph/summary.py | test_error_integration.py | DONE | |

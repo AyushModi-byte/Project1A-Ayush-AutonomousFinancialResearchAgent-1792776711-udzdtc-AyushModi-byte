@@ -1489,5 +1489,38 @@ Record every important decision here. Do not change an accepted decision without
 - **Date:** 2026-10-15
 - **Status:** Accepted
 
+## ADR-111 - The classification table lives in `ara`, the dispatcher in `agent`, and the table is data
+
+- **Context:** The prompt puts the classifier in `agent/error_handler.py` and wants the detection rules in `config/error_policy.yaml`. The tool executor (`tools`) must consult the same table when it records an attempt, and Blueprint §13 forbids `tools` from importing `agent`. Before P32 the executor held its own exception-to-outcome type table.
+- **Options considered:** (a) classify in `agent` and have the executor take a callback; (b) keep two tables (one in the executor, one in `agent`); (c) put the table loader and classifier in `ara/error_policy.py` (the bottom layer, like `ara/resilience.py`, ADR-020) and keep what *acts* on a classification (dispatch, records, AB-2 reconciliation) in `agent/error_handler.py`.
+- **Selected option:** (c). `ara.error_policy.ErrorPolicy.classify*` returns a `Classification`; `agent.error_handler.ErrorHandler` decides the recovery and builds `ErrorRecord`s.
+- **Reason:** (a) makes the executor depend on a callback nobody can inspect; (b) is exactly the drift the prompt exists to end. With (c) one table answers "what is this failure" for the executor, the step executor, the LLM layer (P33) and the breaker (P35), and the file the prompt asks for is the single source.
+- **Trade-offs:** the module the prompt names (`agent/error_handler.py`) holds the dispatcher, not the table.
+- **Consequences:** `ToolExecutor` and `failure_result` take an optional `ErrorPolicy` (the shipped one by default); the executor's `_OUTCOME_BY_ERROR` and `_classify` are gone; a test requires the policy's class to equal the class every exception in `ara.errors` declares.
+- **Date:** 2026-10-16
+- **Status:** Accepted
+
+## ADR-112 - `ErrorKind` is finer than `ErrorClass`; `ErrorClass` is not extended
+
+- **Context:** The prompt lists eight classes (transient, quota, permanent-auth, malformed, stale, missing, contradictory, reasoning). `ErrorClass` has five values (PRD §46) and is read by `AraError.transient`, the retry policy, `ErrorRecord`, `AttemptRecord` and the JSON schemas.
+- **Options considered:** (a) grow `ErrorClass` to eight values; (b) leave it and add a finer `ErrorKind`, one per Blueprint §9 row, each belonging to exactly one class.
+- **Selected option:** (b). The PRD's five classes decide *whether a retry may happen*; the kind decides *which recovery*. 21 kinds: the 12 Blueprint rows (rate limit and quota are one row with two kinds) plus the extensions the code already raises.
+- **Reason:** (a) would change a model every earlier prompt depends on for a distinction (auth versus malformed versus stale) that is a recovery question, not a retry question; the Blueprint matrix is organised by recovery.
+- **Trade-offs:** two vocabularies; the loader refuses a kind whose class contradicts `class_defaults` and a retried non-transient kind, and a test checks every exception.
+- **Consequences:** `ErrorRecord.error_kind` and `AttemptRecord.error_kind` are additive and optional (schemas regenerated).
+- **Date:** 2026-10-16
+- **Status:** Accepted
+
+## ADR-113 - A failed tool call is an error record; "recovered" needs a later success and a named method
+
+- **Context:** AB-2 is recovered errors over total errors (Phase 5 target >= 90 %). Before P32 only a failed *step* produced an `ErrorRecord`, so a tool call that failed and was answered by another tool was invisible to the metric, and nothing marked an error recovered.
+- **Options considered:** (a) record only terminal failures; (b) record every failed call and mark it recovered when the call is retried, or any later call in the step succeeds; (c) (b), with the method named and memory counted, settled once at the end of the step.
+- **Selected option:** (c). A later success of the same tool is `retry:<tool>`, of another `alternative:<tool>`, memory answering is `memory`; otherwise the error stays unrecovered. The record model already refuses `recovered` without a method and an undisclosed unrecovered error.
+- **Reason:** counting only terminal failures would make AB-2 trivially high; counting recovery on optimism would too. The honest definition is mechanical and visible per record.
+- **Trade-offs:** coarse: a success that follows an unrelated failure counts as its recovery. Chain-level accounting (retry inside the tool, fallback served) arrives with P33-P34 (TD-180).
+- **Consequences:** `StepRun.errors`; the executor node emits every call error plus the step error; the run summary prints "Errors: n recorded, r recovered".
+- **Date:** 2026-10-16
+- **Status:** Accepted
+
 ## ADR template
 ADR ID · Decision · Context · Options considered · Selected option · Reason · Trade-offs · Consequences · Date · Status

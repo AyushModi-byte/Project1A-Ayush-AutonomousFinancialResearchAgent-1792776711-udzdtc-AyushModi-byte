@@ -42,28 +42,21 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import Mapping
-from typing import Any, Final, Protocol, runtime_checkable
+from typing import Any, Protocol, runtime_checkable
 
 from pydantic import BaseModel
 
 from ara.budget import BudgetGovernor, TaskBudget
 from ara.cache import CacheEntry, SqliteCache, cache_key
 from ara.clock import Clock, SystemClock
+from ara.error_policy import ErrorKind, ErrorPolicy, default_error_policy
 from ara.errors import (
     AraError,
-    BudgetExhaustedError,
     CacheError,
     CircuitOpenError,
-    DataQualityError,
-    EntityNotFoundError,
-    FilingNotFoundError,
     QuotaExhaustedError,
     SchemaValidationError,
-    StaleDataError,
-    ToolAuthError,
-    ToolRateLimitError,
     ToolTimeoutError,
-    ToolUnavailableError,
 )
 from ara.models.enums import AttemptOutcome, SpanKind, ToolStatus
 from ara.models.evidence import AttemptRecord, ToolResult
@@ -74,25 +67,6 @@ from tools.base import BaseTool, ToolSpec
 from tools.tool_registry import ToolRegistry
 
 __all__ = ["ToolExecutor", "ToolRunner", "failure_result"]
-
-#: Attempt outcome per exception type. Keyed on the type, never on a string match against the
-#: message, so a provider rewording its 429 body cannot silently reclassify a rate limit as a
-#: server error. Order matters: the first match wins, so subclasses precede their bases.
-_OUTCOME_BY_ERROR: Final[tuple[tuple[type[BaseException], AttemptOutcome], ...]] = (
-    (ToolTimeoutError, AttemptOutcome.TIMEOUT),
-    (TimeoutError, AttemptOutcome.TIMEOUT),
-    (ToolRateLimitError, AttemptOutcome.RATE_LIMITED),
-    (ToolAuthError, AttemptOutcome.AUTH_ERROR),
-    (ToolUnavailableError, AttemptOutcome.SERVER_ERROR),
-    (CircuitOpenError, AttemptOutcome.CIRCUIT_OPEN),
-    (QuotaExhaustedError, AttemptOutcome.BUDGET_EXHAUSTED),
-    (BudgetExhaustedError, AttemptOutcome.BUDGET_EXHAUSTED),
-    (SchemaValidationError, AttemptOutcome.MALFORMED),
-    (StaleDataError, AttemptOutcome.DATA_QUALITY),
-    (DataQualityError, AttemptOutcome.DATA_QUALITY),
-    (EntityNotFoundError, AttemptOutcome.DATA_QUALITY),
-    (FilingNotFoundError, AttemptOutcome.DATA_QUALITY),
-)
 
 
 class ToolExecutor:
@@ -107,6 +81,9 @@ class ToolExecutor:
         limiter: Per-provider token buckets. ``None`` means unpaced.
         tracer: Emits the ``tool_call`` span. ``None`` disables tracing.
         task_budget: The run's logical-call, attempt and deadline allowance (ADR-007).
+        errors: The error policy (``config/error_policy.yaml``): decides each failure's kind,
+            attempt outcome and whether it counts toward the breaker. The shipped policy by
+            default.
         retry: Retry policy hook (ERR-001). Inert by default (TD-001).
         breaker: Circuit-breaker hook (ERR-003). Inert by default (TD-002).
         clock: Injected time source.
@@ -119,6 +96,7 @@ class ToolExecutor:
         "_breaker",
         "_cache",
         "_clock",
+        "_errors",
         "_governor",
         "_limiter",
         "_registry",
@@ -138,6 +116,7 @@ class ToolExecutor:
         limiter: ProviderRateLimiter | None = None,
         tracer: Tracer | None = None,
         task_budget: TaskBudget | None = None,
+        errors: ErrorPolicy | None = None,
         retry: RetryPolicy | None = None,
         breaker: CircuitBreaker | None = None,
         clock: Clock | None = None,
@@ -150,6 +129,7 @@ class ToolExecutor:
         self._limiter = limiter
         self._tracer = tracer
         self._task_budget = task_budget
+        self._errors: ErrorPolicy = errors or default_error_policy()
         self._retry: RetryPolicy = retry or NoRetryPolicy()
         self._breaker: CircuitBreaker = breaker or AlwaysClosedBreaker()
         self._clock = clock or SystemClock()
@@ -217,7 +197,16 @@ class ToolExecutor:
                     "latency_ms": result.latency_ms,
                 }
             )
+            self._annotate_failure(span, result)
             return result
+
+    def _annotate_failure(self, span: Span, result: ToolResult) -> None:
+        """Put the failure's kind and the recovery policy names for it on the span."""
+        last = result.attempts[-1] if result.attempts else None
+        if result.succeeded or last is None or last.error_kind is None:
+            return
+        verdict = self._errors.classify_kind(ErrorKind(last.error_kind))
+        span.attrs.update({"error_kind": verdict.kind.value, "recovery": verdict.action.value})
 
     # ------------------------------------------------------------------ pipeline
     async def _pipeline(
@@ -271,7 +260,8 @@ class ToolExecutor:
         try:
             result = await self._invoke(name, tool, validated, spec)
         except (TimeoutError, AraError) as exc:
-            self._breaker.record_failure(name)
+            if self._errors.classify(exc).breaker:
+                self._breaker.record_failure(name)
             self._consume(spec)
             stale = self._stale_fallback(name, key, started)
             if stale is not None:
@@ -463,7 +453,13 @@ class ToolExecutor:
         self, name: str, exc: BaseException, started: float, *, delay_ms: int = 0
     ) -> ToolResult:
         """Build an error result with a redacted message and a classified attempt record."""
-        return failure_result(name, exc, latency_ms=self._elapsed_ms(started), delay_ms=delay_ms)
+        return failure_result(
+            name,
+            exc,
+            latency_ms=self._elapsed_ms(started),
+            delay_ms=delay_ms,
+            policy=self._errors,
+        )
 
     def _elapsed_ms(self, started: float) -> int:
         """Return milliseconds elapsed since ``started`` on the monotonic clock."""
@@ -499,6 +495,7 @@ def failure_result(
     latency_ms: int,
     delay_ms: int = 0,
     attempt: int = 1,
+    policy: ErrorPolicy | None = None,
 ) -> ToolResult:
     """Build an error :class:`ToolResult` from ``exc``, with a classified attempt record.
 
@@ -516,9 +513,10 @@ def failure_result(
         latency_ms: Wall time already spent.
         delay_ms: Backoff or pacing delay that preceded the attempt.
         attempt: 1-based attempt number.
+        policy: The error policy; the shipped one by default.
     """
+    verdict = (policy or default_error_policy()).classify(exc)
     message = exc.message if isinstance(exc, AraError) else str(exc)
-    error_class = exc.error_class.value if isinstance(exc, AraError) else "permanent"
     return ToolResult(
         tool=tool,
         status=ToolStatus.ERROR,
@@ -528,22 +526,15 @@ def failure_result(
             AttemptRecord(
                 attempt=attempt,
                 tool=tool,
-                outcome=_classify(exc),
+                outcome=verdict.outcome,
                 delay_ms=delay_ms,
                 latency_ms=latency_ms,
-                error_class=error_class,
+                error_class=verdict.error_class.value,
+                error_kind=verdict.kind.value,
                 message=message[:500],
             ),
         ),
     )
-
-
-def _classify(exc: BaseException) -> AttemptOutcome:
-    """Map an exception onto an attempt outcome by type, never by message text."""
-    for error_type, outcome in _OUTCOME_BY_ERROR:
-        if isinstance(exc, error_type):
-            return outcome
-    return AttemptOutcome.SERVER_ERROR
 
 
 def _ms(seconds: float) -> int:

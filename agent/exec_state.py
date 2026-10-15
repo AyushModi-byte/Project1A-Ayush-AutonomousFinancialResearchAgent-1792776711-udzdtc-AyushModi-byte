@@ -12,6 +12,7 @@ from dataclasses import dataclass, field
 from types import SimpleNamespace
 from typing import Any
 
+from agent.error_handler import ErrorHandler
 from agent.exec_models import (
     ExecEvent,
     ExecEventKind,
@@ -20,8 +21,6 @@ from agent.exec_models import (
     ThoughtRecord,
 )
 from agent.guards import FinishGuard
-from ara.clock import Clock
-from ara.ids import IdFactory
 from ara.models.enums import ErrorClass, SpanKind, StepStatus
 from ara.models.evidence import ToolCallRecord
 from ara.models.planning import PlanStep
@@ -57,6 +56,8 @@ class StepState:
     status: StepStatus | None = None
     summary: str | None = None
     error: ErrorRecord | None = None
+    errors: list[tuple[int, ErrorRecord]] = field(default_factory=list)
+    """Failed calls, each with the number of calls made when it happened (P32)."""
     replan: str | None = None
     budget_exhausted: bool = False
 
@@ -70,8 +71,7 @@ def add_event(
 
 def fail_step(
     st: StepState,
-    ids: IdFactory,
-    clock: Clock,
+    handler: ErrorHandler,
     exc_type: str,
     message: str,
     error_class: ErrorClass,
@@ -88,15 +88,7 @@ def fail_step(
         st.status = StepStatus.DONE
         return
     st.status = StepStatus.FAILED
-    st.error = ErrorRecord(
-        error_id=ids.error_id(),
-        error_class=error_class,
-        exception_type=exc_type,
-        message=message[:1000] or "the step failed",
-        component="executor",
-        occurred_at=clock.now(),
-        disclosed=True,
-    )
+    st.error = handler.step_failure(exc_type, message or "the step failed", error_class)
 
 
 def settle(st: StepState) -> None:
@@ -105,7 +97,7 @@ def settle(st: StepState) -> None:
         st.status = StepStatus.SATISFIED_BY_MEMORY
 
 
-def to_run(st: StepState, iterations: int) -> StepRun:
+def to_run(st: StepState, iterations: int, errors: tuple[ErrorRecord, ...] = ()) -> StepRun:
     """Freeze the accumulators into a :class:`StepRun`."""
     return StepRun(
         step_id=st.step.step_id,
@@ -119,6 +111,7 @@ def to_run(st: StepState, iterations: int) -> StepRun:
         observations=st.successes,
         summary=st.summary,
         error=st.error,
+        errors=errors,
         replan_requested=st.replan is not None,
         replan_reason=st.replan,
         budget_exhausted=st.budget_exhausted,

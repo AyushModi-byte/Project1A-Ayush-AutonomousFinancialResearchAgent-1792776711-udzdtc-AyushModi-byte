@@ -63,7 +63,7 @@ def executor(rt: GraphRuntime) -> NodeFn:
             "step_status": {step_id: run.status},
             "step_runs": {step_id: run},
             "tool_calls": run.calls,
-            "errors": (run.error,) if run.error else (),
+            "errors": (*run.errors, *((run.error,) if run.error else ())),
             "call_fingerprints": frozenset(c.args_fingerprint for c in run.calls),
         }
         if run.budget_exhausted:

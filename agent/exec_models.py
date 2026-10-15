@@ -115,6 +115,8 @@ class StepRun(AraModel):
     """Successful observations (a usable tool result or a memory substitution)."""
     summary: str | None = Field(default=None, max_length=2000)
     error: ErrorRecord | None = None
+    errors: tuple[ErrorRecord, ...] = ()
+    """Every failed tool call in the step, with whether a later call recovered it (P32)."""
     replan_requested: bool = False
     replan_reason: str | None = Field(default=None, max_length=500)
     budget_exhausted: bool = False
