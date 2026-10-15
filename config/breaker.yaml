@@ -1,0 +1,40 @@
+# Circuit breaker (P35; PRD §53; Blueprint §9; ERR-003).
+#
+# One breaker per tool: CLOSED -> OPEN -> HALF_OPEN -> CLOSED.
+#
+#   CLOSED     calls pass. The breaker OPENS on `consecutive_failures` failures in a row, OR when more
+#              than `failure_ratio` of the last `window` calls failed (judged only once `window`
+#              calls have been seen, so three early failures in a new window are not a "ratio").
+#   OPEN       calls are refused at once, before any quota, budget or retry is spent, and the step
+#              executor goes to the chain / memory / another tool. After `cooldown_s` the next call is
+#              let through as the probe.
+#   HALF_OPEN  exactly one probe call is in flight; the others are refused. Its success closes the
+#              circuit (history cleared); its failure re-opens it for another cooldown. A probe that
+#              never reports (its call was refused further down the pipeline) is abandoned after
+#              `probe_timeout_s` and another may go, so a lost probe cannot wedge a tool.
+#
+# WHICH failures count is not decided here: it is `breaker: true` in config/error_policy.yaml
+# (outage, timeout, unknown - not a 429, an auth error or a missing entity).
+#
+# `cascade`: when this many DIFFERENT tools are open at once, the problem is the environment (a
+# network outage), not one provider, and the run is routed to degraded mode (synthesise what exists,
+# disclose the rest) instead of trying each remaining tool in turn.
+#
+# Every number is the Blueprint §9 / PRD §53 default except `min_open_tools`, `probe_timeout_s` and
+# the "judged only once the window is full" reading of the ratio rule, which are ours (TD-189).
+
+version: 1
+
+defaults:
+  consecutive_failures: 3
+  window: 10
+  failure_ratio: 0.5
+  cooldown_s: 30.0
+  probe_timeout_s: 30.0
+
+# Per-tool overrides; any field of `defaults` may be replaced. None shipped: no tool has shown a
+# reason to differ (a measurement would be needed, TD-189).
+overrides: {}
+
+cascade:
+  min_open_tools: 3

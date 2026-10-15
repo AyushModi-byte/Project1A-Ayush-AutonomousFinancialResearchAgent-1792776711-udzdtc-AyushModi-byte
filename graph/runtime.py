@@ -15,6 +15,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from agent.circuit_breaker import CircuitBreakerRegistry
 from agent.core import StepExecutor
 from agent.disambiguation import Disambiguator
 from agent.plan_config import PlanningConfig
@@ -106,5 +107,7 @@ class GraphRuntime:
     """Resolves conflicts, triangulates and scores confidence (P29); ``None`` skips it."""
     verifier: VerificationPipeline | None = None
     """Verifies the draft's claims and repairs or removes what fails (P31); ``None`` skips it."""
+    breaker: CircuitBreakerRegistry | None = None
+    """The per-tool circuit breakers (P35); ``None`` runs without a state to publish."""
     trace_ref: str | None = None
     """Where this run writes its trace, recorded in the state by the memory writer."""

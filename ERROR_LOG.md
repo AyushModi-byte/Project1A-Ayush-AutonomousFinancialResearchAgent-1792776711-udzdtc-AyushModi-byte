@@ -430,3 +430,14 @@ P34 implements PRD §52, Blueprint §6 (the "Fallback chain" column) and §9 (th
   * the evidence normalizer reads a call by its tool name and expects that tool's output shape, so a result produced by a *different* tool could not simply be returned under the primary's name; this is why only same-tool variants are executed (TD-185);
   * the `served_by` check in `graph/gap_confidence.py` treated any value other than the tool's own name as weak evidence, which would have flagged every cheap same-tool variant; a variant is `<tool>:<step>` and is weak only when `material` or at or above the penalty floor.
 * **Finding from the mutation check:** 22 mutations of the walker's decisions; 4 survivors on the first round (skipping an identical variant, remembering tried values across steps, which end of a long trail is kept, and a mis-specified trail test), each closed by a test; 0 remaining.
+
+## P35 verification note (circuit breaker)
+
+P35 implements PRD §53, Blueprint §9 and source A4.3. No new error in the source text was found; these readings were settled and recorded.
+
+* **"More than 50 % failures in the last 10 calls".** With fewer than ten calls it is undefined, and with three calls "2 of 3" would trip on noise. The ratio is judged once the window holds ten calls and strictly more than half failed (exactly five of ten does not open it); the consecutive rule covers early failures (ADR-119, TD-189).
+* **What counts as a failure.** Not every error: `config/error_policy.yaml` marks the kinds (outage, timeout, unknown), so a 429, an auth error or a missing ticker does not take a tool offline.
+* **Unit of count.** Per logical call after retries, not per attempt (TD-183): otherwise one flaky call with five retries would open the circuit alone.
+* **"Cross-tool cascade protection"** has no number in the source. Three different non-closed tools is ours (TD-189).
+* **Findings in our own code:** the first persistence design saved the state on transitions only, so a restart between the OPEN to HALF_OPEN transition and the probe grant would have granted a second probe; the probe grant is now persisted (found by the restart test). The planner's `circuit_state` map had been read since P23 but nothing ever wrote it; it is now published after every step. A variant of an open tool shares its circuit, so the chain walker no longer tries it (TD-187).
+* **Mutation check:** 17 mutations of the breaker's decisions (thresholds, boundaries, probe, history, cascade, publishing, the walker rule); 4 survivors on the first round (the ratio boundary was untestable because a success never evaluates it, history not cleared on close, half-open not counted in a cascade, the walker rule), each closed; 0 remaining.

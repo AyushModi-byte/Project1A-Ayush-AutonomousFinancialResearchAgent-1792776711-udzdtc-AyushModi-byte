@@ -147,6 +147,19 @@ class ChainWalker:
             base = self._registry.validate_args(name, args)
         except SchemaValidationError:
             return result  # a malformed call has nothing to vary; the failure stands
+        if verdict.kind is ErrorKind.CIRCUIT_OPEN:
+            # The tool's circuit is open: a variant shares it and would be refused the same way
+            # without reaching a provider (TD-187). The executor goes to memory or another tool.
+            self._events.append(
+                FallbackEvent(
+                    primary=name,
+                    step="(chain)",
+                    outcome="skipped",
+                    reason="the circuit is open for the tool; its variants share it",
+                    error_kind=verdict.kind.value,
+                )
+            )
+            return result
         if verdict.action is RecoveryAction.REFETCH:
             result, state = await self._refetch(
                 name, args, verdict, result, cache_class, bypass_cache, started

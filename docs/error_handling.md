@@ -111,7 +111,7 @@ disclosed, because the record model refuses an undisclosed unrecovered error (PR
 | `tools/executor.py::failure_result` | a type table mapped exception to attempt outcome; unknown was `server_error` | asks the policy: outcome, class and kind come from the table |
 | executor breaker hook | every failure counted | only kinds with `breaker: true` (outage, timeout, unknown) |
 | `RetryPolicy` hook (`NoRetryPolicy`, TD-001) | inert | still inert; P33 reads `Classification.retries` and `retry_after_s` |
-| `CircuitBreaker` hook (TD-002) | inert | still inert; P35 reads `Classification.breaker` |
+| `CircuitBreaker` hook (TD-002) | inert | `CircuitBreakerRegistry` (P35) counts the kinds with `breaker: true` |
 | fallback | none | `FallbackHook` port; `ChainFallbackHook` (P34) and `ChainWalker` execute the chain |
 | `agent/core.py` | one `ErrorRecord` per failed step | one per failed call plus the step's own, classified |
 | `graph/nodes_run.py` | `errors = (run.error,)` | `errors = run.errors + run.error` |

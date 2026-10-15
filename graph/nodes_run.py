@@ -66,6 +66,7 @@ def executor(rt: GraphRuntime) -> NodeFn:
             "errors": (*run.errors, *((run.error,) if run.error else ())),
             "call_fingerprints": frozenset(c.args_fingerprint for c in run.calls),
         }
+        _publish_breakers(rt, state, delta)
         if run.budget_exhausted:
             rt.executor.mark_degraded()
             why = next(
@@ -77,6 +78,33 @@ def executor(rt: GraphRuntime) -> NodeFn:
         return delta
 
     return node
+
+
+def _cascade_note(reason: str) -> DegradationNote:
+    return DegradationNote(
+        section=ReportSection.DATA_LIMITATIONS,
+        cause=reason[:500],
+        tried=("each failing tool was retried, then its circuit opened and it was skipped",),
+        impact="the remaining steps were not run; the report covers what was gathered before the "
+        "failures and says what is missing",
+        user_suggestion="Check the network or the providers' status pages, then re-run.",
+        confidence_delta=0.0,
+    )
+
+
+def _publish_breakers(rt: GraphRuntime, state: GraphState, delta: Delta) -> None:
+    """Put the circuit states in the state and degrade the run on a cascade (P35; PRD §53)."""
+    if rt.breaker is None:
+        return
+    delta["circuit_state"] = rt.breaker.states()
+    signal = rt.breaker.cascade()
+    if signal.active and not state.get("degrade_reason") and "degrade_reason" not in delta:
+        rt.executor.mark_degraded()
+        delta["degrade_reason"] = f"circuit cascade: {signal.reason}"
+        delta["degradation_notes"] = (
+            *delta.get("degradation_notes", ()),
+            _cascade_note(signal.reason),
+        )
 
 
 def _no_evidence_note(step_id: str, detail: str) -> DegradationNote:

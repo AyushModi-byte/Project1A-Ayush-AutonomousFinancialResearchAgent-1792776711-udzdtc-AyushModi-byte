@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 from pydantic import SecretStr
 
+from agent.circuit_breaker import CircuitBreakerRegistry
 from agent.fallback_chains import ChainWalker
 from agent.fault_injection import FaultInjector
 from agent.rule_reasoner import RuleReasoner
@@ -113,6 +114,15 @@ async def test_a_fault_profile_wraps_the_tool_runner_and_off_does_not(tmp_path: 
             runner = walker._inner
             assert isinstance(runner, FaultInjector)
             assert runner.active
+
+
+async def test_the_runtime_and_the_tool_executor_share_one_breaker(tmp_path: Path) -> None:
+    with replay_all():
+        async with open_runtime(spec(tmp_path)) as rt:
+            assert isinstance(rt.breaker, CircuitBreakerRegistry)
+            walker = rt.executor._runner
+            assert isinstance(walker, ChainWalker)
+            assert walker._inner.breaker is rt.breaker  # type: ignore[attr-defined]
 
 
 async def test_an_unknown_fault_profile_is_refused_before_the_run(tmp_path: Path) -> None:

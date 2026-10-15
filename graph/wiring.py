@@ -26,6 +26,8 @@ from pathlib import Path
 
 import httpx
 
+from agent.breaker_config import load_breaker_config
+from agent.circuit_breaker import CircuitBreakerRegistry
 from agent.core import StepExecutor
 from agent.disambig_config import load_defaults, load_disambiguation_config, load_reference_facts
 from agent.disambiguation import Disambiguator
@@ -182,8 +184,15 @@ async def open_runtime(spec: WiringSpec) -> AsyncIterator[GraphRuntime]:
         stack.callback(exporter.close)
         tracer = Tracer(trace_id=spec.trace_id, exporter=exporter, clock=clock, ids=ids)
 
+        breaker = CircuitBreakerRegistry(
+            load_breaker_config(settings.config_dir),
+            clock=clock,
+            tracer=tracer,
+            store_path=spec.data_dir / f"breaker_{spec.session_id}.json",
+        )
         runner: ToolRunner = ToolExecutor(
             registry,
+            breaker=breaker,
             cache=cache,
             governor=governor,
             limiter=limiter,
@@ -239,6 +248,7 @@ async def open_runtime(spec: WiringSpec) -> AsyncIterator[GraphRuntime]:
         )
         recall = load_recall_policy(settings.config_dir, ttl)
         yield GraphRuntime(
+            breaker=breaker,
             analyzer=QueryAnalyzer(
                 llm=spec.llm, table=table, config=analysis_cfg, clock=clock, budget=budget
             ),

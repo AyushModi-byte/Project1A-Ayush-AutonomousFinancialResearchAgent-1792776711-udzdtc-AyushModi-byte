@@ -97,6 +97,7 @@ def failed(tool: str, kind: str = "outage", *, tries: int = 1, message: str = "5
         "missing": (AttemptOutcome.DATA_QUALITY, "quality"),
         "auth": (AttemptOutcome.AUTH_ERROR, "permanent"),
         "malformed": (AttemptOutcome.MALFORMED, "permanent"),
+        "circuit_open": (AttemptOutcome.CIRCUIT_OPEN, "transient"),
         "budget_exhausted": (AttemptOutcome.BUDGET_EXHAUSTED, "quota"),
         "quota_exhausted": (AttemptOutcome.BUDGET_EXHAUSTED, "quota"),
     }[kind]

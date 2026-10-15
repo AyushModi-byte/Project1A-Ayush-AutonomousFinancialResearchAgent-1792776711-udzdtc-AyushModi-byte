@@ -175,7 +175,8 @@ async def test_the_executor_node_puts_every_error_into_the_state() -> None:
     model = llm(call("financial_data_api"), call("sec_filing_search"), call("web_search"))
     run = await build(model, reg).run_step(STEP)
     rt = SimpleNamespace(
-        executor=SimpleNamespace(run_step=_returns(run), mark_degraded=lambda: None)
+        breaker=None,
+        executor=SimpleNamespace(run_step=_returns(run), mark_degraded=lambda: None),
     )
     state = {"plan": SimpleNamespace(steps=[STEP]), "current_step": "s1"}
     delta = await executor_node(rt)(state)  # type: ignore[arg-type]

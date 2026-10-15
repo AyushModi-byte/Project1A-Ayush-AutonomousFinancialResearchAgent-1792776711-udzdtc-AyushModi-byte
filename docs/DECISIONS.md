@@ -1577,5 +1577,16 @@ Record every important decision here. Do not change an accepted decision without
 - **Date:** 2026-10-16
 - **Status:** Accepted
 
+## ADR-119 - The breaker is per tool, judged per logical call, with a single probe and a cascade rule
+
+- **Context:** PRD §53 / Blueprint §9: CLOSED to OPEN after 3 consecutive failures or more than 50 % of the last 10 calls, a 30 s cooldown, one probe in HALF_OPEN, state in the run and persisted per session, a global signal when many tools fail. The executor already consulted a `CircuitBreaker` seam before the budget and the limiter (P05) and the error policy already says which failure kinds count (`breaker: true`, P32).
+- **Options considered:** (a) per tool name; (b) per provider (the discriminator inside a tool's arguments); (c) count attempts or count logical calls; (d) for the ratio rule, judge any number of calls or only a full window.
+- **Selected option:** (a), (c) logical calls, and (d) a full window. `CircuitBreakerRegistry` (`agent/circuit_breaker.py`) implements the seam; thresholds are in `config/breaker.yaml` with optional per-tool overrides. `allows` performs the OPEN to HALF_OPEN transition and grants exactly one probe (a lock makes it single under threads and tasks; a probe that never reports is abandoned after `probe_timeout_s`); `state` is a read-only view. `cascade()` is active when at least three different tools are not closed, and the executor node then sets `degrade_reason` once and a `DegradationNote`.
+- **Reason:** (a) is what the PRD says and what the planner's `circuit_state` map is keyed by; (b) needs tool-specific knowledge of which argument selects a provider. Counting logical calls means a call that retried its way to success is a success and the retry policy and the breaker do not both punish one outage. (d) with fewer than ten calls "more than half failed" is three early failures, which the consecutive rule already covers.
+- **Trade-offs:** a breaker per tool refuses a healthy provider of the same tool (TD-190, TD-187); a restart in the same session keeps the remaining cooldown by recomputing it from wall time; a state file that cannot be read or written is ignored with a warning, never fatal.
+- **Consequences:** an open circuit costs no quota, no logical call, no attempt and no retry (the check precedes them); `ResearchState.circuit_state` is published after every step and read by the planner's tool catalog; a transition is a log line and a `breaker` span; the chain walker does not try variants of an open tool.
+- **Date:** 2026-10-16
+- **Status:** Accepted
+
 ## ADR template
 ADR ID · Decision · Context · Options considered · Selected option · Reason · Trade-offs · Consequences · Date · Status

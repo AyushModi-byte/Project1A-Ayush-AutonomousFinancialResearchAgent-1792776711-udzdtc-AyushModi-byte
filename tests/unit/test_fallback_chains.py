@@ -359,6 +359,16 @@ async def test_a_refetch_the_run_budget_cannot_afford_leaves_the_failure() -> No
     assert result.status is ToolStatus.ERROR
 
 
+# ---------------------------------------------------------------------------- open circuit
+async def test_an_open_circuit_is_not_walked_because_the_variants_share_it() -> None:
+    runner = ScriptedRunner(lambda name, args: failed(name, "circuit_open"))
+    w = walker(runner)
+    result = await w.execute("financial_data_api", FDA)
+    assert len(runner.calls) == 1
+    assert result.status is ToolStatus.ERROR
+    assert [(e.step, e.outcome) for e in w.events] == [("(chain)", "skipped")]
+
+
 # ---------------------------------------------------------------------------- logging and traces
 async def test_every_link_considered_is_logged_and_traced() -> None:
     tracer = Tracer(trace_id="tr_fb", clock=FixedClock())
