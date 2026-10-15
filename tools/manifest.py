@@ -66,6 +66,8 @@ class ManifestEntry(_StrictModel):
     provider: str | None = Field(default=None, max_length=32)
     cache_class: str | None = Field(default=None, max_length=64)
     timeout_s: float | None = Field(default=None, gt=0.0, le=600.0)
+    connect_timeout_s: float | None = Field(default=None, gt=0.0, le=60.0)
+    read_timeout_s: float | None = Field(default=None, gt=0.0, le=600.0)
     cost_requests: int | None = Field(default=None, ge=0)
     cost_credits: int | None = Field(default=None, ge=0)
     description: str | None = Field(default=None, min_length=10, max_length=2000)

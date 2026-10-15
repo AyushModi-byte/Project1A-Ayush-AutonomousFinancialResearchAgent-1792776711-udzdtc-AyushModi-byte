@@ -20,7 +20,7 @@ import asyncio
 import contextlib
 import sqlite3
 import uuid
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from datetime import UTC, datetime
 
 import pytest
@@ -59,7 +59,7 @@ from ara.models.planning import Budgets
 from ara.models.primitives import Provenance
 from ara.quota import MEMORY_DB, QuotaStore
 from ara.ratelimit import ProviderRateLimiter
-from ara.resilience import AlwaysClosedBreaker, CircuitBreaker, NoRetryPolicy
+from ara.resilience import AlwaysClosedBreaker, CircuitBreaker, NoRetryPolicy, RetryPolicy
 from ara.tracing import Tracer
 from tests.fixtures.tools import (
     EchoTool,
@@ -151,6 +151,9 @@ class Harness:
         with_tracer: bool = False,
         task: bool = False,
         breaker: CircuitBreaker | None = None,
+        retry: RetryPolicy
+        | Callable[[FakeClock, FakeSleeper, Tracer | None], RetryPolicy]
+        | None = None,
         stale_if_error: bool | None = None,
         run_mode: RunMode = RunMode.ALL_ENABLED,
     ) -> None:
@@ -192,6 +195,11 @@ class Harness:
             if task
             else None
         )
+        policy = (
+            retry
+            if retry is None or isinstance(retry, RetryPolicy)
+            else retry(self.clock, self.sleeper, self.tracer)
+        )
         self.executor = ToolExecutor(
             self.registry,
             cache=self.cache,
@@ -200,6 +208,7 @@ class Harness:
             tracer=self.tracer,
             task_budget=self.task,
             breaker=breaker,
+            retry=policy,
             clock=self.clock,
             stale_if_error=stale_if_error,
         )

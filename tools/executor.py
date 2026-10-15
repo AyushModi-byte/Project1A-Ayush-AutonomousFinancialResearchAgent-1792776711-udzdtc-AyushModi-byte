@@ -46,6 +46,7 @@ from typing import Any, Protocol, runtime_checkable
 
 from pydantic import BaseModel
 
+from ara.attempts import attach_trail, failed_attempt, trail_of
 from ara.budget import BudgetGovernor, TaskBudget
 from ara.cache import CacheEntry, SqliteCache, cache_key
 from ara.clock import Clock, SystemClock
@@ -58,7 +59,8 @@ from ara.errors import (
     SchemaValidationError,
     ToolTimeoutError,
 )
-from ara.models.enums import AttemptOutcome, SpanKind, ToolStatus
+from ara.http import request_timeouts
+from ara.models.enums import SpanKind, ToolStatus
 from ara.models.evidence import AttemptRecord, ToolResult
 from ara.ratelimit import ProviderRateLimiter
 from ara.resilience import AlwaysClosedBreaker, CircuitBreaker, NoRetryPolicy, RetryPolicy
@@ -256,42 +258,36 @@ class ToolExecutor:
         if self._task_budget is not None:
             self._task_budget.begin_attempt()
 
-        # 6-7. Execute under the tool's timeout, then validate the output.
+        # 6-7. Execute under the tool's timeout, retrying what the policy says is retryable, then
+        # validate the output. Provider quota is consumed per physical attempt (inside `_invoke`).
         try:
-            result = await self._invoke(name, tool, validated, spec)
+            result, trail = await self._invoke(name, tool, validated, spec, permits)
         except (TimeoutError, AraError) as exc:
             if self._errors.classify(exc).breaker:
                 self._breaker.record_failure(name)
-            self._consume(spec)
             stale = self._stale_fallback(name, key, started)
             if stale is not None:
                 return stale
             return self._failure(name, exc, started, delay_ms=_ms(waited_s))
         self._breaker.record_success(name)
-        self._consume(spec)
 
         # 8-9. Store and assemble. The caller closes the trace span.
         self._cache_set(name, key, result.data, cache_class)
         elapsed = self._elapsed_ms(started)
-        return result.model_copy(
-            update={
-                "latency_ms": elapsed,
-                "attempts": (
-                    AttemptRecord(
-                        attempt=1,
-                        tool=name,
-                        outcome=AttemptOutcome.SUCCESS,
-                        delay_ms=_ms(waited_s),
-                        latency_ms=elapsed,
-                    ),
-                ),
-            }
-        )
+        first = trail[0].model_copy(update={"delay_ms": max(_ms(waited_s), trail[0].delay_ms)})
+        return result.model_copy(update={"latency_ms": elapsed, "attempts": (first, *trail[1:])})
 
     async def _invoke(
-        self, name: str, tool: BaseTool, args: BaseModel, spec: ToolSpec
-    ) -> ToolResult:
-        """Call the tool under its timeout and validate what came back.
+        self, name: str, tool: BaseTool, args: BaseModel, spec: ToolSpec, permits: float
+    ) -> tuple[ToolResult, tuple[AttemptRecord, ...]]:
+        """Call the tool under its timeout, retrying per the policy, and validate what came back.
+
+        Every physical attempt is charged to the provider (a 429 still moved the provider's own
+        counter) and every retry first re-checks the provider's quota and waits for a limiter
+        permit, so retrying cannot out-run the pacing or the allowance.
+
+        Returns:
+            The result and the attempts that produced it.
 
         Raises:
             ara.errors.ToolTimeoutError: If the tool exceeds ``spec.timeout_s``. The builtin
@@ -303,28 +299,59 @@ class ToolExecutor:
             ara.errors.SchemaValidationError: If the payload does not match the output model, or a
                 successful result carries no provenance.
             ara.errors.ToolError: Whatever the tool itself raised.
+
+        Any exception carries the attempt trail (:func:`ara.attempts.trail_of`).
         """
+        made = 0
 
         async def attempt() -> ToolResult:
+            nonlocal made
+            made += 1
+            if made > 1:
+                self._check_quota(spec)
+                await self._acquire(spec, permits)
             try:
-                return await asyncio.wait_for(tool.run(args), timeout=spec.timeout_s)
+                with request_timeouts(
+                    min(spec.connect_timeout_s, spec.timeout_s),
+                    min(spec.read_timeout_s or spec.timeout_s, spec.timeout_s),
+                ):
+                    return await asyncio.wait_for(tool.run(args), timeout=spec.timeout_s)
             except TimeoutError as exc:
                 raise ToolTimeoutError(
                     f"{name} exceeded its {spec.timeout_s:g}s timeout",
                     tool=name,
                     context={"timeout_s": spec.timeout_s},
                 ) from exc
+            finally:
+                self._consume(spec)
 
-        result = await self._retry.run(f"tool.{name}", attempt)
+        run = await self._retry.run_recorded(
+            f"tool.{name}", attempt, tool=name, gate=self._task_budget
+        )
+        result = run.value
         if result.succeeded:
-            self._registry.validate_output(name, result.data)
-            if not result.provenance:
-                raise SchemaValidationError(
-                    f"{name} returned a successful result with no provenance; every statement in a "
-                    "report must be traceable to a source (Blueprint §5).",
-                    context={"tool": name, "direction": "output"},
+            try:
+                self._registry.validate_output(name, result.data)
+                if not result.provenance:
+                    raise SchemaValidationError(
+                        f"{name} returned a successful result with no provenance; every statement "
+                        "in a report must be traceable to a source (Blueprint section 5).",
+                        context={"tool": name, "direction": "output"},
+                    )
+            except SchemaValidationError as exc:
+                final = run.attempts[-1]
+                last = failed_attempt(
+                    number=final.attempt,
+                    tool=name,
+                    exc=exc,
+                    policy=self._errors,
+                    delay_ms=final.delay_ms,
+                    jitter_ms=final.jitter_ms,
+                    latency_ms=final.latency_ms,
                 )
-        return result
+                attach_trail(exc, (*run.attempts[:-1], last))
+                raise
+        return result, run.attempts
 
     # ------------------------------------------------------------------ steps
     def _check_breaker(self, name: str, span: Span | None) -> None:
@@ -383,6 +410,17 @@ class ToolExecutor:
             return 0.0
         max_wait = None if self._task_budget is None else self._task_budget.remaining_seconds()
         return await self._limiter.acquire(spec.provider, permits, max_wait_s=max_wait)
+
+    def _check_quota(self, spec: ToolSpec) -> None:
+        """Re-check the provider allowance before a retry (a retry is another request).
+
+        Raises:
+            ara.errors.QuotaExhaustedError: If the provider's published allowance is spent.
+        """
+        if spec.provider is not None and self._governor is not None:
+            self._governor.check(
+                spec.provider, requests=spec.cost_requests, credits=spec.cost_credits
+            )
 
     def _consume(self, spec: ToolSpec) -> None:
         """Record provider consumption, whether the attempt succeeded or not.
@@ -515,8 +553,19 @@ def failure_result(
         attempt: 1-based attempt number.
         policy: The error policy; the shipped one by default.
     """
-    verdict = (policy or default_error_policy()).classify(exc)
+    chosen = policy or default_error_policy()
+    verdict = chosen.classify(exc)
     message = exc.message if isinstance(exc, AraError) else str(exc)
+    trail = trail_of(exc)
+    if trail:
+        first = trail[0].model_copy(update={"delay_ms": max(delay_ms, trail[0].delay_ms)})
+        return ToolResult(
+            tool=tool,
+            status=ToolStatus.ERROR,
+            error=message[:500],
+            latency_ms=latency_ms,
+            attempts=(first, *trail[1:]),
+        )
     return ToolResult(
         tool=tool,
         status=ToolStatus.ERROR,

@@ -192,7 +192,7 @@ class TaskBudget:
         budgets: Budgets,
         *,
         clock: Clock | None = None,
-        max_attempts_per_call: int = 5,
+        max_attempts_per_call: int = 6,
     ) -> None:
         self.budgets = budgets
         self._clock = clock or SystemClock()
@@ -280,6 +280,19 @@ class TaskBudget:
             )
         self.budgets.attempts_used += 1
         self._attempts_this_call += 1
+
+    def can_attempt(self) -> bool:
+        """Return True when :meth:`begin_attempt` would be allowed, without spending anything.
+
+        The retry policy asks this before it waits, so a retry that the run could not afford is
+        declined instead of slept for.
+        """
+        remaining = self.remaining_seconds()
+        return (
+            (remaining is None or remaining > 0)
+            and self._attempts_this_call < self._max_attempts_per_call
+            and self.budgets.attempts_used < self.budgets.max_attempts
+        )
 
     def add_tokens(self, tokens: int) -> None:
         """Record LLM tokens spent by this task."""

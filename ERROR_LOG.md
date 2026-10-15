@@ -404,3 +404,15 @@ P32 implements PRD §46 and Blueprint §9; the Blueprint table was read row by r
   * the breaker hook was told of **every** failure, so an auth or malformed-response failure, which says nothing about whether the provider is up, would have counted toward opening the circuit once P35 made it real; only timeout, outage and unknown count now;
   * only a failed *step* produced an `ErrorRecord`; a tool call that failed and was answered by another tool never reached AB-2. Every failed call is a record now, and recovery needs a later success and a named method (ADR-113).
 * **Finding in our own table:** the loader's overlap check caught status 504 listed under both timeout and the 5xx range on the first run; 504 is a gateway timeout and is a timeout.
+
+## P33 verification note (retry, backoff and jitter)
+
+P33 implements PRD §47-§50 and source A4.3. The numbers were taken from the PRD and checked against the prompt's own test schedule; no new error in the source text was found, but one inconsistency between the source and our configuration was.
+
+* **"Max 5 retries" versus "at most 5 attempts per call".** PRD §48 (source A4.3) says five retries with delays 1 s, 2 s, 4 s, 8 s, 16 s - five waits, hence six attempts - and the prompt's test asserts exactly that schedule. `config/budgets.yaml` capped a *call* at 5 **attempts** and its comment said "ERR-001 allows at most 5 attempts per call", which would have made the fifth retry (the 16 s one) impossible and left the stated schedule untestable end to end. The ceiling is 6 now (ADR-115).
+* **"Retry-After honoured when larger" (PRD §48).** Taken literally this does not say what to do with a hint of an hour. A `Retry-After` beyond `max_retry_after_s` (60 s) is treated as "the allowance will not clear inside this run": the call is not retried and the fallback chain takes over, with the reason on the exception; a hint is never silently clamped to a shorter wait, which would only earn another 429.
+* **Findings in our own code, found while making retries pass through the pipeline:**
+  * the executor consumed the provider's allowance once per logical call; with retries each physical attempt is another request, so it is charged, paced and quota-checked per attempt (a retry that would breach the quota is refused before it reaches the provider and is not charged);
+  * the attempt record of a call was hard-wired to "attempt 1, success"; it is now the real trail, including the delay and jitter before each attempt;
+  * a `TimeoutError` raised inside a tool's retry loop has to be classified as transient *before* the retry decision, which the P32 table now does (it was the P05 finding restated for the loop).
+* **Finding from the mutation check:** one decision, `if not verdict.retryable`, is redundant with the next check (a non-transient kind has `retries: 0`, which the error-policy loader enforces), so removing it changes nothing; it is kept as a defensive second check and recorded here as an equivalent mutant rather than covered by a contrived test.

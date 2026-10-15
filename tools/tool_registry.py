@@ -328,6 +328,8 @@ def _overrides(entry: ManifestEntry) -> dict[str, Any]:
         "provider",
         "cache_class",
         "timeout_s",
+        "connect_timeout_s",
+        "read_timeout_s",
         "cost_requests",
         "cost_credits",
         "description",

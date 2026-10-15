@@ -1,0 +1,42 @@
+# Retry, exponential backoff and jitter (P33; PRD §47-§50; source A4.3, ERR-001).
+#
+# WHAT may be retried is not decided here: that is `config/error_policy.yaml` (only a transient kind,
+# and no more often than that kind's `retries`). This file decides HOW LONG to wait between attempts
+# and how many retries a given operation gets at most.
+#
+# Delay before retry n (n = 1, 2, ...):
+#
+#     backoff_n = min(initial_delay_s * multiplier ** (n - 1), max_delay_s)
+#     delay_n   = max(backoff_n, Retry-After) + uniform(0, jitter_max_ms) / 1000
+#
+# so the shipped defaults wait 1, 2, 4, 8 and 16 seconds (plus 0-500 ms) before retries 1 to 5.
+# "Retry-After is honoured when larger" (PRD §48); a Retry-After longer than max_retry_after_s means
+# the allowance will not clear inside this run, so the call is not retried and the fallback chain
+# takes over. A retry is never started that the task deadline cannot accommodate (PRD §50).
+#
+# Every number is a policy default (TD-182). The schedule above is the one the source specifies.
+
+version: 1
+
+defaults:
+  initial_delay_s: 1.0
+  multiplier: 2.0
+  max_retries: 5          # source A4.3: at most 5 retries, i.e. up to 6 attempts in all
+  max_delay_s: 30.0       # the configurable cap on the backoff component
+  jitter_max_ms: 500      # source A4.3: additive jitter, uniform 0-500 ms
+  honor_retry_after: true
+  max_retry_after_s: 60.0
+  deadline_margin_s: 1.0  # a retry must leave at least this long to run before the deadline
+
+# Per-operation overrides. Keys are the operation label the caller passes (`tool.<name>` for a tool
+# call, `<provider>.<method>` for a model call); an exact key wins over a glob (`tool.*`, `groq.*`).
+overrides:
+  # Each Tavily attempt spends a credit of a 1,000-credit monthly allowance (ADR-006).
+  "tool.web_search":
+    max_retries: 2
+  # The router can move to another model; waiting out a long ladder on one free-tier model while
+  # others are idle is the worse trade (agent/llm/router.py).
+  "gemini.*":
+    max_retries: 2
+  "groq.*":
+    max_retries: 2

@@ -346,8 +346,8 @@ class BudgetsConfig(_StrictModel):
     #: LLM token allowance for one research task (ADR-007).
     task_token_budget: int = Field(default=25_000, gt=0)
     #: Ceiling on physical attempts within one logical call, so one flaky tool cannot spend the
-    #: whole attempt allowance (ERR-001 allows at most 5).
-    max_attempts_per_call: int = Field(default=5, ge=1)
+    #: whole attempt allowance (ERR-001: at most 5 retries, so 6 attempts).
+    max_attempts_per_call: int = Field(default=6, ge=1)
 
     @model_validator(mode="after")
     def _check_caps(self) -> BudgetsConfig:

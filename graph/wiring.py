@@ -48,6 +48,8 @@ from ara.http import build_async_client, default_user_agent
 from ara.ids import IdFactory
 from ara.quota import QuotaStore
 from ara.ratelimit import ProviderRateLimiter
+from ara.resilience import RetryPolicy
+from ara.retry import ExponentialBackoffRetry
 from ara.tracing import JsonlSpanExporter, Tracer
 from graph.config import load_graph_config
 from graph.gap_config import load_gap_config
@@ -98,14 +100,20 @@ class WiringSpec:
     clock: Clock = field(default_factory=SystemClock)
 
 
-def build_router(settings: Settings, http: httpx.AsyncClient) -> LLMRouter:
+def build_router(
+    settings: Settings, http: httpx.AsyncClient, *, retry: RetryPolicy | None = None
+) -> LLMRouter:
     """Build the live LLM router over every configured provider.
+
+    Every adapter retries transient failures with the same exponential-backoff policy the tool
+    executor uses (P33, ERR-001); ``retry`` replaces it, which is how a test injects a fake sleeper.
 
     Raises:
         ara.errors.ConfigError: No provider key is configured, so no task could run.
     """
+    policy = retry if retry is not None else ExponentialBackoffRetry()
     return LLMRouter.from_settings(
-        settings, clients=build_default_clients(settings, http_client=http)
+        settings, clients=build_default_clients(settings, http_client=http, retry_policy=policy)
     )
 
 
@@ -178,6 +186,7 @@ async def open_runtime(spec: WiringSpec) -> AsyncIterator[GraphRuntime]:
             limiter=limiter,
             tracer=tracer,
             task_budget=budget,
+            retry=ExponentialBackoffRetry(clock=clock, tracer=tracer),
             clock=clock,
         )
         if options.fault_profile != "off":

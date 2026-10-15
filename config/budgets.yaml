@@ -119,5 +119,7 @@ task_token_budget: 25000
 
 # Attempts are budgeted separately from logical calls (ADR-007), and a single logical call may not
 # consume the whole attempt allowance: without this, one tool failing in a retry loop would spend
-# every attempt the rest of the plan needs. ERR-001 allows at most 5 attempts per call (PRD §47).
-max_attempts_per_call: 5
+# every attempt the rest of the plan needs. ERR-001 allows at most 5 RETRIES per call (PRD §48), that
+# is 6 attempts: the first and five more (delays 1, 2, 4, 8, 16 s). It was 5 before P33, which would
+# have made the fifth retry impossible (ERROR_LOG P33 note).
+max_attempts_per_call: 6

@@ -1522,5 +1522,38 @@ Record every important decision here. Do not change an accepted decision without
 - **Date:** 2026-10-16
 - **Status:** Accepted
 
+## ADR-114 - The retry policy is tenacity plus three decisions of ours; eligibility comes from the error policy, timing from `config/retry.yaml`
+
+- **Context:** PRD §47 says "tenacity-based wrapper"; the prompt allows "or equivalent". Backoff, jitter and `Retry-After` need an injected sleeper, random generator and clock (no real sleeps in tests), and the policy must know *what* is retryable without a second copy of the Blueprint §9 table.
+- **Options considered:** (a) a hand-written loop; (b) tenacity's stock `wait_exponential_jitter` and `retry_if_exception_type`; (c) tenacity's `AsyncRetrying` with our own `retry`, `wait` and `sleep` callables.
+- **Selected option:** (c) in `ara/retry.py`. The `retry` callable asks the error policy (a transient kind, within that kind's `retries` and the operation's `max_retries`) and the run's budget; the `wait` callable is `max(backoff, Retry-After) + jitter`; `sleep` is the injected sleeper. tenacity is a declared dependency that nothing used before (ADR-010 forbids unused ones).
+- **Reason:** (a) re-implements tenacity and leaves it a dead dependency; (b) cannot express "honour `Retry-After` when larger", "decline a retry the deadline cannot fit" or "classify by our table". The seam (`RetryPolicy`) is unchanged for callers; `run_recorded` is added for the attempt trail.
+- **Trade-offs:** the policy decides per failed attempt and caches its plan so the random draw is made once; a call that finally fails raises the original exception with the trail attached as an attribute (a wrapper exception would have broken every `except` clause and classification).
+- **Consequences:** `ara/attempts.py` builds attempt records for both the retry policy and the executor's single-attempt path; `RetryRun` and `AttemptGate` join `ara/resilience.py`; `TaskBudget` satisfies `AttemptGate` with a new non-spending `can_attempt()`.
+- **Date:** 2026-10-16
+- **Status:** Accepted
+
+## ADR-115 - A retry is another request: it is charged, paced and budgeted like the first attempt, and the per-call ceiling is six
+
+- **Context:** ADR-007 separates logical calls from physical attempts; the provider governor counts requests and credits (ADR-006); the limiter paces (PRD §51). Source A4.3 allows "5 retries", and `max_attempts_per_call` was 5 with a comment saying "ERR-001 allows at most 5 attempts per call".
+- **Options considered:** (a) retry inside the tool call as one metered request; (b) charge only the first attempt; (c) check the provider quota, wait for a limiter permit, consume the allowance and count the attempt for every retry; and read "5 retries" literally as six attempts.
+- **Selected option:** (c). `ToolExecutor._invoke` consumes the provider's allowance in a `finally` for every attempt, re-checks the quota and re-acquires a permit before each retry; the policy asks the budget (`can_attempt`) before waiting and counts attempts 2 to n (`begin_attempt`). `max_attempts_per_call` is 6.
+- **Reason:** (a) and (b) let retrying out-run the pacing and the free-tier allowance (a 429 still moves the provider's own counter); the prompt's own test shows the delays 1, 2, 4, 8, 16, which are five retries, so a ceiling of five attempts made the fifth retry impossible.
+- **Trade-offs:** a flaky tool can now spend six attempts of the run-wide attempt budget (still bounded by `attempt_multiplier`); a retry whose quota is spent is refused before it reaches the provider and is recorded as a `budget_exhausted` attempt.
+- **Consequences:** `config/budgets.yaml` and `ara/config.py` default to 6; the circuit breaker still hears once per logical call (TD-183).
+- **Date:** 2026-10-16
+- **Status:** Accepted
+
+## ADR-116 - Per-tool connect and read timeouts travel through a context variable and an HTTP request hook
+
+- **Context:** PRD §50 asks for per-tool connect and read timeouts. Tools share one `httpx.AsyncClient`, built once with a single timeout; the manifest already had one `timeout_s` per tool, enforced around the whole attempt by `asyncio.wait_for`.
+- **Options considered:** (a) pass timeouts into every tool and every `client.get`; (b) build one client per tool; (c) keep one client, set the timeouts per attempt in a context variable and let a request hook stamp them on each request.
+- **Selected option:** (c). `ara.http.request_timeouts(connect, read)` is a context manager; the client's request hook reads it. `ToolSpec` and the manifest gained `connect_timeout_s` (default 5 s) and `read_timeout_s` (default: the per-call ceiling); both are clamped to `timeout_s`.
+- **Reason:** (a) touches every tool and a forgotten call silently keeps the shared default; (b) multiplies connection pools and breaks the shared limits. (c) needs no tool change, applies to any request made inside the attempt and is a no-op outside a tool call (LLM and SEC clients keep their own).
+- **Trade-offs:** an HTTP call a tool makes outside its attempt (a background task) is not covered; the hook overrides a tool's own explicit per-request timeout.
+- **Consequences:** the request-extension values are asserted in tests through a mocked transport.
+- **Date:** 2026-10-16
+- **Status:** Accepted
+
 ## ADR template
 ADR ID · Decision · Context · Options considered · Selected option · Reason · Trade-offs · Consequences · Date · Status

@@ -71,6 +71,10 @@ class ToolSpec(BaseModel):
         cache_class: Key into ``config/ttl.yaml``; ``None`` means "never cache", which is correct
             for deterministic local operations and for anything whose staleness would be unsafe.
         timeout_s: Per-call ceiling (Blueprint §6 "Limits/timeout").
+        connect_timeout_s: How long a connection may take to open (PRD §50); a host that has not
+            answered in a few seconds is dead, and the fallback chain should start at once.
+        read_timeout_s: How long the response may take once connected; ``None`` means the whole
+            per-call ceiling.
         enabled: Whether the tool may run at all.
         unlock_after_challenge: Challenge number after which the tool unlocks in
             :attr:`RunMode.PROGRESSION`; ``None`` means always unlocked.
@@ -88,6 +92,8 @@ class ToolSpec(BaseModel):
     provider: str | None = Field(default=None, max_length=32)
     cache_class: str | None = Field(default=None, max_length=64)
     timeout_s: float = Field(default=30.0, gt=0.0, le=600.0)
+    connect_timeout_s: float = Field(default=5.0, gt=0.0, le=60.0)
+    read_timeout_s: float | None = Field(default=None, gt=0.0, le=600.0)
     enabled: bool = True
     unlock_after_challenge: int | None = Field(default=None, ge=1, le=8)
     fallbacks: tuple[str, ...] = ()
