@@ -6,10 +6,10 @@
 Phase 2 — The twelve tools (P07–P17). T01 `sec_filing_search` (P07), T04 `financial_data_api` (P08), T02 `web_search` (P09), T03 `earnings_transcript` (P10) and T05 `news_sentiment` (P11), T08 `company_profile` (P12), T09 `peer_comparison` (P13) T12 `calculation_engine` (P14), T06 `vector_db_search` and T07 `vector_db_store` (P15), T11 `fact_checker` (P16), T10 `report_generator` (P17) complete - all twelve tools exist; P18 short-term memory (context manager) complete; P19 long-term memory service and P20 episodic memory complete; P21-P25 complete (analysis, planning, execution, graph); P26 gap checker and routing complete; P27 evidence normalization complete (all tool output becomes tiered, dated, cited `Evidence`); P28 conflict detection complete (conflicts and comparability findings with cause candidates); P29 conflict resolution complete (ordered rules, never averaging; confidence; triangulation by independence group; every decision in state and trace); P30 multi-source synthesis complete (derived calculations from the calculation engine, sentiment-fact alignment, cited narrative threads, interpretation insights with premises; the `synthesizer` node is no longer a placeholder); P31 fact verification complete (eleven-stage deterministic-first pipeline, bounded correction loop, seeded-error suite 100 % per class; the `verifier` and `corrector` nodes are no longer placeholders, but with no drafter yet a real run has nothing to verify, TD-175); P32 error handling complete (one classification table in `config/error_policy.yaml`, a dispatcher that decides recovery, every failed tool call an error record with recovery accounting for AB-2; retry, breaker and fallback stay inert hooks until P33-P35); P33 retry complete (tenacity-based exponential backoff with jitter, `Retry-After`, deadline and budget awareness, every retry charged and paced, per-tool connect and read timeouts, the LLM adapters on the same policy; TD-001 closed); next: P34.
 
 ## Current Task
-P35 — Circuit breaker (COMPLETED); next: P36
+P36 — Graceful degradation protocol (COMPLETED); next: P37
 
 ## Overall Completion
-35 / 57 prompts COMPLETED (61.4%)
+36 / 57 prompts COMPLETED (63.2%)
 
 ## Task Register
 Statuses: NOT_STARTED · IN_PROGRESS · BLOCKED · COMPLETED · NEEDS_REWORK
@@ -53,7 +53,7 @@ Statuses: NOT_STARTED · IN_PROGRESS · BLOCKED · COMPLETED · NEEDS_REWORK
 | P33 | Retry/backoff/jitter | COMPLETED | 2026-10-16 | 2026-10-16 | `ara/{retry,attempts}.py`, `config/retry.yaml`, `ara/{resilience,http,budget,config}.py`, `tools/{executor,base,manifest,tool_registry}.py`, `graph/wiring.py`, `config/budgets.yaml` (`max_attempts_per_call` 5 to 6), `ara/models/*` untouched, `docs/retry.md` | `tests/unit/test_retry.py` (93), `tests/unit/test_retry_integration.py` (27); `tests/unit/test_tool_executor.py` (harness takes a retry policy) | GATE green: ruff, format, mypy strict (588 files), lint-imports 2/2, schemas current, ledger OK; 6529 passed, 62 skipped, 96 %; 21-mutation check, 20 killed and 1 equivalent mutant recorded | ADR-114..116, TD-182..184 (TD-001, TD-181 closed); the schedule 1, 2, 4, 8, 16 s plus 0-500 ms jitter asserted exactly with an injected sleeper, 31 s of backoff in under a second of real time |
 | P34 | Fallback chains | COMPLETED | 2026-10-16 | 2026-10-16 | `agent/fallback_chains.py`, `ara/fallbacks.py`, `config/fallbacks.yaml` (`tool_chains`, `walk`), `ara/models/evidence.py` (`disclosure`, `material`), `agent/{error_handler,core,exec_state,exec_prompt}.py`, `graph/{wiring,gap_confidence}.py`, `docs/fallback_chains.md` | tests/unit/{fallback_support,test_fallback_chains,test_fallback_config,test_fallback_integration}.py (70 new), test_gap_confidence, test_wiring, test_research_run updated | gate green (see Last Validation); 22-mutation check, 0 survivors | Same-tool variants + the one re-fetch executed; cross-tool and post-failure memory links declared, not run (TD-185, TD-186); ADR-117/118 |
 | P35 | Circuit breaker | COMPLETED | 2026-10-16 | 2026-10-16 | `agent/{circuit_breaker,breaker_config}.py`, `config/breaker.yaml`, `graph/{wiring,runtime,nodes_run}.py`, `agent/fallback_chains.py`, `docs/circuit_breaker.md` | tests/unit/test_circuit_breaker.py (36 new), test_fallback_chains (+1), test_wiring (+1), test_error_integration updated | gate green (see Last Validation); 17-mutation check, 0 survivors | Per tool; single probe under a lock; cascade at 3 open tools degrades the run; state published and persisted per session; ADR-119 |
-| P36 | Graceful degradation | NOT_STARTED | – | – | – | – | – | – |
+| P36 | Graceful degradation | COMPLETED | 2026-10-16 | 2026-10-16 | `agent/{degradation,degradation_config}.py`, `config/{degradation,faults,verification}.yaml`, `verification/gaps.py`, `tools/{report_models,report_assemble}.py`, `graph/{nodes_synth,nodes_verify,state,runtime,summary,gap,nodes_gap}.py`, `docs/degradation.md` | tests/unit/{test_degradation (36),test_degradation_e2e (6),test_verification_gaps (4)}.py, test_report_generator (+2), test_synth_node (+3), test_verification_nodes (+1), test_graph_units updated | gate green (see Last Validation); 20-mutation check, 0 survivors | Ten gap types from recorded facts; banners, caveat, capped deduction; verifier removes claims for gap sections; seeded `all_down` run; ADR-120 |
 | P37 | Full report pipeline | NOT_STARTED | – | – | – | – | – | – |
 | P38 | Evaluation framework & specs | NOT_STARTED | – | – | – | – | – | – |
 | P39 | Automated metrics | NOT_STARTED | – | – | – | – | – | – |
@@ -75,6 +75,14 @@ Statuses: NOT_STARTED · IN_PROGRESS · BLOCKED · COMPLETED · NEEDS_REWORK
 | P55 | README | NOT_STARTED | – | – | – | – | – | – |
 | P56 | Final repository audit | NOT_STARTED | – | – | – | – | – | – |
 | P57 | Final acceptance & submission readiness | NOT_STARTED | – | – | – | – | – | – |
+
+## P36 record — Graceful degradation protocol
+
+**Plan:** (1) baseline = P35 gate (6634 passed); (2) read PRD §54, source A4.3, the gap checker, the report tool's `Not completed`/Data Limitations rendering, the verification pipeline, the state; (3) spec check (ERROR_LOG P36); (4) `config/degradation.yaml` (ten gap types, alternatives, critical sections, cap, drafter rule); (5) `build_degradation`: classify from recorded facts, notes, flags, banners, caveat; (6) applied once at the synthesizer, published as `state["degradation"]`; (7) `verification/gaps.py` removes claims for gap sections; the verifier node passes them; (8) `report_generator` banners and `partial_report_args`; (9) `all_down` fault profile and the seeded e2e; mutation check; (10) docs, GATE, STOP before P37.
+
+**Outcome (2026-10-16):** COMPLETED. Acceptance: the seeded all-tools-down run finishes, discloses company overview, financial analysis and key developments as gaps with the tools tried and how each ended, shows banners and the executive-summary caveat, lists every degradation with a suggested action, states no figure or citation, and the verifier removes a claim written for a gap section. Findings from that run: a replan had removed the steps that made the failed calls (calls are now attributed through the producer table); the executive summary of a run that gathered nothing is itself a gap; the summary had to merge notes recorded after the protocol ran (a regression I introduced, caught by the full suite).
+
+**Not done / disclosed:** the drafter and reporter are P37, so nothing reads `drafter_rule` yet and the final report is not built from the object (TD-192); composed sections are judged gaps only when the run has no evidence at all; numbers are defaults (TD-191); attribution after a replan is by tool (TD-193). After the full-suite run I fixed two defects (the summary merge and a stale expected-field set in `test_graph_units.py`) and re-ran the affected modules, not the whole unit directory.
 
 ## P35 record — Circuit breaker
 
@@ -1271,6 +1279,7 @@ TECHNICAL_DEBT with its prompt reference.
 **Status:** COMPLETED
 
 ## Completed Tasks
+- P36 Graceful degradation protocol (2026-10-16)
 - P35 Circuit breaker (2026-10-16)
 - P34 Fallback chains (2026-10-16)
 - P31 Fact verification pipeline (2026-10-15)
@@ -1851,6 +1860,7 @@ Not started (P38–P41).
 - Record 10-min Loom (Challenge 4), rename/transfer repo, submit portal form — P57.
 
 ## Next Recommended Task
+P37 - Full report pipeline integration (the drafter and reporter replace their placeholders, TD-134, TD-136: the drafter carries `DegradationReport.drafter_rule` and tags every statement; the reporter builds the final report with `notes_with`, banners and the caveat, and `partial_report_args` for a run with nothing to state, TD-192). Earlier note (P36, now done):
 P36 - Graceful degradation protocol (`agent/degradation.py`: DegradationNote creation, section completeness flags, a Data Limitations section, the synthesizer refusing claims for gap sections; decides how much a breaker cascade may still answer from memory, TD-190). Earlier note (P35, now done):
 P35 - Circuit breaker (`agent/circuit_breaker.py`: CLOSED/OPEN/HALF_OPEN replacing `AlwaysClosedBreaker`, TD-002; an open circuit skips straight to the chain without consuming retries; note TD-187: a variant shares its tool's breaker name). Earlier note (P34, now done):
 P34 - Fallback chains (`agent/fallback_chains.py` + `config/fallbacks.yaml`: at least two fallbacks per primary tool, `ToolResult.status=fallback` with `served_by`, a `DegradationNote` when quality is materially lower; replaces the inert `NoFallback` hook, TD-179; reconciles the two penalty tables, TD-178; accounts AB-2 recovery at chain level, TD-180; executes the one malformed re-fetch, TD-184). Earlier note (P33, now done):
@@ -1865,6 +1875,8 @@ P20 - Episodic memory (the third layer: process experience; registers the episod
 P19 - Semantic memory service (composition over the P15 store; registers the semantic write-back hook, TD-099). Leftovers: T10 and T11 are not yet called in a run (TD-096, TD-086). Earlier note: P16 - Tool T11 `fact_checker` shell (depends on P14 and P15: it recomputes numbers through the calculation engine and checks claims against recalled evidence). Memory leftovers: TD-082 (nothing writes to or recalls from memory during a run until the composition root exists - P19 memory service, P23 planner), TD-079 (re-measure the similarity floor against the verifier's needs), TD-085 (migrate any collection built with the old default). P14 leftovers stand: TD-074, TD-069, TD-075.
 
 ## Last Validation
+P36 gate (venv Python 3.13.3, 2026-10-16): `ruff check` ✓, `ruff format --check` ✓, mypy strict ✓ (602 files), lint-imports 2/2 KEPT, `export_schemas.py --check` ✓ (62 schemas), `check_ledger.py` OK; pytest per directory with appended coverage: unit 6334 passed + 2 failed (a stale field set in `test_graph_units.py`, and the summary dropping notes recorded after the protocol ran - fixed, those modules and the degradation and research-run tests re-run: 91 passed), component 258 passed (55 live skipped), integration 38 passed (7 skipped), faults 53 passed; e2e and stress hold no tests: **6686 passed, 62 skipped** by sum, coverage **96.47%** at the full run. Baseline: 6634 passed at P35. Mutation check: 20 mutations of the classification, attribution, caveat, cap and enforcement; 5 survivors on the first round, closed; one equivalent mutant removed.
+
 P35 gate (venv Python 3.13.3, 2026-10-16): `ruff check` ✓, `ruff format --check` ✓ (604 files), mypy strict ✓ (596 files), lint-imports 2/2 KEPT, `export_schemas.py --check` ✓ (62 schemas), `check_ledger.py` OK; pytest per directory with appended coverage: unit 6285 passed (one stand-in runtime in `test_error_integration.py` updated for the new `breaker` field), component 258 passed (55 live skipped), integration 38 passed (7 skipped), faults 53 passed; e2e and stress hold no tests: **6634 passed, 62 skipped, 0 failed**, coverage **96.45%** (`agent/circuit_breaker.py` 99%, `agent/breaker_config.py` 100%). Baseline: 6596 passed at P34. Mutation check: 17 mutations of the breaker's decisions; 4 survivors on the first round, closed; 0 remaining.
 
 P34 gate (venv Python 3.13.3, 2026-10-16): `ruff check` ✓, `ruff format --check` ✓ (601 files), mypy strict ✓ (593 files), lint-imports 2/2 KEPT, `export_schemas.py --check` ✓ (62 schemas), `check_ledger.py` OK; pytest per directory with appended coverage (a whole-suite run was killed by memory pressure): unit 6247 passed, component 258 passed (55 live skipped), integration 38 passed (7 skipped), faults 53 passed; e2e and stress hold no tests: **6596 passed, 62 skipped, 0 failed**, coverage **96.42%** (`agent/fallback_chains.py` 97%, `ara/fallbacks.py` 99%). Baseline: 6529 passed at P33. Mutation check: 22 mutations of the walker, re-fetch and recovery rules; 4 survivors on the first round, closed; 0 remaining.
@@ -1982,4 +1994,4 @@ Live (P02, unchanged): `ARA_LIVE=1 scripts/verify_quotas.py` → 5/5 configured 
 `ARA_LIVE=1 pytest -m live` → 5 passed.
 
 ## Last Updated
-2026-10-16 (P35)
+2026-10-16 (P36)

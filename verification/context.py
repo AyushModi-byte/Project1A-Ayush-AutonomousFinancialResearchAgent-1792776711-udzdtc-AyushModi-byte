@@ -36,6 +36,8 @@ class VerificationContext:
     directory: EntityDirectory
     now: datetime
     confidence: Mapping[str, float] = field(default_factory=dict)
+    gap_sections: frozenset[str] = frozenset()
+    """Sections with no content: a claim assigned to one is removed (P36)."""
     recomputer: Recomputer | None = None
     entailer: Entailer | None = None
     links: LinkChecker | None = None

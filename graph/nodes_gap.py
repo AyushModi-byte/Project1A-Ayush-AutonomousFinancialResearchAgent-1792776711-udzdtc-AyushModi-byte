@@ -11,6 +11,7 @@ from __future__ import annotations
 
 from datetime import date
 
+from agent.degradation import WEAK_SECTION_TRIED
 from agent.plan_context import catalog_from_registry
 from agent.plan_models import ToolCatalog
 from ara.errors import AraError, BudgetExhaustedError
@@ -40,7 +41,7 @@ def _weak_notes(weak: dict[str, str]) -> tuple[DegradationNote, ...]:
         DegradationNote(
             section=ReportSection(section),
             cause=why[:500],
-            tried=("the plan's steps ran and the self-reflection pass found no stronger source",),
+            tried=(WEAK_SECTION_TRIED,),
             impact=f"the {section} section rests on penalised or fallback evidence; "
             "treat it with lower confidence",
             user_suggestion="Re-run later, or supply a primary source for this section.",

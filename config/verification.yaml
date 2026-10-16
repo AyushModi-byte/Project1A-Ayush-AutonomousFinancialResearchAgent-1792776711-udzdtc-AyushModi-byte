@@ -89,6 +89,7 @@ policy:
 # correction is unambiguous, otherwise removed. downgrade: kept with lower confidence and a
 # disclosure.
 severity:
+  gap_section: block
   policy_recommendation: block
   policy_prediction: block
   unmapped: block

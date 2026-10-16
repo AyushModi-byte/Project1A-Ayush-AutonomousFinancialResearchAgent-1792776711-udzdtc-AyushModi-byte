@@ -52,6 +52,11 @@ class ReportGeneratorArgs(BaseModel):
     )
     calculations: list[CalcRecord] = Field(default_factory=list)
     degradations: list[DegradationNote] = Field(default_factory=list)
+    banners: dict[ReportSection, str] = Field(
+        default_factory=dict,
+        description="A line shown at the top of a section (an incomplete-section banner, or the "
+        "executive-summary caveat). Written by the degradation protocol, never by a model.",
+    )
     verification: list[VerifResult] = Field(default_factory=list)
     target_pages: int | None = Field(
         default=None, ge=1, le=60, description="Overrides the template's page maximum."

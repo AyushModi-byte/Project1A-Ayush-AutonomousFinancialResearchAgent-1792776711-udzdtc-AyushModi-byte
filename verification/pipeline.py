@@ -33,6 +33,7 @@ from verification.context import VerificationContext
 from verification.contradiction import Standing, check_contradictions, check_direction
 from verification.correct import apply_fixes, merge_fixes
 from verification.entity import check_entity
+from verification.gaps import check_gap_section
 from verification.mapping import Mapped, map_sources
 from verification.models import (
     ClaimFix,
@@ -95,6 +96,7 @@ class VerificationPipeline:
         confidence: Mapping[str, float],
         now: datetime,
         names: Mapping[str, tuple[str, ...]] | None = None,
+        gap_sections: frozenset[str] = frozenset(),
     ) -> VerificationContext:
         """Build the context for one pass from the run's records."""
         ids = {e.entity_id for e in evidence if e.entity_id} | {
@@ -108,12 +110,16 @@ class VerificationPipeline:
             directory=RunEntityDirectory(ids, names, self._registry),
             now=now,
             confidence=dict(confidence),
+            gap_sections=gap_sections,
             recomputer=self._recomputer,
             entailer=self._entailer,
             links=self._links,
         )
 
     async def _assess_one(self, subject: Subject, ctx: VerificationContext) -> Assessment:
+        issues = check_gap_section(subject.claim, ctx)
+        if issues:
+            return Assessment(subject, _EMPTY, tuple(issues))
         issues = check_policy(subject.claim, ctx.config.policy, ctx.config.severity)
         blocked = any(i.severity is Severity.BLOCK for i in issues)
         if blocked:

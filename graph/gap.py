@@ -17,6 +17,7 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from typing import NamedTuple
 
+from agent.degradation import GENERIC_GAP_TRIED
 from agent.exec_models import StepRun
 from agent.exec_plan import coverage_report
 from agent.guards import CoverageReport, SectionState
@@ -58,7 +59,7 @@ def gap_notes(
         DegradationNote(
             section=ReportSection(section),
             cause=(reasons or {}).get(section, why),
-            tried=("the plan's steps for this section were run, skipped or failed",),
+            tried=(GENERIC_GAP_TRIED,),
             impact=f"the {section} section cannot be written from gathered evidence",
             user_suggestion="Re-run with more budget or supply a source for this section.",
         )

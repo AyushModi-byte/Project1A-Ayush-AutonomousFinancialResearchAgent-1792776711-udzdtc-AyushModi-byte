@@ -215,3 +215,41 @@ def test_a_margin_kind_outside_the_engine_is_refused(tmp_path: Path) -> None:
 def test_the_recommendation_and_prediction_wording_is_forbidden_in_model_sentences() -> None:
     forbidden = load_synthesis_config().narrative.forbidden_phrases
     assert {"should buy", "price target", "will rise"} <= set(forbidden)
+
+
+# ================================================================================== degradation
+async def test_the_node_applies_the_degradation_protocol_to_an_incomplete_section() -> None:
+    from ara.models.enums import CoverageState
+
+    rig = _runtime()
+    state: Any = {
+        "evidence": _world(),
+        "coverage": {
+            "company_overview": CoverageState.COMPLETE,
+            "financial_analysis": CoverageState.MISSING,
+        },
+    }
+    delta = await synthesizer(rig.rt)(state)
+    report = delta["degradation"]
+    assert report.gap_sections == ("financial_analysis",)
+    assert delta["coverage"] == {"financial_analysis": CoverageState.DISCLOSED_GAP}
+    assert any(n.section.value == "financial_analysis" for n in report.notes)
+    span = next(s for s in rig.tracer.spans if s.name == "degradation")
+    assert span.attrs["gap_sections"] == ["financial_analysis"]
+    assert span.attrs["caveat"] is True
+
+
+async def test_a_run_with_every_section_covered_records_a_complete_report() -> None:
+    from ara.models.enums import CoverageState
+
+    rig = _runtime()
+    state: Any = {"evidence": _world(), "coverage": {"company_overview": CoverageState.COMPLETE}}
+    delta = await synthesizer(rig.rt)(state)
+    assert delta["degradation"].complete
+    assert "coverage" not in delta
+
+
+async def test_without_a_coverage_map_the_protocol_does_not_run() -> None:
+    rig = _runtime()
+    delta = await synthesizer(rig.rt)({"evidence": _world()})  # type: ignore[typeddict-item]
+    assert "degradation" not in delta

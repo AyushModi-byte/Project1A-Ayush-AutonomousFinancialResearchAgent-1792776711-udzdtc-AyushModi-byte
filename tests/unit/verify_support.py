@@ -193,6 +193,7 @@ async def verify(
     max_corrections: int = 2,
     names: Mapping[str, tuple[str, ...]] | None = None,
     now: datetime = NOW,
+    gap_sections: frozenset[str] = frozenset(),
 ) -> Verified:
     """Run the pipeline through the correct-and-reverify loop until a final pass."""
     pipe = pipeline or make_pipeline()
@@ -202,6 +203,7 @@ async def verify(
         confidence or {},
         now,
         names or {"MSFT": ("Microsoft",), "AAPL": ("Apple",)},
+        gap_sections=gap_sections,
     )
     applied: dict[str, ClaimFix] = {}
     done = 0

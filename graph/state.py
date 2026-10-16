@@ -16,6 +16,7 @@ from __future__ import annotations
 
 from typing import Annotated, Any
 
+from agent.degradation import DegradationReport
 from agent.disambig_models import DecisionRecord
 from agent.exec_models import StepRun
 from agent.guards import CoverageReport
@@ -69,6 +70,8 @@ class GraphState(ResearchState, total=False):
     temporal_stamps: tuple[TemporalStamp, ...]
     comparability: tuple[ComparabilityFinding, ...]
     """Pairs set apart as not comparable (scope, basis, unit, period); never conflicts (P28)."""
+    degradation: DegradationReport | None
+    """The report's account of its own gaps: notes, flags, banners, caveat, gap sections (P36)."""
     bundle: SynthesisBundle | None
     """The synthesis stage product for the drafter (P30): threads, insights, alignments, counts."""
     confidence: Annotated[dict[str, float], merge_mapping]

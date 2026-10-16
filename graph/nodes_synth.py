@@ -13,6 +13,7 @@ requested, the threads and insights with the ids they rest on.
 
 from __future__ import annotations
 
+from agent.degradation import build_degradation
 from ara.models.enums import ReportSection, SpanKind
 from ara.models.report import DegradationNote
 from ara.models.synthesis import Conflict, Resolution
@@ -98,10 +99,49 @@ def _trace_bundle(rt: GraphRuntime, delta: Delta) -> None:
             pass
 
 
+def _degrade(rt: GraphRuntime, state: GraphState, delta: Delta) -> None:
+    """Apply the degradation protocol: flag, explain and disclose every incomplete section (P36)."""
+    coverage = state.get("coverage", {})
+    context = state.get("plan_context")
+    required = [s.value for s in context.template.required_sections] if context else []
+    if not coverage and not required:
+        return
+    report = build_degradation(
+        coverage=coverage,
+        plan=state.get("plan"),
+        step_status=state.get("step_status", {}),
+        step_runs=state.get("step_runs", {}),
+        calls=state.get("tool_calls", ()),
+        circuit_state=state.get("circuit_state", {}),
+        section_confidence=state.get("section_confidence", {}),
+        notes=(*state.get("degradation_notes", ()), *delta.get("degradation_notes", ())),
+        required=required,
+        producers={k.value: v for k, v in rt.planning_config.section_producers.items()},
+        has_evidence=bool(state.get("evidence")),
+        config=rt.degradation_config,
+    )
+    delta["degradation"] = report
+    changed = {k: v for k, v in report.completeness.items() if coverage.get(k) is not v}
+    if changed:
+        delta["coverage"] = changed
+    with rt.tracer.span(
+        SpanKind.REPORT,
+        "degradation",
+        component="agent",
+        attrs={
+            "gap_sections": list(report.gap_sections),
+            "partial_sections": list(report.partial_sections),
+            "caveat": report.caveat is not None,
+            "confidence_delta": report.confidence_delta,
+        },
+    ):
+        pass
+
+
 def synthesizer(rt: GraphRuntime) -> NodeFn:
     """Detect, resolve, triangulate, derive, align and thread; disclose what could not run."""
 
-    async def run(state: GraphState) -> Delta:
+    async def compose(state: GraphState) -> Delta:
         delta: Delta = {}
         engine = rt.conflict_engine
         if engine is None:
@@ -147,6 +187,11 @@ def synthesizer(rt: GraphRuntime) -> NodeFn:
                     confidence_delta=0.0,
                 ),
             )
+        return delta
+
+    async def run(state: GraphState) -> Delta:
+        delta = await compose(state)
+        _degrade(rt, state, delta)
         return delta
 
     return run

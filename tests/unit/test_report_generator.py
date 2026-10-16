@@ -281,6 +281,28 @@ async def test_an_optional_section_left_out_is_not_rendered(tmp_path: Path) -> N
     assert not data.not_completed
 
 
+async def test_a_banner_sits_atop_its_section_and_the_caveat_above_the_summary(
+    tmp_path: Path,
+) -> None:
+    gap = "Incomplete section (disclosed gap): all sources failed"
+    caveat = "This report is incomplete. Financial analysis is missing."
+    banners = {ReportSection.FINANCIAL_ANALYSIS: gap, ReportSection.EXECUTIVE_SUMMARY: caveat}
+    secs = without(ReportSection.FINANCIAL_ANALYSIS)
+    data = await render(tmp_path, args(sections=secs, degradations=[NOTE], banners=banners))
+    md = data.report.markdown or ""
+    summary = md.split("## Executive Summary")[1].split("\n## ")[0]
+    assert summary.lstrip().startswith(f"> **{caveat}**")
+    analysis = md.split("## Financial Analysis")[1].split("\n## ")[0]
+    assert analysis.lstrip().startswith(f"> **{gap}**")
+    assert "_Not completed:" in analysis  # the banner adds to the note, it does not replace it
+    assert data.report.sections[0].body_markdown.lstrip().startswith("> **This report is")
+
+
+async def test_no_banner_means_no_blockquote_above_a_section(tmp_path: Path) -> None:
+    md = (await render(tmp_path)).report.markdown or ""
+    assert "## Executive Summary\n\n>" not in md
+
+
 async def test_a_partial_section_shows_content_and_the_reason(tmp_path: Path) -> None:
     part = SectionInput(section=ReportSection.FINANCIAL_ANALYSIS, blocks=(para(),), partial=True)
     others = without(ReportSection.FINANCIAL_ANALYSIS)

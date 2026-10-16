@@ -441,3 +441,16 @@ P35 implements PRD §53, Blueprint §9 and source A4.3. No new error in the sour
 * **"Cross-tool cascade protection"** has no number in the source. Three different non-closed tools is ours (TD-189).
 * **Findings in our own code:** the first persistence design saved the state on transitions only, so a restart between the OPEN to HALF_OPEN transition and the probe grant would have granted a second probe; the probe grant is now persisted (found by the restart test). The planner's `circuit_state` map had been read since P23 but nothing ever wrote it; it is now published after every step. A variant of an open tool shares its circuit, so the chain walker no longer tries it (TD-187).
 * **Mutation check:** 17 mutations of the breaker's decisions (thresholds, boundaries, probe, history, cascade, publishing, the walker rule); 4 survivors on the first round (the ratio boundary was untestable because a success never evaluates it, history not cleared on close, half-open not counted in a cascade, the walker rule), each closed; 0 remaining.
+
+## P36 verification note (graceful degradation)
+
+P36 implements PRD §54 and source A4.3 items 1-4. No new error in the source text was found; these readings were settled.
+
+* **"Use best available info" versus "never fabricate".** Read as: keep and label what was gathered (a partial section keeps its content, flagged), write nothing for a section with none. A summary of nothing is a fabrication, so with no evidence at all the executive summary is itself a gap (ADR-120).
+* **"Refuses to generate claims for gap sections (prompt + verifier enforcement)".** The drafter does not exist until P37, so the prompt half is the rule text the drafter must carry (`drafter_rule`) and the verifier half is a check that removes any claim assigned to a gap section; the one thing allowed in a gap section is an UNCERTAINTY statement.
+* **Findings in our own code, found by the seeded all-tools-down run:**
+  * after two replans the plan no longer listed the steps that had made the failed calls, so "which tools were tried for this section" read as "none planned"; calls are now attributed through the producer table when their step is gone (TD-193);
+  * the report's Executive Summary said "no reason was recorded" for a run whose every source had failed; the protocol now gives it its own note;
+  * the planner's `Not completed` text for composed sections says "no reason recorded" (Scope & Assumptions, Methodology) because the drafter that writes them from the run's assumptions is P37 (TD-192).
+* **Finding from the mutation check:** 20 mutations of the classification, attribution, caveat, cap and enforcement; 5 survivors on the first round (call attribution after a replan, two classification guards, and the verifier node not passing the gap sections), each closed; one more was an equivalent mutant (the claim model already refuses an UNCERTAINTY claim with a figure), so the redundant check was removed instead.
+

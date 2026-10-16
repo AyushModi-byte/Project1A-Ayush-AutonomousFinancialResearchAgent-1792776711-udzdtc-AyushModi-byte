@@ -1588,5 +1588,16 @@ Record every important decision here. Do not change an accepted decision without
 - **Date:** 2026-10-16
 - **Status:** Accepted
 
+## ADR-120 - The degradation protocol is a report built from what the run recorded; the gap rule is enforced by the verifier
+
+- **Context:** PRD §54 and source A4.3: state which sections are incomplete and why, use the best information available, suggest actions, never fabricate; Data Limitations, completeness flags and confidence downgrades. The gap checker (P26) already wrote one generic note per uncovered section; the report tool (P17) already renders `Not completed` sections and a Data Limitations section from degradation notes. The drafter and reporter nodes do not exist yet (P37).
+- **Options considered:** (a) improve the gap checker's notes in place; (b) a model writes the explanation of each gap; (c) a pure function over the recorded state producing a `DegradationReport` (notes, flags, banners, caveat, gap sections, drafter rule), with the texts in `config/degradation.yaml`, applied once at the synthesizer, and a verifier check that removes any claim assigned to a gap section.
+- **Selected option:** (c). `agent/degradation.py::build_degradation` classifies each incomplete section (ten gap types, first match wins) from the plan, step statuses, the calls and their error kinds, the circuit states and budget cut-offs; writes the note from the configured text with the tools tried and how each ended; adds, per failed tool, a place a person can look; flags `missing` as `disclosed_gap`; adds a banner per section and an executive-summary caveat when a critical section is incomplete; caps the confidence deduction. `verification/gaps.py` blocks any non-UNCERTAINTY claim in a gap section.
+- **Reason:** (a) puts classification in the graph with no access to errors or circuits; (b) a model explaining a failure can invent a cause or a figure, which is the thing to prevent: every word the reader is told is a statement about the run. The enforcement lives in the verifier because a prompt rule alone is a request, and the verifier is the component that already removes unsupported claims (PRD §55).
+- **Trade-offs:** the report is a *view*: the state's `degradation_notes` stays the raw event log and the generic notes the protocol replaces are only left out of `DegradationReport.notes`; a replan can remove the step that made a call, so calls are attributed to a section through the producer table (TD-193); a run with no evidence at all makes the executive summary a gap too, because a summary of nothing is invention.
+- **Consequences:** `ToolResult`-independent; `report_generator` gained `banners`; `GraphState.degradation`; the run summary prints the report's notes; a new fault profile `all_down` drives the seeded acceptance run.
+- **Date:** 2026-10-16
+- **Status:** Accepted
+
 ## ADR template
 ADR ID · Decision · Context · Options considered · Selected option · Reason · Trade-offs · Consequences · Date · Status

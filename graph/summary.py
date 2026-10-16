@@ -128,7 +128,9 @@ def render_summary(state: GraphState, *, absent_tools: tuple[str, ...] = ()) -> 
         ["section", "state"], [[k, v.value] for k, v in sorted(state.get("coverage", {}).items())]
     )
     lines += ["## Degradations and gaps", ""]
-    notes = state.get("degradation_notes", ())
+    report = state.get("degradation")
+    recorded = state.get("degradation_notes", ())
+    notes = report.notes_with(recorded) if report is not None else recorded
     lines += [f"- **{n.section.value}** - {n.cause}. {n.impact}" for n in notes] or ["None."]
     reason = state.get("degrade_reason")
     lines += ["", f"Run stopped early: {reason}" if reason else "The run was not cut short.", ""]

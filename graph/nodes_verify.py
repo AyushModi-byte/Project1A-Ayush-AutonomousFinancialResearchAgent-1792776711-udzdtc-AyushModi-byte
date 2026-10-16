@@ -41,6 +41,12 @@ def _names(state: GraphState) -> dict[str, tuple[str, ...]]:
     }
 
 
+def _gap_sections(state: GraphState) -> frozenset[str]:
+    """Sections the degradation protocol disclosed as gaps; no claim may be written for them."""
+    report = state.get("degradation")
+    return frozenset(report.gap_sections) if report is not None else frozenset()
+
+
 def verifier(rt: GraphRuntime) -> NodeFn:
     """Verify the draft's claims against the run's evidence and calculations."""
 
@@ -76,6 +82,7 @@ def verifier(rt: GraphRuntime) -> NodeFn:
             state.get("confidence", {}),
             rt.clock.now(),
             _names(state),
+            gap_sections=_gap_sections(state),
         )
         outcome = await pipeline.verify(
             claims,

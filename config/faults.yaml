@@ -75,3 +75,12 @@ profiles:
     default:
       probability: 1.0
       kinds: [auth_error]
+
+  # P36: every external call fails with a 503, deterministically. The seeded "all tools down"
+  # acceptance run of the graceful-degradation protocol: nothing can be fetched, so the report must
+  # be an honest partial one. `server_error` is an outage the breaker counts, so circuits open too.
+  all_down:
+    seed: 36
+    default:
+      probability: 1.0
+      kinds: [server_error]

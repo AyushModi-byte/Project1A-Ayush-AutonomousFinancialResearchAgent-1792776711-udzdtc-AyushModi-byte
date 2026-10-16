@@ -98,6 +98,7 @@ def test_the_graph_state_extends_the_blueprint_state_without_changing_it() -> No
         "comparability",
         "confidence",
         "bundle",
+        "degradation",
         "claim_fixes",
         "pending_fixes",
         "verified_claims",

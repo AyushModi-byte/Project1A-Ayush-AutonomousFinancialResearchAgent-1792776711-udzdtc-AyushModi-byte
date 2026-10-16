@@ -17,6 +17,8 @@ from pathlib import Path
 
 from agent.circuit_breaker import CircuitBreakerRegistry
 from agent.core import StepExecutor
+from agent.degradation import load_degradation_config
+from agent.degradation_config import DegradationConfig
 from agent.disambiguation import Disambiguator
 from agent.plan_config import PlanningConfig
 from agent.planner import Planner
@@ -91,6 +93,8 @@ class GraphRuntime:
     ids: IdFactory = field(default_factory=IdFactory)
     memory_unavailable: str | None = None
     """Why semantic memory is not in use (shown in the memory-recall disclosure), or ``None``."""
+    degradation_config: DegradationConfig = field(default_factory=load_degradation_config)
+    """Gap texts, suggestions and the caveat rule (``config/degradation.yaml``, P36)."""
     gap_config: GapConfig = field(default_factory=load_gap_config)
     """Change cues, the reflection pass and the temporal re-check (``config/gap.yaml``)."""
     reflection_llm: StructuredLLM | None = None

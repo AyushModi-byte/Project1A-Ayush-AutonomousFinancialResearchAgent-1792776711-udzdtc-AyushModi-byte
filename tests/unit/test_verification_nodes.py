@@ -185,3 +185,16 @@ def test_only_accepted_claims_upgrade_their_evidence_in_memory() -> None:
     accepted = _accepted({"verified_claims": claims, "verification_results": results})
     assert [(a.claim_id, a.confidence) for a in accepted] == [("C1", 0.9), ("C2", 0.7)]
     assert _accepted({}) == ()
+
+
+async def test_the_verifier_removes_claims_for_the_degradation_reports_gap_sections() -> None:
+    from agent.degradation import DegradationReport
+
+    rig = make_rig()
+    state = draft_state()
+    state["claims"] = (claim("C1", GOOD),)  # correct, cited, verifiable on its own
+    free, _ = await run_loop(rig, dict(state))
+    assert free["verification_results"][0].verdict is not Verdict.REMOVED
+    state["degradation"] = DegradationReport(gap_sections=("financial_analysis",))
+    gapped, _ = await run_loop(rig, state)
+    assert gapped["verification_results"][0].verdict is Verdict.REMOVED

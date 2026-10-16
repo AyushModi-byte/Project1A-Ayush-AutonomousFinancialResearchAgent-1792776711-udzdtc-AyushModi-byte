@@ -36,6 +36,7 @@ class Check(StrEnum):
     """The stage of the pipeline that raised a finding."""
 
     POLICY = "policy"
+    GAP = "gap"
     NUMERIC = "numeric"
     CITATION = "citation"
     TEMPORAL = "temporal"
@@ -58,6 +59,7 @@ class Severity(StrEnum):
 class IssueCode(StrEnum):
     """Every finding the pipeline can raise."""
 
+    GAP_SECTION = "gap_section"
     POLICY_RECOMMENDATION = "policy_recommendation"
     POLICY_PREDICTION = "policy_prediction"
     UNMAPPED = "unmapped"

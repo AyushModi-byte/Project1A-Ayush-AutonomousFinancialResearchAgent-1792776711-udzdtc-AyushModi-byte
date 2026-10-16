@@ -149,6 +149,10 @@ def assemble(
             body_markdown=text,
             coverage=CoverageState.COMPLETE,
         )
+    for section, banner in args.banners.items():
+        if section in bodies and banner.strip():
+            bodies[section] = f"> **{banner.strip()}**\n\n{bodies[section]}"
+            nodes[section] = nodes[section].model_copy(update={"body_markdown": bodies[section]})
     ordered = [s for s in template.section_names if s in bodies]
     head = [
         f"# {args.title.strip()}",

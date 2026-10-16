@@ -1,0 +1,119 @@
+# Graceful degradation protocol (P36; PRD §54; source A4.3 items 1-4; ERR-004).
+#
+# When a section cannot be completed, the report says WHICH section, WHY, WHAT WAS TRIED, WHAT IT
+# COSTS, and WHAT THE READER CAN DO - and writes no claim for it. Everything the reader is told is a
+# statement about the run (what failed and with what error), never a guess about the company.
+#
+# A section's gap is classified from what the run recorded, first match wins, in this order:
+#   not_planned      no plan step targeted the section
+#   dependency       every step that targeted it was skipped because a step it needed did not finish
+#   budget_stopped   a step that targeted it was cut off by the run budget
+#   circuit_open     every failed call was refused by an open circuit
+#   quota_exhausted  every failed call hit a spent provider allowance
+#   tool_unavailable every failed call was refused for a key, plan or configuration reason
+#   all_tools_failed the section's calls all failed (outage, timeout, malformed response)
+#   no_data_found    calls succeeded but produced nothing the section could use
+#   no_tool_called   steps ran but no tool was called
+#   partial_data     the section has some evidence, not all of it (flag: partial)
+#   nothing_gathered the executive summary of a run that gathered no evidence at all
+#
+# Placeholders in the text: {section} {tools} {detail}. The confidence deltas are policy defaults,
+# not measurements (TD-191); each is a non-positive deduction recorded on the note.
+
+version: 1
+
+gap_types:
+  not_planned:
+    cause: "No research step was planned for the {section} section."
+    impact: "The {section} section has no content; nothing was gathered for it."
+    suggestion: "Ask for this section explicitly, or supply a source for it."
+    confidence_delta: -0.10
+  dependency:
+    cause: "The steps for the {section} section were skipped because a step they depend on did not finish."
+    impact: "The {section} section has no content; its inputs were never gathered."
+    suggestion: "Re-run once the earlier step's data source is available."
+    confidence_delta: -0.20
+  budget_stopped:
+    cause: "The run's budget ended the research before the {section} section was covered."
+    impact: "The {section} section is missing or thinner than planned."
+    suggestion: "Re-run with a larger budget or a narrower request."
+    confidence_delta: -0.15
+  circuit_open:
+    cause: "Every source for the {section} section was taken out of service after repeated failures ({tools})."
+    impact: "The {section} section has no content; those sources were not called again this run."
+    suggestion: "Wait for the providers to recover (the circuits retry after a cooldown) and re-run."
+    confidence_delta: -0.30
+  quota_exhausted:
+    cause: "The free-tier allowance of every source for the {section} section is spent ({tools})."
+    impact: "The {section} section has no content for this run."
+    suggestion: "Re-run after the allowance resets, or supply the figures from a source you hold."
+    confidence_delta: -0.30
+  tool_unavailable:
+    cause: "Every source for the {section} section is unavailable on the current plan or configuration ({tools})."
+    impact: "The {section} section has no content for this run."
+    suggestion: "Check the API keys and plan for the listed sources, or supply the data yourself."
+    confidence_delta: -0.30
+  all_tools_failed:
+    cause: "Every source tried for the {section} section failed ({tools})."
+    impact: "The {section} section has no content; no figure or statement is offered for it."
+    suggestion: "Check the network and the providers' status, then re-run."
+    confidence_delta: -0.30
+  no_data_found:
+    cause: "The sources for the {section} section answered but held nothing usable for this request ({tools})."
+    impact: "The {section} section has no content; absence in these sources is not evidence of absence."
+    suggestion: "Try a different period or a differently named entity, or supply a source."
+    confidence_delta: -0.20
+  no_tool_called:
+    cause: "The steps for the {section} section ended without calling a tool."
+    impact: "The {section} section has no content."
+    suggestion: "Re-run; if it recurs, narrow the request to this section."
+    confidence_delta: -0.20
+  nothing_gathered:
+    cause: "Nothing was gathered for this run, so the {section} section cannot be composed from it."
+    impact: "The {section} section has no content: a summary of nothing would be invention."
+    suggestion: "Re-run when the sources are available; the sections below say what failed."
+    confidence_delta: 0.0
+  partial_data:
+    cause: "The {section} section rests on part of the data it needed ({detail})."
+    impact: "The {section} section is incomplete and its confidence is lowered."
+    suggestion: "Treat the section as indicative, or re-run later for the missing sources."
+    confidence_delta: -0.10
+
+# What else a reader can do, by the tool that failed. Added to the suggestion for every failed tool
+# that is listed; these are places a person can look, never data the system supplies.
+alternatives:
+  financial_data_api: "Read the figures from the company's latest 10-K or 10-Q (SEC EDGAR)."
+  sec_filing_search: "Open the filing directly on SEC EDGAR (sec.gov/cgi-bin/browse-edgar)."
+  earnings_transcript: "Read the company's earnings release and call transcript on its investor-relations page."
+  web_search: "Search the company's investor-relations page and a news archive directly."
+  news_sentiment: "Read recent coverage directly; no sentiment score is offered without sources."
+  company_profile: "See the company's latest 10-K, Item 1, for its description and officers."
+  peer_comparison: "Name the peers yourself so they can be compared on reported figures."
+
+# Sections whose incompleteness changes how the whole report should be read: when any is not
+# complete, the executive summary carries a caveat. Policy defaults (TD-191).
+critical_sections:
+  - company_overview
+  - financial_analysis
+  - key_developments
+  - risk_assessment
+
+# Sections the report writes from the run itself (its assumptions and method), never from evidence:
+# they are not content gaps when the research found nothing. The executive summary is different: it
+# summarises the other sections, so with no evidence at all it is a gap (`nothing_gathered`).
+never_gaps:
+  - scope_and_assumptions
+  - research_methodology
+
+banner: "Incomplete section ({state}): {cause}"
+caveat: "This report is incomplete. {names} could not be completed from the available sources, so conclusions that depend on {them} are not offered. See Data Limitations."
+
+# The most the confidence deductions can lower the report's overall confidence.
+max_report_confidence_delta: -0.50
+
+# Placed in the drafting prompt (P37) verbatim. The verifier enforces it whatever the draft says.
+drafter_rule: >-
+  The following sections are disclosed gaps: {sections}. Write NO claim for them: no figure, no
+  statement of fact, no estimate, no "likely" or "probably". The only permitted content is one
+  UNCERTAINTY statement that the section could not be completed and why. Never fill a gap from
+  memory of the company, from general knowledge, or by analogy to other companies.
