@@ -1599,5 +1599,38 @@ Record every important decision here. Do not change an accepted decision without
 - **Date:** 2026-10-16
 - **Status:** Accepted
 
+## ADR-121 - The drafter is deterministic: every sentence quotes or restates a record and is registered as a claim
+
+- **Context:** Blueprint §10 says structured claims are emitted *by the drafter* with evidence ids; PRD §44-45 require every statement tagged and cited; CLAUDE.md §0.2 forbids invented figures. Until P37 the `drafter` node was a pass-through, so the verifier (P31) verified nothing in a real run (TD-134, TD-175).
+- **Options considered:** (a) a language model writes each section from the evidence, the verifier cleans up; (b) a model writes only connective prose and code writes every figure; (c) code writes every sentence as a quotation or a restatement of one evidence, calculation or synthesis record, with the sentence and its claim made from the same arguments.
+- **Selected option:** (c). `agent/drafter.py` (with `draft_facts.py`, `draft_synth.py`, `draft_summary.py`) builds a `ReportDoc` and the registered `Claim`s through one ledger (`agent/draft_book.py`): `ClaimBook.state` refuses an id the run does not hold and takes confidence from the synthesis stage's map (the weakest cited id), never a constant. Figures are written by `agent/draft_format.py` from the recorded `Quantity` in the digits the verifier's tolerance expects. A section the degradation protocol disclosed as a gap gets no block (the structural form of `drafter_rule`, which the node also writes to the trace); a section the run holds nothing for is left empty and, if required, gets a note. Depth scales with the template's page maximum (`config/drafter.yaml`, TD-195).
+- **Reason:** (a) and (b) put a model between the record and the reader, which is where a number is misread or invented; with (c) the verifier's job is to check the drafter against the records and a mutation that corrupts a figure is caught (tested). The sentence forms are plain, which costs readability (TD-194) and buys a report that cannot say what the run does not hold.
+- **Trade-offs:** the prose is formulaic; trend threads and insights are the synthesis stage's own sentences (P30), split into cited units, not rewritten; qualitative claims stay `unverifiable` when no entailment model is available (offline replay), and the report says so.
+- **Consequences:** the real verifier now runs on real drafts (TD-175 closed) and found a defect in P30: the trend-inflection insight stated a difference "in points" that no calculation record held; the verifier removed it and the insight text no longer states it (docs/synthesis.md). A model-written narrative can replace the sentence forms later without touching the ledger.
+- **Date:** 2026-10-16
+- **Status:** Accepted
+
+## ADR-122 - Scope and methodology are run records written from recorded state, not claims
+
+- **Context:** PRD §44 lists Scope & Assumptions and Research Methodology as report sections; P37 requires the methodology to name the tools used, fallbacks and memory hits. These sections state facts about the *run*, which no evidence record supports, so a FACT tag (which needs evidence ids) would be a lie and an untagged paragraph would break CLAUDE.md §0.8.
+- **Options considered:** (a) tag them UNCERTAINTY so they pass the tag rule; (b) manufacture an evidence record per tool call; (c) treat them like Data Limitations and Sources, which the renderer already writes from recorded state, as verbatim text with no tag because they make no claim about the company.
+- **Selected option:** (c). `ReportGeneratorArgs.run_records` (only for `scope_and_assumptions` and `research_methodology`) carries text written by `agent/draft_record.py` from the query, the entities, the disclosed assumptions, each tool's calls and outcomes, the evidence each produced and the report cites, fallbacks with their disclosure, memory hits, failures and the budget. A section supplied both as blocks and as a record is refused; a record for a section the template lacks is refused. `company_profile` gained `research_methodology` (required) so Challenge 1 shows its tools and memory use.
+- **Reason:** (a) mislabels; (b) inflates the evidence counts the metrics read. (c) is honest about what the text is, and the same modules that write the other derived sections show the pattern.
+- **Trade-offs:** run records are not verified as claims (they hold no figure about the company; their counts are read from the state); the short formats (brief, table, alert) have no methodology section by their templates.
+- **Consequences:** the P36 `partial_report_args` report still renders them as `Not completed` unless records are supplied; the reporter supplies them.
+- **Date:** 2026-10-16
+- **Status:** Accepted
+
+## ADR-123 - The reporter renders only the verified document; anything else becomes the disclosed-gap report
+
+- **Context:** The verifier returns a corrected document and verdicts; Blueprint §2 puts the reporter after it. An unverified draft must never read as a verified report (P31), and the report generator refuses ungrounded content (P17).
+- **Options considered:** (a) render the draft whatever the verifier said; (b) render the verified document, and if verification did not complete or the generator refuses it, render a report with no drafted content and say why; (c) fail the run.
+- **Selected option:** (b). `graph/nodes_report.py::reporter` takes `draft_report` only when `verification_status` is `passed`, restores each statement's verified confidence, passes citations, calculations, degradation notes, banners, run records and verification results to `report_generator`, writes `report.md` into the output directory (the runner adds `trace.jsonl`, a copy of the span log, and `state.json`), and publishes `final_report` and `cited_evidence` (AB-1's input; `ToolCallRecord.cited_in_report` cannot be updated because the state reducer keeps the first record, TD-198). A refusal or an unverified draft yields the report with every required section `Not completed` and a note naming the cause. Two changes to the generator came with it: the bibliography groups records that share a document and description (a statement table cited thirty rows of one API response), and the verification section lists claims removed from the draft, which are not in the report but are in the appendix.
+- **Reason:** (a) breaks the rule that nothing unchecked ships; (c) loses the audit record of a run that otherwise worked.
+- **Trade-offs:** the report counts only the claims it contains, so a block dropped for length leaves verified claims outside it (disclosed under "Omitted for length"); the length control drops thread prose before the table that already shows it (priority 4).
+- **Consequences:** the checkpoint allow-list now includes the `verification` models (a read-back state had returned the appendix as a dict); `RunOptions` gained `output_dir` and `seed` (the failure injector's seed, the only randomness in a run); `scripts/run_challenge.py` and `config/challenges.yaml` (the eight queries, verbatim from the challenge prompts) are the runner for P42-P49.
+- **Date:** 2026-10-16
+- **Status:** Accepted
+
 ## ADR template
 ADR ID · Decision · Context · Options considered · Selected option · Reason · Trade-offs · Consequences · Date · Status

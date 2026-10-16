@@ -106,9 +106,11 @@ a repair that introduced a new problem is caught. At the bound (`max_corrections
 shipped, and the state says `passed` (the claims that survive passed). A repair is a small
 explicit edit (a number, a period label, a dropped id), never a rewrite.
 
-With no draft and no claims the node returns `not_run` and says why. The drafter is a placeholder
-until P37, so in a real run today the verifier verifies nothing and says so; an unverified report
-never reads as a verified one.
+With no draft and no claims the node returns `not_run` and says why (a run that gathered nothing has no
+draft); an unverified report never reads as a verified one, and the reporter withholds a draft whose
+verification did not complete (ADR-123). Since P37 the drafter (`agent/drafter.py`) supplies the draft and its
+registered claims, so in a real run the verifier checks real drafts: on the Challenge 1 replay it removed the
+P30 trend-inflection insight whose stated difference no calculation held (ADR-121).
 
 ## Entailment (qualitative claims)
 
@@ -151,5 +153,5 @@ catch rate; every class is 100 % (numbers in `PROJECT_PROGRESS.md`).
 * A correction relabels a period only if the label is written in the sentence as `FY2023` or
   `fiscal 2023`; otherwise the claim is removed.
 * Entity mention detection is by id and known names (whole word); it can miss a nickname.
-* In a real run the verifier verifies nothing until the drafter exists (P37); the pipeline is
-  exercised on drafts built in tests and on claims written from real recorded evidence.
+* Without an entailment model (offline replay) a qualitative claim is `unverifiable`: it keeps its
+  citations but its wording was not machine-checked, and the report lists it.

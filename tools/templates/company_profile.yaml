@@ -20,6 +20,8 @@ sections:
     required: true
   - section: risk_assessment
     required: false
+  - section: research_methodology
+    required: true
   - section: data_limitations
     required: true
   - section: sources

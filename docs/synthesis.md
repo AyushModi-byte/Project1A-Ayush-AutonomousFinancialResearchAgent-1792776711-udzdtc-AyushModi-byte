@@ -350,7 +350,9 @@ statements. The one alignment insight is therefore produced with three **synthet
 items about Microsoft (test-only, ids `SYN1`-`SYN3`) against Microsoft's real growth: it shows the
 rule working on real figures, not a finding about Microsoft's coverage. (2) Eleven of the 14
 insights are `trend_inflection`, which is arithmetic on two calculations; the cross-source ones are
-the three above. Counts show the machinery runs; they do not show the insights are valuable
+the three above. The inflection insight's text names the two growth rates and no
+difference between them (P37: a stated "change of N points" was arithmetic in code that no calculation
+record held, and the verifier removed it). Counts show the machinery runs; they do not show the insights are valuable
 (that is the judge-scored AD-1, P38-P41). TD-168..171.
 
 ## Not done (see TECHNICAL_DEBT.md)

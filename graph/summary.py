@@ -1,10 +1,10 @@
 """Render a finished run as a plain-language summary and a JSON state dump (P25).
 
-At this stage the graph gathers evidence but cannot yet synthesize, verify or write a report
-(P27-P37), so the deliverable of a run is a **run summary**, not a research report. It lists what
-was asked, what was assumed, what was planned and run, what each tool returned (status only - no
-payload interpretation), what was not done, and why. It carries a banner stating the run mode and
-that it is not a research report, so it cannot be mistaken for one.
+The deliverable of a run is the report (``report.md``, P37); this **run summary** is its audit
+record. It lists what was asked, what was assumed, what was planned and run, what each tool returned
+(status only - no payload interpretation), what was not done, and why, and says whether a report was
+written and how far it was verified. It carries a banner stating the run mode, so a replayed run
+cannot be mistaken for a live one.
 
 Nothing here computes a financial figure or interprets a tool payload. Step "findings" are the
 executor's own one-line summaries and are labelled unverified.
@@ -49,6 +49,18 @@ def _table(header: list[str], rows: list[list[object]]) -> list[str]:
     return [*lines, ""]
 
 
+def _report_line(state: GraphState) -> str:
+    """Say whether a report was written and how far it was verified (never more than that)."""
+    report = state.get("final_report")
+    if report is None:
+        return "**No report was written for this run;** the sections below record what happened."
+    status = state.get("verification_status", "not_run")
+    return (
+        f"**This is the run record, not the report.** The report is `report.md` "
+        f"(verification: {status}); every statement in it is tagged and cited."
+    )
+
+
 def render_summary(state: GraphState, *, absent_tools: tuple[str, ...] = ()) -> str:
     """Return the Markdown run summary for ``state``."""
     request = state.get("request")
@@ -59,8 +71,7 @@ def render_summary(state: GraphState, *, absent_tools: tuple[str, ...] = ()) -> 
         "# ARA-1 run summary",
         "",
         f"> {_BANNERS.get(mode, mode)}",
-        "> **This is not a research report.** Synthesis, verification and report writing are not "
-        "built yet; the sections below state what the run gathered and what it could not do.",
+        f"> {_report_line(state)}",
         "",
         "## Request",
         "",

@@ -7,7 +7,7 @@ records the episode and flushes the context write-back hooks. A placeholder retu
 
 from __future__ import annotations
 
-from ara.models.enums import Verdict
+from ara.models.enums import SpanKind, Verdict
 from graph.episode import episode_from_state
 from graph.instrument import Delta, NodeFn
 from graph.placeholders import not_yet_implemented
@@ -51,11 +51,25 @@ def memory_writer(rt: GraphRuntime) -> NodeFn:
     """
 
     async def run(state: GraphState) -> Delta:
+        attrs: dict[str, object] = {}
         if rt.episodic is not None:
-            await rt.episodic.record_episode(episode_from_state(state, rt.clock.now()))
+            episode = episode_from_state(state, rt.clock.now())
+            await rt.episodic.record_episode(episode)
+            attrs["episode_id"] = episode.episode_id
         await rt.context.close(write_back=True)
         if rt.memory is not None:
-            await rt.memory.finalize_session(_accepted(state))
+            accepted = _accepted(state)
+            outcome = await rt.memory.finalize_session(accepted)
+            attrs.update(
+                claims_accepted=len(accepted),
+                records_verified=len(outcome.upgraded),
+                already_verified=len(outcome.already_verified),
+                unmatched_evidence=list(outcome.unmatched_evidence_ids),
+            )
+        with rt.tracer.span(
+            SpanKind.MEMORY_WRITE, "memory_finalize", component="memory", attrs=attrs
+        ):
+            pass
         return {"trace_ref": rt.trace_ref}
 
     return run

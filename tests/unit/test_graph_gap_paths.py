@@ -253,7 +253,9 @@ async def test_degrade_marks_uncovered_sections_disclosed_and_still_ends(tmp_pat
     assert "budget" in degrade_reason(out)
     gap_sections = {s for s, c in out["coverage"].items() if c is CoverageState.DISCLOSED_GAP}
     assert gap_sections
-    noted = {n.section.value for n in out["degradation_notes"]}
+    report = out["degradation"]
+    assert report is not None
+    noted = {n.section.value for n in report.notes_with(out["degradation_notes"])}
     assert gap_sections <= noted
     assert graph_nodes(rig)[-1] == "memory_writer"
 

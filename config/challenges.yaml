@@ -1,0 +1,40 @@
+# The eight challenge queries (P37 runner; P42-P49 run them). Verbatim from
+# docs/IMPLEMENTATION_PROMPTS_PART3.md, which holds each challenge's definition; nothing here is
+# a financial claim. `faults` is the failure-injection profile a challenge runs under by default
+# (config/faults.yaml); `--inject-faults` on the runner overrides it.
+
+version: 1
+
+challenges:
+  1:
+    title: "Microsoft company profile"
+    query: "Create a comprehensive profile of Microsoft Corporation including business overview, financial summary, key executives, and recent developments."
+    faults: "off"
+  2:
+    title: "Apple earnings analysis"
+    query: "Analyze Apple Inc.'s most recent quarterly earnings. Compare actual results to consensus estimates and identify key takeaways from the earnings call."
+    faults: "off"
+  3:
+    title: "Tesla risk assessment"
+    query: "Produce a comprehensive risk assessment for Tesla Inc. covering financial risks, operational risks, regulatory risks, and competitive risks."
+    faults: "off"
+  4:
+    title: "AWS vs Azure vs GCP"
+    query: "Compare the cloud computing divisions of Amazon (AWS), Microsoft (Azure), and Google (GCP). Analyze revenue growth, market share, margins, and competitive advantages."
+    faults: "off"
+  5:
+    title: "Palantir contradictory data investigation"
+    query: "Research Palantir Technologies. Note: Recent news reports suggest the company is struggling, but their financial statements show strong growth. Investigate and explain the apparent contradiction."
+    faults: "off"
+  6:
+    title: "What's happening with the banks?"
+    query: "What's happening with the banks?"
+    faults: "off"
+  7:
+    title: "Technology-sector analysis using long-term memory"
+    query: "Based on the companies you've already researched, what themes emerge across the technology sector? Identify cross-cutting risks and opportunities."
+    faults: "off"
+  8:
+    title: "NVIDIA full research report under simulated failures"
+    query: "Produce a complete investment research report on NVIDIA Corporation. Note: The financial data API and SEC filing search tools are currently experiencing intermittent failures (simulate 50% failure rate)."
+    faults: "challenge_8"

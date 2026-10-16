@@ -24,4 +24,6 @@ checkpoint:
 
 output:
   summary_filename: run_summary.md
-  state_filename: final_state.json
+  state_filename: state.json
+  report_filename: report.md
+  trace_filename: trace.jsonl

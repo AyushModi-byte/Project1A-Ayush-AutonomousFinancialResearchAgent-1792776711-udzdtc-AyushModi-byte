@@ -106,6 +106,7 @@ def test_the_graph_state_extends_the_blueprint_state_without_changing_it() -> No
         "step_runs",
         "coverage_report",
         "verification_status",
+        "cited_evidence",
         "mode",
     }
 
@@ -191,7 +192,8 @@ def test_the_allow_list_names_the_state_types_and_nothing_foreign() -> None:
     assert ("agent.exec_models", "StepRun") in allowed
     assert len(allowed) == len(set(allowed))
     assert all(
-        module.split(".")[0] in {"ara", "agent", "memory", "tools", "synthesis", "graph"}
+        module.split(".")[0]
+        in {"ara", "agent", "memory", "tools", "synthesis", "verification", "graph"}
         for module, _ in allowed
     )
 
@@ -347,11 +349,11 @@ async def test_the_episode_is_read_off_the_run(tmp_path: Path) -> None:
     assert episode.quality_score is None
 
 
-async def test_the_summary_states_the_mode_and_that_it_is_not_a_report(tmp_path: Path) -> None:
+async def test_the_summary_states_the_mode_and_that_it_is_the_run_record(tmp_path: Path) -> None:
     out = await run_graph(make_runtime(), tmp_path)
     text = render_summary(out)
     assert "Test run" in text
-    assert "not a research report" in text
+    assert "the run record, not the report" in text
     assert MICROSOFT in text
     for spec in PLACEHOLDERS.values():
         assert spec.node in text or spec.replaced_by in text

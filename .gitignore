@@ -48,3 +48,6 @@ Thumbs.db
 
 # --- Source project document: confidential, kept local only (never committed) ---
 docs/source/*.pdf
+
+# --- Run outputs (P37): reports, traces and states of local runs; challenge artefacts live in results/challenge_N.* ---
+results/runs/

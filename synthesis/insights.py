@@ -231,8 +231,9 @@ def _inflections(
                         f"{float(earlier.growth) * 100:+.1f}% ({earlier.period.fiscal_label}) to "
                         f"{float(later.growth) * 100:+.1f}% ({later.period.fiscal_label})"
                         f"{', changing direction' if flipped else ''}. {tags} "
-                        f"A change of {abs(change) * 100:.1f} points between consecutive years is "
-                        f"reported as an interpretation of two calculations, not a forecast. {tags}"
+                        f"Comparing the two rates is an interpretation of two calculations, not a "
+                        f"forecast, and states no figure the calculation engine did not compute. "
+                        f"{tags}"
                     ),
                     premises=(_growth_premise(earlier), _growth_premise(later)),
                     entity_ids=(entity,),

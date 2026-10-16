@@ -508,7 +508,11 @@ async def test_the_quality_record_summarises_coverage_fallbacks_and_lint() -> No
     _, _, ctx = await context(MSFT)
     result = await planner(None).plan(ctx)
     q = result.quality
-    assert (q.required_sections, q.covered_sections, q.section_coverage) == (8, 8, 1.0)
+    assert (q.required_sections, q.covered_sections, q.section_coverage) == (
+        9,
+        9,
+        1.0,
+    )  # company_profile has 9 required sections since P37
     assert q.steps == 5
     assert q.verification_steps == 1
     assert q.errors == 0

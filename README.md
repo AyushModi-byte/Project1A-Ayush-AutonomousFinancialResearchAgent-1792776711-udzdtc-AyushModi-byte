@@ -126,10 +126,24 @@ ara resume <session_id> --output-dir results/runs/<session_id> --live
 ```
 
 Exactly one of `--live` / `--offline-replay` is required: nothing defaults to the network. A run writes
-`run_summary.md`, `final_state.json`, `traces/<trace_id>.jsonl`, `run.log` and `checkpoints.sqlite` to
-`--output-dir` (default `results/runs/<session_id>`). **At this stage the output is a run summary, not a research
-report**: the drafter, the reporter and the evaluator are placeholders that say so (`docs/graph.md`), and
-the verifier has nothing to verify until the drafter exists (`docs/verification.md`).
+`report.md` (the verified, cited report), `trace.jsonl`, `state.json`, `run_summary.md` (the audit record of the
+run), `run.log`, `traces/<trace_id>.jsonl` and `checkpoints.sqlite` to `--output-dir` (default
+`results/runs/<session_id>`); charts go under `assets/`. Every statement in `report.md` is tagged FACT,
+CALCULATION, INTERPRETATION or UNCERTAINTY, cited to a record the run holds and checked by the verifier;
+what could not be found is disclosed in the report (`docs/report_pipeline.md`). The evaluator is still a
+placeholder that says so (`docs/graph.md`).
+
+The challenge runner takes a challenge number (the eight queries are in `config/challenges.yaml`) or a free query,
+a seed and an injection profile:
+
+```bash
+python scripts/run_challenge.py --challenge 1 --offline-replay            # -> results/runs/challenge_1_offline_replay/
+python scripts/run_challenge.py --query "Describe Tesla." --offline-replay --format risk_alert --seed 7
+python scripts/run_challenge.py --challenge 8 --live --seed 7             # needs keys; injects the Challenge 8 faults
+```
+
+An offline replay answers from recordings made on earlier dates and its report says so on every copy: it shows
+that the pipeline works, not what a company earned today.
 
 ## Make targets
 | Target | What it runs |

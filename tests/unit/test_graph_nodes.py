@@ -17,7 +17,7 @@ from ara.models.report import DegradationNote
 from graph.nodes import build_nodes
 from graph.runtime import RunOptions
 from graph.state import GraphState
-from memory.recall_models import PlanRecallReport
+from memory.recall_models import FinalizeReport, PlanRecallReport
 from tests.unit.disambig_support import analysed
 from tests.unit.episodic_support import store
 from tests.unit.graph_support import MICROSOFT, SESSION, Rig, initial, make_runtime, run_graph
@@ -82,8 +82,9 @@ class FakeMemory:
         self.asked.append(query or "")
         return PlanRecallReport(hits=())
 
-    async def finalize_session(self, verified: Any) -> None:
+    async def finalize_session(self, verified: Any) -> FinalizeReport:
         self.finalized.append(tuple(verified))
+        return FinalizeReport()
 
 
 async def test_memory_recall_without_memory_discloses_the_reason() -> None:

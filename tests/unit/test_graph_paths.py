@@ -65,20 +65,27 @@ async def test_the_happy_path_visits_every_node_in_blueprint_order(tmp_path: Pat
     assert out["mode"] == "test"
 
 
-async def test_the_skeleton_produces_no_research_output_only_disclosed_gaps(tmp_path: Path) -> None:
-    """No fake results: evidence, claims, draft, report and metrics stay empty, each missing
-    stage says so with a ``not_yet_implemented`` note, and the verifier - which now exists - says
-    there was nothing to verify instead of passing."""
+async def test_a_run_with_no_evidence_produces_a_disclosed_gap_report_and_no_content(
+    tmp_path: Path,
+) -> None:
+    """No fake results: with no evidence there is no draft and no claim, the verifier says there
+    was nothing to verify instead of passing, and the report the reporter writes states nothing -
+    every required section is ``Not completed`` with its reason."""
     out = await run_graph(make_runtime(), tmp_path)
     assert tuple(out["evidence"]) == ()
     assert tuple(out["claims"]) == ()
     assert out["draft_report"] is None
-    assert out["final_report"] is None
     assert out["metrics"] == {}
     assert out["verification_status"] == "not_run"
+    report = out["final_report"]
+    assert report is not None
+    assert report.markdown is not None
+    assert "_Not completed:" in report.markdown
+    assert "No evidence is cited in this report." in report.markdown
+    assert all(not node.claim_ids for node in report.sections)
     causes = [n.cause for n in out["degradation_notes"]]
-    for stage in ("drafter", "reporter"):
-        assert any(c.startswith("not_yet_implemented") and stage in c for c in causes), stage
+    assert any(c.startswith("not_yet_implemented") and "evaluator" in c for c in causes)
+    assert not any(c.startswith("not_yet_implemented") and "drafter" in c for c in causes)
     assert any("no draft report and no claims to verify" in c for c in causes)
     assert any("long-term memory is not configured" in c for c in causes)
 
@@ -156,9 +163,9 @@ async def test_a_placeholder_node_span_is_marked_degraded(tmp_path: Path) -> Non
     rig = make_runtime()
     await run_graph(rig, tmp_path)
     by_name = {s.name: s for s in rig.tracer.spans if s.component == "graph"}
-    assert by_name["drafter"].status is SpanStatus.DEGRADED
+    assert by_name["evaluator"].status is SpanStatus.DEGRADED
     assert by_name["executor"].status is SpanStatus.OK
-    assert by_name["drafter"].attrs["delta"]["degradation_notes"] == 1
+    assert by_name["evaluator"].attrs["delta"]["degradation_notes"] == 1
 
 
 # ---------------------------------------------------------------------------- clarification
@@ -362,7 +369,7 @@ async def test_a_run_resumes_from_its_sqlite_checkpoint_after_a_crash(tmp_path: 
         assert snapshot.values["step_status"]["s1"] is StepStatus.DONE
         assert snapshot.values["step_status"]["s2"] is StepStatus.DONE
         used_before = snapshot.values["budgets"].logical_calls_used
-    calls_before = {t: reached(registry, t) for t in TOOLS}
+    calls_before = {t: reached(registry, t) for t in DEFAULT_TOOLS}  # the echo doubles
 
     rig2 = make_runtime(registry=registry, reasoner=AutoReasoner())  # a fresh process: new services
     assert rig2.rt.budget.budgets.logical_calls_used == 0
@@ -371,7 +378,7 @@ async def test_a_run_resumes_from_its_sqlite_checkpoint_after_a_crash(tmp_path: 
         out = await graph.ainvoke(None, run_config())
 
     assert {out["step_status"][s] for s in ("s1", "s2", "s3", "s4")} == {StepStatus.DONE}
-    for tool in TOOLS:  # completed steps were not repeated
+    for tool in DEFAULT_TOOLS:  # completed steps were not repeated
         assert reached(registry, tool) >= calls_before[tool]
     assert "intake" not in graph_nodes(rig2)  # resumed mid-run, did not start over
     assert graph_nodes(rig2)[0] == "executor"

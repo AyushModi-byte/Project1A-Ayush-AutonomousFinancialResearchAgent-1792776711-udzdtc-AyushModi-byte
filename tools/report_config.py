@@ -23,6 +23,7 @@ from ara.models.enums import ReportSection
 
 __all__ = [
     "AUTO_SECTIONS",
+    "RUN_RECORD_SECTIONS",
     "ReportPolicy",
     "ReportTemplate",
     "TemplateSection",
@@ -38,6 +39,11 @@ AUTO_SECTIONS: Final[frozenset[ReportSection]] = frozenset(
         ReportSection.SOURCES,
         ReportSection.CONFIDENCE_AND_VERIFICATION,
     }
+)
+#: Sections that describe the run (its scope and method). A caller may supply them as drafted
+#: blocks, or as a verbatim ``run_records`` text written by code from recorded state (P37).
+RUN_RECORD_SECTIONS: Final[frozenset[ReportSection]] = frozenset(
+    {ReportSection.SCOPE_AND_ASSUMPTIONS, ReportSection.RESEARCH_METHODOLOGY}
 )
 _TEMPLATE_DIR: Final = Path(__file__).parent / "templates"
 

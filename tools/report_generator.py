@@ -158,9 +158,14 @@ class ReportGeneratorTool(BaseTool):
                 )
             elif section not in allowed:
                 problems.append(f"{section.value} is not part of template {template.id}")
+            elif section in args.run_records:
+                problems.append(f"{section.value} is supplied both as blocks and as a run record")
+        for section in args.run_records:
+            if section not in allowed:
+                problems.append(f"{section.value} is not part of template {template.id}")
         slots: list[Slot] = []
         for entry in template.sections:
-            if entry.section in AUTO_SECTIONS:
+            if entry.section in AUTO_SECTIONS or entry.section in args.run_records:
                 continue
             given = supplied.get(entry.section)
             if given is None and not entry.required:

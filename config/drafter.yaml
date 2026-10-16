@@ -1,0 +1,68 @@
+# Drafter policy (P37; PRD §44-45). Policy defaults, not measurements (TD-195).
+# The drafter writes sentences only from recorded evidence, calculations and synthesis records;
+# nothing here is a financial value. These settings choose what is shown and how much.
+
+version: 1
+
+# Depth scaling (requirement 4): a section may hold at most
+#   ceil(template max pages * statements_per_page / content sections), at least `floor` items.
+depth:
+  statements_per_page: 12
+  floor: 2
+  ceiling: 14
+
+threads:
+  # A cited sentence of a thread that says one of these is the synthesizer's own statement of doubt
+  # (a single-source or uncorroborated thread); it is tagged UNCERTAINTY, not FACT.
+  uncertainty_phrases: [not corroborated, single source, rests on one]
+
+financial:
+  # Annual figures shown in the table: the latest N fiscal years the evidence holds.
+  years: 3
+  headline_metrics: [Revenue, GrossProfit, OperatingIncome, NetIncome, EPSDiluted]
+  chart_metrics: [Revenue, NetIncome]
+  # Display names where the canonical name does not split into words cleanly.
+  labels:
+    EPSDiluted: "Diluted EPS"
+    EPSBasic: "Basic EPS"
+    EBITDA: "EBITDA"
+    SharesDiluted: "Diluted shares"
+    SharesBasic: "Basic shares"
+    SellingGeneralAdministrative: "Selling, general and administrative expense"
+    ResearchAndDevelopment: "Research and development expense"
+    MarketCapitalization: "Market capitalisation"
+
+profile:
+  # A description longer than this is cut at the last full sentence that fits.
+  description_max_chars: 600
+  # Facets of the profile tool's textual facts that carry no tag in the evidence record are
+  # recognised by the sentence the extractor wrote (TD-196).
+  fiscal_year_phrase: "fiscal year ends"
+  headquarters_phrase: "headquarters:"
+  executive_scope: executive_officer
+
+developments:
+  # Evidence of these document types is a development (news, releases, current reports, pages).
+  doc_types: [news_article, web_page, 8-K, earnings_release, earnings_transcript]
+  max_chars: 360
+
+risk:
+  # Filing text and news are risk evidence when the quoted text contains one of these cues.
+  cues: [risk, adverse, uncertain, litigation, regulat, competition, cybersecurity, material weakness, going concern]
+  doc_types: [10-K, 10-Q, 8-K, 10-K/A, news_article, web_page]
+  max_chars: 360
+
+outlook:
+  # Stated with every scenario (CLAUDE.md §0.7): what the reader must accept for it to hold.
+  assumptions:
+    - "the growth rates quoted are the reported rates in the cited calculations, unchanged"
+    - "no restatement, acquisition, accounting change or macroeconomic shock alters those rates"
+    - "no forward value is estimated; the scenarios compare rates already reported"
+  # Outlook scenarios are built from this many growth pairs (latest two periods of a metric).
+  max_scenarios: 3
+
+summary:
+  # The executive summary states at most this many headline items (more for a longer report).
+  max_items: 6
+  # The percent sign is written with this many decimals for ratios (growth, margins).
+  percent_places: 1

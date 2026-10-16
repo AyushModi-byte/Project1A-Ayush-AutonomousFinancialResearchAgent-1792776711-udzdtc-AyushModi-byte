@@ -2,11 +2,13 @@
 
 The logic behind ``ara research`` and ``ara resume``, kept free of the command-line library so tests
 call it directly. It chooses the mode (live or offline replay), assembles the runtime, drives the
-graph (answering the one clarification if asked), and writes three files into the output directory:
+graph (answering the one clarification if asked), and writes these files into the output directory:
 
 * ``run_summary.md`` - what was asked, planned, run and not done (:mod:`graph.summary`);
-* ``final_state.json`` - the full final state, for audit;
-* ``traces/<trace_id>.jsonl`` - one span per line (Blueprint §12), written as the run proceeds.
+* ``report.md`` - the final, verified, cited report (P37), written by the reporter node;
+* ``state.json`` - the full final state, for audit;
+* ``trace.jsonl`` - one span per line (Blueprint §12): a copy of ``traces/<trace_id>.jsonl``, which
+  is written as the run proceeds.
 
 A SQLite checkpoint (``checkpoints.sqlite``) is kept beside them so an interrupted run can be
 resumed.
@@ -15,10 +17,11 @@ resumed.
 from __future__ import annotations
 
 import importlib
+import shutil
 import sys
 from collections.abc import Iterator, Mapping
 from contextlib import AbstractContextManager, AsyncExitStack, contextmanager, nullcontext
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from types import ModuleType
 from typing import Any
@@ -125,6 +128,7 @@ async def _execute(
 ) -> tuple[GraphState, str | None, tuple[str, ...]]:
     """Open the runtime and checkpoint, drive the graph, and return its final state."""
     live = options.mode == LIVE
+    options = replace(options, output_dir=output_dir)
     async with AsyncExitStack() as stack:
         http = None
         router = None
@@ -299,4 +303,6 @@ def _finish(
     state_path = out / cfg.output.state_filename
     summary_path.write_text(summary, encoding="utf-8")
     state_path.write_text(state_to_json(state), encoding="utf-8")
+    if trace_ref is not None and Path(trace_ref).exists():
+        shutil.copyfile(trace_ref, out / cfg.output.trace_filename)
     return RunResult(state, out, summary_path, state_path, trace_ref, session_id, misses)

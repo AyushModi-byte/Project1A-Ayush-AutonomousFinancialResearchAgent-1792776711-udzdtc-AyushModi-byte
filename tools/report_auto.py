@@ -89,6 +89,29 @@ def _date(value: object) -> str:
     return str(value)[:10] if value else "n/a"
 
 
+def _grouped(citations: Sequence[Citation]) -> list[list[Citation]]:
+    """Group citations that point at the same document with the same description.
+
+    A statement table can cite thirty records from one API response; listing the response once with
+    all its markers keeps the bibliography to what a reader needs (where, when, how reliable).
+    Records that differ in title (which carries the as-of date), URL, accession, dates or tier stay
+    apart, so no distinction a reader could use is lost.
+    """
+    groups: dict[tuple[object, ...], list[Citation]] = {}
+    for c in citations:
+        key = (
+            c.source_type,
+            c.title,
+            c.url,
+            c.accession,
+            _date(c.published_at),
+            _date(c.retrieved_at),
+            c.tier,
+        )
+        groups.setdefault(key, []).append(c)
+    return list(groups.values())
+
+
 def sources_section(citations: Sequence[Citation], calcs: Sequence[CalcRecord]) -> str:
     """Write the bibliography of the evidence cited, and the calculation records used."""
     lines: list[str] = []
@@ -97,13 +120,15 @@ def sources_section(citations: Sequence[Citation], calcs: Sequence[CalcRecord]) 
             "| Marker | Type | Title | Published | URL / accession | Retrieved | Tier |",
             "| --- | --- | --- | --- | --- | --- | --- |",
         ]
-        for c in citations:
+        for group in _grouped(citations):
+            c = group[0]
             where = c.url or c.accession or ""
             if c.url and c.accession:
                 where = f"{c.url} ({c.accession})"
             title = (c.title or "").replace("|", "\\|")
+            markers = ", ".join(g.marker for g in group)
             lines.append(
-                f"| {c.marker} | {c.source_type} | {title} | {_date(c.published_at)} | "
+                f"| {markers} | {c.source_type} | {title} | {_date(c.published_at)} | "
                 f"{where} | {_date(c.retrieved_at)} | {c.tier} |"
             )
     else:
@@ -127,8 +152,13 @@ def confidence_section(
     verification: Sequence[VerifResult],
     *,
     low_below: Decimal,
+    omitted: Sequence[str] = (),
 ) -> tuple[str, tuple[str, ...]]:
-    """Write Confidence & Verification Notes; also return warnings about the verification input."""
+    """Write Confidence & Verification Notes; also return warnings about the verification input.
+
+    ``omitted`` are the claims whose block the length control dropped: they were checked, are not in
+    the report, and are not an inconsistency in the verification input.
+    """
     warnings: list[str] = []
     kinds = Counter(s.kind for s in statements)
     counts = ", ".join(f"{k.value} {kinds.get(k, 0)}" for k in ClaimKind)
@@ -139,7 +169,12 @@ def confidence_section(
         lines.append(f"Mean stated confidence {mean:.2f}; {low} statement(s) below {low_below}.")
     in_report = {s.claim_id for s in statements if s.claim_id}
     results = {v.claim_id: v for v in verification if v.claim_id in in_report}
-    stray = len(verification) - len(results)
+    dropped = set(omitted)
+    removed = [
+        v for v in verification if v.claim_id not in in_report and v.verdict is Verdict.REMOVED
+    ]
+    left_out = [v for v in verification if v.claim_id in dropped and v not in removed]
+    stray = len(verification) - len(results) - len(removed) - len(left_out)
     if stray:
         warnings.append(f"{stray} verification result(s) refer to claims not in this report")
     unverified = [s for s in statements if s.claim_id is None or s.claim_id not in results]
@@ -151,6 +186,7 @@ def confidence_section(
         )
     else:
         tally = Counter(v.verdict for v in results.values())
+        tally[Verdict.REMOVED] += len(removed)
         lines += ["| Verdict | Claims |", "| --- | --- |"]
         lines += [f"| {v.value} | {tally.get(v, 0)} |" for v in Verdict]
         lines.append(f"\n{len(unverified)} statement(s) carry no verification result.")
@@ -158,4 +194,14 @@ def confidence_section(
         if flagged:
             lines += ["", "**Not simply verified.**", ""]
             lines += [f"- {v.claim_id} - {v.verdict.value}: {v.note or 'no note'}" for v in flagged]
+        if left_out:
+            lines += [
+                "",
+                f"**Omitted for length.** {len(left_out)} checked claim(s) are not in this report "
+                "because their blocks were dropped to meet the page target (listed in Data "
+                "Limitations); they are not counted above.",
+            ]
+        if removed:
+            lines += ["", "**Removed from the draft (not in this report).**", ""]
+            lines += [f"- {v.claim_id}: {v.note or 'no note'}" for v in removed]
     return "\n".join(lines), tuple(warnings)

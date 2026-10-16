@@ -36,7 +36,15 @@ from ara.errors import ConfigError
 __all__ = ["checkpoint_config", "msgpack_allowlist", "open_checkpointer"]
 
 #: Packages whose own models and enums may appear in the state.
-_OWN_PACKAGES: Final[tuple[str, ...]] = ("ara", "agent", "memory", "tools", "synthesis", "graph")
+_OWN_PACKAGES: Final[tuple[str, ...]] = (
+    "ara",
+    "agent",
+    "memory",
+    "tools",
+    "synthesis",
+    "verification",
+    "graph",
+)
 
 #: Modules imported before scanning, so the allow-list is complete before anything has used them.
 _STATE_MODULES: Final[tuple[str, ...]] = (
@@ -56,6 +64,7 @@ _STATE_MODULES: Final[tuple[str, ...]] = (
     "agent.exec_models",
     "agent.guards",
     "memory.episodic_models",
+    "verification.models",
     "tools.report_config",
 )
 

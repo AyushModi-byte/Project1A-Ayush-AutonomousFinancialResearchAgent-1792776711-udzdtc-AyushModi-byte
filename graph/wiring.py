@@ -31,6 +31,8 @@ from agent.circuit_breaker import CircuitBreakerRegistry
 from agent.core import StepExecutor
 from agent.disambig_config import load_defaults, load_disambiguation_config, load_reference_facts
 from agent.disambiguation import Disambiguator
+from agent.draft_config import load_drafter_config
+from agent.drafter import Drafter
 from agent.entity_resolver import TickerTable
 from agent.error_handler import ErrorHandler
 from agent.exec_config import load_executor_config
@@ -202,9 +204,12 @@ async def open_runtime(spec: WiringSpec) -> AsyncIterator[GraphRuntime]:
             clock=clock,
         )
         if options.fault_profile != "off":
+            faults = load_fault_config(options.fault_profile)
+            if options.seed is not None:
+                faults = faults.model_copy(update={"seed": options.seed})
             runner = FaultInjector(
                 runner,
-                config=load_fault_config(options.fault_profile),
+                config=faults,
                 tracer=tracer,
                 clock=clock,
             )
@@ -294,6 +299,7 @@ async def open_runtime(spec: WiringSpec) -> AsyncIterator[GraphRuntime]:
             conflict_engine=conflict_engine,
             settler=settler,
             composer=composer,
+            drafter=Drafter(load_drafter_config(settings.config_dir)),
             trace_ref=str(exporter.path_for(spec.trace_id)),
         )
 

@@ -20,6 +20,7 @@ from agent.core import StepExecutor
 from agent.degradation import load_degradation_config
 from agent.degradation_config import DegradationConfig
 from agent.disambiguation import Disambiguator
+from agent.drafter import Drafter
 from agent.plan_config import PlanningConfig
 from agent.planner import Planner
 from agent.query_analyzer import QueryAnalyzer, StructuredLLM
@@ -40,6 +41,7 @@ from synthesis.composer import SynthesisComposer
 from synthesis.engine import ConflictEngine
 from synthesis.normalize.sink import EvidenceCollector
 from synthesis.settlement import Settler
+from tools.report_config import ReportPolicy, load_policy
 from tools.tool_registry import ToolRegistry
 from verification.pipeline import VerificationPipeline
 
@@ -62,6 +64,8 @@ class RunOptions:
     interactive: bool = True
     mode: RunMode = TEST
     fault_profile: str = "off"
+    seed: int | None = None
+    """Overrides the fault profile's seed (the only randomness in a run); ``None`` keeps it."""
     output_dir: Path | None = None
 
 
@@ -111,6 +115,10 @@ class GraphRuntime:
     """Resolves conflicts, triangulates and scores confidence (P29); ``None`` skips it."""
     verifier: VerificationPipeline | None = None
     """Verifies the draft's claims and repairs or removes what fails (P31); ``None`` skips it."""
+    drafter: Drafter | None = None
+    """Writes the draft report and its claims from the run's records (P37); ``None`` skips it."""
+    report_policy: ReportPolicy = field(default_factory=load_policy)
+    """Headings and the disclaimer every report carries (``config/report.yaml``)."""
     breaker: CircuitBreakerRegistry | None = None
     """The per-tool circuit breakers (P35); ``None`` runs without a state to publish."""
     trace_ref: str | None = None

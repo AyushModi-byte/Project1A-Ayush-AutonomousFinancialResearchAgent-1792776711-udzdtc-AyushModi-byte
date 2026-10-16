@@ -89,6 +89,8 @@ class GraphState(ResearchState, total=False):
     """The claims that survived verification, with their final text and confidence."""
     verification_appendix: VerificationAppendix | None
     """Verification data for the report's confidence-and-verification section."""
+    cited_evidence: Annotated[frozenset[str], union_set]
+    """Evidence ids the final report cites (P37); AB-1 counts a call useful only if cited."""
     mode: str
     """``live``, ``offline_replay`` or ``test``; disclosed in the summary and the trace."""
 

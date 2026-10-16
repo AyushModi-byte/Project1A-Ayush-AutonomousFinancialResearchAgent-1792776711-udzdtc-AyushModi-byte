@@ -37,7 +37,7 @@ async def test_the_microsoft_query_runs_on_cassettes_and_produces_a_valid_trace(
     assert updates[-1] == "memory_writer"
     # The artefacts exist.
     assert result.summary_path == tmp_path / "run_summary.md"
-    assert result.state_path == tmp_path / "final_state.json"
+    assert result.state_path == tmp_path / "state.json"
     assert (tmp_path / "checkpoints.sqlite").exists()
     assert (tmp_path / "run.log").stat().st_size > 0
     # The trace is valid JSONL, one Blueprint-§12 span per line.
@@ -56,11 +56,11 @@ async def test_the_microsoft_query_runs_on_cassettes_and_produces_a_valid_trace(
     assert result.state["tool_calls"]
 
 
-async def test_the_summary_is_bannered_as_a_replay_and_not_a_report(tmp_path: Path) -> None:
+async def test_the_summary_is_bannered_as_a_replay_and_points_at_the_report(tmp_path: Path) -> None:
     result = await offline_run(tmp_path)
     text = result.summary_path.read_text("utf-8")
     assert "OFFLINE REPLAY" in text
-    assert "This is not a research report" in text
+    assert "This is the run record, not the report" in text
     assert "no language model" in text
     assert MICROSOFT in text
     assert result.state["mode"] == OFFLINE_REPLAY

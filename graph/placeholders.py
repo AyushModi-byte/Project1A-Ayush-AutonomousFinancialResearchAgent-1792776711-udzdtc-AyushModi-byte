@@ -1,14 +1,14 @@
 """Pass-through adapters for the nodes whose real implementation lands later (P25; req. 1).
 
-Blueprint §2 draws the whole graph; P25 wires all of it so the skeleton runs end to end. Six
-nodes have no implementation yet. Each is declared once in :data:`PLACEHOLDERS` and does exactly
-one thing: it returns an explicit ``not_yet_implemented``
+Blueprint §2 draws the whole graph; P25 wired all of it so the skeleton ran end to end. One node
+(the evaluator, P38-P41) still has no implementation. Each is declared once in
+:data:`PLACEHOLDERS` and does exactly one thing: it returns an explicit ``not_yet_implemented``
 :class:`~ara.models.report.DegradationNote` naming the prompt that will replace it. It produces
 **no result of any kind** - no evidence, no claims, no verdict, no score - so nothing downstream
 can mistake the skeleton's output for research (CLAUDE.md §0.2, ``docs/TECHNICAL_DEBT.md``
 TD-132..TD-138).
 
-The notes are ordinary degradation notes, so they reach the run summary and, in P37, the report's
+The notes are ordinary degradation notes, so they reach the run summary and the report's
 data-limitations section, which is where an unimplemented stage belongs.
 """
 
@@ -40,23 +40,6 @@ class Placeholder(NamedTuple):
 PLACEHOLDERS: Final[dict[str, Placeholder]] = {
     p.node: p
     for p in (
-        Placeholder(
-            "drafter",
-            "P37",
-            "TD-134",
-            ReportSection.EXECUTIVE_SUMMARY,
-            "draft the report with every statement tagged FACT, CALCULATION, INTERPRETATION or "
-            "UNCERTAINTY",
-            "no report draft was written",
-        ),
-        Placeholder(
-            "reporter",
-            "P37",
-            "TD-136",
-            ReportSection.DATA_LIMITATIONS,
-            "assemble the final report with its disclosures",
-            "no final report was produced; the run summary lists what the skeleton gathered",
-        ),
         Placeholder(
             "evaluator",
             "P38-P41",

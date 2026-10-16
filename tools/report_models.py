@@ -16,7 +16,7 @@ from ara.models.enums import CoverageState, ReportSection
 from ara.models.report import Citation, DegradationNote, ReportDoc, VerifResult
 from ara.models.report_blocks import Block
 from ara.models.synthesis import CalcRecord
-from tools.report_config import list_templates
+from tools.report_config import RUN_RECORD_SECTIONS, list_templates
 
 __all__ = ["ReportGeneratorArgs", "ReportGeneratorData", "SectionInput"]
 
@@ -57,6 +57,12 @@ class ReportGeneratorArgs(BaseModel):
         description="A line shown at the top of a section (an incomplete-section banner, or the "
         "executive-summary caveat). Written by the degradation protocol, never by a model.",
     )
+    run_records: dict[ReportSection, str] = Field(
+        default_factory=dict,
+        description="Scope and methodology text written by code from recorded run state (the "
+        "query, assumptions, tools used, fallbacks, memory hits). Shown verbatim: it carries no "
+        "claim about the company, so it has no tag and is not verified.",
+    )
     verification: list[VerifResult] = Field(default_factory=list)
     target_pages: int | None = Field(
         default=None, ge=1, le=60, description="Overrides the template's page maximum."
@@ -70,6 +76,16 @@ class ReportGeneratorArgs(BaseModel):
         known = list_templates()
         if value not in known:
             raise ValueError(f"unknown template {value!r}; available: {', '.join(known)}")
+        return value
+
+    @field_validator("run_records")
+    @classmethod
+    def _run_record_sections(cls, value: dict[ReportSection, str]) -> dict[ReportSection, str]:
+        for section, text in value.items():
+            if section not in RUN_RECORD_SECTIONS:
+                raise ValueError(f"{section.value} is not a run-record section")
+            if not text.strip():
+                raise ValueError(f"the run record for {section.value} is empty")
         return value
 
     @field_validator("sections")

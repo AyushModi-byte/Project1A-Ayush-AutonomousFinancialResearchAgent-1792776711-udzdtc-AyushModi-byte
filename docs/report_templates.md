@@ -7,7 +7,7 @@ Rules the loader enforces: every section is one of the 14 of PRD §44; no sectio
 | Template | Pages (PRD §44) | Required sections (besides the three automatic ones) | Optional |
 |---|---|---|---|
 | `full_report` | 15-20 | all 11 content sections | - |
-| `company_profile` | 3-5 | executive summary, scope, company overview, financial analysis, key developments | risk assessment |
+| `company_profile` | 3-5 | executive summary, scope, company overview, financial analysis, key developments, methodology (P37) | risk assessment |
 | `earnings_analysis` | 5-7 | executive summary, scope, financial analysis, key developments, quantitative analysis | risk assessment, outlook, methodology |
 | `risk_assessment` | 8-10 | executive summary, scope, risk assessment, key developments, methodology | company overview, competitive position, cross-source findings, quantitative analysis, outlook |
 | `comparison` | 10-12 | executive summary, scope, company overview, financial analysis, competitive position, quantitative analysis, methodology | key developments, risk assessment, cross-source findings |
@@ -23,3 +23,5 @@ The page ranges of the first eight are PRD §44's; the last three (briefs and al
 The 14 sections, in order: Executive Summary · Scope & Assumptions · Company Overview · Financial Analysis · Key Developments · Risk Assessment · Competitive Position · Cross-Source Findings · Quantitative Analysis · Outlook / Scenario Analysis · Research Methodology · Data Limitations · Sources · Confidence & Verification Notes. The outlook section is the only place an INTERPRETATION must state assumptions.
 
 Adding a template is adding a file; nothing in Python lists the templates, and a test checks that every file's required sections render with no `Not completed`.
+
+**Run records (P37).** `report_generator` takes `run_records`, a verbatim text for Scope & Assumptions and/or Research Methodology, written by code from the run's recorded state (`agent/draft_record.py`). Such a section carries no tag and no citation because it makes no claim about the company; supplying one both as blocks and as a record, or for a section the template lacks, is refused. The drafter that fills the other sections is described in [report_pipeline.md](report_pipeline.md). The Sources section groups citations that share a document and description into one row with all their markers, and the Confidence & Verification section lists the claims the verifier removed from the draft.

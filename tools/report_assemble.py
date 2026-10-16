@@ -124,8 +124,15 @@ def assemble(
         if s.kind.value == "UNCERTAINTY"
     ]
     auto: dict[ReportSection, str] = {}
+    for section, record in args.run_records.items():
+        auto[section] = record.strip()
+    # Claims supplied but whose block the length control dropped: verified, yet not in the report.
+    supplied = {
+        s.claim_id for sec in args.sections for s in statements_of(sec.blocks) if s.claim_id
+    }
+    omitted = sorted(supplied - {s.claim_id for s in statements if s.claim_id})
     confidence, warn = confidence_section(
-        statements, args.verification, low_below=policy.low_confidence_below
+        statements, args.verification, low_below=policy.low_confidence_below, omitted=omitted
     )
     state.warnings.extend(warn)
     auto[ReportSection.CONFIDENCE_AND_VERIFICATION] = confidence

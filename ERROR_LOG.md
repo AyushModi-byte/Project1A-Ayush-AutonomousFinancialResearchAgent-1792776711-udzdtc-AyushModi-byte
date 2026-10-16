@@ -454,3 +454,18 @@ P36 implements PRD §54 and source A4.3 items 1-4. No new error in the source te
   * the planner's `Not completed` text for composed sections says "no reason recorded" (Scope & Assumptions, Methodology) because the drafter that writes them from the run's assumptions is P37 (TD-192).
 * **Finding from the mutation check:** 20 mutations of the classification, attribution, caveat, cap and enforcement; 5 survivors on the first round (call attribution after a replan, two classification guards, and the verifier node not passing the gap sections), each closed; one more was an equivalent mutant (the claim model already refuses an UNCERTAINTY claim with a figure), so the redundant check was removed instead.
 
+
+## P37 verification note (full report pipeline)
+
+P37 implements PRD §44-45, §54 and the report flow of Blueprint §2 and §10. No new error in the source text was found; these readings were settled.
+
+* **"Every report statement is tagged".** The Scope & Assumptions and Research Methodology sections state facts about the run, which no evidence supports, so a FACT tag would be false and an UNCERTAINTY tag would mislabel them. They are written from recorded state as verbatim run records, like Data Limitations and Sources, which are also untagged and also not claims about the company (ADR-122).
+* **"Scenario/outlook sections with explicit assumptions labelled INTERPRETATION".** The calculation engine has no projection and the run holds no consensus, so a scenario with a forward value would need arithmetic outside the engine (the LLM never does arithmetic, PRD §42). Each scenario therefore sets the latest reported growth rate beside the earlier one and states three assumptions; no future figure is given (TD-200).
+* **"Citations, bibliography".** A record with neither a URL nor an accession number (a memory record, a local calculation) cannot be a citation, so the drafter never cites one; the bibliography is exactly the evidence the blocks cite.
+* **Findings in our own code, found by running the real verifier on the real draft of the Challenge 1 replay:**
+  * the P30 trend-inflection insight stated "a change of 15.8 points between consecutive years", a difference computed in code that no calculation record holds; the verifier removed both insights (`ungrounded_number`). The sentence no longer states a figure (ADR-121, TD-199);
+  * the checkpoint's allow-list did not include the `verification` package, so a state read back from the checkpoint returned the verification appendix (and the repair records) as plain dicts and the run summary failed; the package is now allowed (`graph/checkpoint.py`);
+  * the verification section of a report counted only claims present in the report, so claims the verifier removed vanished from it while Data Limitations said they had been removed; removed claims are now counted and listed;
+  * the bibliography listed one row per evidence record, thirty rows for one API response; records sharing a document and description now share a row;
+  * for a short format (brief, alert) the planner researches only that template's sections (TD-197): the Challenge 1 replay holds no news, so the brief is a disclosed-gap report. Not changed here: it is the planner's documented policy (P23).
+* **Finding from the mutation check:** 5 mutations of the new decisions (every written figure mis-scaled by ten, the reporter shipping an unverified draft, the drafter ignoring the gap sections, the ledger accepting an id the run does not hold, a constant confidence in place of the recorded one); 2 survivors on the first round (the ledger's id guard and its confidence rule), each closed by `tests/unit/test_draft_book.py`; 0 remaining. The mis-scaled figure is caught first by the real-verifier test.

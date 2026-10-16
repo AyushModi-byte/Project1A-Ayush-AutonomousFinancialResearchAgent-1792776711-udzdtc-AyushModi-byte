@@ -40,6 +40,8 @@ class OutputConfig(AraModel):
 
     summary_filename: str = Field(min_length=1)
     state_filename: str = Field(min_length=1)
+    report_filename: str = Field(min_length=1)
+    trace_filename: str = Field(min_length=1)
 
 
 class GraphConfig(AraModel):

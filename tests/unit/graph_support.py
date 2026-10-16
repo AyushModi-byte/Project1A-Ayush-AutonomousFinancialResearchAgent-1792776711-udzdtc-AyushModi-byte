@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import json
 import re
+import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, cast
@@ -20,6 +21,7 @@ from typing import Any, cast
 from langchain_core.runnables import RunnableConfig
 
 from agent.disambiguation import Disambiguator
+from agent.drafter import Drafter
 from agent.llm.base import ModelResult
 from agent.parser import ReActTurn
 from agent.plan_config import load_planning_config
@@ -42,6 +44,7 @@ from tests.unit.exec_support import DEFAULT_TOOLS, build, make_registry, task_bu
 from tests.unit.norm_support import SMALL_TABLE, make_collector
 from tests.unit.plan_support import POLICY
 from tests.unit.query_support import FixedClock, analyzer, load_cases
+from tools.report_generator import ReportGeneratorTool
 from tools.tool_registry import ToolRegistry
 from verification.config import load_verification_config
 from verification.pipeline import VerificationPipeline
@@ -156,8 +159,13 @@ def make_runtime(
 ) -> Rig:
     """Build a runtime over the real analyzer, planner and executor."""
     reg = registry or make_registry(names=(*DEFAULT_TOOLS, "report_generator"))
-    brain = reasoner or AutoReasoner()
     clock = FixedClock()
+    if "report_generator" in reg:
+        # The reporter node renders through the real report generator (P37); every other tool in
+        # these graph tests is an echo double.
+        assets = Path(tempfile.gettempdir()) / "ara_graph_test_assets"
+        reg.register(ReportGeneratorTool(assets_dir=assets, clock=clock), replace=True)
+    brain = reasoner or AutoReasoner()
     tbudget = budget or TaskBudget(
         Budgets(max_logical_calls=40, max_attempts=80, max_tokens=200_000, max_steps=30),
         clock=clock,
@@ -177,6 +185,7 @@ def make_runtime(
     extra.setdefault(
         "verifier", VerificationPipeline(load_verification_config(), load_origin_map())
     )
+    extra.setdefault("drafter", Drafter())
     rt = GraphRuntime(
         analyzer=analyzer(None),
         disambiguator=disambiguator_ or disambiguator(),

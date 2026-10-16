@@ -61,7 +61,7 @@ def test_an_offline_run_writes_its_artefacts_and_prints_the_summary_path(tmp_pat
     result = research(tmp_path, "--offline-replay", "--non-interactive", "--quiet")
     assert result.exit_code == 0, result.output
     assert (tmp_path / "run_summary.md").exists()
-    assert (tmp_path / "final_state.json").exists()
+    assert (tmp_path / "state.json").exists()
     assert any((tmp_path / "traces").glob("tr_*.jsonl"))
     assert str(tmp_path / "run_summary.md") in ansi(result.stdout).replace("\n", "")
 
@@ -100,7 +100,7 @@ def test_a_clarifying_question_is_asked_on_the_terminal_and_the_answer_used(
     result = research(tmp_path, "--offline-replay", "--quiet", query=MARKETS, input="2\n")
     assert result.exit_code == 0, result.output
     assert "Clarification needed" in ansi(result.output + (result.stderr or ""))
-    assert "Interest rates and bond markets" in (tmp_path / "final_state.json").read_text("utf-8")
+    assert "Interest rates and bond markets" in (tmp_path / "state.json").read_text("utf-8")
 
 
 def test_non_interactive_mode_never_prompts(tmp_path: Path) -> None:
