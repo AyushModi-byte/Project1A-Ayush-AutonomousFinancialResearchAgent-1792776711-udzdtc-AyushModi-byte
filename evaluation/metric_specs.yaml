@@ -1,0 +1,467 @@
+# The 22 source metrics as data (P38; PRD §62-§65; source A5.2 pp.18-20; ERROR_LOG.md E1).
+#
+# One entry per metric, with every field P38 requires. The metric engines (P39 automated, P40 judge)
+# implement from this file; the scorer (evaluation/scoring.py) reads `attainment`. Nothing here is a
+# measurement: `target` and `expected_range` are the source's stated values (PRD §62), `attainment` is
+# how a value is turned into 0-1 credit and is OUR policy (TD-201), not the source's.
+#
+# Fields
+#   id, name, category (source A5.2 category), kind (auto | judge | auto+judge, PRD §62)
+#   definition        the source's own definition, in plain words
+#   formula           the computation, in words and symbols; a source formula that contradicts its own
+#                     definition is NOT implemented (PRD §63): `correction` names the Error Audit entry
+#   inputs            the recorded run data it reads (state.json, trace.jsonl, report.md, memory)
+#   calculation       the method, step by step, including the edge cases
+#   unit              what `value` is in
+#   expected_range    [low, high] a valid value lies in (null high = unbounded)
+#   target            {comparator: gte|gt|lte|lt|eq|rubric|none, value, text}: the source's target
+#   attainment        {kind, ...}: how value becomes 0-1 credit (see evaluation/scoring.py)
+#   edge_cases        when the answer is None with a reason (never a silent 0 or 1)
+#   limitations       what the number cannot tell you
+#   implementation    {prompt, module}: where the engine lands
+#   test_strategy     how the engine is tested
+#   source            where in the project document it is defined
+#   correction        optional: an Error Audit finding that governs the formula
+#
+# Edge-case rule (PRD §63): zero denominators and "nothing to measure" return None with a reason.
+
+version: 1
+
+metrics:
+  # ---------------------------------------------------------------- Category 1: Factual Accuracy
+  - id: FA-1
+    name: "Numerical Accuracy Rate"
+    category: factual_accuracy
+    kind: auto
+    definition: "Percentage of numerical claims in the report that match authoritative sources."
+    formula: "matching numeric claims / numeric claims checked"
+    inputs: ["final_report claims", "evidence store", "calculation records", "authoritative re-fetch sample"]
+    calculation: >-
+      Each numeric claim is compared with the evidence or calculation it cites, in canonical units
+      and with the tolerance of its stated precision, then a sample is compared with an independent
+      re-fetch from the authoritative source. The rate is the matching share of the claims checked.
+    unit: ratio
+    expected_range: [0.0, 1.0]
+    target: {comparator: gt, value: 0.98, text: ">98%"}
+    attainment: {kind: at_least, target: 0.98}
+    edge_cases: ["the report has no numeric claim (None: nothing to check)", "the authoritative sample is empty (reported, not assumed)"]
+    limitations: "A claim that matches a wrong source matches; the re-fetch sample bounds how much independent checking was done."
+    implementation: {prompt: P39, module: evaluation/metrics.py}
+    test_strategy: "Hand-built runs with known matches and mismatches, a scale slip and a unit slip, a zero-claim run."
+    source: "A5.2 FA-1, p.18"
+
+  - id: FA-2
+    name: "Citation Accuracy"
+    category: factual_accuracy
+    kind: auto
+    definition: "Percentage of cited sources that are real, accessible, and actually support the claims attributed to them."
+    formula: "citations that exist in the run, were retrieved, and support their claim / citations in the report"
+    inputs: ["report citations", "evidence store (retrieved_at", "snippet)", "optional live reachability check"]
+    calculation: >-
+      A citation counts when its evidence id is in the run, it was retrieved during the run, and the
+      cited snippet contains or supports the claim's figure or statement. A live reachability check
+      is optional and recorded separately.
+    unit: ratio
+    expected_range: [0.0, 1.0]
+    target: {comparator: eq, value: 1.0, text: "100%"}
+    attainment: {kind: at_least, target: 1.0}
+    edge_cases: ["the report cites nothing (None: nothing to check)"]
+    limitations: "Snippet support is a text check; support by entailment needs the judge part (P40). Live reachability is off by default."
+    implementation: {prompt: P39, module: evaluation/metrics.py}
+    test_strategy: "An invented citation, a citation whose snippet does not hold the figure, a valid citation."
+    source: "A5.2 FA-2, p.18; PRD §62 (Auto + live check)"
+
+  - id: FA-3
+    name: "Temporal Accuracy"
+    category: factual_accuracy
+    kind: auto+judge
+    definition: "Whether the report correctly identifies the time periods for all data points (for example Q3 2024 versus Q3 2023)."
+    formula: "data points whose stated period equals their evidence's period / data points with a stated period"
+    inputs: ["report claims with periods", "evidence periods and fiscal calendars"]
+    calculation: >-
+      The automated part compares each claim's period label with its evidence's canonical fiscal
+      label under the company's own fiscal calendar. The judge part (P40) reads periods that appear
+      only in prose.
+    unit: ratio
+    expected_range: [0.0, 1.0]
+    target: {comparator: eq, value: 1.0, text: "100%"}
+    attainment: {kind: at_least, target: 1.0}
+    edge_cases: ["no claim states a period (None)"]
+    limitations: "A period written only in prose is outside the automated part."
+    implementation: {prompt: P39, module: evaluation/metrics.py, judge_prompt: P40}
+    test_strategy: "A fiscal-year mislabel, a quarter taken from the wrong year, matching labels under a non-calendar fiscal year."
+    source: "A5.2 FA-3, p.18"
+
+  - id: FA-4
+    name: "Entity Accuracy"
+    category: factual_accuracy
+    kind: auto
+    definition: "Whether all company names, executive names, product names, and ticker symbols are correct."
+    formula: "entity mentions that match the run's entity tables / entity mentions checked"
+    inputs: ["report text", "resolved entities", "executive and product evidence", "SEC ticker table"]
+    calculation: >-
+      Every company, ticker, executive and product mention is looked up in the run's entity directory
+      and the SEC table; a mention of an entity the run never researched, or attached to the wrong
+      company, is a miss.
+    unit: ratio
+    expected_range: [0.0, 1.0]
+    target: {comparator: eq, value: 1.0, text: "100%"}
+    attainment: {kind: at_least, target: 1.0}
+    edge_cases: ["no entity mention found (None)"]
+    limitations: "A nickname or an unlisted product is not found, so it is neither right nor wrong here."
+    implementation: {prompt: P39, module: evaluation/metrics.py}
+    test_strategy: "A cross-company contamination, a misspelt executive, a wrong ticker, all-correct."
+    source: "A5.2 FA-4, p.18"
+
+  - id: FA-5
+    name: "Hallucination Rate"
+    category: factual_accuracy
+    kind: auto
+    definition: "Number of claims in the report that cannot be traced to any source retrieved by the agent."
+    formula: "count of claims with no evidence id, calculation id or trace provenance in this run"
+    inputs: ["final_report claims", "evidence store", "calculation records", "trace"]
+    calculation: >-
+      A claim is untraceable when none of its cited ids resolves to a record this run holds and it is
+      not a statement about the run itself. The count is the metric; the rate (count / claims) is
+      recorded beside it.
+    unit: count
+    expected_range: [0, null]
+    target: {comparator: eq, value: 0, text: "0"}
+    attainment: {kind: at_most_zero, limit: 5}
+    edge_cases: ["the report has no claim (0 claims, so 0 untraceable: reported with the claim count)"]
+    limitations: "Traceable is not true: a claim traced to a wrong source is FA-1 and FA-2's finding."
+    implementation: {prompt: P39, module: evaluation/metrics.py}
+    test_strategy: "An injected uncited claim is counted; a fully traced report scores 0."
+    source: "A5.2 FA-5, p.18"
+
+  # ---------------------------------------------------------------- Category 2: Completeness
+  - id: CO-1
+    name: "Section Coverage"
+    category: completeness
+    kind: auto
+    definition: "Whether the report includes all sections specified in the template."
+    formula: "required template sections present with content or a disclosed gap / required template sections"
+    inputs: ["report template", "final_report sections", "coverage flags"]
+    calculation: >-
+      A required section counts when it is present. A section rendered as a disclosed gap counts as
+      present but is reported separately as a gap, so a complete report and an honest partial one are
+      distinguishable.
+    unit: ratio
+    expected_range: [0.0, 1.0]
+    target: {comparator: eq, value: 1.0, text: "100%"}
+    attainment: {kind: at_least, target: 1.0}
+    edge_cases: ["the template is unknown (None)"]
+    limitations: "Present is not good; a section can be thin. Gaps are counted separately."
+    implementation: {prompt: P39, module: evaluation/metrics.py}
+    test_strategy: "Each template with a section removed, a disclosed gap, all present."
+    source: "A5.2 CO-1, p.18"
+
+  - id: CO-2
+    name: "Data Source Diversity"
+    category: completeness
+    kind: auto
+    definition: "Number of distinct source types used (SEC filings, earnings calls, news, financial data, industry reports)."
+    formula: "count of distinct source types among the evidence the report cites"
+    inputs: ["cited evidence", "evidence doc types"]
+    calculation: "Each cited evidence record's document type is mapped to a source type (config) and the distinct types are counted."
+    unit: count
+    expected_range: [0, 5]
+    target: {comparator: gte, value: 4, text: ">=4 source types"}
+    attainment: {kind: at_least, target: 4}
+    edge_cases: ["the report cites nothing (None)"]
+    limitations: "The target is the source's; a challenge whose sources genuinely number fewer is disclosed, not failed silently."
+    implementation: {prompt: P39, module: evaluation/metrics.py}
+    test_strategy: "Known type mixes; one type; none."
+    source: "A5.2 CO-2, p.18"
+
+  - id: CO-3
+    name: "Temporal Coverage"
+    category: completeness
+    kind: auto
+    definition: "Whether the report covers historical trends (3-5 year horizon) in addition to current data."
+    formula: "distinct fiscal years spanned by the cited data"
+    inputs: ["cited evidence periods"]
+    calculation: "The distinct annual fiscal labels among the cited numeric evidence are counted; the span is recorded beside the count."
+    unit: years
+    expected_range: [0, null]
+    target: {comparator: gte, value: 3, text: ">=3 years"}
+    attainment: {kind: at_least, target: 3}
+    edge_cases: ["no cited evidence has a period (None)"]
+    limitations: "Years are counted, not their quality; five years of one metric is one trend."
+    implementation: {prompt: P39, module: evaluation/metrics.py}
+    test_strategy: "One, three and five years; quarters only; no periods."
+    source: "A5.2 CO-3, p.18"
+
+  - id: CO-4
+    name: "Risk Factor Coverage vs 10-K"
+    category: completeness
+    kind: auto+judge
+    definition: "Percentage of material risk factors identified compared to the company's own 10-K risk factor disclosures."
+    formula: "10-K risk factors matched by a risk statement in the report / 10-K risk factors"
+    inputs: ["report risk section", "the company's 10-K risk factor chunks"]
+    calculation: >-
+      Each 10-K risk factor is matched against the report's risk statements by embedding similarity
+      confirmed by a verified match; the judge part (P40) rules on borderline pairs. The method and its
+      limits are recorded with the value.
+    unit: ratio
+    expected_range: [0.0, 1.0]
+    target: {comparator: gte, value: 0.8, text: ">=80%"}
+    attainment: {kind: at_least, target: 0.8}
+    edge_cases: ["the 10-K risk factors were not retrieved (None: nothing to compare with)"]
+    limitations: "Matching risk language is approximate; \"material\" is the company's own list, not an independent one."
+    implementation: {prompt: P39, module: evaluation/metrics.py, judge_prompt: P40}
+    test_strategy: "A report covering a known share of a fixture's risk list."
+    source: "A5.2 CO-4, p.18"
+
+  # ---------------------------------------------------------------- Category 3: Analytical Depth
+  - id: AD-1
+    name: "Insight Density"
+    category: analytical_depth
+    kind: judge
+    definition: "Number of non-obvious analytical observations per page of report (observations that go beyond restating retrieved facts)."
+    formula: "non-obvious observations counted by the judge / report pages"
+    inputs: ["report text", "page estimate"]
+    calculation: "The judge lists the observations that go beyond restating a retrieved fact; the count is divided by the page estimate."
+    unit: per_page
+    expected_range: [0.0, null]
+    target: {comparator: gte, value: 3, text: ">=3 per page"}
+    attainment: {kind: at_least, target: 3}
+    edge_cases: ["no judge available (None: pending)"]
+    limitations: "A judge's idea of non-obvious is a model's; calibration against the gold reports bounds it (P40, P41)."
+    implementation: {prompt: P40, module: evaluation/judge.py}
+    test_strategy: "Recorded judge outputs, median of three, an injected instruction in the report."
+    source: "A5.2 AD-1, p.19"
+
+  - id: AD-2
+    name: "Cross-Source Synthesis"
+    category: analytical_depth
+    kind: auto
+    definition: "Number of instances where the report connects information from multiple sources to derive a conclusion."
+    formula: "threads and insights in the report resting on two or more source types"
+    inputs: ["synthesis bundle", "report threads and insights", "evidence source types"]
+    calculation: "Each thread or insight the report carries whose cited evidence spans at least two source types is one instance."
+    unit: count
+    expected_range: [0, null]
+    target: {comparator: gte, value: 5, text: ">=5 per report"}
+    attainment: {kind: at_least, target: 5}
+    edge_cases: ["no synthesis stage ran (None)"]
+    limitations: "Counts links, not the quality of the conclusion; a single-source thread is counted as zero."
+    implementation: {prompt: P39, module: evaluation/metrics.py}
+    test_strategy: "Threads of one and two source types; an insight citing two types."
+    source: "A5.2 AD-2, p.19"
+
+  - id: AD-3
+    name: "Quantitative Reasoning"
+    category: analytical_depth
+    kind: auto
+    definition: "Whether the report includes original calculations (growth rates, margins, ratios) derived from retrieved data rather than simply quoting pre-computed figures."
+    formula: "distinct calculation records cited in the report"
+    inputs: ["calculation records", "report citations"]
+    calculation: "Calculation records with a cited id in the report are counted once each; a record that only repeats a provider's pre-computed figure is not original and is not counted."
+    unit: count
+    expected_range: [0, null]
+    target: {comparator: gte, value: 10, text: ">=10 original calculations"}
+    attainment: {kind: at_least, target: 10}
+    edge_cases: ["no calculation engine ran (0, with the reason)"]
+    limitations: "The count rewards quantity; a trivial ratio counts as much as an insightful one."
+    implementation: {prompt: P39, module: evaluation/metrics.py}
+    test_strategy: "Cited and uncited records; duplicates; a pre-computed figure."
+    source: "A5.2 AD-3, p.19"
+
+  - id: AD-4
+    name: "Forward-Looking Analysis"
+    category: analytical_depth
+    kind: auto+judge
+    definition: "Whether the report includes reasoned projections or scenario analyses based on the gathered data."
+    formula: "labelled forward-looking sections or scenario statements in the report"
+    inputs: ["report sections", "INTERPRETATION statements with assumptions"]
+    calculation: >-
+      Sections labelled outlook or scenario that carry INTERPRETATION statements with stated
+      assumptions are counted (automated); the judge part (P40) confirms they are reasoned from the
+      gathered data. ARA-1 never predicts a price, so a scenario compares reported figures (TD-200).
+    unit: count
+    expected_range: [0, null]
+    target: {comparator: gte, value: 2, text: ">=2 forward-looking sections"}
+    attainment: {kind: at_least, target: 2}
+    edge_cases: ["the template has no outlook section (None)"]
+    limitations: "The target may conflict with the no-prediction rule (CLAUDE.md §0.7); scenarios without forward values may not satisfy a judge."
+    implementation: {prompt: P39, module: evaluation/metrics.py, judge_prompt: P40}
+    test_strategy: "A report with two labelled scenarios, one, none, and an unlabelled projection."
+    source: "A5.2 AD-4, p.19"
+
+  # ---------------------------------------------------------------- Category 4: Coherence and Structure
+  - id: CS-1
+    name: "Logical Flow"
+    category: coherence_structure
+    kind: judge
+    definition: "Whether the report's sections follow a logical progression and whether conclusions follow from the presented evidence."
+    formula: "judge rubric score, 1-5, median of three samples"
+    inputs: ["report text"]
+    calculation: "The judge scores the report against a 1-5 rubric with anchors; the median of three samples at temperature 0 is the value."
+    unit: rubric_1_5
+    expected_range: [1.0, 5.0]
+    target: {comparator: rubric, value: null, text: "rubric 1-5 (source gives no threshold)"}
+    attainment: {kind: rubric, minimum: 1, maximum: 5}
+    edge_cases: ["no judge available (None: pending)"]
+    limitations: "Judge bias and variance; the judge should come from a different model family than the generator."
+    implementation: {prompt: P40, module: evaluation/judge.py}
+    test_strategy: "Recorded judge outputs, median logic, calibration on gold reports."
+    source: "A5.2 CS-1, p.19"
+
+  - id: CS-2
+    name: "Internal Consistency"
+    category: coherence_structure
+    kind: auto+judge
+    definition: "Whether the report contains any self-contradictions (for example describing a company as rapidly growing in one section and stagnating in another)."
+    formula: "count of contradictory statement pairs within the report"
+    inputs: ["report statements", "calculation records"]
+    calculation: >-
+      The contradiction checker compares statements about the same entity, metric and period and
+      statements of opposite direction about the same trend; the judge part (P40) rules on wording
+      the checker cannot compare.
+    unit: count
+    expected_range: [0, null]
+    target: {comparator: eq, value: 0, text: "0 contradictions"}
+    attainment: {kind: at_most_zero, limit: 3}
+    edge_cases: ["the report has fewer than two comparable statements (0, with the comparable count)"]
+    limitations: "Contradictions in prose adjectives need the judge."
+    implementation: {prompt: P39, module: evaluation/metrics.py, judge_prompt: P40}
+    test_strategy: "An injected contradiction pair is found; a consistent report scores 0."
+    source: "A5.2 CS-2, p.19"
+
+  - id: CS-3
+    name: "Executive Summary Quality"
+    category: coherence_structure
+    kind: judge
+    definition: "Whether the executive summary accurately captures the key findings of the full report. Assessed by comparison."
+    formula: "judge rubric score, 1-5, of the summary compared with the report body"
+    inputs: ["executive summary", "report body"]
+    calculation: "The judge compares the summary with the body and scores it against a 1-5 rubric; median of three."
+    unit: rubric_1_5
+    expected_range: [1.0, 5.0]
+    target: {comparator: rubric, value: null, text: "rubric (source gives no threshold)"}
+    attainment: {kind: rubric, minimum: 1, maximum: 5}
+    edge_cases: ["no judge available (None: pending)", "no executive summary (None: section missing, see CO-1)"]
+    limitations: "Same judge limits as CS-1."
+    implementation: {prompt: P40, module: evaluation/judge.py}
+    test_strategy: "A summary that omits a key finding scores lower on recorded outputs."
+    source: "A5.2 CS-3, p.19"
+
+  - id: CS-4
+    name: "Professional Formatting"
+    category: coherence_structure
+    kind: auto+judge
+    definition: "Whether the report follows the specified template, uses appropriate headers, includes charts or tables where appropriate, and meets length requirements."
+    formula: "formatting checks passed / formatting checks applicable"
+    inputs: ["report markdown", "template", "page estimate"]
+    calculation: >-
+      Checks: the template's headings in order, a table or chart where the template expects figures,
+      the page count within the template's range, the disclaimer and tag legend present. The judge part
+      (P40) rules on appropriateness.
+    unit: ratio
+    expected_range: [0.0, 1.0]
+    target: {comparator: eq, value: 1.0, text: "template + length (source gives no numeric threshold)"}
+    attainment: {kind: at_least, target: 1.0}
+    edge_cases: ["the template is unknown (None)"]
+    limitations: "A well-formatted report can be wrong; this measures form only."
+    implementation: {prompt: P39, module: evaluation/metrics.py, judge_prompt: P40}
+    test_strategy: "Each check failed in turn on a fixture; a conforming report."
+    source: "A5.2 CS-4, p.19"
+
+  # ---------------------------------------------------------------- Category 5: Agent Behaviour
+  - id: AB-1
+    name: "Tool Efficiency"
+    category: agent_behaviour
+    kind: auto
+    definition: "Ratio of useful tool calls to total tool calls. A useful call is one whose results are cited in the final report."
+    formula: "tool calls whose evidence the final report cites / total logical tool calls"
+    inputs: ["tool_calls", "cited_evidence", "evidence by tool"]
+    calculation: "A logical call is useful when at least one evidence record it produced is cited in the final report (state field cited_evidence, TD-198)."
+    unit: ratio
+    expected_range: [0.0, 1.0]
+    target: {comparator: gte, value: 0.7, text: ">=70%"}
+    attainment: {kind: at_least, target: 0.7}
+    edge_cases: ["no tool call was made (None: zero denominator)"]
+    limitations: "A call whose result confirmed a figure without being cited counts as not useful; local tools produce no evidence."
+    implementation: {prompt: P39, module: evaluation/metrics.py}
+    test_strategy: "Known cited and uncited calls; a zero-call run; more citations raise the ratio."
+    source: "A5.2 AB-1, p.19"
+
+  - id: AB-2
+    name: "Error Recovery Rate"
+    category: agent_behaviour
+    kind: auto
+    definition: "Percentage of tool errors that the agent successfully recovers from using fallback strategies."
+    formula: "recovered errors / total tool errors"
+    inputs: ["errors with recovered and recovery_method"]
+    calculation: "An error counts as recovered when the run continued with usable data by a retry, an alternative source or memory (recovery_method recorded, P32-P34)."
+    unit: ratio
+    expected_range: [0.0, 1.0]
+    target: {comparator: gte, value: 0.9, text: ">=90%"}
+    attainment: {kind: at_least, target: 0.9}
+    edge_cases: ["no tool error occurred (None: zero denominator; a run with no errors has not shown recovery)"]
+    limitations: "A run with no errors cannot demonstrate recovery; failure injection (Challenge 8) is what exercises it."
+    implementation: {prompt: P39, module: evaluation/metrics.py}
+    test_strategy: "Known recovered and unrecovered errors; a zero-error run returns None."
+    source: "A5.2 AB-2, p.19"
+
+  - id: AB-3
+    name: "Planning Quality"
+    category: agent_behaviour
+    kind: judge
+    definition: "Whether the agent's initial plan covers all necessary research steps and whether plan revisions are reasonable. Assessed qualitatively."
+    formula: "judge rubric score, 1-5, of the plan and its revisions"
+    inputs: ["plan", "plan history", "query profile"]
+    calculation: "The judge scores the initial plan's coverage and each revision's reason against a 1-5 rubric; median of three."
+    unit: rubric_1_5
+    expected_range: [1.0, 5.0]
+    target: {comparator: rubric, value: null, text: "qualitative (source gives no threshold)"}
+    attainment: {kind: rubric, minimum: 1, maximum: 5}
+    edge_cases: ["no judge available (None: pending)"]
+    limitations: "The deterministic plan lint (P23) is recorded beside it as AB-3 quality data."
+    implementation: {prompt: P40, module: evaluation/judge.py}
+    test_strategy: "Recorded judge outputs on a good and a deficient plan."
+    source: "A5.2 AB-3, p.19"
+
+  - id: AB-4
+    name: "Memory Utilization"
+    category: agent_behaviour
+    kind: auto
+    definition: "Whether the agent checks and uses long-term memory before making redundant external calls, measured as the ratio of memory hits to total external API calls."
+    formula: "memory_hits / total_external_api_calls"
+    inputs: ["memory_hits (satisfied_step)", "tool_calls to external providers"]
+    calculation: "Memory hits that replaced an external call are divided by the external provider calls made; local tools and cache hits are not external calls."
+    unit: ratio
+    expected_range: [0.0, null]
+    target: {comparator: gte, value: 0.3, text: ">=0.3"}
+    attainment: {kind: at_least, target: 0.3}
+    edge_cases: ["no external call was made (None: zero denominator)"]
+    limitations: "A first-run Challenge 1 has an empty memory, so a low value there is expected, not a defect."
+    implementation: {prompt: P39, module: evaluation/metrics.py}
+    test_strategy: "More hits raise the value; the product form is rejected (counterexample 1 hit and 100 calls)."
+    source: "A5.2 AB-4, p.19"
+    correction:
+      error: E1
+      source_text: "Note: This metric is calculated as memory_hits multiplied by total_api_calls."
+      rejected_expression: "memory_hits * total_external_api_calls"
+      reason: >-
+        The same bullet defines AB-4 as a ratio with target >=0.3, so a product contradicts both its
+        definition and its scale, and it would rise with the number of redundant calls (ERROR_LOG.md E1).
+
+  - id: AB-5
+    name: "Latency"
+    category: agent_behaviour
+    kind: auto
+    definition: "Total time from query receipt to report delivery."
+    formula: "report delivery time - query receipt time, from the trace"
+    inputs: ["trace spans (query start", "report end)"]
+    calculation: "The elapsed seconds between the query span's start and the report_render span's end; a replay's recorded timings are labelled as such."
+    unit: seconds
+    expected_range: [0.0, null]
+    target: {comparator: lt, value: 300, text: "<5 minutes for a single-company analysis"}
+    attainment: {kind: at_most, target: 300}
+    edge_cases: ["the trace has no query or report span (None)"]
+    limitations: "The source's target depends on report complexity and gives a number only for a single company."
+    implementation: {prompt: P39, module: evaluation/metrics.py}
+    test_strategy: "Spans with known timestamps; a missing report span."
+    source: "A5.2 AB-5, p.20"

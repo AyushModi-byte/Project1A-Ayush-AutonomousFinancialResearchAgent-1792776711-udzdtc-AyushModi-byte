@@ -469,3 +469,16 @@ P37 implements PRD §44-45, §54 and the report flow of Blueprint §2 and §10. 
   * the bibliography listed one row per evidence record, thirty rows for one API response; records sharing a document and description now share a row;
   * for a short format (brief, alert) the planner researches only that template's sections (TD-197): the Challenge 1 replay holds no news, so the brief is a disclosed-gap report. Not changed here: it is the planner's documented policy (P23).
 * **Finding from the mutation check:** 5 mutations of the new decisions (every written figure mis-scaled by ten, the reporter shipping an unverified draft, the drafter ignoring the gap sections, the ledger accepting an id the run does not hold, a constant confidence in place of the recorded one); 2 survivors on the first round (the ledger's id guard and its confidence rule), each closed by `tests/unit/test_draft_book.py`; 0 remaining. The mis-scaled figure is caught first by the real-verifier test.
+
+## P38 verification note (evaluation framework)
+
+P38 implements PRD §61-§65 and source A5.2, B1.2, B3.1, B3.2. The source pages were read from the project document itself. No new error was found; these readings were settled.
+
+* **E1 re-checked (recheck_in P38).** AB-4's specification states `memory_hits / total_external_api_calls`, records the product expression as rejected, and the loader refuses a specification that adopts it; the formula is compared with `config/error_audit_corrections.yaml` in a test, and the 1-hit-in-100-calls counterexample is asserted.
+* **B3.1 "five dimensions" (R2).** The matrix has four scoring dimensions plus a Total column; the four are used. All matrix arithmetic was re-added by the loader: rows 50, 70, 75, 100, 100, 85, 110, 110; columns 205, 165, 190, 140; grand total 700.
+* **FA-1 ">98%" and AB-5 "<5 minutes" are strict;** the other targets are "at least". The comparators are encoded and tested at the boundary.
+* **Targets the source does not give.** CS-1, CS-3 and AB-3 are rubric scores with no threshold; CS-4's target is "template and length" with no number. They carry no threshold and `met_target` stays `None`.
+* **AD-4 against the no-prediction rule.** The source asks for at least two forward-looking sections; ARA-1 never predicts a price (CLAUDE.md §0.7), so its scenarios compare reported rates (TD-200). Recorded in the specification's limitations; a judge may not accept it.
+* **Not in the source (ours, TD-201):** how metrics feed the matrix and the board, how a value becomes credit, and how the three qualitative badge sentences are made measurable.
+* **Finding from the mutation check:** 4 mutations (a missing metric counted as zero, a non-strict resilience comparison, the range check skipped, the product form of AB-4 accepted); all caught, 0 survivors.
+

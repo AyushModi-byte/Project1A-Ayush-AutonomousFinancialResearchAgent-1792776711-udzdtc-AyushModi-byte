@@ -1632,5 +1632,16 @@ Record every important decision here. Do not change an accepted decision without
 - **Date:** 2026-10-16
 - **Status:** Accepted
 
+## ADR-124 - The evaluation framework is data plus a runner with injected engines; a missing metric is a gap, never a number
+
+- **Context:** PRD §61-§63 and P38: 22 metrics specified with every field, a per-challenge 700-point matrix, the Research Quality Board's 40/35/25 weights, the badge rules, and a runner over a run directory. The source gives the matrix, the weights and the badge sentences but not how metrics feed either; the automated engines are P39 and the judge P40.
+- **Options considered:** (a) hard-code metrics and scoring in Python; (b) specifications and scoring as validated YAML with the source's own totals re-added by the loader, engines injected into the runner; (c) compute the cheap automated metrics now.
+- **Selected option:** (b). `evaluation/metric_specs.yaml` (loaded and guarded by `specs.py`, including the Error Audit E1 guard: AB-4 stays a ratio), `evaluation/scoring.yaml` (matrix, board, mapping, badge rules) with `scoring_config.py`, `scoring.py`, `badges.py`, and `run_eval.py`, which takes `engines`, a map from metric id to a function `(spec, run) -> MetricResult`. A metric without an engine is `pending` with the prompt that delivers it and `value=None`; an engine result is refused if it is for another metric or outside the expected range; an engine that raises is `not_available` with its reason. Scores average only the metrics that have a value, name the rest and are marked provisional; a dimension with no value has no score; a badge whose data is missing is `not_evaluable`, and a certain failure (one hallucination) is decisive.
+- **Reason:** (a) buries the source's numbers in code and makes the mapping unreviewable; (c) is P39's job and would make that prompt vacuous (CLAUDE.md §0.1: one prompt at a time). A silent zero for a pending metric would read as a measured failure; a silent one would read as a pass.
+- **Trade-offs:** on a P37 run every metric is pending (the prompt's acceptance sentence expects automated values; they are P39, TD-202). Attainment rules, the metric-to-dimension and panel mapping, and the badge measurability choices are ours, not the source's (TD-201).
+- **Consequences:** P39 and P40 add engines without changing the runner, scoring or badges; the `evaluator` graph node stays a placeholder until the engines exist (TD-137); the E1 formula is guarded in the specification, the audit registry and a test.
+- **Date:** 2026-10-16
+- **Status:** Accepted
+
 ## ADR template
 ADR ID · Decision · Context · Options considered · Selected option · Reason · Trade-offs · Consequences · Date · Status

@@ -1,0 +1,115 @@
+# Scoring frameworks as data (P38; PRD §61; source B1.2 p.29, B3.1 p.33, B3.2 p.34).
+#
+# Three layers, kept apart so each can be audited against the source:
+#   1. `matrix`  - the per-challenge 700-point scoring matrix, copied from source B3.1 with the source's
+#                  own row, column and grand totals, which the loader re-adds (ledger B-11..B-13).
+#   2. `rqb`     - the Research Quality Board's weights (source B1.2): 40 / 35 / 25.
+#   3. `metric_dimension` and `panels` - how the 22 metrics feed the matrix and the board. THE SOURCE
+#                  DOES NOT GIVE THIS MAPPING; it is ours, documented in docs/evaluation.md and TD-201,
+#                  and configurable here. Every metric feeds exactly one dimension.
+#
+# Source note (ERROR_LOG.md R2): B3.1 says "five dimensions" but the matrix has four scoring
+# dimensions plus a Total column; the four are used.
+
+version: 1
+
+dimensions: [accuracy, completeness, insight, architecture]
+
+# Points per challenge and dimension (source B3.1).
+matrix:
+  1: {title: "Company Profile",             accuracy: 20, completeness: 15, insight: 10, architecture: 5}
+  2: {title: "Earnings Analysis",           accuracy: 25, completeness: 20, insight: 15, architecture: 10}
+  3: {title: "Risk Assessment",             accuracy: 25, completeness: 20, insight: 20, architecture: 10}
+  4: {title: "Industry Comparison",         accuracy: 30, completeness: 25, insight: 25, architecture: 20}
+  5: {title: "Contradictory Data",          accuracy: 30, completeness: 20, insight: 30, architecture: 20}
+  6: {title: "Ambiguous Query",             accuracy: 20, completeness: 15, insight: 25, architecture: 25}
+  7: {title: "Sector + Memory",             accuracy: 25, completeness: 25, insight: 35, architecture: 25}
+  8: {title: "Full Report + Degradation",   accuracy: 30, completeness: 25, insight: 30, architecture: 25}
+
+# The totals the source prints; the loader checks the cells add up to them.
+stated_totals:
+  rows: {1: 50, 2: 70, 3: 75, 4: 100, 5: 100, 6: 85, 7: 110, 8: 110}
+  columns: {accuracy: 205, completeness: 165, insight: 190, architecture: 140}
+  grand: 700
+
+# Research Quality Board (source B1.2). Each panelist reads the matrix dimensions listed.
+rqb:
+  accuracy_hawk:   {weight: 40, dimensions: [accuracy]}
+  insight_hunter:  {weight: 35, dimensions: [insight, completeness]}
+  systems_thinker: {weight: 25, dimensions: [architecture]}
+
+# Which dimension each metric feeds (OURS; TD-201). Coherence metrics join the dimension they bear on.
+metric_dimension:
+  FA-1: accuracy
+  FA-2: accuracy
+  FA-3: accuracy
+  FA-4: accuracy
+  FA-5: accuracy
+  CS-2: accuracy
+  CO-1: completeness
+  CO-2: completeness
+  CO-3: completeness
+  CO-4: completeness
+  CS-4: completeness
+  AD-1: insight
+  AD-2: insight
+  AD-3: insight
+  AD-4: insight
+  CS-1: insight
+  CS-3: insight
+  AB-1: architecture
+  AB-2: architecture
+  AB-3: architecture
+  AB-4: architecture
+  AB-5: architecture
+
+# Relative weight of a metric inside its dimension; absent means 1 (equal weights).
+metric_weights: {}
+
+# Whether a quality score computed from only some of the metrics may be used where a comparison needs
+# one (the Resilience badge). False: a partial score is shown but never used to award a badge.
+allow_provisional_quality: false
+
+# The twelve tools the Full Stack badge counts (source B3.2); a test compares them with the manifest.
+tools:
+  - sec_filing_search
+  - web_search
+  - news_sentiment
+  - financial_data_api
+  - earnings_transcript
+  - company_profile
+  - peer_comparison
+  - vector_db_search
+  - vector_db_store
+  - calculation_engine
+  - report_generator
+  - fact_checker
+
+# Badge rules (source B3.2). What the source states qualitatively is made measurable here, and the
+# choice is recorded in `basis` so a reviewer sees which part is the source's and which is ours.
+badges:
+  zero_hallucination:
+    title: Zero Hallucination
+    basis: "source: zero hallucinated claims across all 8 challenges. Ours: FA-5 (untraceable claims) is the measure."
+    metric: FA-5
+    challenges: [1, 2, 3, 4, 5, 6, 7, 8]
+    maximum: 0
+  memory_master:
+    title: Memory Master
+    basis: "source: Challenge 7 demonstrates effective retrieval and synthesis from the vector database. Ours: AB-4 meets its target (retrieval) and AD-2 meets its target (synthesis)."
+    challenge: 7
+    metrics: [AB-4, AD-2]
+  resilience:
+    title: Resilience
+    basis: "source: Challenge 8 report quality exceeds 80% of Challenge 1 quality despite tool failures. Ours: quality is the RQB-weighted score; failures are those injected and logged."
+    challenge: 8
+    baseline_challenge: 1
+    ratio: 0.8
+  insight_generator:
+    title: Insight Generator
+    basis: "source: any single challenge receives full marks in the Insight dimension."
+    dimension: insight
+  full_stack:
+    title: Full Stack
+    basis: "source: the agent successfully uses all 12 tools across the 8 challenges. Ours: a tool is used when at least one call to it returned data (ok, partial or fallback)."
+    challenges: [1, 2, 3, 4, 5, 6, 7, 8]

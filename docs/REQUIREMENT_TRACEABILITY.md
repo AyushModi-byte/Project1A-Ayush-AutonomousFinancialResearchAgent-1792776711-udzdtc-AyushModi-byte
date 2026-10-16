@@ -46,12 +46,12 @@ Chain: Project document → PRD section → Requirement → Component → Files 
 | ERR-004 | Graceful degradation | REQ | TBD (P03 ledger) | §54 | degrader | agent/degradation.py, agent/degradation_config.py, config/degradation.yaml, verification/gaps.py, graph/nodes_synth.py, tools/report_assemble.py | tests/unit/test_degradation.py (35), test_degradation_e2e.py (6), test_verification_gaps.py (4) | CO-1 | 8 | P36 | DONE | ADR-120, docs/degradation.md. The drafter and reporter that consume it arrive in P37 (TD-192). |
 | ERR-005 | Hallucination/circular/premature guards | REQ | TBD (P03 ledger) | §55–57 | guards | agent/guards.py | test_guards | FA-5,AB-1 | all | P24, P26 | DONE (P24; gap check P26) | GRF-011, GRF-013; ADR-088 |
 | ERR-006 | Failure injection (10%/50%) | REQ | TBD (P03 ledger) | §73 | injector | tests/faults/, scripts/inject.py | test_injection | AB-2 | 8 | P06, P50 | NOT_STARTED | – |
-| EVAL-001..022 | 22 source metrics | REQ | TBD (P03 ledger) | §62, §63 | metrics | evaluation/metrics.py | test_metrics | self | all | P38, P39 | NOT_STARTED | – |
+| EVAL-001..022 | 22 source metrics | REQ | TBD (P03 ledger) | §62, §63 | metrics | evaluation/metric_specs.yaml, evaluation/specs.py (specification, P38); evaluation/metrics.py (engines, P39) | tests/unit/test_eval_specs.py (19) | self | all | P38, P39 | IN_PROGRESS (specified in P38; engines P39, judge P40) | See EVL-001..EVL-008; ADR-124 |
 | EVAL-023 | LLM-as-judge | REQ | TBD (P03 ledger) | §65 | judge, model routing | config/models.yaml (`judge` route), evaluation/judge.py (P40) | tests/unit/test_config.py::test_judge_leads_with_a_different_provider_than_reason, ::test_judge_candidates_are_deterministic | CS,AD | all | P02 (routing), P40 (judge) | IN_PROGRESS | P02: the `judge` task class leads with a different provider family from `reason` at temperature 0, which is Blueprint §11's bias mitigation (R8). Judge logic pending P40 |
 | EVAL-024 | Gold benchmark (MSFT/AAPL/TSLA) | REQ | TBD (P03 ledger) | §66 | benchmarks | evaluation/benchmarks/ | test_benchmarks | FA | 1–3 | P41 | NOT_STARTED | – |
 | EVAL-025 | Dashboard/report | REQ | TBD (P03 ledger) | §61 | dashboard | evaluation/dashboard.py | test_dashboard | – | all | P41 | NOT_STARTED | – |
-| EVAL-026 | RQB weighting + 700-pt matrix | REQ | TBD (P03 ledger) | §61 | scorer | evaluation/scoring.py | test_scoring | – | all | P41 | NOT_STARTED | – |
-| EVAL-027 | Badges | REQ | TBD (P03 ledger) | §61 | scorer | evaluation/badges.py | test_badges | – | all | P41 | NOT_STARTED | – |
+| EVAL-026 | RQB weighting + 700-pt matrix | REQ | TBD (P03 ledger) | §61 | scorer | evaluation/scoring.py, scoring_config.py, scoring.yaml | tests/unit/test_eval_scoring.py | – | all | P38 | DONE (P38) | Metric-to-dimension mapping is ours (TD-201) |
+| EVAL-027 | Badges | REQ | TBD (P03 ledger) | §61 | scorer | evaluation/badges.py | tests/unit/test_eval_badges.py | – | all | P38 | DONE (P38) | Qualitative rules made measurable (TD-201); NOT_EVALUABLE where data is missing |
 | TEST-001..007 | Test pyramid levels | REQ | TBD (P03 ledger) | §67–73 | tests/ | tests/ | CI | – | – | P01 (infra), all | IN_PROGRESS | P01: tests/{unit,component,integration,e2e,stress,faults,fixtures}, pytest-socket guard, markers |
 | OBS-001 | Trace schema+export | REQ | TBD (P03 ledger) | §60 | tracing | ara/tracing.py, docs/schemas/Span.json | tests/unit/test_tracing.py (27, incl. ::test_parent_child_integrity_under_asyncio_gather, ::test_jsonl_round_trip) | – | all | P04 | DONE | P04: Blueprint §12 span schema; contextvar parent linkage proven correct under asyncio.gather; one append-only JSONL file per trace_id; a failing span still closes and exports (ADR-018) |
 | OBS-002 | Trace gallery 5–8 | REQ | TBD (P03 ledger) | §87 | gallery script | scripts/build_trace_gallery.py, docs/trace_gallery.md | test_gallery | – | – | P52 | NOT_STARTED | – |
@@ -440,3 +440,16 @@ refer to `docs/ERROR_AUDIT_LEDGER.md`.
 | RPT-010 | Generic runner: query or challenge, options, seed, replay or live, injection profile, output directory | scripts/run_challenge.py, graph/challenges.py, config/challenges.yaml, graph/runtime.py (`seed`, `output_dir`) | test_run_challenge.py (9) | DONE | queries verbatim from the challenge prompts (tested) |
 | RPT-011 | Offline replay E2E on the Challenge 1 query: all sections, every claim traced, valid trace | tests/e2e/test_report_pipeline.py (15) | same | DONE | `python scripts/run_challenge.py --challenge 1 --offline-replay` |
 | RPT-012 | Live E2E marked `@live` | tests/component/test_report_live.py | same (skipped without `ARA_LIVE=1`) | NOT_RUN | needs keys; USER ACTION when P42 runs live |
+
+## Evaluation framework detail (P38)
+
+| ID | Requirement | Files | Tests | Status | Notes |
+|---|---|---|---|---|---|
+| EVL-001 | All 22 metrics specified as data with every required field | evaluation/metric_specs.yaml, evaluation/specs.py | test_eval_specs.py (every field; kinds and targets equal PRD §62) | DONE | |
+| EVL-002 | A source formula that contradicts its own definition is not implemented; the correction is recorded | evaluation/metric_specs.yaml (AB-4 `correction`), evaluation/specs.py | test_eval_specs.py (E1 tests) | DONE | Error Audit E1 re-checked |
+| EVL-003 | Per-challenge 700-point matrix; the source's totals re-added | evaluation/scoring.yaml, scoring_config.py | test_eval_scoring.py | DONE | source B3.1 |
+| EVL-004 | RQB weights 40/35/25; metrics map to dimensions and panels, configurable | evaluation/scoring.yaml, scoring.py | test_eval_scoring.py | DONE | mapping is ours (TD-201) |
+| EVL-005 | Badge rules (source B3.2); NOT_EVALUABLE where data is missing | evaluation/badges.py | test_eval_badges.py | DONE | |
+| EVL-006 | Runner over a run directory writing JSON and markdown | evaluation/run_eval.py, run_models.py, render.py | test_eval_runner.py, tests/e2e/test_evaluation_runner.py | DONE | python -m evaluation.run_eval DIR --challenge N |
+| EVL-007 | Edge cases return None with a reason, never a silent 0 or 1 | evaluation/scoring.py, run_eval.py | test_eval_scoring.py, test_eval_runner.py | DONE | pending metrics leave scores provisional |
+| EVL-008 | Automated metrics computed on P37 output; judge metrics pending P40 | evaluation/run_eval.py | tests/e2e/test_evaluation_runner.py | PARTIAL | the automated engines are P39, so on P37 output they are pending too (TD-202) |
