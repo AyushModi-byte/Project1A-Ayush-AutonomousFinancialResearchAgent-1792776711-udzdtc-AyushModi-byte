@@ -1643,5 +1643,16 @@ Record every important decision here. Do not change an accepted decision without
 - **Date:** 2026-10-16
 - **Status:** Accepted
 
+## ADR-125 - The automated metrics read the run's files and decide only from recorded records
+
+- **Context:** P39: deterministic engines for FA-1..5, CO-1..4, AD-2..4, CS-2, CS-4, AB-1, AB-2, AB-4, AB-5, each returning a `MetricResult` with an inputs reference, on hand-built runs and on the P37 output. `evaluation` may import only `ara` (Blueprint §13), so it cannot reuse the verifier's figure reader or the synthesis and tool packages.
+- **Options considered:** (a) relax the import contract so engines call the verifier; (b) engines read the run's JSON files with a small figure reader of their own; (c) engines run inside the graph on typed state.
+- **Selected option:** (b). `run_view.py` indexes `state.json`; `figures.py` is a deliberate small duplicate of the verifier's reader (TD-206) kept because the evaluator should be an independent check on the verifier, not a reuse of it; thresholds, the document-type to source-type map and the local-tool list are in `metric_config.yaml` (TD-204). An engine that finds nothing to measure returns `None` with the reason. FA-1's independent re-fetch and CO-4's embedding matcher are injected protocols; without them the sample is not taken and the lexical matcher is used, and the result says so.
+- **Reason:** (a) weakens a boundary the whole project relies on; (c) would make evaluation depend on the graph and prevent evaluating a finished run later. Independence matters: a metric that shares the verifier's code shares its blind spots.
+- **Trade-offs:** several checks are approximations bounded in the specification and TD-205 (support by overlap, usefulness by tool, entities by structure); a heuristic's threshold is a policy default.
+- **Consequences:** `run_eval` evaluates a run with all 18 engines from the command line; the judge (P40) adds its engines to the same map; on the Challenge 1 replay 16 metrics are computed, 2 say why they cannot be (no 10-K risk text, no outlook section) and 4 judge metrics are pending.
+- **Date:** 2026-10-16
+- **Status:** Accepted
+
 ## ADR template
 ADR ID · Decision · Context · Options considered · Selected option · Reason · Trade-offs · Consequences · Date · Status

@@ -1,8 +1,9 @@
 # Evaluation framework (P38)
 
-`evaluation/` defines how a run is measured and scored, as data, and ships the runner. The metric
-**engines** are not here yet: the automated ones arrive in P39 and the judge in P40. Until then every metric is
-reported as *pending* with the prompt that delivers it (ADR-124, TD-202).
+`evaluation/` defines how a run is measured and scored, as data, and ships the runner and (P39) the
+**automated metric engines**. The judge arrives in P40: until then the judge metrics (AD-1, CS-1, CS-3, AB-3) are
+*pending* with the prompt that delivers them, and the judged part of an auto+judge metric is marked on its outcome
+(ADR-124, ADR-125).
 
 ## 1. The 22 metrics (`evaluation/metric_specs.yaml`)
 
@@ -72,7 +73,50 @@ recorded data.
 
 ## 5. What exists and what does not
 
-Exists: the specification of all 22, the matrix, the board, the badges, the runner and its outputs, and tests
-(`tests/unit/test_eval_*.py`, `tests/e2e/test_evaluation_runner.py`). Not yet: the automated engines (P39), the
-judge (P40), the benchmark comparison, dashboard and attribution (P41), and the `evaluator` graph node (TD-137,
-TD-203). On the Challenge 1 replay every metric is pending, the score has no points, and the report says so.
+Exists: the specification of all 22, the matrix, the board, the badges, the runner and its outputs, the 18
+automated engines (section 6), and tests (`tests/unit/test_eval_*.py`, `tests/e2e/test_evaluation_runner.py`).
+Not yet: the judge (P40), the benchmark comparison, dashboard and attribution (P41), and the `evaluator` graph
+node (TD-137, TD-203). On the Challenge 1 replay 16 metrics are computed, 2 say why they cannot be (no 10-K
+risk text, no outlook section), 4 judge metrics are pending, and the score is provisional.
+
+## 6. The automated engines (P39)
+
+`evaluation/metrics.py::automated_engines()` returns an engine for each of the 18 metrics with an automated part:
+FA-1..5 (`metrics_fa.py`), CO-1..4 (`metrics_co.py`), AD-2, AD-3, AD-4, CS-2, CS-4 (`metrics_ad_cs.py`), AB-1, AB-2,
+AB-4, AB-5 (`metrics_ab.py`). An engine is `(spec, run) -> MetricResult`; it reads the run through
+`evaluation/run_view.py` (the final report's statements, tables and citations; the evidence, calculations and
+claims; tool calls, errors, memory hits; the trace) and records in `inputs_ref` which records it used and which
+failed, so a number can be audited. `evaluation` may import only `ara` (Blueprint §13), so it reads the JSON state
+and has its own small figure reader (`figures.py`).
+
+| Metric | What is computed | Value |
+|---|---|---|
+| FA-1 | stated figures (statement text and table cells) that match the recorded quantity they cite, to the precision they were written with; a figure quoted from the cited text also counts; a sample re-fetched from the authoritative source when a `Refetcher` is injected | ratio |
+| FA-2 | citations whose evidence exists, whose URL, accession and retrieval time match it, and that support a statement citing them (figure match, calculation input, or shared words) or are cited by a table | ratio |
+| FA-3 | statements and table columns whose stated periods are periods of the records they cite (automated part) | ratio |
+| FA-4 | claims whose entity is in the run's entity table and in every source they cite | ratio |
+| FA-5 | statements citing nothing, citing an id the run does not hold, or a FACT with no registered claim, plus dangling `[E]`/`[C]` markers; a stated gap is not a claim | count |
+| CO-1 | required template sections present (a disclosed gap counts as present and is named) | ratio |
+| CO-2 | distinct source types among the cited evidence (`metric_config.yaml`) | count |
+| CO-3 | distinct fiscal years among the cited records' periods | years |
+| CO-4 | 10-K risk-factor text covered by a risk-section statement (lexical matcher, or an injected one) | ratio |
+| AD-2 | carried threads, insights, resolutions and alignments whose evidence spans two or more source types | count |
+| AD-3 | distinct original calculation records the report cites (a record that repeats its input is not original) | count |
+| AD-4 | sections of assumption-bearing INTERPRETATIONs | count |
+| CS-2 | contradictory figures for one entity, metric and period, and trend words against the sign of the cited growth calculation | count |
+| CS-4 | formatting checks: title, headings in template order, disclaimer, tag legend, a table or chart where figures are expected, length within the template's pages | ratio |
+| AB-1 | logical calls whose tool produced cited evidence (or a cited calculation), over all calls; a failed call is never useful | ratio |
+| AB-2 | recovered tool errors over tool errors | ratio |
+| AB-4 | **memory hits that replaced a call / external provider calls** (E1: a ratio); local tools and cache hits are not external | ratio |
+| AB-5 | seconds from the query span's start to the end of report rendering | seconds |
+
+Where an engine cannot answer it returns `None` with the reason: no figure, no citation, no template, no 10-K
+risk text, no external call, no tool error, no synthesis stage, no outlook section. A run whose state is not the
+shape an engine reads is a gap in that metric, not a crash. The runner computes the engines from the command line;
+an auto+judge metric is `computed` on its automated part and its outcome carries `pending_prompt: P40`.
+
+**Limits** (also in `metric_specs.yaml`): FA-1 does not read figures written as words and cannot check a figure
+against a wrong-but-real source, and without a re-fetcher no independent sample is taken; FA-2's support test is
+word overlap, not entailment; FA-4 reads structured entities, not names in prose; AB-1 attributes usefulness by
+tool, not by call (TD-198's per-call flag cannot be set); CO-4's matcher is lexical by default; AD-2 recognises a
+carried synthesis by its text. See TD-204..TD-206.

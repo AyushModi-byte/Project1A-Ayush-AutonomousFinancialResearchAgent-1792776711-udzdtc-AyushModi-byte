@@ -482,3 +482,13 @@ P38 implements PRD §61-§65 and source A5.2, B1.2, B3.1, B3.2. The source pages
 * **Not in the source (ours, TD-201):** how metrics feed the matrix and the board, how a value becomes credit, and how the three qualitative badge sentences are made measurable.
 * **Finding from the mutation check:** 4 mutations (a missing metric counted as zero, a non-strict resilience comparison, the range check skipped, the product form of AB-4 accepted); all caught, 0 survivors.
 
+## P39 verification note (automated metrics)
+
+P39 implements PRD §62-§64 and source A5.2. No new error in the source text was found; these readings were settled.
+
+* **E1 re-checked.** AB-4 is `memory_hits / total_external_api_calls`: the engine divides, a test asserts that more hits raise the value and that 1 hit in 100 calls is 0.01, and the specification guard (P38) still refuses the product.
+* **"External API calls".** The source does not say which calls are external. A call to a local tool (calculation, report generation, the local stores) or served from the cache makes no external request and is not counted (`metric_config.yaml`); a failed external call is still an external call.
+* **"A useful call is one whose results are cited".** Evidence is not linked to the call that produced it, so usefulness is judged per tool: a call is useful when its tool produced evidence the final report cites and the call did not fail (TD-205).
+* **FA-5 "claims that cannot be traced".** A stated gap (UNCERTAINTY with no source) makes no claim about the world and is not counted; a statement citing an id the run does not hold, or a dangling marker, is.
+* **Findings in our own code, from running the engines on the Challenge 1 replay:** FA-1 first marked the headquarters sentence wrong because its postal code (98052) was read as a figure with no record behind it; a figure quoted from the cited text now counts as stated. A state not shaped as an engine reads (an empty record) raised `KeyError` in the runner; the run view skips records with no id and the runner reports an unreadable state as a gap in that metric.
+* **Finding from the mutation check:** 9 mutations of the engines (the AB-4 product, failed calls counted useful, untooled errors counted, unknown ids tolerated, tables skipped, disclosed gaps counted missing, a huge contradiction tolerance, uncited calculations counted, the figure comparison loosened); 1 survivor on the first round (FA-5's unknown-id rule, masked by a second rule), closed by a test; 0 remaining.

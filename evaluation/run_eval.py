@@ -27,6 +27,7 @@ from ara.clock import Clock, SystemClock
 from ara.errors import AraError
 from ara.models.enums import MetricID
 from ara.models.runtime import MetricResult
+from evaluation.metrics import automated_engines
 from evaluation.render import render_markdown
 from evaluation.run_models import (
     EvaluationReport,
@@ -119,7 +120,12 @@ def _checked(spec: MetricSpec, raw: MetricResult) -> MetricOutcome:
         update={"target": spec.target.text[:80], "met_target": met, "unit": raw.unit or spec.unit}
     )
     return MetricOutcome(
-        result=result, name=spec.name, kind=spec.kind, status=OutcomeStatus.COMPUTED
+        result=result,
+        name=spec.name,
+        kind=spec.kind,
+        status=OutcomeStatus.COMPUTED,
+        # an auto+judge metric is computed on its automated part; the judge part is still to come
+        pending_prompt=spec.implementation.judge_prompt if spec.judged else None,
     )
 
 
@@ -158,6 +164,13 @@ def evaluate_run(
             outcomes.append(_checked(spec, engine(spec, run)))
         except AraError as exc:
             outcomes.append(_unavailable(spec, f"the engine could not compute it: {exc.message}"))
+        except (KeyError, TypeError, ValueError, AttributeError) as exc:
+            # A state not shaped as the engine reads is a gap in that metric, not a crash.
+            outcomes.append(
+                _unavailable(
+                    spec, f"the run's state could not be read ({type(exc).__name__}: {exc})"
+                )
+            )
     results = {o.result.metric_id: o.result for o in outcomes}
     score = None
     note: str | None = None
@@ -205,7 +218,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
     args = parser.parse_args(argv)
     try:
-        report = evaluate_run(args.run_dir, challenge=args.challenge)
+        report = evaluate_run(args.run_dir, challenge=args.challenge, engines=automated_engines())
     except AraError as exc:
         sys.stderr.write(f"error: {exc.message}" + chr(10))
         return 1

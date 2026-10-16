@@ -1,0 +1,48 @@
+# Settings of the automated metric engines (P39). Policy defaults, not measurements (TD-204).
+#
+# The engines read a finished run's files (report.md, state.json, trace.jsonl); nothing here is a
+# financial value. Each setting names the metric it serves.
+
+version: 1
+
+# CO-2: which document types count as which source type (source A5.2: SEC filings, earnings calls,
+# news, financial data, industry reports). A document type may appear under one source type only.
+source_types:
+  sec_filings: ["10-K", "10-Q", "8-K", "DEF 14A", "10-K/A", "S-1", "xbrl_companyfacts"]
+  earnings_calls: [earnings_transcript, earnings_release]
+  news: [news_article]
+  financial_data: [financial_statement, analyst_estimates, company_profile]
+  industry_reports: [web_page]
+
+# AB-1 and AB-4: tools that make no external call (local computation or the local stores).
+local_tools: [calculation_engine, report_generator, vector_db_search, vector_db_store, fact_checker]
+
+# FA-1: a written figure matches a record when it lies within half a unit of its last written digit
+# plus this relative slack (for an engine that rounds in a different place).
+figure_relative_slack: 0.0005
+# FA-1: how many of the cited records are re-fetched from the authoritative source when a
+# re-fetcher is supplied (the re-fetch needs a live source; without one the sample is not taken).
+refetch_sample: 5
+
+# FA-2: a qualitative claim is supported by its cited text when this share of its content words
+# (four or more letters) appears in the text. A verbatim quotation is supported at 1.0.
+support_overlap: 0.5
+
+# CO-4: a 10-K risk factor is covered when a risk statement of the report shares at least this
+# share of its content words (the lexical matcher; an embedding matcher can be injected).
+risk_overlap: 0.35
+risk_cues: [risk, adverse, uncertain, litigation, regulat, competition, cybersecurity, material weakness]
+risk_doc_types: ["10-K", "10-K/A"]
+risk_section: risk_assessment
+
+# CS-2: two statements about one entity, metric and period contradict when their figures differ by
+# more than this relative amount.
+contradiction_tolerance: 0.01
+rising_words: [rose, grew, increased, climbed, expanded, gained]
+falling_words: [fell, declined, decreased, dropped, shrank, contracted]
+
+# CS-4: the checks of professional formatting.
+formatting:
+  figure_sections: [financial_analysis, quantitative_analysis]
+  disclaimer_phrase: "not investment advice"
+  legend_phrase: "Statement tags."

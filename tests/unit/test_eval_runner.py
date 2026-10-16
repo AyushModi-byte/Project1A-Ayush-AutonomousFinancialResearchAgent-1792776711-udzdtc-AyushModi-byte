@@ -235,7 +235,7 @@ def test_the_command_line_writes_both_files_and_reports_the_counts(
     captured = capsys.readouterr()
     assert (tmp_path / "out" / "metrics.json").is_file()
     assert (tmp_path / "out" / "metrics.md").is_file()
-    assert "0 computed, 22 pending, 0 not available" in captured.err
+    assert "4 pending" in captured.err  # the judge metrics; the rest have engines (P39)
 
 
 def test_the_command_line_fails_cleanly_on_a_directory_that_is_not_a_run(
@@ -243,3 +243,18 @@ def test_the_command_line_fails_cleanly_on_a_directory_that_is_not_a_run(
 ) -> None:
     assert main([str(tmp_path)]) == 1
     assert "not a finished run" in capsys.readouterr().err
+
+
+def test_a_run_whose_state_is_not_the_shape_an_engine_reads_is_a_gap_not_a_crash(
+    tmp_path: Path,
+) -> None:
+    from evaluation.metrics import automated_engines
+
+    run = make_run(tmp_path)
+    state = json.loads((run / "state.json").read_text("utf-8"))
+    state["plan_context"] = {"template": {"id": "broken"}}  # no sections, min_pages or max_pages
+    (run / "state.json").write_text(json.dumps(state), encoding="utf-8")
+    report = evaluate_run(run, engines=automated_engines(), clock=Clock())
+    item = report.outcome(MetricID.CS_4)
+    assert item.status is OutcomeStatus.NOT_AVAILABLE
+    assert "could not be read" in (item.result.reason_if_none or "")
