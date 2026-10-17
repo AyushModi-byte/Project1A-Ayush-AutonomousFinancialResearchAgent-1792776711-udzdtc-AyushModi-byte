@@ -1,0 +1,15 @@
+version: 1
+metric: AD-4
+kind: review
+inputs: outlook
+question: >-
+  Below are the report's forward-looking or scenario passages and the figures they rest on. Judge
+  whether each scenario is reasoned from the gathered data: its assumptions are stated, they follow
+  from the cited figures, and the conclusion follows from the assumptions. Report each passage that
+  is not so reasoned (an assumption with no basis, or a conclusion that does not follow).
+anchors:
+  1: "The passages are unsupported speculation."
+  2: "Most passages have assumptions with no basis in the data."
+  3: "The passages state assumptions, but some do not follow from the data."
+  4: "The passages are reasoned from the data; a minor gap in one."
+  5: "Every passage states its assumptions, bases them on the cited data, and follows from them."

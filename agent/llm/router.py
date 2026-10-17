@@ -108,6 +108,19 @@ class LLMRouter:
             if candidate.provider in self._clients
         )
 
+    def client_for(self, candidate: ModelCandidate) -> LLMClient:
+        """Return the client of ``candidate``'s provider, for a caller that picks the candidate.
+
+        Raises:
+            ConfigError: The provider has no client.
+        """
+        try:
+            return self._clients[candidate.provider]
+        except KeyError:
+            raise ConfigError(
+                f"no client for provider {candidate.provider!r}", context={"model": candidate.model}
+            ) from None
+
     async def generate(
         self,
         task: TaskClass,

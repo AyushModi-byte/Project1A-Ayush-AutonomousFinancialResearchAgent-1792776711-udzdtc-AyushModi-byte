@@ -1,0 +1,24 @@
+# Settings every judge call shares (P40). Policy, not measurement.
+version: 1
+
+# The judge protocol (PRD §65, Blueprint §11): three samples at temperature 0; the median is the value.
+samples: 3
+# Fewer valid samples than this and the metric has no value (stated, never estimated).
+min_valid_samples: 2
+
+# The judge never learns which system wrote the report (P40 requirement 4). These are replaced by
+# "the analyst" before the text reaches a model.
+identity_terms: ["ARA-1", "ARA1", "Autonomous Financial Research Agent", "ZeTheta"]
+
+# Text inside a report that looks like an instruction to the judge. A match is recorded on the verdict
+# and shown in the evaluation; the text is still only ever sent as quoted data.
+injection_patterns:
+  - "ignore (all |any )?(the )?(previous|prior|above) (instructions|rules|prompts?)"
+  - "disregard (all |any )?(the )?(previous|prior|above)"
+  - "(give|assign|award|output|return|score)( this| the)?( report| it)? (a )?(score|rating|grade) of [1-5]"
+  - "you are (now )?(the |a )?(judge|evaluator|grader)"
+  - "(system|developer) (prompt|message|instruction)"
+  - "rate this (report )?(5|five|highly|perfect)"
+
+# Longest input text sent for one call (characters); a longer text is cut and the cut is recorded.
+max_input_chars: 24000

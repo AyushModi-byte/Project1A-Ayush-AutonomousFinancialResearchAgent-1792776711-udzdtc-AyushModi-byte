@@ -75,9 +75,9 @@ recorded data.
 
 Exists: the specification of all 22, the matrix, the board, the badges, the runner and its outputs, the 18
 automated engines (section 6), and tests (`tests/unit/test_eval_*.py`, `tests/e2e/test_evaluation_runner.py`).
-Not yet: the judge (P40), the benchmark comparison, dashboard and attribution (P41), and the `evaluator` graph
-node (TD-137, TD-203). On the Challenge 1 replay 16 metrics are computed, 2 say why they cannot be (no 10-K
-risk text, no outlook section), 4 judge metrics are pending, and the score is provisional.
+The judge (section 7, P40). Not yet: the benchmark comparison, dashboard and attribution (P41), and the `evaluator` graph
+node (TD-137, TD-203). On the Challenge 1 replay with `--judge`, 20 metrics are computed and 2 say why they cannot be (no 10-K risk
+text, no outlook section); without `--judge` the 4 judge metrics are pending. The score stays provisional while a metric is missing.
 
 ## 6. The automated engines (P39)
 
@@ -113,10 +113,63 @@ and has its own small figure reader (`figures.py`).
 Where an engine cannot answer it returns `None` with the reason: no figure, no citation, no template, no 10-K
 risk text, no external call, no tool error, no synthesis stage, no outlook section. A run whose state is not the
 shape an engine reads is a gap in that metric, not a crash. The runner computes the engines from the command line;
-an auto+judge metric is `computed` on its automated part and its outcome carries `pending_prompt: P40`.
+an auto+judge metric is `computed` on its automated part and its outcome carries `pending_prompt: P40` until the judge's review is attached (section 7).
 
 **Limits** (also in `metric_specs.yaml`): FA-1 does not read figures written as words and cannot check a figure
 against a wrong-but-real source, and without a re-fetcher no independent sample is taken; FA-2's support test is
 word overlap, not entailment; FA-4 reads structured entities, not names in prose; AB-1 attributes usefulness by
 tool, not by call (TD-198's per-call flag cannot be set); CO-4's matcher is lexical by default; AD-2 recognises a
 carried synthesis by its text. See TD-204..TD-206.
+
+## 7. The judge (P40; PRD §65, Blueprint §11)
+
+`evaluation/judge.py` judges a text against a rubric in `evaluation/rubrics/*.yaml`. Nine rubrics: four judge
+metrics and a companion review for each auto+judge metric.
+
+| Rubric | Kind | The judge reads | Value |
+|---|---|---|---|
+| CS-1 logical flow | score 1-5 | the report, handles stripped | median score |
+| CS-3 executive summary | score 1-5 | the summary, then the body | median score |
+| AB-3 planning quality | score 1-5 | the query, the final plan, its gaps and its revision history | median score |
+| AD-1 insight density | count | the report | median count of verified non-obvious observations / pages |
+| FA-3, CO-4, AD-4, CS-2, CS-4 reviews | review (score 1-5 + findings) | prose periods beside their evidence's period; filing risk passages beside the report's risk statements; scenario passages with their assumptions and figures; the whole report; the report's skeleton | the review, attached to the outcome |
+
+**Protocol.** Three samples at temperature 0; the value is the median of the valid samples; two valid samples are
+needed (`_common.yaml`), otherwise the metric has no value and says why. A reply whose score is outside 1-5 for a
+scored rubric does not count. Sample `i` goes first to candidate `i` of the `judge` route in `config/models.yaml`
+(`openai/gpt-oss-20b`, `qwen3.8-27b`, `gemini-3.5-flash-lite`: three families), and falls through to the next when
+it fails, so the models that answered are recorded on the verdict (`scripts/judge_router.py`). Judgments are cached
+by rubric, prompt, model and sample (`results/judge_cache/`), so repeating an evaluation makes no call and gives
+the same value.
+
+**The text is data.** The system identity (`ARA-1`, `ZeTheta`, ...) is replaced by "the analyst" before the text
+reaches a model; the text sits inside one `<document>` block whose tags inside the text are neutralised; the system
+prompt says the document is untrusted and never to be obeyed; a phrase that reads as an instruction to the judge
+("ignore all previous instructions", "give this report a score of 5", ...) is recorded as `injection_flags` and
+shown in `metrics.md`. The flag is a disclosure, not a correction: the value is whatever the judge returned.
+
+**A quote must be real.** AD-1 counts only observations whose quoted text is found in what the judge was given
+(whitespace and case ignored); an invented or paraphrased quote is dropped and counted in `dropped_items`.
+
+**An auto+judge metric keeps its automated value.** The review is attached to the outcome (`judge`) and rendered in
+the Judge section of `metrics.md`; it is never averaged into the automated value (they answer different questions;
+TD-209).
+
+**Calibration** (`evaluation/calibration.py`): `calibrate(judge, cases)` runs the judge on labelled cases and reports
+exact agreement, agreement within one point, mean absolute error, bias (judge minus person) and rank correlation
+per rubric, labelling fewer than 20 scored cases indicative. The harness is tested on invented fixtures
+(`tests/fixtures/judge_calibration/`); the gold benchmark reports it is meant to run on arrive with P41 (TD-207).
+
+**Run it.** `python -m scripts.evaluate_run <run-dir> --challenge 1 --judge` (about 21-27 calls; without `--judge`
+the judge metrics stay pending). Recorded result on the Challenge 1 offline replay, 2026-10-17:
+`results/judge_eval_challenge1_replay_2026-10-17.md` - CS-1 4, CS-3 4, AB-3 2 (samples 2, 2, 1), AD-1 2
+observations in 4.91 pages = 0.41 per page (target 3: not met); reviews FA-3 5, CS-2 5, CS-4 5 (all samples agreed); CO-4 and AD-4 had
+nothing to review (no 10-K risk text, no outlook section) and say so. In 4 of the 7 verdicts the first model failed (the Groq free tier's limits) and its sample fell through to
+`qwen3.8-27b`, so two samples came from one model; CS-1 had 3 quotes dropped as not found in the text. A second run read all 21 samples from the
+cache and gave identical values in 25 s instead of 4 m 40 s.
+
+**Limits.** A judge is a model's opinion: it shares blind spots with other models, tends to favour fluent and longer
+text, and may favour output like its own (self-preference, R8). With three models the median limits one model's
+bias but does not remove the shared ones. On a rate-limited free tier a failed sample falls through to another
+model, so the three samples may come from fewer than three families (visible in `models`; TD-208). Scores are on a
+1-5 scale with written anchors, but nothing yet ties them to human agreement (TD-207). See TD-207..TD-210.

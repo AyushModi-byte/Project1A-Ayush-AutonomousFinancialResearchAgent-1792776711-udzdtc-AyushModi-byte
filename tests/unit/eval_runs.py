@@ -202,6 +202,7 @@ def run(
     markdown: str = "# Report\n",
     spans: tuple[Span, ...] = (),
     notes: list[dict[str, Any]] | None = None,
+    extra: dict[str, Any] | None = None,
 ) -> RunArtifacts:
     state: dict[str, Any] = {
         "session_id": "ses_test",
@@ -219,6 +220,7 @@ def run(
     }
     if template is not None:
         state["plan_context"] = {"template": template}
+    state.update(extra or {})
     return RunArtifacts(Path("."), markdown, state, spans)
 
 

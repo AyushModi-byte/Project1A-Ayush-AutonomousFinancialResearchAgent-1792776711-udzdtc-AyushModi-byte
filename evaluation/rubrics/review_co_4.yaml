@@ -1,0 +1,15 @@
+version: 1
+metric: CO-4
+kind: review
+inputs: risks
+question: >-
+  Below are risk passages retrieved from the company's own annual filing, then the risk statements of
+  the report. Judge how fully the report's risk statements cover the filing's material risks, where a
+  risk is covered when a statement conveys the same risk even in different words. Report each filing
+  risk that no statement covers.
+anchors:
+  1: "Almost none of the filing's risks appear in the report."
+  2: "A minority of the filing's risks appear."
+  3: "About half appear."
+  4: "Most appear; a few lesser risks are missing."
+  5: "All material risks of the filing appear."

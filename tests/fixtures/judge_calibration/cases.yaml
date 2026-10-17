@@ -1,0 +1,28 @@
+# Invented fixtures for the calibration harness tests (P40). They are NOT the gold benchmark reports
+# (P41) and say nothing about how well any real judge agrees with people.
+cases:
+  - case_id: flow-high
+    metric: CS-1
+    text: "MARK-A. Context first, then the figures, then what the figures imply, then the open risks."
+    human: 5
+    source: "fixture: written to be the top anchor"
+  - case_id: flow-mid
+    metric: CS-1
+    text: "MARK-B. Figures appear, then a company description, then figures again, then a conclusion."
+    human: 3
+    source: "fixture: written to be the middle anchor"
+  - case_id: flow-low
+    metric: CS-1
+    text: "MARK-C. Conclusion. Risks. Revenue. Introduction. Revenue again. A table of contents."
+    human: 1
+    source: "fixture: written to be the bottom anchor"
+  - case_id: flow-mid-two
+    metric: CS-1
+    text: "MARK-D. A reasonable order with two abrupt jumps between the sections on risk and growth."
+    human: 4
+    source: "fixture: written to be an upper-middle anchor"
+  - case_id: insight-count
+    metric: AD-1
+    text: "MARK-E. Revenue rose. Margins fell. This suggests costs grew faster than sales."
+    human: 1
+    source: "fixture: one non-obvious observation"

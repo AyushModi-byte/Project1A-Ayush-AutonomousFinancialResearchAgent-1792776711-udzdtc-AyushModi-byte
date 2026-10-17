@@ -21,6 +21,51 @@ def _value(item: MetricOutcome) -> str:
     return f"{result.value:g} {result.unit} ({met})"
 
 
+def _judge_lines(report: EvaluationReport) -> list[str]:
+    """The judge's trail (P40): models, samples, spread, flags, and what it pointed at."""
+    judged = [o for o in report.outcomes if o.judge is not None]
+    if not judged:
+        return []
+    lines = [
+        "",
+        "## Judge",
+        "",
+        "Median of the valid samples at temperature 0. An auto+judge metric keeps its automated "
+        "value; the review beside it is a second opinion, not part of that value.",
+        "",
+        "| Metric | Role | Median | Samples | Spread | Models | Flags |",
+        "|---|---|---|---|---|---|---|",
+    ]
+    for item in judged:
+        verdict = item.judge
+        assert verdict is not None  # noqa: S101 - narrowed by the filter above
+        role = "value" if item.kind == "judge" else "review"
+        median = (
+            f"{verdict.value:g}" if verdict.value is not None else _cell(verdict.reason_if_none, 70)
+        )
+        flags = []
+        if verdict.injection_flags:
+            flags.append(f"instruction-like text x{len(verdict.injection_flags)}")
+        if verdict.truncated:
+            flags.append("input cut")
+        if verdict.failed_samples:
+            flags.append(f"{len(verdict.failed_samples)} sample(s) failed")
+        lines.append(
+            f"| {verdict.metric.value} | {role} | {median} | {len(verdict.samples)} | "
+            f"{verdict.spread:g} | {_cell(', '.join(verdict.models) or '-', 50)} | "
+            f"{'; '.join(flags) or '-'} |"
+        )
+    for item in judged:
+        verdict = item.judge
+        assert verdict is not None  # noqa: S101
+        sample = verdict.representative()
+        if sample is None:
+            continue
+        lines += ["", f"**{verdict.metric.value}** - {_cell(sample.rationale, 300)}"]
+        lines += [f"- “{_cell(i.quote, 140)}” - {_cell(i.note, 120)}" for i in sample.items[:5]]
+    return lines
+
+
 def render_markdown(report: EvaluationReport) -> str:
     """Return the markdown of ``report``."""
     run = report.run
@@ -55,6 +100,7 @@ def render_markdown(report: EvaluationReport) -> str:
             f"| {item.result.metric_id.value} | {_cell(item.name, 40)} | {item.kind} | "
             f"{_cell(item.result.target or '', 40)} | {_value(item)} |"
         )
+    lines += _judge_lines(report)
     lines += ["", "## Score", ""]
     if report.score is None:
         lines.append(_cell(report.score_note or "no score", 300))

@@ -1,0 +1,15 @@
+version: 1
+metric: CS-2
+kind: review
+inputs: report
+question: >-
+  Find self-contradictions in the report: two statements that cannot both be true about the same
+  company, metric and period, or that describe the same trend in opposite ways (for example growing
+  rapidly in one section and stagnating in another). Quote both statements of each pair exactly.
+  A difference of period, scope or basis is not a contradiction.
+anchors:
+  1: "The report contradicts itself on its main conclusions."
+  2: "Several contradictions."
+  3: "One contradiction, or several unclear wordings."
+  4: "No contradiction; a minor ambiguity of wording."
+  5: "No contradiction anywhere."

@@ -1654,5 +1654,16 @@ Record every important decision here. Do not change an accepted decision without
 - **Date:** 2026-10-16
 - **Status:** Accepted
 
+## ADR-126 - The judge is a port in `evaluation`, an adapter in `scripts`; a review never changes an automated value
+
+- **Context:** P40: rubric-based judging for AD-1, CS-1, CS-3, AB-3 and the judge parts of FA-3, CO-4, AD-4, CS-2, CS-4, at temperature 0 with the median of three samples, from a model family other than the generator's where possible, cached, with the system identity hidden and the report text treated as untrusted. `evaluation` may import only `ara` (Blueprint 13), so it cannot call the LLM router.
+- **Options considered:** (a) let `evaluation` import `agent` (breaks the layering contract); (b) a synchronous `JudgeModel` port in `evaluation`, implemented over the router in `scripts/judge_router.py`; (c) blend each judge review into its auto+judge metric's value.
+- **Selected option:** (b), and not (c). Sample `i` goes first to candidate `i` of the `judge` route so the median is across models; a failed sample falls through to the next candidate and the answering model is recorded. The review of an auto+judge metric is attached to the outcome and shown beside the unchanged automated value. Text reaches the judge with the identity redacted, inside one `<document>` block with tags neutralised; an instruction-like phrase is flagged on the verdict, not acted on. AD-1 counts only quotes found in the text. Judgments are cached by rubric, prompt, first-choice model and sample.
+- **Reason:** (a) weakens the boundary the evaluator's independence rests on; (c) would invent a weighting between a count and a 1-5 opinion that nothing supports (TD-209).
+- **Trade-offs:** a fall-through can put two samples on one model (seen in 4 of 7 verdicts on the first live run, TD-208); a review has no effect on the score yet; exact-quote checking drops paraphrased observations (TD-210).
+- **Consequences:** `python -m scripts.evaluate_run <run> --challenge 1 --judge` computes 20 of 22 metrics on the Challenge 1 replay, 2 saying why not; a repeated evaluation reads the cache and makes no call; the gold benchmarks (P41) calibrate the judge.
+- **Date:** 2026-10-17
+- **Status:** Accepted
+
 ## ADR template
 ADR ID · Decision · Context · Options considered · Selected option · Reason · Trade-offs · Consequences · Date · Status

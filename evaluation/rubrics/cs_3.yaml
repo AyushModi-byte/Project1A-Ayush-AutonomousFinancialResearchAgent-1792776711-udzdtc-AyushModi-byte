@@ -1,0 +1,14 @@
+version: 1
+metric: CS-3
+kind: score
+inputs: summary_body
+question: >-
+  Compare the executive summary with the body of the report. Judge whether the summary states the
+  report's actual main findings, leaves out nothing material that the body treats as important,
+  adds nothing the body does not support, and carries over the body's caveats and stated gaps.
+anchors:
+  1: "Misleading or absent: the summary contradicts the body, claims what the body does not support, or hides its main caveats."
+  2: "Poor: the summary covers only a minor part of the body or drops major findings or caveats."
+  3: "Adequate: the main findings are present but some material points or caveats are missing or blurred."
+  4: "Good: the summary reflects the body's main findings and caveats; a minor point is missing."
+  5: "Excellent: the summary is a faithful, complete, self-contained account of the body, including its limits."

@@ -1,0 +1,15 @@
+version: 1
+metric: CS-4
+kind: review
+inputs: format
+question: >-
+  The automated check confirmed the template's headings, length, disclaimer and legend. Judge whether
+  the formatting is appropriate: headings say what their sections hold, tables are used where figures
+  are compared and prose where an argument is made, and nothing is hard to read. Report each place
+  where the form is inappropriate.
+anchors:
+  1: "Formatting hinders reading throughout."
+  2: "Several places are hard to read or misplaced."
+  3: "Readable, with places where a table or heading would serve better."
+  4: "Appropriate; a minor issue."
+  5: "Headings, tables and prose are all well chosen for their content."

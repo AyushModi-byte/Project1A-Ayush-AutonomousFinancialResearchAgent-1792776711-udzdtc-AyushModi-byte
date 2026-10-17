@@ -1,0 +1,10 @@
+version: 1
+metric: AD-1
+kind: count
+inputs: report
+question: >-
+  List the non-obvious analytical observations in the report. An observation is non-obvious when it
+  goes beyond restating a retrieved fact: it relates two or more facts, draws a comparison, a trend
+  or an implication, or points out a tension, and the report supports it. Do not count a restated
+  figure, a description of the company, a definition, a disclaimer or a statement of a data gap.
+  Quote each observation exactly as it appears in the report.

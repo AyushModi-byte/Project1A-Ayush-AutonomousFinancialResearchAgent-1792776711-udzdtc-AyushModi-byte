@@ -1,0 +1,14 @@
+version: 1
+metric: AB-3
+kind: score
+inputs: plan
+question: >-
+  Judge the research plan and its revisions for the stated query. Does the initial plan cover what
+  the query needs, with steps in a workable order and a tool suited to each step? Is each revision
+  prompted by a stated gap or failure, and does it respond to that reason?
+anchors:
+  1: "Unusable: the plan misses what the query asks for, or revisions have no stated reason or do not address one."
+  2: "Weak: major parts of the query are uncovered, or several steps are unsuited or out of order; revisions are vague."
+  3: "Adequate: the plan covers the main need with some gaps or poor tool choices; revisions are reasoned but partial."
+  4: "Good: the plan covers the query in a workable order; revisions each answer a stated reason."
+  5: "Excellent: complete, well ordered and economical; every revision is justified by a recorded gap and fixes it."

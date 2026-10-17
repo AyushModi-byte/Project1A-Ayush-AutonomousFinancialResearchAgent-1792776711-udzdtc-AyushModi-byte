@@ -24,6 +24,7 @@ from ara.models.enums import MetricID
 from ara.models.runtime import MetricResult
 from ara.tracing import Span
 from evaluation.badges import BadgeOutcome
+from evaluation.judge_models import JudgeVerdict
 from evaluation.scoring import ChallengeScore
 
 __all__ = [
@@ -68,6 +69,9 @@ class MetricOutcome(AraModel):
     kind: str
     status: OutcomeStatus
     pending_prompt: str | None = None
+    judge: JudgeVerdict | None = None
+    """The judge's verdict: the source of a judge metric's value, or the companion review of an
+    auto+judge metric (whose value stays the automated one, P40)."""
 
 
 class RunFacts(AraModel):

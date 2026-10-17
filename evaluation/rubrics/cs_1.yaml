@@ -1,0 +1,14 @@
+version: 1
+metric: CS-1
+kind: score
+inputs: report
+question: >-
+  Does the report read as one logical argument? Judge the order of sections, whether each section
+  follows from the one before, whether claims are introduced before they are relied on, and whether
+  transitions and cross-references hold. Do not judge whether the facts are true.
+anchors:
+  1: "Disorganised: sections or paragraphs could be shuffled without loss; claims are used before they are introduced; no discernible thread."
+  2: "Weak: a recognisable order, but frequent jumps, repeated material or sections that do not connect."
+  3: "Adequate: sections are in a sensible order and mostly connect; some abrupt moves or loose ends."
+  4: "Good: a clear progression; each section builds on the last; only small gaps in transitions."
+  5: "Excellent: a tight progression from context to analysis to conclusion; every section is needed, in the right place, and tied to the others."

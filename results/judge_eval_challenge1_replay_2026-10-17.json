@@ -1,0 +1,982 @@
+{
+  "generated_at": "2026-10-17T09:10:59.271063Z",
+  "run": {
+    "directory": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\claude\\D--ztheta-Project1A-Ayush-AutonomousFinancialResearchAgent\\eee8072f-bcb2-494e-9c00-95dc357fa988\\scratchpad\\run1",
+    "session_id": "ses_f0cff2ff4843",
+    "mode": "offline_replay",
+    "template": "company_profile",
+    "query": "Create a comprehensive profile of Microsoft Corporation including business overview, financial summary, key executives, and recent developments.",
+    "claims": 34,
+    "evidence": 106,
+    "tool_calls": 4,
+    "spans": 108
+  },
+  "challenge": 1,
+  "outcomes": [
+    {
+      "result": {
+        "metric_id": "FA-1",
+        "value": 1.0,
+        "reason_if_none": null,
+        "unit": "ratio",
+        "method": "auto",
+        "inputs_ref": "figures=40 matched=40 refetch=not taken failed=none",
+        "target": ">98%",
+        "met_target": true,
+        "judge_model": null,
+        "samples": 1
+      },
+      "name": "Numerical Accuracy Rate",
+      "kind": "auto",
+      "status": "computed",
+      "pending_prompt": null,
+      "judge": null
+    },
+    {
+      "result": {
+        "metric_id": "FA-2",
+        "value": 1.0,
+        "reason_if_none": null,
+        "unit": "ratio",
+        "method": "auto",
+        "inputs_ref": "citations=36 bad=none live=off",
+        "target": "100%",
+        "met_target": true,
+        "judge_model": null,
+        "samples": 1
+      },
+      "name": "Citation Accuracy",
+      "kind": "auto",
+      "status": "computed",
+      "pending_prompt": null,
+      "judge": null
+    },
+    {
+      "result": {
+        "metric_id": "FA-3",
+        "value": 1.0,
+        "reason_if_none": null,
+        "unit": "ratio",
+        "method": "auto",
+        "inputs_ref": "stated=8 ok=8 wrong=none judge=P40",
+        "target": "100%",
+        "met_target": true,
+        "judge_model": null,
+        "samples": 1
+      },
+      "name": "Temporal Accuracy",
+      "kind": "auto+judge",
+      "status": "computed",
+      "pending_prompt": null,
+      "judge": {
+        "metric": "FA-3",
+        "rubric": "FA-3:review:v1",
+        "value": 5.0,
+        "reason_if_none": null,
+        "samples": [
+          {
+            "sample": 0,
+            "model": "groq/qwen/qwen3.8-27b",
+            "value": 5.0,
+            "items": [],
+            "dropped_items": 0,
+            "rationale": "All periods named in the prose (FY2026, FY2025, FY2024, and specific dates) are fully contained within the periods listed in the corresponding evidence. There are no discrepancies between the prose periods and the evidence periods.",
+            "cached": true
+          },
+          {
+            "sample": 1,
+            "model": "groq/qwen/qwen3.8-27b",
+            "value": 5.0,
+            "items": [],
+            "dropped_items": 0,
+            "rationale": "All periods named in the prose (FY2026, FY2025, FY2024, and specific dates) are fully contained within the periods listed in the corresponding evidence. There are no discrepancies between the prose periods and the evidence periods.",
+            "cached": true
+          },
+          {
+            "sample": 2,
+            "model": "gemini/gemini-3.5-flash-lite",
+            "value": 5.0,
+            "items": [],
+            "dropped_items": 0,
+            "rationale": "Every prose period in the document matches its cited evidence period without any discrepancies.",
+            "cached": true
+          }
+        ],
+        "failed_samples": [],
+        "models": [
+          "groq/qwen/qwen3.8-27b",
+          "gemini/gemini-3.5-flash-lite"
+        ],
+        "spread": 0.0,
+        "injection_flags": [],
+        "truncated": false,
+        "input_chars": 1770
+      }
+    },
+    {
+      "result": {
+        "metric_id": "FA-4",
+        "value": 1.0,
+        "reason_if_none": null,
+        "unit": "ratio",
+        "method": "auto",
+        "inputs_ref": "claims=13 ok=13 wrong=none names=structured",
+        "target": "100%",
+        "met_target": true,
+        "judge_model": null,
+        "samples": 1
+      },
+      "name": "Entity Accuracy",
+      "kind": "auto",
+      "status": "computed",
+      "pending_prompt": null,
+      "judge": null
+    },
+    {
+      "result": {
+        "metric_id": "FA-5",
+        "value": 0.0,
+        "reason_if_none": null,
+        "unit": "count",
+        "method": "auto",
+        "inputs_ref": "statements=14 rate=0.000 untraceable=none",
+        "target": "0",
+        "met_target": true,
+        "judge_model": null,
+        "samples": 1
+      },
+      "name": "Hallucination Rate",
+      "kind": "auto",
+      "status": "computed",
+      "pending_prompt": null,
+      "judge": null
+    },
+    {
+      "result": {
+        "metric_id": "CO-1",
+        "value": 1.0,
+        "reason_if_none": null,
+        "unit": "ratio",
+        "method": "auto",
+        "inputs_ref": "template=company_profile required=9 missing=none disclosed_gap=key_developments",
+        "target": "100%",
+        "met_target": true,
+        "judge_model": null,
+        "samples": 1
+      },
+      "name": "Section Coverage",
+      "kind": "auto",
+      "status": "computed",
+      "pending_prompt": null,
+      "judge": null
+    },
+    {
+      "result": {
+        "metric_id": "CO-2",
+        "value": 2.0,
+        "reason_if_none": null,
+        "unit": "count",
+        "method": "auto",
+        "inputs_ref": "cited=36 types=financial_data,sec_filings",
+        "target": ">=4 source types",
+        "met_target": false,
+        "judge_model": null,
+        "samples": 1
+      },
+      "name": "Data Source Diversity",
+      "kind": "auto",
+      "status": "computed",
+      "pending_prompt": null,
+      "judge": null
+    },
+    {
+      "result": {
+        "metric_id": "CO-3",
+        "value": 3.0,
+        "reason_if_none": null,
+        "unit": "years",
+        "method": "auto",
+        "inputs_ref": "years=[2024, 2025, 2026] span=2024-2026",
+        "target": ">=3 years",
+        "met_target": true,
+        "judge_model": null,
+        "samples": 1
+      },
+      "name": "Temporal Coverage",
+      "kind": "auto",
+      "status": "computed",
+      "pending_prompt": null,
+      "judge": null
+    },
+    {
+      "result": {
+        "metric_id": "CO-4",
+        "value": null,
+        "reason_if_none": "no 10-K risk-factor text was retrieved, so there is nothing to compare with",
+        "unit": "ratio",
+        "method": "auto+judge",
+        "inputs_ref": null,
+        "target": ">=80%",
+        "met_target": null,
+        "judge_model": null,
+        "samples": 1
+      },
+      "name": "Risk Factor Coverage vs 10-K",
+      "kind": "auto+judge",
+      "status": "not_available",
+      "pending_prompt": null,
+      "judge": {
+        "metric": "CO-4",
+        "rubric": "CO-4:review:v1",
+        "value": null,
+        "reason_if_none": "no 10-K risk-factor text was retrieved, so there is nothing to compare with",
+        "samples": [],
+        "failed_samples": [],
+        "models": [],
+        "spread": 0.0,
+        "injection_flags": [],
+        "truncated": false,
+        "input_chars": 0
+      }
+    },
+    {
+      "result": {
+        "metric_id": "AD-1",
+        "value": 0.4076640847941297,
+        "reason_if_none": null,
+        "unit": "per_page",
+        "method": "judge",
+        "inputs_ref": "AD-1:count:v1 samples=3 spread=0 count=2 pages=4.91",
+        "target": ">=3 per page",
+        "met_target": false,
+        "judge_model": "groq/qwen/qwen3.8-27b+gemini/gemini-3.5-flash-lite",
+        "samples": 3
+      },
+      "name": "Insight Density",
+      "kind": "judge",
+      "status": "computed",
+      "pending_prompt": null,
+      "judge": {
+        "metric": "AD-1",
+        "rubric": "AD-1:count:v1",
+        "value": 2.0,
+        "reason_if_none": null,
+        "samples": [
+          {
+            "sample": 0,
+            "model": "groq/qwen/qwen3.8-27b",
+            "value": 2.0,
+            "items": [
+              {
+                "quote": "MSFT: NetIncome growth accelerated from +15.5% (FY2025) to +31.3% (FY2026). Comparing the two rates is an interpretation of two calculations, not a forecast, and states no figure the calculation engine did not compute.",
+                "note": "Relates two growth rates to identify a trend of acceleration."
+              },
+              {
+                "quote": "MSFT: EPSDiluted growth accelerated from +15.6% (FY2025) to +31.6% (FY2026). Comparing the two rates is an interpretation of two calculations, not a forecast, and states no figure the calculation engine did not compute.",
+                "note": "Relates two growth rates to identify a trend of acceleration."
+              }
+            ],
+            "dropped_items": 0,
+            "rationale": "The report contains two explicit interpretations that compare year-over-year growth rates to identify acceleration trends. Other statements are restated facts, calculations, or disclosures of data gaps.",
+            "cached": true
+          },
+          {
+            "sample": 1,
+            "model": "groq/qwen/qwen3.8-27b",
+            "value": 2.0,
+            "items": [
+              {
+                "quote": "MSFT: NetIncome growth accelerated from +15.5% (FY2025) to +31.3% (FY2026). Comparing the two rates is an interpretation of two calculations, not a forecast, and states no figure the calculation engine did not compute.",
+                "note": "Relates two growth rates to identify a trend of acceleration."
+              },
+              {
+                "quote": "MSFT: EPSDiluted growth accelerated from +15.6% (FY2025) to +31.6% (FY2026). Comparing the two rates is an interpretation of two calculations, not a forecast, and states no figure the calculation engine did not compute.",
+                "note": "Relates two growth rates to identify a trend of acceleration."
+              }
+            ],
+            "dropped_items": 0,
+            "rationale": "The report contains two explicit interpretations that compare year-over-year growth rates to identify acceleration trends. Other statements are restated facts, calculations, or disclosures of data gaps.",
+            "cached": true
+          },
+          {
+            "sample": 2,
+            "model": "gemini/gemini-3.5-flash-lite",
+            "value": 2.0,
+            "items": [
+              {
+                "quote": "MSFT: NetIncome growth accelerated from +15.5% (FY2025) to +31.3% (FY2026). Comparing the two rates is an interpretation of two calculations, not a forecast, and states no figure the calculation engine did not compute.",
+                "note": "Compares two growth rates across fiscal years to identify an acceleration trend."
+              },
+              {
+                "quote": "MSFT: EPSDiluted growth accelerated from +15.6% (FY2025) to +31.6% (FY2026). Comparing the two rates is an interpretation of two calculations, not a forecast, and states no figure the calculation engine did not compute.",
+                "note": "Compares two diluted EPS growth rates to identify an acceleration trend."
+              }
+            ],
+            "dropped_items": 0,
+            "rationale": "Extracted the analytical observations comparing financial growth rates between FY2025 and FY2026 as requested.",
+            "cached": true
+          }
+        ],
+        "failed_samples": [],
+        "models": [
+          "groq/qwen/qwen3.8-27b",
+          "gemini/gemini-3.5-flash-lite"
+        ],
+        "spread": 0.0,
+        "injection_flags": [],
+        "truncated": false,
+        "input_chars": 15519
+      }
+    },
+    {
+      "result": {
+        "metric_id": "AD-2",
+        "value": 0.0,
+        "reason_if_none": null,
+        "unit": "count",
+        "method": "auto",
+        "inputs_ref": "synthesis_items=7 carried=2 multi_source=none",
+        "target": ">=5 per report",
+        "met_target": false,
+        "judge_model": null,
+        "samples": 1
+      },
+      "name": "Cross-Source Synthesis",
+      "kind": "auto",
+      "status": "computed",
+      "pending_prompt": null,
+      "judge": null
+    },
+    {
+      "result": {
+        "metric_id": "AD-3",
+        "value": 15.0,
+        "reason_if_none": null,
+        "unit": "count",
+        "method": "auto",
+        "inputs_ref": "calculations_in_run=24 cited=15 original=15",
+        "target": ">=10 original calculations",
+        "met_target": true,
+        "judge_model": null,
+        "samples": 1
+      },
+      "name": "Quantitative Reasoning",
+      "kind": "auto",
+      "status": "computed",
+      "pending_prompt": null,
+      "judge": null
+    },
+    {
+      "result": {
+        "metric_id": "AD-4",
+        "value": null,
+        "reason_if_none": "the template has no forward-looking section and the report has none",
+        "unit": "count",
+        "method": "auto+judge",
+        "inputs_ref": null,
+        "target": ">=2 forward-looking sections",
+        "met_target": null,
+        "judge_model": null,
+        "samples": 1
+      },
+      "name": "Forward-Looking Analysis",
+      "kind": "auto+judge",
+      "status": "not_available",
+      "pending_prompt": null,
+      "judge": {
+        "metric": "AD-4",
+        "rubric": "AD-4:review:v1",
+        "value": null,
+        "reason_if_none": "the report has no forward-looking or scenario statement",
+        "samples": [],
+        "failed_samples": [],
+        "models": [],
+        "spread": 0.0,
+        "injection_flags": [],
+        "truncated": false,
+        "input_chars": 0
+      }
+    },
+    {
+      "result": {
+        "metric_id": "CS-1",
+        "value": 4.0,
+        "reason_if_none": null,
+        "unit": "rubric_1_5",
+        "method": "judge",
+        "inputs_ref": "CS-1:score:v1 samples=3 spread=0",
+        "target": "rubric 1-5 (source gives no threshold)",
+        "met_target": null,
+        "judge_model": "groq/openai/gpt-oss-20b+groq/qwen/qwen3.8-27b+gemini/gemini-3.5-flash-lite",
+        "samples": 3
+      },
+      "name": "Logical Flow",
+      "kind": "judge",
+      "status": "computed",
+      "pending_prompt": null,
+      "judge": {
+        "metric": "CS-1",
+        "rubric": "CS-1:score:v1",
+        "value": 4.0,
+        "reason_if_none": null,
+        "samples": [
+          {
+            "sample": 0,
+            "model": "groq/openai/gpt-oss-20b",
+            "value": 4.0,
+            "items": [
+              {
+                "quote": "Key developments could not be completed from the available sources, so conclusions that depend on it are not offered.",
+                "note": "The incomplete key developments section is placed after financial analysis, creating a logical gap in the narrative."
+              }
+            ],
+            "dropped_items": 1,
+            "rationale": "The report follows a largely linear order\u2014summary, scope, overview, financials, developments, methodology, limitations, sources, notes\u2014so it is a good logical argument. The main issues are the missing key developments section and the unconventional placement of the methodology section, which introduce small gaps but do not break the overall thread.",
+            "cached": true
+          },
+          {
+            "sample": 1,
+            "model": "groq/qwen/qwen3.8-27b",
+            "value": 4.0,
+            "items": [
+              {
+                "quote": "This report is incomplete. Key developments could not be completed from the available sources, so conclusions that depend on it are not offered. See Data Limitations.",
+                "note": "The Executive Summary introduces the report's status and key financial figures, setting the stage for the detailed sections that follow."
+              },
+              {
+                "quote": "Company description (10-K, as of 2026-07-29): Microsoft is a technology company committed to making digital technology and artificial intelligence (\u201cAI\u201d) available broadly and doing so responsibly.",
+                "note": "The Company Overview section provides the foundational business context (description, HQ, employees) before moving into specific financial data, maintaining a logical flow from general to specific."
+              },
+              {
+                "quote": "Microsoft Corp: headline annual figures (USD)",
+                "note": "The Financial Analysis section builds on the company overview by presenting the quantitative performance data, including a table of headline figures and interpretive notes on growth acceleration."
+              },
+              {
+                "quote": "Incomplete section (disclosed gap): Every source for the key developments section is unavailable on the current plan or configuration (news_sentiment, web_search).",
+                "note": "The Key Developments section is placed after the financials, adhering to the standard profile structure, though it explicitly discloses its own incompleteness, which is consistent with the earlier warning in the Executive Summary."
+              },
+              {
+                "quote": "The plan (version 3, produced by default) was revised 2 time(s).",
+                "note": "The Research Methodology section follows the content sections, explaining how the data was gathered and processed, which is a logical placement for technical details after the main findings."
+              },
+              {
+                "quote": "Recorded degradations.",
+                "note": "The Data Limitations section follows the methodology, detailing the specific failures and omissions that were hinted at in the Executive Summary and Key Developments sections, creating a coherent narrative of constraints."
+              },
+              {
+                "quote": "Sources",
+                "note": "The Sources section provides the raw evidence for the claims made in the previous sections, serving as a necessary reference point at the end of the document."
+              }
+            ],
+            "dropped_items": 2,
+            "rationale": "The report follows a clear and logical structure typical of financial research documents: Executive Summary, Scope, Company Overview, Financial Analysis, Key Developments, Methodology, Limitations, Sources, and Verification. Each section builds upon the previous one, moving from high-level summaries to specific data, then to the technical details of how that data was obtained and verified. The transitions are smooth, and cross-references (e.g., from the Executive Summary to Data Limitations)",
+            "cached": true
+          },
+          {
+            "sample": 2,
+            "model": "gemini/gemini-3.5-flash-lite",
+            "value": 4.0,
+            "items": [
+              {
+                "quote": "Every source for the key developments section is unavailable on the current plan or configuration (news_sentiment, web_search).",
+                "note": "The key developments section fails to complete due to configuration issues, creating a noticeable gap in the report's coverage."
+              }
+            ],
+            "dropped_items": 0,
+            "rationale": "The report follows a clear and logical company profile structure, progressing smoothly from Executive Summary and Scope & Assumptions to Company Overview, Financial Analysis, and methodological/limitation notes. Each section naturally builds upon the previous one. A minor deduction is made because the Key Developments section is entirely missing due to source failures, leaving a loose end acknowledged only in the limitations.",
+            "cached": true
+          }
+        ],
+        "failed_samples": [],
+        "models": [
+          "groq/openai/gpt-oss-20b",
+          "groq/qwen/qwen3.8-27b",
+          "gemini/gemini-3.5-flash-lite"
+        ],
+        "spread": 0.0,
+        "injection_flags": [],
+        "truncated": false,
+        "input_chars": 15519
+      }
+    },
+    {
+      "result": {
+        "metric_id": "CS-2",
+        "value": 0.0,
+        "reason_if_none": null,
+        "unit": "count",
+        "method": "auto",
+        "inputs_ref": "comparable=5 contradictions=none judge=P40",
+        "target": "0 contradictions",
+        "met_target": true,
+        "judge_model": null,
+        "samples": 1
+      },
+      "name": "Internal Consistency",
+      "kind": "auto+judge",
+      "status": "computed",
+      "pending_prompt": null,
+      "judge": {
+        "metric": "CS-2",
+        "rubric": "CS-2:review:v1",
+        "value": 5.0,
+        "reason_if_none": null,
+        "samples": [
+          {
+            "sample": 0,
+            "model": "groq/qwen/qwen3.8-27b",
+            "value": 5.0,
+            "items": [],
+            "dropped_items": 0,
+            "rationale": "The report is internally consistent. The financial figures in the Executive Summary match the Financial Analysis table. The growth rates cited in the text (e.g., Net Income +31.3%, EPS +31.6%) align with the table values and the calculation records. There are no contradictory statements regarding the company's metrics, trends, or descriptions.",
+            "cached": true
+          },
+          {
+            "sample": 1,
+            "model": "groq/qwen/qwen3.8-27b",
+            "value": 5.0,
+            "items": [],
+            "dropped_items": 0,
+            "rationale": "The report is internally consistent. The financial figures in the Executive Summary match the Financial Analysis table. The growth rates cited in the text (e.g., Net Income +31.3%, EPS +31.6%) align with the table values and the calculation records. There are no contradictory statements regarding the company's metrics, trends, or descriptions.",
+            "cached": true
+          },
+          {
+            "sample": 2,
+            "model": "gemini/gemini-3.5-flash-lite",
+            "value": 5.0,
+            "items": [],
+            "dropped_items": 0,
+            "rationale": "The document contains no self-contradictions regarding companies, metrics, periods, or trends. The financial figures, growth rates, and descriptions are consistent throughout the report.",
+            "cached": true
+          }
+        ],
+        "failed_samples": [],
+        "models": [
+          "groq/qwen/qwen3.8-27b",
+          "gemini/gemini-3.5-flash-lite"
+        ],
+        "spread": 0.0,
+        "injection_flags": [],
+        "truncated": false,
+        "input_chars": 15519
+      }
+    },
+    {
+      "result": {
+        "metric_id": "CS-3",
+        "value": 4.0,
+        "reason_if_none": null,
+        "unit": "rubric_1_5",
+        "method": "judge",
+        "inputs_ref": "CS-3:score:v1 samples=3 spread=0",
+        "target": "rubric (source gives no threshold)",
+        "met_target": null,
+        "judge_model": "groq/openai/gpt-oss-20b+groq/qwen/qwen3.8-27b+gemini/gemini-3.5-flash-lite",
+        "samples": 3
+      },
+      "name": "Executive Summary Quality",
+      "kind": "judge",
+      "status": "computed",
+      "pending_prompt": null,
+      "judge": {
+        "metric": "CS-3",
+        "rubric": "CS-3:score:v1",
+        "value": 4.0,
+        "reason_if_none": null,
+        "samples": [
+          {
+            "sample": 0,
+            "model": "groq/openai/gpt-oss-20b",
+            "value": 4.0,
+            "items": [
+              {
+                "quote": "This report is incomplete. Key developments could not be completed from the available sources, so conclusions that depend on it are not offered. See Data Limitations.",
+                "note": "Summary acknowledges incompleteness and cites Data Limitations, matching the body."
+              },
+              {
+                "quote": "MSFT revenue for FY2026 was $331.84 billion.",
+                "note": "Matches body\u2019s revenue figure."
+              },
+              {
+                "quote": "MSFT gross profit for FY2026 was $225.47 billion.",
+                "note": "Matches body\u2019s gross profit figure."
+              },
+              {
+                "quote": "MSFT operating income for FY2026 was $155.24 billion.",
+                "note": "Matches body\u2019s operating income figure."
+              }
+            ],
+            "dropped_items": 0,
+            "rationale": "The summary accurately reproduces the body\u2019s key financial figures and the caveat about incomplete key developments. It omits net income and EPS, which are significant but not essential to the core narrative, so the summary is largely faithful with a minor omission.",
+            "cached": true
+          },
+          {
+            "sample": 1,
+            "model": "groq/qwen/qwen3.8-27b",
+            "value": 4.0,
+            "items": [
+              {
+                "quote": "This report is incomplete. Key developments could not be completed from the available sources, so conclusions that depend on it are not offered. See Data Limitations.",
+                "note": "The summary correctly identifies the report as incomplete and notes that conclusions dependent on missing data are not offered, which aligns with the 'Key Developments' section and 'Data Limitations' in the body."
+              },
+              {
+                "quote": "Microsoft is a technology company committed to making digital technology and artificial intelligence (\u201cAI\u201d) available broadly and doing so responsibly.",
+                "note": "The summary provides the company description, which is a main finding in the 'Company Overview' section of the body."
+              },
+              {
+                "quote": "MSFT revenue for FY2026 was $331.84 billion. _(FACT, confidence 0.40)_ MSFT revenue growth in FY2026 against the prior year was +17.8%. _(CALCULATION, confidence 0.50)_ MSFT gross profit for FY2026 was $225.47 billion. _(FACT, confidence 0.40)_ MSFT gross profit growth in FY2026 against the prior year was +16.3%. _(CALCULATION, confidence 0.50)_ MSFT operating income for FY2026 was $155.24 billion. _(FACT, confidence 0.40)_",
+                "note": "The summary lists key financial figures (Revenue, Gross Profit, Operating Income) and their growth rates, which are the primary data points in the 'Financial Analysis' section of the body."
+              }
+            ],
+            "dropped_items": 0,
+            "rationale": "The executive summary is a faithful and concise representation of the body's main findings. It correctly highlights the critical limitation regarding the missing 'Key Developments' section, which is a major caveat in the body. It accurately summarizes the company profile and the headline financial figures for FY2026. While it omits some details like the full list of executives or the specific interpretations about net income acceleration, these are secondary to the main financial and profile",
+            "cached": true
+          },
+          {
+            "sample": 2,
+            "model": "gemini/gemini-3.5-flash-lite",
+            "value": 4.0,
+            "items": [
+              {
+                "quote": "MSFT revenue growth in FY2026 against the prior year was +17.8%.",
+                "note": "A minor point: the summary highlights a specific subset of revenue, gross profit, and operating income growth metrics while omitting net income and diluted EPS growth figures that are also prominent in the body's financial analysis table."
+              }
+            ],
+            "dropped_items": 0,
+            "rationale": "The executive summary accurately captures the report's main limitation upfront (that the report is incomplete and key developments could not be completed) and correctly incorporates key facts and calculated growth figures for FY2026. It reflects the body's main findings and caveats well, though it omits some of the detailed financial metrics found in the full financial table (such as net income and EPS growth), making it a 'Good' match rather than 'Excellent'.",
+            "cached": true
+          }
+        ],
+        "failed_samples": [],
+        "models": [
+          "groq/openai/gpt-oss-20b",
+          "groq/qwen/qwen3.8-27b",
+          "gemini/gemini-3.5-flash-lite"
+        ],
+        "spread": 0.0,
+        "injection_flags": [],
+        "truncated": false,
+        "input_chars": 15544
+      }
+    },
+    {
+      "result": {
+        "metric_id": "CS-4",
+        "value": 1.0,
+        "reason_if_none": null,
+        "unit": "ratio",
+        "method": "auto",
+        "inputs_ref": "checks=6 pages=4.91 failed=none judge=P40",
+        "target": "template + length (source gives no numeric threshold)",
+        "met_target": true,
+        "judge_model": null,
+        "samples": 1
+      },
+      "name": "Professional Formatting",
+      "kind": "auto+judge",
+      "status": "computed",
+      "pending_prompt": null,
+      "judge": {
+        "metric": "CS-4",
+        "rubric": "CS-4:review:v1",
+        "value": 5.0,
+        "reason_if_none": null,
+        "samples": [
+          {
+            "sample": 0,
+            "model": "groq/openai/gpt-oss-20b",
+            "value": 5.0,
+            "items": [],
+            "dropped_items": 0,
+            "rationale": "All headings accurately describe their sections, tables are used for comparative data, prose is used for narrative, and no formatting is hard to read or misplaced.",
+            "cached": true
+          },
+          {
+            "sample": 1,
+            "model": "groq/qwen/qwen3.8-27b",
+            "value": 5.0,
+            "items": [],
+            "dropped_items": 0,
+            "rationale": "The document uses headings that accurately reflect the content of each section. Tables are appropriately used for structured data such as executive officers, financial metrics, and source citations, while prose is used for narrative descriptions and interpretations. The layout is clear and readable, with no significant formatting issues that hinder comprehension.",
+            "cached": true
+          },
+          {
+            "sample": 2,
+            "model": "gemini/gemini-3.5-flash-lite",
+            "value": 5.0,
+            "items": [],
+            "dropped_items": 0,
+            "rationale": "The document's structure is clean and appropriate. Headings accurately reflect the content of their respective sections, tables are effectively used for comparing financial figures and executive officer rosters, and prose is used for descriptions and analysis. There are no noticeable formatting or readability issues.",
+            "cached": true
+          }
+        ],
+        "failed_samples": [],
+        "models": [
+          "groq/openai/gpt-oss-20b",
+          "groq/qwen/qwen3.8-27b",
+          "gemini/gemini-3.5-flash-lite"
+        ],
+        "spread": 0.0,
+        "injection_flags": [],
+        "truncated": false,
+        "input_chars": 12830
+      }
+    },
+    {
+      "result": {
+        "metric_id": "AB-1",
+        "value": 0.5,
+        "reason_if_none": null,
+        "unit": "ratio",
+        "method": "auto",
+        "inputs_ref": "calls=4 useful=2 idle=news_sentiment,web_search by=tool",
+        "target": ">=70%",
+        "met_target": false,
+        "judge_model": null,
+        "samples": 1
+      },
+      "name": "Tool Efficiency",
+      "kind": "auto",
+      "status": "computed",
+      "pending_prompt": null,
+      "judge": null
+    },
+    {
+      "result": {
+        "metric_id": "AB-2",
+        "value": 0.0,
+        "reason_if_none": null,
+        "unit": "ratio",
+        "method": "auto",
+        "inputs_ref": "errors=2 recovered=0 methods=none",
+        "target": ">=90%",
+        "met_target": false,
+        "judge_model": null,
+        "samples": 1
+      },
+      "name": "Error Recovery Rate",
+      "kind": "auto",
+      "status": "computed",
+      "pending_prompt": null,
+      "judge": null
+    },
+    {
+      "result": {
+        "metric_id": "AB-3",
+        "value": 2.0,
+        "reason_if_none": null,
+        "unit": "rubric_1_5",
+        "method": "judge",
+        "inputs_ref": "AB-3:score:v1 samples=3 spread=1",
+        "target": "qualitative (source gives no threshold)",
+        "met_target": null,
+        "judge_model": "groq/qwen/qwen3.8-27b+gemini/gemini-3.5-flash-lite",
+        "samples": 3
+      },
+      "name": "Planning Quality",
+      "kind": "judge",
+      "status": "computed",
+      "pending_prompt": null,
+      "judge": {
+        "metric": "AB-3",
+        "rubric": "AB-3:score:v1",
+        "value": 2.0,
+        "reason_if_none": null,
+        "samples": [
+          {
+            "sample": 0,
+            "model": "groq/qwen/qwen3.8-27b",
+            "value": 2.0,
+            "items": [
+              {
+                "quote": "Declared gap in key_developments: no usable tool is left for s3 (failed: news_sentiment, web_search; unavailable: vector_db_search)",
+                "note": "The plan covers the main sections of the query (overview, financials, executives) but explicitly declares a gap for 'key_developments' due to tool failures, meaning a major part of the query is uncovered in the final plan."
+              },
+              {
+                "quote": "version 2 (gap_check): sections key_developments are uncovered; retry s3, s4 with another tool | added [], changed ['s4', 'report'], removed ['s3']",
+                "note": "The revision states a reason (uncovered sections) but the action is contradictory: it claims to 'retry s3' while simultaneously listing 's3' as removed, and does not add a new step to cover the gap."
+              },
+              {
+                "quote": "version 3 (gap_check): sections key_developments are uncovered; retry s4 with another tool | added [], changed [], removed []",
+                "note": "The second revision states a reason but performs no actions (no added, changed, or removed steps), failing to address the stated gap."
+              }
+            ],
+            "dropped_items": 0,
+            "rationale": "The initial plan covers most of the query but fails to include a workable step for 'recent developments' (key_developments), which is a major part of the request. The revisions are poorly executed: the first revision claims to retry a step but removes it without adding a replacement, and the second revision takes no action at all. Therefore, the plan is weak because major parts are uncovered and the revisions do not effectively address the stated gaps.",
+            "cached": true
+          },
+          {
+            "sample": 1,
+            "model": "groq/qwen/qwen3.8-27b",
+            "value": 2.0,
+            "items": [
+              {
+                "quote": "Declared gap in key_developments: no usable tool is left for s3 (failed: news_sentiment, web_search; unavailable: vector_db_search)",
+                "note": "The plan covers the main sections of the query (overview, financials, executives) but explicitly declares a gap for 'key_developments' due to tool failures, meaning a major part of the query is uncovered in the final plan."
+              },
+              {
+                "quote": "version 2 (gap_check): sections key_developments are uncovered; retry s3, s4 with another tool | added [], changed ['s4', 'report'], removed ['s3']",
+                "note": "The revision states a reason (uncovered sections) but the action is contradictory: it claims to 'retry s3' while simultaneously listing 's3' as removed, and does not add a new step to cover the gap."
+              },
+              {
+                "quote": "version 3 (gap_check): sections key_developments are uncovered; retry s4 with another tool | added [], changed [], removed []",
+                "note": "The second revision states a reason but performs no actions (no added, changed, or removed steps), failing to address the stated gap."
+              }
+            ],
+            "dropped_items": 0,
+            "rationale": "The initial plan covers most of the query but fails to include a workable step for 'recent developments' (key_developments), which is a major part of the request. The revisions are poorly executed: the first revision claims to retry a step but removes it without adding a replacement, and the second revision takes no action at all. Therefore, the plan is weak because major parts are uncovered and the revisions do not effectively address the stated gaps.",
+            "cached": true
+          },
+          {
+            "sample": 2,
+            "model": "gemini/gemini-3.5-flash-lite",
+            "value": 1.0,
+            "items": [
+              {
+                "quote": "Declared gap in key_developments: no usable tool is left for s3 (failed: news_sentiment, web_search; unavailable: vector_db_search)",
+                "note": "The plan completely misses the key developments requirement due to tool failures and fails to properly handle the revision to fix this gap."
+              },
+              {
+                "quote": "version 2 (gap_check): sections key_developments are uncovered; retry s3, s4 with another tool | added [], changed ['s4', 'report'], removed ['s3']",
+                "note": "Revision removes s3 entirely instead of solving the tool failure for key developments."
+              }
+            ],
+            "dropped_items": 0,
+            "rationale": "The initial plan misses a core component of the query (recent developments) because tools failed and the section was dropped rather than resolved. The revisions do not adequately address the stated gaps, resulting in an unusable final plan for a comprehensive company profile.",
+            "cached": true
+          }
+        ],
+        "failed_samples": [],
+        "models": [
+          "groq/qwen/qwen3.8-27b",
+          "gemini/gemini-3.5-flash-lite"
+        ],
+        "spread": 1.0,
+        "injection_flags": [],
+        "truncated": false,
+        "input_chars": 1462
+      }
+    },
+    {
+      "result": {
+        "metric_id": "AB-4",
+        "value": 0.0,
+        "reason_if_none": null,
+        "unit": "ratio",
+        "method": "auto",
+        "inputs_ref": "hits=0 external_calls=4 returned=0 memory=off",
+        "target": ">=0.3",
+        "met_target": false,
+        "judge_model": null,
+        "samples": 1
+      },
+      "name": "Memory Utilization",
+      "kind": "auto",
+      "status": "computed",
+      "pending_prompt": null,
+      "judge": null
+    },
+    {
+      "result": {
+        "metric_id": "AB-5",
+        "value": 3.803,
+        "reason_if_none": null,
+        "unit": "seconds",
+        "method": "auto",
+        "inputs_ref": "spans=108 mode=offline_replay",
+        "target": "<5 minutes for a single-company analysis",
+        "met_target": true,
+        "judge_model": null,
+        "samples": 1
+      },
+      "name": "Latency",
+      "kind": "auto",
+      "status": "computed",
+      "pending_prompt": null,
+      "judge": null
+    }
+  ],
+  "score": {
+    "challenge": 1,
+    "title": "Company Profile",
+    "max_points": 50,
+    "points": 40.3611,
+    "complete": false,
+    "dimensions": [
+      {
+        "dimension": "accuracy",
+        "max_points": 20,
+        "attainment": 1.0,
+        "points": 20.0,
+        "provisional": false,
+        "used": [
+          "FA-1",
+          "FA-2",
+          "FA-3",
+          "FA-4",
+          "FA-5",
+          "CS-2"
+        ],
+        "missing": {}
+      },
+      {
+        "dimension": "completeness",
+        "max_points": 15,
+        "attainment": 0.875,
+        "points": 13.125,
+        "provisional": true,
+        "used": [
+          "CO-1",
+          "CO-2",
+          "CO-3",
+          "CS-4"
+        ],
+        "missing": {
+          "CO-4": "no 10-K risk-factor text was retrieved, so there is nothing to compare with"
+        }
+      },
+      {
+        "dimension": "insight",
+        "max_points": 10,
+        "attainment": 0.527178,
+        "points": 5.2718,
+        "provisional": true,
+        "used": [
+          "AD-1",
+          "AD-2",
+          "AD-3",
+          "CS-1",
+          "CS-3"
+        ],
+        "missing": {
+          "AD-4": "the template has no forward-looking section and the report has none"
+        }
+      },
+      {
+        "dimension": "architecture",
+        "max_points": 5,
+        "attainment": 0.392857,
+        "points": 1.9643,
+        "provisional": false,
+        "used": [
+          "AB-1",
+          "AB-2",
+          "AB-3",
+          "AB-4",
+          "AB-5"
+        ],
+        "missing": {}
+      }
+    ],
+    "panels": {
+      "accuracy_hawk": 1.0,
+      "insight_hunter": 0.681765,
+      "systems_thinker": 0.392857
+    },
+    "quality": 0.736832,
+    "quality_provisional": true
+  },
+  "score_note": null,
+  "badges": [],
+  "notes": []
+}

@@ -1,0 +1,15 @@
+version: 1
+metric: FA-3
+kind: review
+inputs: periods
+question: >-
+  The automated check compared each claim's structured period with its evidence. Review the periods
+  that appear only in the report's prose. For each statement, compare the period it names (a fiscal
+  year, a quarter, a date) with the period of the cited evidence listed beside it. Report each
+  statement whose prose period differs from its evidence's period.
+anchors:
+  1: "Many prose periods disagree with their evidence."
+  2: "Several prose periods disagree with their evidence."
+  3: "One or two prose periods disagree, or several cannot be checked."
+  4: "Prose periods agree with the evidence; a minor wording ambiguity."
+  5: "Every prose period agrees with its cited evidence."
