@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from evaluation.render_extra import attribution_lines, benchmark_lines
 from evaluation.run_models import EvaluationReport, MetricOutcome, OutcomeStatus
 
 __all__ = ["render_markdown"]
@@ -101,6 +102,8 @@ def render_markdown(report: EvaluationReport) -> str:
             f"{_cell(item.result.target or '', 40)} | {_value(item)} |"
         )
     lines += _judge_lines(report)
+    lines += benchmark_lines(report)
+    lines += attribution_lines(report)
     lines += ["", "## Score", ""]
     if report.score is None:
         lines.append(_cell(report.score_note or "no score", 300))

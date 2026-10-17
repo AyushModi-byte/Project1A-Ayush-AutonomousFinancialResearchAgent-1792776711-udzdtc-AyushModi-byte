@@ -23,7 +23,9 @@ from ara.models.base import AraModel
 from ara.models.enums import MetricID
 from ara.models.runtime import MetricResult
 from ara.tracing import Span
+from evaluation.attribution_models import Attribution
 from evaluation.badges import BadgeOutcome
+from evaluation.benchmarks.results import BenchmarkReport
 from evaluation.judge_models import JudgeVerdict
 from evaluation.scoring import ChallengeScore
 
@@ -99,6 +101,10 @@ class EvaluationReport(AraModel):
     score_note: str | None = None
     badges: tuple[BadgeOutcome, ...] = ()
     notes: tuple[str, ...] = Field(default=())
+    benchmark: BenchmarkReport | None = None
+    """The comparison with the company's gold summary (P41), when it was asked for."""
+    attribution: Attribution | None = None
+    """Where the report's accuracy and insight come from (P41), when it was asked for."""
 
     def outcome(self, metric: MetricID) -> MetricOutcome:
         """Return the outcome for ``metric``."""

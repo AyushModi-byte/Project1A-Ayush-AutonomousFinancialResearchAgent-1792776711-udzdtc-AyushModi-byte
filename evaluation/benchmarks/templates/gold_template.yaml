@@ -1,0 +1,40 @@
+# TEMPLATE - copy to ../gold/<company>.yaml, replace every <...>, set status to AUTHORED.
+# Every value below is a placeholder showing the shape; none is a real figure. The validator
+# refuses a file whose accession numbers do not look like SEC accession numbers.
+version: 1
+company: <legal name>
+ticker: <TICKER>
+cik: "<10-digit CIK, from the filing's cover or EDGAR>"
+status: AUTHORED                  # NOT_AUTHORED until you finish; a NOT_AUTHORED file must stay empty
+fiscal_year: <e.g. FY2025, in the company's own fiscal calendar>
+authored_by: <your name>
+authored_on: <YYYY-MM-DD>
+
+# At least 5 numeric facts, each read by you from the filing named in its citation.
+key_facts:
+  - fact_id: <short unique id, e.g. revenue-fy>
+    metric: <Revenue | NetIncome | OperatingIncome | GrossProfit | EPSDiluted | ...>   # names in config/metrics_registry.yaml
+    period: <fiscal label, e.g. FY2025>
+    value: "<the number as printed, digits only, e.g. 12345>"
+    unit: <currency | per_share | ratio | percent | count>
+    scale: <units | thousands | millions | billions>   # the scale the value is printed in
+    citation:
+      accession: <0001234567-26-000001>      # the filing's SEC accession number
+      url: <link to the filing on sec.gov>   # optional but recommended
+      section: <e.g. Item 8, consolidated income statements>
+
+# At least 3 themes a good research report on this company must cover; "terms" are words or phrases
+# whose presence in a report shows the theme is covered (any one is enough).
+required_themes:
+  - theme_id: <short id>
+    name: <theme, e.g. Cloud growth>
+    terms: [<term>, <term>]
+
+# The company's own risk-factor list: the 10-K accession and at least 3 risk headings, copied from
+# the filing's Item 1A.
+risk_factors:
+  accession: <0001234567-26-000001>
+  items:
+    - <risk heading as the filing words it>
+
+notes: <anything a reader should know about how you chose the facts>

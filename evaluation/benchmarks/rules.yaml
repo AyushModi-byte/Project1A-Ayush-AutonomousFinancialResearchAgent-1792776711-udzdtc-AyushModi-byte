@@ -1,0 +1,25 @@
+# Rules for gold benchmark summaries and their comparison with a run (P41; PRD §66).
+# Policy defaults, not measurements, and no financial value: the gold content is written by a person
+# from primary filings and is never generated (CLAUDE.md §0.2).
+version: 1
+
+# An AUTHORED summary must be substantial enough to compare against.
+min_key_facts: 5
+min_themes: 3
+min_risk_items: 3
+
+# Gold numeric facts carry an SEC accession number (10 digits, 2-digit year, 6-digit sequence).
+accession_pattern: '^\d{10}-\d{2}-\d{6}$'
+
+# Units a gold fact may use (the same units the evidence store records).
+units: [currency, per_share, ratio, percent, count]
+scales: [units, thousands, millions, billions]
+
+# A run's figure agrees with a gold fact when they differ by at most this relative amount (after both
+# are put into base units); 0.5 % allows for a value the filing rounds differently.
+numeric_tolerance: 0.005
+
+# Pairwise judge: samples. The report is shown in position A in the even samples and B in the odd
+# ones; with an even number of samples a judge that always prefers one position gives the same
+# number of high and low preferences, so the median is neutral. A value needs both orders.
+pairwise_samples: 4

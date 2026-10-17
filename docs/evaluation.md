@@ -75,7 +75,7 @@ recorded data.
 
 Exists: the specification of all 22, the matrix, the board, the badges, the runner and its outputs, the 18
 automated engines (section 6), and tests (`tests/unit/test_eval_*.py`, `tests/e2e/test_evaluation_runner.py`).
-The judge (section 7, P40). Not yet: the benchmark comparison, dashboard and attribution (P41), and the `evaluator` graph
+The judge (section 7, P40), the benchmark comparison, attribution and dashboard (section 8, P41). Not yet: the `evaluator` graph
 node (TD-137, TD-203). On the Challenge 1 replay with `--judge`, 20 metrics are computed and 2 say why they cannot be (no 10-K risk
 text, no outlook section); without `--judge` the 4 judge metrics are pending. The score stays provisional while a metric is missing.
 
@@ -173,3 +173,48 @@ text, and may favour output like its own (self-preference, R8). With three model
 bias but does not remove the shared ones. On a rate-limited free tier a failed sample falls through to another
 model, so the three samples may come from fewer than three families (visible in `models`; TD-208). Scores are on a
 1-5 scale with written anchors, but nothing yet ties them to human agreement (TD-207). See TD-207..TD-210.
+
+## 8. Benchmark, attribution, dashboard (P41; PRD §61, §66)
+
+**Gold summaries** (`evaluation/benchmarks/`). A human-written gold summary per company: key numeric facts, required
+themes, and the filing's risk-factor list. The system never writes gold content (CLAUDE.md §0.2): `gold/microsoft.yaml`,
+`apple.yaml` and `tesla.yaml` are `NOT_AUTHORED` stubs that must stay empty (the validator refuses a stub with content),
+`templates/gold_template.yaml` shows the shape (and is itself invalid until filled), `README.md` and `CHECKLIST.md` say how
+a person authors one from primary filings. `python -m scripts.check_gold` validates the files. An `AUTHORED` summary needs an
+author and date, at least 5 facts, 3 themes and 3 risk headings, and **every numeric fact needs an SEC accession number**;
+a file that breaks any rule is refused with every problem listed (`loader.py`), never loaded in part. Rules and defaults:
+`benchmarks/rules.yaml` (TD-212).
+
+**Comparison metrics** (`benchmarks/compare.py`, `python -m scripts.evaluate_run <run> --benchmark`):
+
+| Metric | Definition |
+|---|---|
+| BM-1 gold fact coverage | gold facts a *cited* evidence record states (same company, metric, fiscal period) / gold facts |
+| BM-2 numeric agreement | of the facts the run states, those within 0.5 % of the gold value (both in base units) / facts stated |
+| BM-3 required-theme overlap | themes with at least one term (whole word, any case) in the report / themes |
+| BM-4 gold risk coverage | gold risk headings a risk statement covers (the P39 lexical matcher) / headings |
+| BM-5 pairwise preference | median 1-5 preference of the judge for the report over the gold summary (5 = report much better) |
+
+BM-5 shows the report first in two samples and second in two (four samples), so a judge that always prefers one position
+gives equal high and low preferences and the median is neutral; a value needs valid samples in both orders. It reuses the
+P40 identity redaction, tag neutralisation, instruction flag and cache. When the company has no gold summary, or its summary is
+a stub, **every metric is NOT_AVAILABLE with that reason**; BM-5 is also unavailable without `--judge`.
+
+**Attribution** (`attribution.py`, always added by `scripts.evaluate_run`): per tool, the evidence it produced, how much the
+report cites, its share of cited evidence and of verified claims; per synthesis strategy (narrative threads, each insight rule,
+conflict resolutions, sentiment-fact alignments), how many items were produced, how many reached the report and how much
+evidence they cite. A share with no denominator is `None`. Evidence per tool is not per claim causation: a claim resting on two
+tools counts for both (TD-214).
+
+**Dashboard and report** (`dashboard.py`, `evaluation_report.py`, `python -m scripts.build_dashboard [--add LABEL=metrics.json]`):
+`results/dashboard.md` and `.html` (self-contained, light and dark) show the challenge x metric matrix for the latest version
+of each challenge, a versions table (points, quality, metrics computed per version, so an optimisation's before and after is
+visible) and the benchmark state; `results/evaluation_report.md` lists, from the data only, the targets met, the targets not
+met, what was not computed and why, the judge's models, the benchmark state and the top tool. Files named
+`challenge_N.metrics.json` are version `final`, `challenge_N_run1.metrics.json` is `run1`.
+
+**State at P41.** No gold summary is authored, so the benchmark metrics are unavailable for every company until a person writes
+one (USER ACTION REQUIRED in `PROJECT_PROGRESS.md`). The Challenge 1 replay evaluates end to end with the stubs: 20 of 22 metrics,
+the five benchmark metrics NOT_AVAILABLE ("NOT AUTHORED"), attribution (company_profile supplied 58 % of the cited evidence
+and financial_data_api 42 %, but financial_data_api supports 79 % of the verified claims against 18 %), and the synthesis stage
+produced 5 narrative threads and 2 insights of which 0 threads and 2 insights reached the report.

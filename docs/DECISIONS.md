@@ -1665,5 +1665,16 @@ Record every important decision here. Do not change an accepted decision without
 - **Date:** 2026-10-17
 - **Status:** Accepted
 
+## ADR-127 - Gold benchmarks are authored by a person and validated; the system never fills them
+
+- **Context:** P41: a benchmark comparison needs human-written gold summaries (PRD §66), which were not supplied. Writing them from the system's own output, or from memory of the filings, would make the benchmark measure the system against itself or against the model's recollection.
+- **Options considered:** (a) generate gold summaries from the evidence store; (b) generate them with an LLM and ask the user to confirm; (c) ship validated empty stubs, a template, a README and a checklist, and make every gold metric `NOT_AVAILABLE` until a person authors them.
+- **Selected option:** (c). A `NOT_AUTHORED` stub must carry no content (enforced by the model); an `AUTHORED` summary must have an author, a date, enough facts, themes and risk headings, and an SEC accession number on every numeric fact; a file that breaks a rule is refused with every problem listed. The pairwise judge shows the report in both positions (four samples) and needs both.
+- **Reason:** (a) and (b) are circular and would fake the yardstick (CLAUDE.md §0.2); (c) keeps every gold-based number traceable to a person reading a filing.
+- **Trade-offs:** the benchmark metrics are empty until the user writes three summaries (about two hours each); the thresholds in `rules.yaml` (5 facts, 3 themes, 3 risks, 0.5 % tolerance) are policy defaults (TD-212); a fact is matched by company, metric name and fiscal label, so a gold metric named differently from the evidence store's does not match (TD-213).
+- **Consequences:** the dashboard, report and `--benchmark` run today and show NOT_AUTHORED; the first authored summary turns on BM-1..BM-5 for that company and lets the P40 judge be calibrated (TD-207).
+- **Date:** 2026-10-17
+- **Status:** Accepted
+
 ## ADR template
 ADR ID · Decision · Context · Options considered · Selected option · Reason · Trade-offs · Consequences · Date · Status
