@@ -1,0 +1,553 @@
+{
+  "generated_at": "2026-10-18T20:41:09.295067Z",
+  "run": {
+    "directory": "results\\_c1run6",
+    "session_id": "ses_d5ff112f33da",
+    "mode": "live",
+    "template": "company_profile",
+    "query": "Create a comprehensive profile of Microsoft Corporation including business overview, financial summary, key executives, and recent developments.",
+    "claims": 11,
+    "evidence": 17,
+    "tool_calls": 3,
+    "spans": 76
+  },
+  "challenge": 1,
+  "outcomes": [
+    {
+      "result": {
+        "metric_id": "FA-1",
+        "value": 1.0,
+        "reason_if_none": null,
+        "unit": "ratio",
+        "method": "auto",
+        "inputs_ref": "figures=16 matched=16 refetch=not taken failed=none",
+        "target": ">98%",
+        "met_target": true,
+        "judge_model": null,
+        "samples": 1
+      },
+      "name": "Numerical Accuracy Rate",
+      "kind": "auto",
+      "status": "computed",
+      "pending_prompt": null,
+      "judge": null
+    },
+    {
+      "result": {
+        "metric_id": "FA-2",
+        "value": 1.0,
+        "reason_if_none": null,
+        "unit": "ratio",
+        "method": "auto",
+        "inputs_ref": "citations=11 bad=none live=off",
+        "target": "100%",
+        "met_target": true,
+        "judge_model": null,
+        "samples": 1
+      },
+      "name": "Citation Accuracy",
+      "kind": "auto",
+      "status": "computed",
+      "pending_prompt": null,
+      "judge": null
+    },
+    {
+      "result": {
+        "metric_id": "FA-3",
+        "value": 1.0,
+        "reason_if_none": null,
+        "unit": "ratio",
+        "method": "auto",
+        "inputs_ref": "stated=7 ok=7 wrong=none judge=P40",
+        "target": "100%",
+        "met_target": true,
+        "judge_model": null,
+        "samples": 1
+      },
+      "name": "Temporal Accuracy",
+      "kind": "auto+judge",
+      "status": "computed",
+      "pending_prompt": "P40",
+      "judge": null
+    },
+    {
+      "result": {
+        "metric_id": "FA-4",
+        "value": 1.0,
+        "reason_if_none": null,
+        "unit": "ratio",
+        "method": "auto",
+        "inputs_ref": "claims=11 ok=11 wrong=none names=structured",
+        "target": "100%",
+        "met_target": true,
+        "judge_model": null,
+        "samples": 1
+      },
+      "name": "Entity Accuracy",
+      "kind": "auto",
+      "status": "computed",
+      "pending_prompt": null,
+      "judge": null
+    },
+    {
+      "result": {
+        "metric_id": "FA-5",
+        "value": 0.0,
+        "reason_if_none": null,
+        "unit": "count",
+        "method": "auto",
+        "inputs_ref": "statements=11 rate=0.000 untraceable=none",
+        "target": "0",
+        "met_target": true,
+        "judge_model": null,
+        "samples": 1
+      },
+      "name": "Hallucination Rate",
+      "kind": "auto",
+      "status": "computed",
+      "pending_prompt": null,
+      "judge": null
+    },
+    {
+      "result": {
+        "metric_id": "CO-1",
+        "value": 1.0,
+        "reason_if_none": null,
+        "unit": "ratio",
+        "method": "auto",
+        "inputs_ref": "template=company_profile required=9 missing=none disclosed_gap=company_overview",
+        "target": "100%",
+        "met_target": true,
+        "judge_model": null,
+        "samples": 1
+      },
+      "name": "Section Coverage",
+      "kind": "auto",
+      "status": "computed",
+      "pending_prompt": null,
+      "judge": null
+    },
+    {
+      "result": {
+        "metric_id": "CO-2",
+        "value": 2.0,
+        "reason_if_none": null,
+        "unit": "count",
+        "method": "auto",
+        "inputs_ref": "cited=11 types=industry_reports,sec_filings",
+        "target": ">=4 source types",
+        "met_target": false,
+        "judge_model": null,
+        "samples": 1
+      },
+      "name": "Data Source Diversity",
+      "kind": "auto",
+      "status": "computed",
+      "pending_prompt": null,
+      "judge": null
+    },
+    {
+      "result": {
+        "metric_id": "CO-3",
+        "value": 2.0,
+        "reason_if_none": null,
+        "unit": "years",
+        "method": "auto",
+        "inputs_ref": "years=[2025, 2026] span=2025-2026",
+        "target": ">=3 years",
+        "met_target": false,
+        "judge_model": null,
+        "samples": 1
+      },
+      "name": "Temporal Coverage",
+      "kind": "auto",
+      "status": "computed",
+      "pending_prompt": null,
+      "judge": null
+    },
+    {
+      "result": {
+        "metric_id": "CO-4",
+        "value": null,
+        "reason_if_none": "no 10-K risk-factor text was retrieved, so there is nothing to compare with",
+        "unit": "ratio",
+        "method": "auto+judge",
+        "inputs_ref": null,
+        "target": ">=80%",
+        "met_target": null,
+        "judge_model": null,
+        "samples": 1
+      },
+      "name": "Risk Factor Coverage vs 10-K",
+      "kind": "auto+judge",
+      "status": "not_available",
+      "pending_prompt": null,
+      "judge": null
+    },
+    {
+      "result": {
+        "metric_id": "AD-1",
+        "value": null,
+        "reason_if_none": "pending P40: the judge is not built yet; no value is estimated",
+        "unit": "per_page",
+        "method": "judge",
+        "inputs_ref": null,
+        "target": ">=3 per page",
+        "met_target": null,
+        "judge_model": null,
+        "samples": 1
+      },
+      "name": "Insight Density",
+      "kind": "judge",
+      "status": "pending",
+      "pending_prompt": "P40",
+      "judge": null
+    },
+    {
+      "result": {
+        "metric_id": "AD-2",
+        "value": 0.0,
+        "reason_if_none": null,
+        "unit": "count",
+        "method": "auto",
+        "inputs_ref": "synthesis_items=3 carried=0 multi_source=none",
+        "target": ">=5 per report",
+        "met_target": false,
+        "judge_model": null,
+        "samples": 1
+      },
+      "name": "Cross-Source Synthesis",
+      "kind": "auto",
+      "status": "computed",
+      "pending_prompt": null,
+      "judge": null
+    },
+    {
+      "result": {
+        "metric_id": "AD-3",
+        "value": 3.0,
+        "reason_if_none": null,
+        "unit": "count",
+        "method": "auto",
+        "inputs_ref": "calculations_in_run=5 cited=3 original=3",
+        "target": ">=10 original calculations",
+        "met_target": false,
+        "judge_model": null,
+        "samples": 1
+      },
+      "name": "Quantitative Reasoning",
+      "kind": "auto",
+      "status": "computed",
+      "pending_prompt": null,
+      "judge": null
+    },
+    {
+      "result": {
+        "metric_id": "AD-4",
+        "value": null,
+        "reason_if_none": "the template has no forward-looking section and the report has none",
+        "unit": "count",
+        "method": "auto+judge",
+        "inputs_ref": null,
+        "target": ">=2 forward-looking sections",
+        "met_target": null,
+        "judge_model": null,
+        "samples": 1
+      },
+      "name": "Forward-Looking Analysis",
+      "kind": "auto+judge",
+      "status": "not_available",
+      "pending_prompt": null,
+      "judge": null
+    },
+    {
+      "result": {
+        "metric_id": "CS-1",
+        "value": null,
+        "reason_if_none": "pending P40: the judge is not built yet; no value is estimated",
+        "unit": "rubric_1_5",
+        "method": "judge",
+        "inputs_ref": null,
+        "target": "rubric 1-5 (source gives no threshold)",
+        "met_target": null,
+        "judge_model": null,
+        "samples": 1
+      },
+      "name": "Logical Flow",
+      "kind": "judge",
+      "status": "pending",
+      "pending_prompt": "P40",
+      "judge": null
+    },
+    {
+      "result": {
+        "metric_id": "CS-2",
+        "value": 0.0,
+        "reason_if_none": null,
+        "unit": "count",
+        "method": "auto",
+        "inputs_ref": "comparable=6 contradictions=none judge=P40",
+        "target": "0 contradictions",
+        "met_target": true,
+        "judge_model": null,
+        "samples": 1
+      },
+      "name": "Internal Consistency",
+      "kind": "auto+judge",
+      "status": "computed",
+      "pending_prompt": "P40",
+      "judge": null
+    },
+    {
+      "result": {
+        "metric_id": "CS-3",
+        "value": null,
+        "reason_if_none": "pending P40: the judge is not built yet; no value is estimated",
+        "unit": "rubric_1_5",
+        "method": "judge",
+        "inputs_ref": null,
+        "target": "rubric (source gives no threshold)",
+        "met_target": null,
+        "judge_model": null,
+        "samples": 1
+      },
+      "name": "Executive Summary Quality",
+      "kind": "judge",
+      "status": "pending",
+      "pending_prompt": "P40",
+      "judge": null
+    },
+    {
+      "result": {
+        "metric_id": "CS-4",
+        "value": 0.8333333333333334,
+        "reason_if_none": null,
+        "unit": "ratio",
+        "method": "auto",
+        "inputs_ref": "checks=6 pages=2.72 failed=length judge=P40",
+        "target": "template + length (source gives no numeric threshold)",
+        "met_target": false,
+        "judge_model": null,
+        "samples": 1
+      },
+      "name": "Professional Formatting",
+      "kind": "auto+judge",
+      "status": "computed",
+      "pending_prompt": "P40",
+      "judge": null
+    },
+    {
+      "result": {
+        "metric_id": "AB-1",
+        "value": 0.6666666666666666,
+        "reason_if_none": null,
+        "unit": "ratio",
+        "method": "auto",
+        "inputs_ref": "calls=3 useful=2 idle=financial_data_api by=tool",
+        "target": ">=70%",
+        "met_target": false,
+        "judge_model": null,
+        "samples": 1
+      },
+      "name": "Tool Efficiency",
+      "kind": "auto",
+      "status": "computed",
+      "pending_prompt": null,
+      "judge": null
+    },
+    {
+      "result": {
+        "metric_id": "AB-2",
+        "value": 1.0,
+        "reason_if_none": null,
+        "unit": "ratio",
+        "method": "auto",
+        "inputs_ref": "errors=1 recovered=1 methods=retry:financial_data_api",
+        "target": ">=90%",
+        "met_target": true,
+        "judge_model": null,
+        "samples": 1
+      },
+      "name": "Error Recovery Rate",
+      "kind": "auto",
+      "status": "computed",
+      "pending_prompt": null,
+      "judge": null
+    },
+    {
+      "result": {
+        "metric_id": "AB-3",
+        "value": null,
+        "reason_if_none": "pending P40: the judge is not built yet; no value is estimated",
+        "unit": "rubric_1_5",
+        "method": "judge",
+        "inputs_ref": null,
+        "target": "qualitative (source gives no threshold)",
+        "met_target": null,
+        "judge_model": null,
+        "samples": 1
+      },
+      "name": "Planning Quality",
+      "kind": "judge",
+      "status": "pending",
+      "pending_prompt": "P40",
+      "judge": null
+    },
+    {
+      "result": {
+        "metric_id": "AB-4",
+        "value": 0.0,
+        "reason_if_none": null,
+        "unit": "ratio",
+        "method": "auto",
+        "inputs_ref": "hits=0 external_calls=3 returned=12 memory=on",
+        "target": ">=0.3",
+        "met_target": false,
+        "judge_model": null,
+        "samples": 1
+      },
+      "name": "Memory Utilization",
+      "kind": "auto",
+      "status": "computed",
+      "pending_prompt": null,
+      "judge": null
+    },
+    {
+      "result": {
+        "metric_id": "AB-5",
+        "value": 46.696,
+        "reason_if_none": null,
+        "unit": "seconds",
+        "method": "auto",
+        "inputs_ref": "spans=76 mode=live",
+        "target": "<5 minutes for a single-company analysis",
+        "met_target": true,
+        "judge_model": null,
+        "samples": 1
+      },
+      "name": "Latency",
+      "kind": "auto",
+      "status": "computed",
+      "pending_prompt": null,
+      "judge": null
+    }
+  ],
+  "score": {
+    "challenge": 1,
+    "title": "Company Profile",
+    "max_points": 50,
+    "points": 36.4405,
+    "complete": false,
+    "dimensions": [
+      {
+        "dimension": "accuracy",
+        "max_points": 20,
+        "attainment": 1.0,
+        "points": 20.0,
+        "provisional": false,
+        "used": [
+          "FA-1",
+          "FA-2",
+          "FA-3",
+          "FA-4",
+          "FA-5",
+          "CS-2"
+        ],
+        "missing": {}
+      },
+      {
+        "dimension": "completeness",
+        "max_points": 15,
+        "attainment": 0.75,
+        "points": 11.25,
+        "provisional": true,
+        "used": [
+          "CO-1",
+          "CO-2",
+          "CO-3",
+          "CS-4"
+        ],
+        "missing": {
+          "CO-4": "no 10-K risk-factor text was retrieved, so there is nothing to compare with"
+        }
+      },
+      {
+        "dimension": "insight",
+        "max_points": 10,
+        "attainment": 0.15,
+        "points": 1.5,
+        "provisional": true,
+        "used": [
+          "AD-2",
+          "AD-3"
+        ],
+        "missing": {
+          "AD-1": "pending P40: the judge is not built yet; no value is estimated",
+          "AD-4": "the template has no forward-looking section and the report has none",
+          "CS-1": "pending P40: the judge is not built yet; no value is estimated",
+          "CS-3": "pending P40: the judge is not built yet; no value is estimated"
+        }
+      },
+      {
+        "dimension": "architecture",
+        "max_points": 5,
+        "attainment": 0.738095,
+        "points": 3.6905,
+        "provisional": true,
+        "used": [
+          "AB-1",
+          "AB-2",
+          "AB-4",
+          "AB-5"
+        ],
+        "missing": {
+          "AB-3": "pending P40: the judge is not built yet; no value is estimated"
+        }
+      }
+    ],
+    "panels": {
+      "accuracy_hawk": 1.0,
+      "insight_hunter": 0.55,
+      "systems_thinker": 0.738095
+    },
+    "quality": 0.777024,
+    "quality_provisional": true
+  },
+  "score_note": null,
+  "badges": [],
+  "notes": [
+    "Metrics marked pending have no engine yet; they carry no value and are left out of every score, which is therefore provisional."
+  ],
+  "benchmark": null,
+  "attribution": {
+    "claims": 11,
+    "cited_evidence": 11,
+    "tools": [
+      {
+        "tool": "financial_data_api",
+        "evidence": 12,
+        "cited": 6,
+        "share_of_cited": 0.5454545454545454,
+        "claims_supported": 6,
+        "share_of_claims": 0.5454545454545454
+      },
+      {
+        "tool": "web_search",
+        "evidence": 5,
+        "cited": 5,
+        "share_of_cited": 0.45454545454545453,
+        "claims_supported": 5,
+        "share_of_claims": 0.45454545454545453
+      }
+    ],
+    "strategies": [
+      {
+        "strategy": "narrative_thread",
+        "produced": 3,
+        "carried": 0,
+        "evidence_cited": 0
+      }
+    ],
+    "notes": []
+  }
+}

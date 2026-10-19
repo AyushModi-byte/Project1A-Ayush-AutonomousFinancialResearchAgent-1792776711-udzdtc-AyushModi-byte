@@ -1676,5 +1676,16 @@ Record every important decision here. Do not change an accepted decision without
 - **Date:** 2026-10-17
 - **Status:** Accepted
 
+## ADR-128 - Challenge 1 live-run fixes: token budget, planner rules, memory answers reach the report
+- **Decision:** (1) `task_token_budget` rises from 25,000 to 120,000 (revises ADR-007). (2) The planner prompt (now `planner/v2`) must cover every item the request names and fetch at least three fiscal years. (3) A step answered from memory publishes its evidence records and its `MemoryHit` (with `satisfied_step`) to the graph state; the `memory_hits` reducer lets a hit that replaced a call supersede the planning-time recall of the same record. (4) The drafter recognises a company-profile record by document type as well as by tool name. (5) A step that names no company is told, in its step notes, which companies the run is about. (6) The report generator re-checks its page limit after the charts are written.
+- **Context:** the first live Challenge 1 runs spent 30,551 tokens in two of nine steps; memory answered a step but AB-4 stayed 0 and the Company Overview was empty ("no evidence"), because substituted records never reached `state.evidence` and the drafter looked only for `source.tool == company_profile`; a calculation step answered "no company was provided".
+- **Options considered:** (a) cut steps to fit 25,000; (b) raise the budget and say so; for the scope problem, (c) put tickers on every plan step, (d) tell the model in the prompt only.
+- **Selected option:** (b) and (d). (c) was tried first and rejected: it changed the offline rules driver, which reads the `Companies:` line, so a calculation step re-called `financial_data_api` with the same arguments and the duplicate-call guard (correctly) stopped it, degrading three replay reports.
+- **Reason:** nothing was faked to pass: memory evidence is the same stored record, shown with its stored provenance (`source.tool` stays the memory tool). AB-4 rose from 0 to 0.4 on the live run only because memory really replaced a call.
+- **Trade-offs:** one live run now uses over half of Groq's 200,000-token day (TD-004); a profile record is recognised by `doc_type`, so a profile stored under another type would still be missed.
+- **Consequences:** tests added for the reducer, the prompt scope note and a memory-served profile in the drafter; prompt pin updated to `planner/v2`.
+- **Date:** 2026-10-19
+- **Status:** Accepted
+
 ## ADR template
 ADR ID · Decision · Context · Options considered · Selected option · Reason · Trade-offs · Consequences · Date · Status

@@ -36,6 +36,21 @@ __all__ = ["GeminiClient"]
 
 _ModelT = TypeVar("_ModelT", bound=BaseModel)
 
+#: Size-limit keywords Gemini's schema validator counts towards a "too complex" 400 (measured on the
+#: planner's schema: the nested ``maxItems`` alone is rejected, every other bound is accepted).
+#: They are dropped from the request only; ``parse_json_payload`` still enforces them on the reply.
+_UNSUPPORTED_BOUNDS = frozenset({"maxItems"})
+
+
+def _without_bounds(node: Any) -> Any:
+    """Return ``node`` (a JSON schema) without the keywords Gemini rejects as too complex."""
+    if isinstance(node, dict):
+        return {k: _without_bounds(v) for k, v in node.items() if k not in _UNSUPPORTED_BOUNDS}
+    if isinstance(node, list):
+        return [_without_bounds(v) for v in node]
+    return node
+
+
 #: Finish reasons that mean the answer is unusable even though the HTTP status was 200.
 _BAD_FINISH_REASONS = frozenset({"SAFETY", "RECITATION", "PROHIBITED_CONTENT", "BLOCKLIST", "SPII"})
 
@@ -121,7 +136,7 @@ class GeminiClient(HTTPLLMClient):
             max_output_tokens=max_output_tokens,
         )
         body["generationConfig"]["responseMimeType"] = "application/json"
-        body["generationConfig"]["responseJsonSchema"] = strict_json_schema(schema)
+        body["generationConfig"]["responseJsonSchema"] = _without_bounds(strict_json_schema(schema))
         payload, headers, latency_ms = await self._generate_content(
             body, model=model, timeout_s=timeout_s, operation="gemini.generate_model"
         )

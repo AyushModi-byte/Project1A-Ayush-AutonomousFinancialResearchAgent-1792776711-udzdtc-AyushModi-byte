@@ -344,7 +344,7 @@ class BudgetsConfig(_StrictModel):
     #: Wall-clock SLA per urgency level, in seconds (PRD §7; source B4.1, ledger B-16).
     urgency_sla_seconds: dict[str, int] = Field(default_factory=dict)
     #: LLM token allowance for one research task (ADR-007).
-    task_token_budget: int = Field(default=25_000, gt=0)
+    task_token_budget: int = Field(default=120_000, gt=0)
     #: Ceiling on physical attempts within one logical call, so one flaky tool cannot spend the
     #: whole attempt allowance (ERR-001: at most 5 retries, so 6 attempts).
     max_attempts_per_call: int = Field(default=6, ge=1)

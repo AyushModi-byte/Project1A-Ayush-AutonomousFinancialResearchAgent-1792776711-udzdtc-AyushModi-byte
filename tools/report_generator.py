@@ -124,6 +124,14 @@ class ReportGeneratorTool(BaseTool):
             dropped.append(self._describe(slot.section, block))
             render = self._pass(args, template, slots, grounding, chart_filename, dropped)
         render = self._pass(args, template, slots, grounding, self._charts.write, dropped)
+        # The final pass writes the charts, which can add words the dry passes did not count.
+        while len(render.markdown.split()) > max_words:
+            victim = self._next_victim(slots)
+            if victim is None:
+                break
+            slot, index = victim
+            dropped.append(self._describe(slot.section, slot.blocks.pop(index)))
+            render = self._pass(args, template, slots, grounding, self._charts.write, dropped)
         return self._result(args, template, render, dropped, max_pages)
 
     # ------------------------------------------------------------------ validation

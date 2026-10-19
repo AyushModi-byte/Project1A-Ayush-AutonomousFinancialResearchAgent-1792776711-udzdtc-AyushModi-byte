@@ -42,7 +42,13 @@ from agent.plan_models import (
     ValidationReport,
 )
 from agent.plan_quality import assess_plan
-from agent.plan_validator import build_plan, fit_budget, is_report_step, validate_plan
+from agent.plan_validator import (
+    build_plan,
+    covered_sections,
+    fit_budget,
+    is_report_step,
+    validate_plan,
+)
 from agent.prompts import (
     PLANNER_SYSTEM,
     PLANNER_VERSION,
@@ -448,6 +454,21 @@ class Planner:
             est_total_calls=sum(s.est_calls for s in kept),
             gaps=tuple(gaps),
         )
+        # A step can keep a tool that no longer produces its section (producer unregistered):
+        # the section is then declared a gap rather than leaving the revised plan invalid.
+        covered = covered_sections(draft, self._cfg)
+        declared = {g.section for g in draft.gaps}
+        orphaned = [
+            PlanGap(
+                section=s.value,
+                reason="no tool left in the plan can produce this section (its producing tools "
+                "are unavailable or already failed)",
+            )
+            for s in ctx.template.required_sections
+            if s.value not in covered and s.value not in declared
+        ]
+        if orphaned:
+            draft = draft.model_copy(update={"gaps": (*draft.gaps, *orphaned)})
         new, flags, pruned = self._finish_replan(draft, ctx, frozen, done)
         self._assert_preserved(old, new, frozen)
         before = {s.step_id: s for s in old.steps}

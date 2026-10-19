@@ -453,3 +453,15 @@ def test_every_ara_error_is_a_provider_level_failure_not_a_crash() -> None:
     """The isolation rule keys on ``AraError``, so the typed hierarchy is the contract."""
     assert issubclass(QuotaExhaustedError, AraError)
     assert issubclass(EntityNotFoundError, AraError)
+
+
+async def test_metric_spelling_is_matched_ignoring_case_and_underscores() -> None:
+    """A model writes ``net_income`` for ``NetIncome`` (live Challenge 1); it is the same metric."""
+    stub = Stub(good("fmp"))
+    await call(tool(fmp=stub), metrics=["net_income", "operating_income", "revenue"])
+    assert {m.name for m in stub.requests[0].metrics} == {"NetIncome", "OperatingIncome", "Revenue"}
+
+
+async def test_a_metric_of_another_statement_names_that_statement_in_the_error() -> None:
+    with pytest.raises(SchemaValidationError, match="statement_type='cashflow'"):
+        await call(tool(fmp=Stub(good("fmp"))), metrics=["operating_cash_flow"])

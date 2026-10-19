@@ -83,6 +83,8 @@ class CallIO:
             )
         )
         st.evidence += list(ids)
+        if self._sink is not None and hasattr(self._sink, "ingest_memory"):
+            self._sink.ingest_memory(step_id, sub.evidence, sub.hits)
         if self._context is not None:
             for e in sub.evidence:
                 self._context.add_evidence(e)

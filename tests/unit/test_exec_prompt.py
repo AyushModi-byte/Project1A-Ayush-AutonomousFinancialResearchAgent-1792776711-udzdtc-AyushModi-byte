@@ -220,3 +220,38 @@ def test_an_invalid_executor_config_is_a_configuration_error(
 def test_a_missing_executor_config_is_a_configuration_error(tmp_path: Path) -> None:
     with pytest.raises(ConfigError, match="cannot read"):
         load_executor_config(tmp_path)
+
+
+def test_fixed_choices_are_listed_so_the_model_does_not_invent_values() -> None:
+    from agent.exec_prompt import _type_of
+
+    assert _type_of({"type": "string", "enum": ["a", "b"]}) == "one of a|b"
+    assert _type_of({"type": "array", "items": {"type": "string", "enum": ["x", "y"]}}) == "[x|y]"
+    assert _type_of({"type": "integer"}) == "integer"
+
+
+def test_the_choices_of_nested_enums_are_listed_with_the_tool() -> None:
+    from agent.exec_prompt import _nested_choices
+    from ara.schema import json_schema
+    from tools.calc_models import CalculationArgs
+
+    text = _nested_choices(json_schema(CalculationArgs))
+    assert text.startswith(" Allowed values:")
+    assert "Unit is one of currency|percent" in text
+    assert _nested_choices({"properties": {}}) == ""
+
+
+def test_a_step_naming_no_company_is_shown_the_companies_the_run_is_about() -> None:
+    def prompt(scope: tuple[str, ...]) -> str:
+        return build_step_prompt(
+            step("s3", ("calculation_engine",)),
+            today="2026-10-09",
+            iteration=1,
+            config=CFG,
+            observations=[],
+            scope=scope,
+        )
+
+    assert "MSFT" in prompt(("MSFT",))
+    assert "Companies: none named" in prompt(("MSFT",))
+    assert "research is about" not in prompt(())

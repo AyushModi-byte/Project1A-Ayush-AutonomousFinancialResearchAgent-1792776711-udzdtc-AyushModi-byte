@@ -58,7 +58,8 @@ def executor(rt: GraphRuntime) -> NodeFn:
         plan = need(state, "plan")
         step_id = need(state, "current_step")
         step = next(s for s in plan.steps if s.step_id == step_id)
-        run = await rt.executor.run_step(step)
+        scope = tuple(dict.fromkeys(t for s in plan.steps for t in s.subject_tickers))
+        run = await rt.executor.run_step(step, scope=scope)
         delta: Delta = {
             "step_status": {step_id: run.status},
             "step_runs": {step_id: run},
@@ -136,7 +137,10 @@ def evidence_normalizer(rt: GraphRuntime) -> NodeFn:
                     _no_evidence_note(step_id or "-", "no evidence normaliser is configured"),
                 )
             }
-        delta: Delta = {"evidence": collector.evidence_for_step(step_id)}
+        delta: Delta = {
+            "evidence": collector.evidence_for_step(step_id),
+            "memory_hits": collector.memory_hits_for_step(step_id),
+        }
         dry = [
             r
             for r in collector.reports_for_step(step_id)

@@ -22,6 +22,7 @@ from collections.abc import Awaitable, Callable, Sequence
 
 from ara.errors import AraError
 from ara.models.evidence import Evidence, ToolCallRecord
+from ara.models.memory import MemoryHit
 from synthesis.normalize.models import NormalizationReport
 from synthesis.normalize.normalizer import EvidenceNormalizer
 
@@ -46,6 +47,22 @@ class EvidenceCollector:
         self._reports_by_step: dict[str, list[NormalizationReport]] = {}
         self._reports: list[NormalizationReport] = []
         self._memory_errors: list[str] = []
+        self._memory_by_step: dict[str, list[Evidence]] = {}
+        self._hits_by_step: dict[str, list[MemoryHit]] = {}
+
+    def ingest_memory(
+        self, step_id: str, evidence: Sequence[Evidence], hits: Sequence[MemoryHit]
+    ) -> None:
+        """Keep the records memory answered a step with, so they reach the state like any other.
+
+        They are not offered back to memory: they came from it.
+        """
+        self._memory_by_step.setdefault(step_id, []).extend(evidence)
+        self._hits_by_step.setdefault(step_id, []).extend(hits)
+
+    def memory_hits_for_step(self, step_id: str) -> tuple[MemoryHit, ...]:
+        """Return the hits that replaced a call while ``step_id`` ran."""
+        return tuple(self._hits_by_step.get(step_id, ()))
 
     async def ingest(self, step_id: str, call: ToolCallRecord) -> Sequence[str]:
         """Normalise ``call``; return the ids of the evidence it produced or matched.
@@ -67,7 +84,7 @@ class EvidenceCollector:
     # ------------------------------------------------------------------------------ reads
     def evidence_for_step(self, step_id: str) -> tuple[Evidence, ...]:
         """Return the new records produced while ``step_id`` ran."""
-        return tuple(self._by_step.get(step_id, ()))
+        return (*self._memory_by_step.get(step_id, ()), *self._by_step.get(step_id, ()))
 
     def reports_for_step(self, step_id: str) -> tuple[NormalizationReport, ...]:
         """Return the normalisation reports of the calls made while ``step_id`` ran."""

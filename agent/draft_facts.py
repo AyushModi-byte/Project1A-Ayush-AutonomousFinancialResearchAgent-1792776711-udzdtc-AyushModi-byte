@@ -12,7 +12,7 @@ import re
 from collections import defaultdict
 from decimal import Decimal
 
-from agent.draft_context import DraftContext
+from agent.draft_context import DraftContext, is_profile
 from agent.draft_format import cut_sentences, humanize, quantity_text, sentence_case
 from ara.models.enums import (
     SCALE_FACTORS,
@@ -45,7 +45,6 @@ __all__ = [
 ]
 
 _ANNUAL = re.compile(r"^FY\d{4}$")
-_PROFILE_TOOL = "company_profile"
 _PEER_TOOL = "peer_comparison"
 _UNAVAILABLE = "n/a"
 
@@ -115,7 +114,7 @@ def _as_of(item: Evidence) -> str:
 
 # ---------------------------------------------------------------- company overview
 def _profile_facts(ctx: DraftContext) -> list[Evidence]:
-    return [e for e in ctx.live if e.source.tool == _PROFILE_TOOL]
+    return [e for e in ctx.live if is_profile(e)]
 
 
 def _is_executive(ctx: DraftContext, item: Evidence) -> bool:
@@ -347,7 +346,7 @@ def _texts(ctx: DraftContext, doc_types: tuple[str, ...]) -> list[Evidence]:
         for e in ctx.live
         if e.kind in {EvidenceKind.TEXTUAL, EvidenceKind.EVENT}
         and e.source.doc_type in allowed
-        and e.source.tool != _PROFILE_TOOL
+        and not is_profile(e)
         and e.text
     ]
 

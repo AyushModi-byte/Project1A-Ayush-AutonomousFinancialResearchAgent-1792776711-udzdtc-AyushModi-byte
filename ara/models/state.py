@@ -47,6 +47,7 @@ from ara.usage import TokenUsage
 __all__ = [
     "ID_FIELDS",
     "ResearchState",
+    "append_memory_hits",
     "append_unique",
     "append_unique_by_id",
     "merge_latency",
@@ -108,6 +109,26 @@ def append_unique_by_id(
             continue
         seen.add(key)
         result.append(item)
+    return tuple(result)
+
+
+def append_memory_hits(
+    existing: Sequence[MemoryHit] | None, incoming: Sequence[MemoryHit] | None
+) -> tuple[MemoryHit, ...]:
+    """Append hits by record id; a hit that replaced a call (``satisfied_step``) supersedes others.
+
+    Planning recalls a record first, and a step later answers from the same record. Keeping only
+    the first occurrence would erase the fact that memory replaced a call, which AB-4 counts.
+    """
+    result: list[MemoryHit] = list(existing or ())
+    index = {h.record_id: i for i, h in enumerate(result)}
+    for hit in incoming or ():
+        i = index.get(hit.record_id)
+        if i is None:
+            index[hit.record_id] = len(result)
+            result.append(hit)
+        elif hit.satisfied_step and not result[i].satisfied_step:
+            result[i] = hit
     return tuple(result)
 
 
@@ -188,7 +209,7 @@ class ResearchState(TypedDict, total=False):
     clarification: Clarification | None
 
     # --- memory ---
-    memory_hits: Annotated[tuple[MemoryHit, ...], append_unique_by_id]
+    memory_hits: Annotated[tuple[MemoryHit, ...], append_memory_hits]
     strategy_hints: Annotated[tuple[Hint, ...], append_unique_by_id]
 
     # --- planning and progress ---

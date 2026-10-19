@@ -237,8 +237,8 @@ async def test_planning_recall_sets_the_held_confidence_the_planner_uses(tmp_pat
 
 
 # ---------------------------------------- prompt
-#: Fingerprint of planner/v1. Editing a planner prompt changes it: bump PLANNER_VERSION and re-pin.
-PINNED = {"planner/v1": "f807bdd422242862"}
+#: Fingerprint of planner/v2. Editing a planner prompt changes it: bump PLANNER_VERSION and re-pin.
+PINNED = {"planner/v2": "c5d5c490404d78a5"}
 
 
 def test_the_planner_prompt_is_pinned_to_its_version() -> None:

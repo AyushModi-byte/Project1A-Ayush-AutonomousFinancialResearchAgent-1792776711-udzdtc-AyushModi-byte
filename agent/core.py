@@ -164,10 +164,17 @@ class StepExecutor:
         )
 
     # ------------------------------------------------------------------ step
-    async def run_step(self, step: PlanStep) -> StepRun:
-        """Execute one step as a bounded ReAct loop and return everything it produced."""
+    async def run_step(self, step: PlanStep, *, scope: tuple[str, ...] = ()) -> StepRun:
+        """Execute one step as a bounded ReAct loop and return everything it produced.
+
+        ``scope`` is the tickers the whole plan concerns. A step that is not per company (a peer
+        comparison, a calculation) names none of its own; the model is shown the scope so it does
+        not answer that no company was provided (live Challenge 1).
+        """
         st = StepState(
-            step=step, finish_guard=FinishGuard(self._cfg.guards.premature_finish_rejections)
+            step=step,
+            finish_guard=FinishGuard(self._cfg.guards.premature_finish_rejections),
+            scope=scope,
         )
         iteration = 0
         attrs = {"objective": step.objective[:200], "tools": list(step.tool_candidates)}
@@ -213,6 +220,7 @@ class StepExecutor:
             config=self._cfg,
             observations=st.observations,
             feedback=st.feedback,
+            scope=st.scope,
         )
         st.feedback = []
         problems = ""

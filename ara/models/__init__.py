@@ -119,6 +119,7 @@ from ara.models.report_blocks import (
 from ara.models.runtime import ErrorRecord, MetricResult, NodeLatency
 from ara.models.state import (
     ResearchState,
+    append_memory_hits,
     append_unique,
     append_unique_by_id,
     merge_latency,
@@ -236,6 +237,7 @@ __all__ = [
     "Verdict",
     "VerifChecks",
     "VerifResult",
+    "append_memory_hits",
     "append_unique",
     "append_unique_by_id",
     "merge_latency",

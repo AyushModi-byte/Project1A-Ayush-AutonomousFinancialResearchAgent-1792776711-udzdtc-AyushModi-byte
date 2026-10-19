@@ -12,7 +12,7 @@ from collections.abc import AsyncIterator, Iterator
 import httpx
 import pytest
 import respx
-from pydantic import BaseModel, SecretStr
+from pydantic import BaseModel, Field, SecretStr
 
 from agent.llm.base import LLMClient
 from agent.llm.gemini import GeminiClient
@@ -175,6 +175,25 @@ async def test_gemini_structured_output_uses_response_json_schema(
     config = json.loads(route.calls.last.request.content)["generationConfig"]
     assert config["responseMimeType"] == "application/json"
     assert config["responseJsonSchema"]["additionalProperties"] is False
+
+
+class _Listy(BaseModel):
+    """A schema with a bounded list, as the planner's draft has."""
+
+    items: list[str] = Field(max_length=3)
+
+
+async def test_gemini_request_schema_omits_max_items_but_the_reply_is_still_bounded(
+    mock_api: respx.MockRouter, gemini: GeminiClient
+) -> None:
+    """Gemini answers 400 to a nested ``maxItems`` (live, 2026-10-17); the bound is kept locally."""
+    route = mock_api.post(GEMINI_URL).respond(
+        200, json=gemini_ok('{"items": ["a", "b", "c", "d"]}')
+    )
+    with pytest.raises(LLMResponseError):
+        await gemini.generate_model("x", _Listy, model="gemini-3.5-flash-lite")
+    sent = json.loads(route.calls.last.request.content)["generationConfig"]["responseJsonSchema"]
+    assert "maxItems" not in json.dumps(sent)
 
 
 async def test_gemini_reports_the_served_model_version(

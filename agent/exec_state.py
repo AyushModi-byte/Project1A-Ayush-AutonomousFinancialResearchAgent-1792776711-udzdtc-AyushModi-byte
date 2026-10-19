@@ -44,6 +44,8 @@ class StepState:
 
     step: PlanStep
     finish_guard: FinishGuard
+    scope: tuple[str, ...] = ()
+    """Tickers the run is about, shown to the model when the step names none."""
     thoughts: list[ThoughtRecord] = field(default_factory=list)
     calls: list[ToolCallRecord] = field(default_factory=list)
     subs: list[SubstitutionNote] = field(default_factory=list)

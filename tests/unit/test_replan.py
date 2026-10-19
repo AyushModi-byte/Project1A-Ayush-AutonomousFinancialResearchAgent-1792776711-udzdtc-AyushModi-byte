@@ -295,3 +295,27 @@ async def test_a_failed_step_that_a_finished_step_depends_on_stays_in_the_plan_a
     assert out.plan.step(skipped.step_id) == skipped
     assert failing.step_id not in out.revision.steps_removed
     assert failing.step_id in out.delta.kept
+
+
+# ---------------------------------------- a section whose producers are gone
+async def test_a_section_left_without_a_producing_tool_is_declared_a_gap_not_an_invalid_plan() -> (
+    None
+):
+    """Live Challenge 1 (2026-10-17): fact_checker was unregistered, so the step kept only a tool
+    that does not produce cross_source_findings and the revised plan failed validation."""
+    pl, ctx, plan = await setup()
+    target = next(s for s in plan.steps if "financial_analysis" in s.target_sections)
+    narrowed = plan.model_copy(
+        update={
+            "steps": tuple(
+                s.model_copy(update={"tool_candidates": ("web_search",)})
+                if s.step_id == target.step_id
+                else s
+                for s in plan.steps
+            )
+        }
+    )
+    status = statuses(narrowed, s1=StepStatus.DONE)
+    out = pl.replan(state(narrowed, status), ctx, reason="r", trigger="t")
+    assert "financial_analysis" in {g.section for g in out.plan.gaps}
+    assert out.report.ok, out.report.feedback()

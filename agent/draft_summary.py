@@ -9,7 +9,7 @@ incomplete the degradation caveat is placed above it by the renderer (``banners`
 
 from __future__ import annotations
 
-from agent.draft_context import DraftContext
+from agent.draft_context import DraftContext, is_profile
 from agent.draft_facts import annual_figures, growth_calcs
 from agent.draft_format import cut_sentences, humanize, quantity_text
 from ara.models.enums import ClaimKind, ReportSection
@@ -17,15 +17,13 @@ from ara.models.report_blocks import Block, ParagraphBlock, Statement
 
 __all__ = ["executive_summary"]
 
-_PROFILE_TOOL = "company_profile"
-
 
 def _description(ctx: DraftContext) -> Statement | None:
     cfg = ctx.cfg.profile
     options = [
         e
         for e in ctx.live
-        if e.source.tool == _PROFILE_TOOL
+        if is_profile(e)
         and e.quantity is None
         and e.scope != cfg.executive_scope
         and cfg.fiscal_year_phrase not in (e.text or "")

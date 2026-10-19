@@ -12,7 +12,7 @@ from langgraph.types import interrupt
 
 from agent.intake import build_request, plan_budget
 from agent.plan_context import build_context, catalog_from_registry
-from agent.plan_models import BudgetView
+from agent.plan_models import BudgetView, PlanFlagCode
 from ara.errors import GraphStateError
 from ara.models.enums import QueryType, ReportSection, StepStatus
 from ara.models.planning import Request
@@ -248,6 +248,17 @@ def planner(rt: GraphRuntime) -> NodeFn:
                 user_suggestion="Ask for this section separately or supply a source for it.",
             )
             for g in result.plan.gaps
+        )
+        gaps += tuple(
+            DegradationNote(
+                section=ReportSection.DATA_LIMITATIONS,
+                cause=f"the planner used its template plan: {flag.detail}",
+                tried=("asking the model for a plan, then repairing it",),
+                impact="the plan is generic, not tailored to the wording of the request",
+                user_suggestion="Re-run later or with a larger budget for a tailored plan.",
+            )
+            for flag in result.flags
+            if flag.code is PlanFlagCode.DEFAULT_PLAN
         )
         return {
             "plan": result.plan,

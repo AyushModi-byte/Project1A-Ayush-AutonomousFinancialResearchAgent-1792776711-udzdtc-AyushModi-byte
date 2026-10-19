@@ -1,0 +1,39 @@
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Loading weights:   0%|          | 0/199 [00:00<?, ?it/s]Loading weights:  22%|##1       | 43/199 [00:00<00:00, 423.24it/s]Loading weights: 100%|##########| 199/199 [00:00<00:00, 1573.25it/s]
+ok intake
+ok query_analyzer
+ok disambiguator
+ok memory_recall
+ok planner (1 disclosed)
+ok plan_validator
+ok step_selector
+ok executor
+ok evidence_normalizer
+ok gap_checker
+ok step_selector
+ok executor
+ok evidence_normalizer
+ok gap_checker
+ok step_selector
+ok executor
+ok evidence_normalizer
+ok gap_checker
+ok step_selector
+ok executor
+ok evidence_normalizer
+ok gap_checker
+ok planner
+ok plan_validator (1 disclosed)
+ok synthesizer
+ok drafter (2 disclosed)
+ok verifier (1 disclosed)
+ok reporter
+ok evaluator (1 disclosed)
+ok memory_writer
+
+Run ses_110ef08b6364 finished; artefacts in results\_c1run2
+results\_c1run2\report.md
+results\_c1run2\trace.jsonl
+results\_c1run2\state.json
+results\_c1run2\run_summary.md
+done

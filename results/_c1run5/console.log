@@ -1,0 +1,60 @@
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Loading weights:   0%|          | 0/199 [00:00<?, ?it/s]Loading weights:  39%|###8      | 77/199 [00:00<00:00, 764.88it/s]Loading weights: 100%|##########| 199/199 [00:00<00:00, 1396.70it/s]
+ok intake
+ok query_analyzer
+ok disambiguator
+ok memory_recall
+ok planner (1 disclosed)
+ok plan_validator
+ok step_selector
+ok executor
+ok evidence_normalizer
+ok gap_checker
+ok step_selector
+ok executor
+ok evidence_normalizer
+ok gap_checker
+ok step_selector
+ok executor
+ok evidence_normalizer
+ok gap_checker
+ok step_selector
+ok executor
+ok evidence_normalizer
+ok gap_checker
+ok step_selector
+ok executor
+ok evidence_normalizer
+ok gap_checker
+ok step_selector
+Loading weights:   0%|          | 0/201 [00:00<?, ?it/s]Loading weights:   7%|6         | 14/201 [00:00<00:01, 138.93it/s]Loading weights:  14%|#3        | 28/201 [00:00<00:01, 135.13it/s]Loading weights:  21%|##        | 42/201 [00:00<00:01, 135.30it/s]Loading weights:  28%|##8       | 57/201 [00:00<00:01, 122.29it/s]Loading weights:  35%|###4      | 70/201 [00:00<00:01, 112.00it/s]Loading weights: 100%|##########| 201/201 [00:00<00:00, 327.23it/s]
+ok executor
+ok evidence_normalizer
+ok gap_checker
+ok step_selector
+ok executor
+ok evidence_normalizer
+ok gap_checker
+ok step_selector
+ok executor
+ok evidence_normalizer
+ok gap_checker
+ok step_selector
+ok gap_checker
+ok planner (1 disclosed)
+ok plan_validator
+ok step_selector
+ok gap_checker (3 disclosed)
+ok synthesizer
+ok drafter (1 disclosed)
+ok verifier
+ok reporter
+ok evaluator (1 disclosed)
+ok memory_writer
+
+Run ses_c328c7189c73 finished; artefacts in results\_c1run5
+results\_c1run5\report.md
+results\_c1run5\trace.jsonl
+results\_c1run5\state.json
+results\_c1run5\run_summary.md
+done

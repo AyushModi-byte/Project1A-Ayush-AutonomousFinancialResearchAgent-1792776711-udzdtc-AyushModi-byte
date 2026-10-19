@@ -21,6 +21,7 @@ from ara.models import (
     Evidence,
     EvidenceKind,
     FiscalConvention,
+    MemoryHit,
     MetricID,
     MetricResult,
     Period,
@@ -31,6 +32,7 @@ from ara.models import (
     Scale,
     StepStatus,
     Unit,
+    append_memory_hits,
     append_unique,
     append_unique_by_id,
     merge_latency,
@@ -305,3 +307,26 @@ def test_union_set_handles_empty_inputs() -> None:
     from ara.models import union_set
 
     assert union_set(None, None) == frozenset()
+
+
+def _hit(record_id: str, step: str | None = None) -> MemoryHit:
+    return MemoryHit(
+        record_id=record_id,
+        rerank_score=0.5,
+        tier=1,
+        age_days=1.0,
+        content_preview="x",
+        satisfied_step=step,
+    )
+
+
+def test_a_memory_hit_that_replaced_a_call_supersedes_the_planning_recall() -> None:
+    planned = (_hit("mem_aaaa"),)
+    merged = append_memory_hits(planned, (_hit("mem_aaaa", "s1"), _hit("mem_bbbb")))
+    assert [(h.record_id, h.satisfied_step) for h in merged] == [
+        ("mem_aaaa", "s1"),
+        ("mem_bbbb", None),
+    ]
+    # replay is idempotent, and a later plain recall never erases the substitution
+    assert append_memory_hits(merged, (_hit("mem_aaaa"),)) == merged
+    assert reducer_for("memory_hits") is append_memory_hits

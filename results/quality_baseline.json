@@ -1,0 +1,47 @@
+{
+  "challenge": 1,
+  "source": "results/challenge_1.metrics.json (live run results/_c1run9, 2026-10-19, final code)",
+  "points": 37.9671,
+  "max_points": 50,
+  "quality": 0.796271,
+  "quality_provisional": true,
+  "panels": {
+    "accuracy_hawk": 1.0,
+    "insight_hunter": 0.458333,
+    "systems_thinker": 0.943417
+  },
+  "dimensions": {
+    "accuracy": {
+      "points": 20.0,
+      "max": 20,
+      "provisional": true,
+      "missing": {
+        "FA-3": "no statement or table states a period, so there is nothing to check"
+      }
+    },
+    "completeness": {
+      "points": 12.25,
+      "max": 15,
+      "provisional": false,
+      "missing": {}
+    },
+    "insight": {
+      "points": 1.0,
+      "max": 10,
+      "provisional": true,
+      "missing": {
+        "AD-4": "the template has no forward-looking section and the report has none"
+      }
+    },
+    "architecture": {
+      "points": 4.7171,
+      "max": 5,
+      "provisional": false,
+      "missing": {}
+    }
+  },
+  "other_runs": {
+    "results/_c1run8": 0.856594
+  },
+  "note": "Computed by the evaluation runner; provisional (gold benchmarks NOT_AUTHORED, some metrics not evaluable). Run-to-run variance is real: the plan is model-written."
+}

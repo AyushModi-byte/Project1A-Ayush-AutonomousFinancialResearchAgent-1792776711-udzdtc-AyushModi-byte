@@ -106,7 +106,7 @@ def fingerprint(*parts: str) -> str:
 
 
 # --------------------------------------------------------------------------- planner (P23)
-PLANNER_VERSION = "planner/v1"
+PLANNER_VERSION = "planner/v2"
 
 PLANNER_SYSTEM = """\
 You plan financial research. You do not research or answer. Reply with one JSON object matching the
@@ -126,6 +126,11 @@ Plan rules:
 - tool_candidates is the primary tool first, then fallbacks, using ONLY tools marked available.
 - Cover every required report section: a step lists it in target_sections with a tool that can
   produce it, or you declare it in gaps with a reason. The last step uses report_generator.
+- Cover every item the request names (for example executives, recent developments, risks), each
+  with a step whose tool can supply it; a filing step (sec_filing_search) is the source for
+  executives and the business description before web_search.
+- A financial summary needs at least three fiscal years of statements, so fetch multi-year
+  statements and say so in the step's goal.
 - est_calls is the number of logical tool calls; the total must fit the remaining call budget.
 - priority 1 is most important, 5 least. Never plan an investment recommendation or a prediction.
 """

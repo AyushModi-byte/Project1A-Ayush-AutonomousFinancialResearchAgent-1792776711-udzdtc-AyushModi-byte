@@ -591,7 +591,7 @@ async def test_the_node_discloses_a_step_whose_successful_calls_produced_nothing
 async def test_a_step_that_made_no_call_is_not_a_degradation() -> None:
     collector = make_collector()
     delta = await evidence_normalizer(_rt(collector))({"current_step": "s9"})
-    assert delta == {"evidence": ()}
+    assert delta == {"evidence": (), "memory_hits": ()}
 
 
 async def test_a_run_with_no_collector_says_so_instead_of_pretending() -> None:

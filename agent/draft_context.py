@@ -6,13 +6,23 @@ from dataclasses import dataclass, field
 
 from agent.draft_book import ClaimBook
 from agent.draft_config import DrafterConfig
+from ara.models.enums import DocType
 from ara.models.evidence import Evidence
 from ara.models.primitives import EntityRef
 from ara.models.report import Citation
 from ara.models.synthesis import CalcRecord
 from synthesis.bundle import SynthesisBundle
 
-__all__ = ["DraftContext"]
+__all__ = ["DraftContext", "is_profile"]
+
+
+def is_profile(item: Evidence) -> bool:
+    """Return True for a company-profile record, whether the tool or memory supplied it.
+
+    A record answered from memory keeps its document type but names the memory tool as its source,
+    so the tool name alone would hide a profile the run did hold.
+    """
+    return item.source.tool == "company_profile" or item.source.doc_type is DocType.COMPANY_PROFILE
 
 
 @dataclass(frozen=True, slots=True)

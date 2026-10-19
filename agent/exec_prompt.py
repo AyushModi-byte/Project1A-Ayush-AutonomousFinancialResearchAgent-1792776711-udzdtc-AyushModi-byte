@@ -30,12 +30,36 @@ __all__ = ["build_step_prompt", "build_system_prompt", "render_tools", "summariz
 
 
 def _type_of(prop: dict[str, Any]) -> str:
-    """Return a short type label for a JSON-Schema property."""
+    """Return a short type label for a JSON-Schema property, listing any fixed choices.
+
+    The allowed values of an enum (also as the items of an array) are part of the label: without
+    them a model guesses (live Challenge 1: ``web_search`` was called with provider names it
+    invented, twice, and the step failed).
+    """
+    choices = prop.get("enum") or (prop.get("items") or {}).get("enum")
+    if choices:
+        listed = "|".join(str(c) for c in choices)
+        return f"[{listed}]" if "enum" not in prop else f"one of {listed}"
     if "type" in prop:
         return str(prop["type"])
     options = prop.get("anyOf") or prop.get("oneOf") or []
     names = [str(o.get("type", "object")) for o in options if o.get("type") != "null"]
     return "|".join(dict.fromkeys(names)) or "any"
+
+
+def _nested_choices(schema: dict[str, Any]) -> str:
+    """List the enum types the arguments refer to (``unit``, ``calculation_type``), if any.
+
+    A nested value such as ``inputs.<name>.unit`` is an enum defined elsewhere in the schema; unless
+    its choices are shown the model guesses them (live Challenge 1: ``calculation_engine`` rejected
+    twice for a unit it invented).
+    """
+    found = [
+        f"{name} is one of {'|'.join(str(c) for c in spec['enum'])}"
+        for name, spec in schema.get("$defs", {}).items()
+        if isinstance(spec, dict) and spec.get("enum")
+    ]
+    return f" Allowed values: {'; '.join(found)}." if found else ""
 
 
 def render_tools(registry: ToolRegistry) -> str:
@@ -48,7 +72,9 @@ def render_tools(registry: ToolRegistry) -> str:
             f"{key}{'*' if key in required else ''}: {_type_of(prop)}"
             for key, prop in schema.get("properties", {}).items()
         )
-        lines.append(f"- {name}({args}): {registry.spec(name).description}")
+        lines.append(
+            f"- {name}({args}): {registry.spec(name).description}{_nested_choices(schema)}"
+        )
     return "\n".join(lines) if lines else "(no tools are available)"
 
 
@@ -101,6 +127,7 @@ def build_step_prompt(
     config: ExecutorConfig,
     observations: Sequence[str],
     feedback: Sequence[str] = (),
+    scope: Sequence[str] = (),
 ) -> str:
     """Assemble the user prompt for one iteration of ``step``.
 
@@ -111,6 +138,7 @@ def build_step_prompt(
         config: Loop bounds.
         observations: Earlier observations of this step, oldest first (the last few are shown).
         feedback: Guard and parser messages for the model (a blocked duplicate, a rejected finish).
+        scope: Tickers the whole run is about, told to the model when the step names none.
     """
     shown = (
         list(observations)[-config.loop.history_observations :]
@@ -123,6 +151,9 @@ def build_step_prompt(
             f"Memory note: {step.memory_rationale}. Memory is checked automatically before every "
             "call, so give the arguments that identify the document (ticker, year, section).\n"
         )
+    if scope and not step.subject_tickers:
+        companies = ", ".join(scope)
+        notes += f"This step names no company; the research is about {companies}.\n"
     if step.tool_rationale:
         notes += f"Tool note: {step.tool_rationale}\n"
     if feedback:

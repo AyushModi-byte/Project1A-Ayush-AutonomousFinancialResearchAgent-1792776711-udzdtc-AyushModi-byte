@@ -185,7 +185,7 @@ async def test_the_executor_node_puts_every_error_into_the_state() -> None:
 
 
 def _returns(run: Any) -> Any:
-    async def run_step(step: Any) -> Any:
+    async def run_step(step: Any, **_: Any) -> Any:
         return run
 
     return run_step

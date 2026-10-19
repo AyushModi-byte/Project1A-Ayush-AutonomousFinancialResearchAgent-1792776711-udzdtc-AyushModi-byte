@@ -28,7 +28,7 @@ from tests.unit.draft_support import (
     risk_item,
     with_tool,
 )
-from tests.unit.synth_support import statement
+from tests.unit.synth_support import passage, statement
 from verification.config import load_verification_config
 from verification.pipeline import VerificationPipeline
 
@@ -269,3 +269,16 @@ async def test_a_longer_report_may_hold_more_than_a_shorter_one() -> None:
     full, _ = await draft(everything(), template="full_report")
     brief, _ = await draft(everything(), template="executive_brief")
     assert len(full.claims) > len(brief.claims)
+
+
+async def test_a_profile_record_answered_from_memory_still_fills_the_company_overview() -> None:
+    facts = [
+        with_tool(
+            passage("E1", "ACME", "ACME headquarters: 1 Acme Way", doc_type="company_profile"),
+            "vector_db_search",
+        ),
+    ]
+    result, _ = await draft(facts)
+    assert result.doc is not None
+    text = " ".join(s.text for s in statements(result.doc))
+    assert "ACME headquarters: 1 Acme Way" in text

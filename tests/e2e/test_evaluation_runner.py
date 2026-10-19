@@ -85,7 +85,9 @@ def test_the_pipeline_s_bookkeeping_is_consistent_with_the_state(
     assert value(evaluated, MetricID.FA_3) == 1.0
     assert value(evaluated, MetricID.FA_4) == 1.0
     assert value(evaluated, MetricID.CO_1) == 1.0  # every required section, one a disclosed gap
-    assert value(evaluated, MetricID.CS_4) == 1.0
+    # Five of six checks always hold; length can miss by a few words when every droppable block is
+    # already gone and the mandatory disclosure sections alone exceed the page target (TD-216).
+    assert (value(evaluated, MetricID.CS_4) or 0.0) >= 5 / 6
     calculations = value(evaluated, MetricID.AD_3)
     assert calculations is not None
     assert calculations > 0

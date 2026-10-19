@@ -290,13 +290,33 @@ def _validate_metrics(args: FinancialDataArgs) -> frozenset[str] | None:
         if args.statement_type == "ratios"
         else {m.name for m in metrics_for(args.statement_type)}
     )
-    unknown = sorted(set(args.metrics) - valid)
+    # A model writes ``net_income`` where the canonical name is ``NetIncome``; spelling is not a
+    # different metric, so case and underscores are ignored when matching.
+    by_key = {_metric_key(name): name for name in valid}
+    resolved = {m: by_key.get(_metric_key(m)) for m in args.metrics}
+    unknown = sorted(m for m, name in resolved.items() if name is None)
     if unknown:
+        elsewhere = {
+            m: other
+            for m in unknown
+            for other in ("income", "balance", "cashflow")
+            if other != args.statement_type
+            and _metric_key(m) in {_metric_key(x.name) for x in metrics_for(other)}
+        }
+        hint = "".join(
+            f"; {m!r} belongs to statement_type={other!r}" for m, other in elsewhere.items()
+        )
         raise SchemaValidationError(
-            f"unknown {args.statement_type} metric(s) {unknown}; valid names: {sorted(valid)}",
+            f"unknown {args.statement_type} metric(s) {unknown}; "
+            f"valid names: {sorted(valid)}{hint}",
             context={"statement_type": args.statement_type},
         )
-    return frozenset(args.metrics)
+    return frozenset(name for name in resolved.values() if name is not None)
+
+
+def _metric_key(name: str) -> str:
+    """Return ``name`` lower-cased with separators removed, for spelling-insensitive matching."""
+    return "".join(ch for ch in name.lower() if ch.isalnum())
 
 
 def _build_request(args: FinancialDataArgs, wanted: frozenset[str] | None) -> FetchRequest:

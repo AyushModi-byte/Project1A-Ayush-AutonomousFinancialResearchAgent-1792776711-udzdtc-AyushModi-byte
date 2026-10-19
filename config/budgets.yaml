@@ -111,11 +111,13 @@ urgency_sla_seconds:
   urgent: 3600 # 1 h
   critical: 1800 # 30 min
 
-# Per-task LLM token allowance (ADR-007). Derived, not guessed: Groq's measured free-tier ceiling
-# is 200,000 tokens/day (API_VIABILITY.md §4) and a working day has to accommodate the eight
-# challenge runs, so one task may spend an eighth of it. Raising this is a budget decision, which
-# is why it is configuration rather than a constant in code.
-task_token_budget: 25000
+# Per-task LLM token allowance (ADR-007, revised by ADR-128). The first live Challenge 1 run spent
+# 30,551 tokens in two of nine plan steps (planner 12k, executor about 9k per step) against the
+# earlier 25,000, so a full profile needs about 100k. Groq's free-tier ceiling is 200,000 tokens/day
+# (API_VIABILITY.md §4), so one live run uses over half of a day on Groq; the router falls through
+# to Gemini, and challenge runs are scheduled across days (TD-004). Raising this is a budget
+# decision, which is why it is configuration rather than a constant in code.
+task_token_budget: 120000
 
 # Attempts are budgeted separately from logical calls (ADR-007), and a single logical call may not
 # consume the whole attempt allowance: without this, one tool failing in a retry loop would spend

@@ -1,0 +1,68 @@
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Loading weights:   0%|          | 0/199 [00:00<?, ?it/s]Loading weights:  24%|##3       | 47/199 [00:00<00:00, 452.92it/s]Loading weights: 100%|##########| 199/199 [00:00<00:00, 1220.93it/s]
+ok intake
+ok query_analyzer
+ok disambiguator
+ok memory_recall
+ok planner
+ok plan_validator
+ok step_selector
+ok executor
+ok evidence_normalizer
+ok gap_checker
+ok step_selector
+ok executor
+ok evidence_normalizer
+ok gap_checker
+ok step_selector
+ok executor
+ok evidence_normalizer
+ok gap_checker
+ok planner
+ok plan_validator
+ok step_selector
+ok executor
+ok evidence_normalizer
+ok gap_checker
+ok step_selector
+ok executor
+ok evidence_normalizer
+ok gap_checker
+ok step_selector
+ok executor
+ok evidence_normalizer
+ok gap_checker
+ok step_selector
+D:\ztheta\Project1A-Ayush-AutonomousFinancialResearchAgent\.venv\Lib\site-packages\huggingface_hub\file_download.py:149: UserWarning: `huggingface_hub` cache-system uses symlinks by default to efficiently store duplicated files but your machine does not support them in C:\Users\LENOVO\.cache\huggingface\hub\models--ProsusAI--finbert. Caching files will still work but in a degraded version that might require more space on your disk. This warning can be disabled by setting the `HF_HUB_DISABLE_SYMLINKS_WARNING` environment variable. For more details, see https://huggingface.co/docs/huggingface_hub/how-to-cache#limitations.
+To support symlinks on Windows, you either need to activate Developer Mode or to run Python as an administrator. In order to activate developer mode, see this article: https://docs.microsoft.com/en-us/windows/apps/get-started/enable-your-device-for-development
+  warnings.warn(message)
+D:\ztheta\Project1A-Ayush-AutonomousFinancialResearchAgent\.venv\Lib\site-packages\huggingface_hub\file_download.py:149: UserWarning: `huggingface_hub` cache-system uses symlinks by default to efficiently store duplicated files but your machine does not support them in C:\Users\LENOVO\.cache\huggingface\hub. Caching files will still work but in a degraded version that might require more space on your disk. This warning can be disabled by setting the `HF_HUB_DISABLE_SYMLINKS_WARNING` environment variable. For more details, see https://huggingface.co/docs/huggingface_hub/how-to-cache#limitations.
+To support symlinks on Windows, you either need to activate Developer Mode or to run Python as an administrator. In order to activate developer mode, see this article: https://docs.microsoft.com/en-us/windows/apps/get-started/enable-your-device-for-development
+  warnings.warn(message)
+Loading weights:   0%|          | 0/201 [00:00<?, ?it/s]Loading weights:   9%|8         | 18/201 [00:00<00:01, 136.76it/s]Loading weights:  24%|##4       | 49/201 [00:00<00:00, 221.73it/s]Loading weights:  36%|###6      | 73/201 [00:00<00:00, 204.18it/s]Loading weights: 100%|##########| 201/201 [00:00<00:00, 541.89it/s]
+Loading weights:   0%|          | 0/201 [00:00<?, ?it/s]Loading weights:   5%|5         | 11/201 [00:00<00:01, 107.23it/s]Loading weights:  11%|#         | 22/201 [00:00<00:02, 85.98it/s] Loading weights:  16%|#5        | 32/201 [00:00<00:01, 88.99it/s]Loading weights:  21%|##        | 42/201 [00:00<00:02, 56.34it/s]Loading weights:  59%|#####9    | 119/201 [00:00<00:00, 218.95it/s]Loading weights:  74%|#######4  | 149/201 [00:00<00:00, 219.71it/s]Loading weights: 100%|##########| 201/201 [00:00<00:00, 214.75it/s]
+Loading weights:   0%|          | 0/201 [00:00<?, ?it/s]Loading weights:   3%|2         | 6/201 [00:00<00:04, 41.98it/s]Loading weights:  13%|#2        | 26/201 [00:00<00:02, 72.75it/s]Loading weights:  20%|##        | 41/201 [00:00<00:01, 92.02it/s]Loading weights:  25%|##5       | 51/201 [00:00<00:01, 83.77it/s]Loading weights:  30%|##9       | 60/201 [00:00<00:02, 69.87it/s]Loading weights:  34%|###3      | 68/201 [00:00<00:02, 64.09it/s]Loading weights: 100%|##########| 201/201 [00:01<00:00, 192.98it/s]
+ok executor
+ok evidence_normalizer
+ok gap_checker
+ok step_selector
+ok executor
+ok evidence_normalizer
+ok gap_checker
+ok planner (1 disclosed)
+ok plan_validator
+ok step_selector
+ok gap_checker (1 disclosed)
+ok synthesizer (1 disclosed)
+ok drafter (2 disclosed)
+ok verifier
+ok reporter
+ok evaluator (1 disclosed)
+ok memory_writer
+
+Run ses_b1ee2edafe01 finished; artefacts in results\_c1run4
+results\_c1run4\report.md
+results\_c1run4\trace.jsonl
+results\_c1run4\state.json
+results\_c1run4\run_summary.md
+done
