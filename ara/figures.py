@@ -79,11 +79,12 @@ def extract_numbers(text: str) -> list[NumberToken]:
         is_percent = word in _PERCENT_WORDS
         factor = Decimal(1) if is_percent else _WORD_FACTOR.get(word, Decimal(1))
         before = text[match.start() - 1] if match.start() else ""
+        after_currency = bool(before) and before in _CURRENCY  # "" is "in" every string
         glued = match.start() > 0 and (text[match.start() - 1].isalpha())
         figure = (
-            before in _CURRENCY or bool(word) or "," in match.group("num") or decimals > 0
+            after_currency or bool(word) or "," in match.group("num") or decimals > 0
         ) and not glued
-        start = match.start() - 1 if before in _CURRENCY else match.start()
+        start = match.start() - 1 if after_currency else match.start()
         tokens.append(
             NumberToken(
                 base_value=number * factor,

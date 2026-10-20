@@ -321,3 +321,13 @@ async def test_substituted_evidence_cites_the_original_reading(rig: Rig) -> None
     assert ev.extraction_confidence < record.confidence
     assert sub.oldest_age_seconds == pytest.approx(5 * 3600)
     assert sub.ttl_seconds == 2_592_000
+
+
+def test_a_text_record_keeps_its_scope_in_the_chunk_type() -> None:
+    from ara.models.memory import MemoryRecord
+    from memory.evidence_records import scope_of, text_chunk_type
+
+    record = MemoryRecord.model_construct(chunk_type=text_chunk_type("executive_officer"))
+    assert scope_of(record) == "executive_officer"
+    assert scope_of(MemoryRecord.model_construct(chunk_type=text_chunk_type(None))) is None
+    assert scope_of(MemoryRecord.model_construct(chunk_type="numeric_fact")) is None

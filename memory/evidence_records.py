@@ -17,6 +17,7 @@ from typing import NamedTuple
 
 from ara.models.enums import DocType, EvidenceKind
 from ara.models.evidence import Evidence
+from ara.models.memory import MemoryRecord
 from ara.models.primitives import TICKER_RE
 from ara.models.recall import StoreMetadata
 from memory.recall_policy import WriteRules
@@ -80,6 +81,21 @@ def resolve_ticker(entity_id: str | None, cik_to_ticker: Mapping[str, str]) -> s
     if not TICKER_RE.match(raw):
         return Rejected("entity_not_ticker", f"entity {entity_id!r} is not a ticker symbol")
     return raw
+
+
+_TEXT_CHUNK = "evidence_text"
+_CHUNK_MAX = 60
+
+
+def text_chunk_type(scope: str | None) -> str:
+    """Chunk type of a text record; its scope (``executive_officer``) rides along for recall."""
+    return f"{_TEXT_CHUNK}:{scope}"[:_CHUNK_MAX] if scope else _TEXT_CHUNK
+
+
+def scope_of(record: MemoryRecord) -> str | None:
+    """The :attr:`Evidence.scope` a text record was stored with, or None."""
+    kind, _, scope = (record.chunk_type or "").partition(":")
+    return scope if kind == _TEXT_CHUNK and scope else None
 
 
 def _numeric_content(evidence: Evidence, ticker: str, structured: bool) -> str:
@@ -170,7 +186,7 @@ def prepare_write(
         as_of=evidence.as_of,
         period=evidence.period,
         entity_ids=(ticker,),
-        chunk_type="numeric_fact" if numeric else "evidence_text",
+        chunk_type="numeric_fact" if numeric else text_chunk_type(evidence.scope),
         chunk_key=_numeric_key(evidence, ticker) if numeric else None,
         supersedes_id=supersedes_record_id,
     )

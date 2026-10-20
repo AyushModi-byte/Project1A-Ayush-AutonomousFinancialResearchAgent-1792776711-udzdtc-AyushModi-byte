@@ -9,7 +9,7 @@ from ara.models.evidence import Evidence
 from ara.models.memory import MemoryHit, MemoryRecord
 from ara.models.primitives import Provenance
 from ara.models.recall import RecallHit
-from memory.evidence_records import MEMORY_TOOL
+from memory.evidence_records import MEMORY_TOOL, scope_of
 
 __all__ = ["to_evidence", "to_memory_hit"]
 
@@ -84,6 +84,7 @@ def to_evidence(
         entity_id=record.ticker,
         text=record.content[:_EVIDENCE_TEXT_MAX],
         period=record.period,
+        scope=scope_of(record),
         as_of=record.as_of or record.date,
         filing_date=record.date if record.source_type in _FILINGS else None,
         source=source,

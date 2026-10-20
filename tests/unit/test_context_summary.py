@@ -265,3 +265,15 @@ def test_a_percentage_is_not_a_plain_number_of_the_same_value() -> None:
     assert missing_facts("Margin was 5% [E1].", [plain]) != []
     pct = plain.model_copy(update={"is_percent": True})
     assert missing_facts("Margin was 5% [E1].", [pct]) == []
+
+
+def test_a_number_at_the_start_of_the_text_keeps_its_own_text() -> None:
+    from ara.figures import extract_figures, extract_numbers
+
+    (token,) = extract_numbers("42 officers were listed")
+    assert token.text == "42"
+    assert not token.is_figure
+    assert [t.text for t in extract_figures("1,200 shares and $5 million")] == [
+        "1,200",
+        "$5 million",
+    ]

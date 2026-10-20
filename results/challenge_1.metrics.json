@@ -1,15 +1,15 @@
 {
-  "generated_at": "2026-10-19T09:28:28.207362Z",
+  "generated_at": "2026-10-20T11:21:35.962673Z",
   "run": {
-    "directory": "results\\_c1run9",
-    "session_id": "ses_ab037c1a2307",
+    "directory": "results\\_c1run12",
+    "session_id": "ses_6a1b3664e674",
     "mode": "live",
     "template": "company_profile",
     "query": "Create a comprehensive profile of Microsoft Corporation including business overview, financial summary, key executives, and recent developments.",
-    "claims": 20,
-    "evidence": 29,
-    "tool_calls": 6,
-    "spans": 86
+    "claims": 19,
+    "evidence": 126,
+    "tool_calls": 7,
+    "spans": 108
   },
   "challenge": 1,
   "outcomes": [
@@ -20,7 +20,7 @@
         "reason_if_none": null,
         "unit": "ratio",
         "method": "auto",
-        "inputs_ref": "figures=5 matched=5 refetch=not taken failed=none",
+        "inputs_ref": "figures=37 matched=37 refetch=not taken failed=none",
         "target": ">98%",
         "met_target": true,
         "judge_model": null,
@@ -39,7 +39,7 @@
         "reason_if_none": null,
         "unit": "ratio",
         "method": "auto",
-        "inputs_ref": "citations=14 bad=none live=off",
+        "inputs_ref": "citations=41 bad=none live=off",
         "target": "100%",
         "met_target": true,
         "judge_model": null,
@@ -54,19 +54,19 @@
     {
       "result": {
         "metric_id": "FA-3",
-        "value": null,
-        "reason_if_none": "no statement or table states a period, so there is nothing to check",
+        "value": 0.8888888888888888,
+        "reason_if_none": null,
         "unit": "ratio",
-        "method": "auto+judge",
-        "inputs_ref": null,
+        "method": "auto",
+        "inputs_ref": "stated=9 ok=8 wrong=CL9 judge=P40",
         "target": "100%",
-        "met_target": null,
+        "met_target": false,
         "judge_model": null,
         "samples": 1
       },
       "name": "Temporal Accuracy",
       "kind": "auto+judge",
-      "status": "not_available",
+      "status": "computed",
       "pending_prompt": null,
       "judge": {
         "metric": "FA-3",
@@ -80,7 +80,7 @@
             "value": 5.0,
             "items": [],
             "dropped_items": 0,
-            "rationale": "The document consists of a list of evidence entries rather than a narrative report containing claims. Each entry includes a date (e.g., 2026-07-23) and a text snippet. In every case, the date provided in the entry header matches the date mentioned within the text snippet (e.g., 'July 23, 2026' in the text matches '2026-07-23' in the header). There are no prose periods that disagree with the cited evidence.",
+            "rationale": "The prose periods for all financial claims (FY2026, FY2025, FY2024) align with the periods specified in their corresponding evidence fields. The web page citations contain internal dates that match the citation headers, and the 'no period' evidence fields for descriptive or market data do not conflict with the specific dates provided in the prose.",
             "cached": false
           },
           {
@@ -89,7 +89,7 @@
             "value": 5.0,
             "items": [],
             "dropped_items": 0,
-            "rationale": "The document consists of a list of evidence entries rather than a narrative report containing claims. Each entry includes a date (e.g., 2026-07-23) and a text snippet. In every case, the date provided in the entry header matches the date mentioned within the text snippet (e.g., 'July 23, 2026' in the text matches '2026-07-23' in the header). There are no prose periods that disagree with the cited evidence.",
+            "rationale": "The prose periods for all financial claims (FY2026, FY2025, FY2024) align with the periods specified in their corresponding evidence fields. The web page citations contain internal dates that match the citation headers, and the 'no period' evidence fields for descriptive or market data do not conflict with the specific dates provided in the prose.",
             "cached": false
           },
           {
@@ -98,7 +98,7 @@
             "value": 5.0,
             "items": [],
             "dropped_items": 0,
-            "rationale": "Every statement's prose date or period aligns correctly with its cited evidence period, or the entries do not specify conflicting periods.",
+            "rationale": "Every prose period in the document matches its cited evidence period without any discrepancies.",
             "cached": false
           }
         ],
@@ -110,7 +110,7 @@
         "spread": 0.0,
         "injection_flags": [],
         "truncated": false,
-        "input_chars": 3927
+        "input_chars": 3562
       }
     },
     {
@@ -120,7 +120,7 @@
         "reason_if_none": null,
         "unit": "ratio",
         "method": "auto",
-        "inputs_ref": "claims=20 ok=20 wrong=none names=structured",
+        "inputs_ref": "claims=18 ok=18 wrong=none names=structured",
         "target": "100%",
         "met_target": true,
         "judge_model": null,
@@ -139,7 +139,7 @@
         "reason_if_none": null,
         "unit": "count",
         "method": "auto",
-        "inputs_ref": "statements=20 rate=0.000 untraceable=none",
+        "inputs_ref": "statements=19 rate=0.000 untraceable=none",
         "target": "0",
         "met_target": true,
         "judge_model": null,
@@ -177,7 +177,7 @@
         "reason_if_none": null,
         "unit": "count",
         "method": "auto",
-        "inputs_ref": "cited=14 types=financial_data,industry_reports,sec_filings",
+        "inputs_ref": "cited=41 types=financial_data,industry_reports,sec_filings",
         "target": ">=4 source types",
         "met_target": false,
         "judge_model": null,
@@ -192,13 +192,13 @@
     {
       "result": {
         "metric_id": "CO-3",
-        "value": 1.0,
+        "value": 3.0,
         "reason_if_none": null,
         "unit": "years",
         "method": "auto",
-        "inputs_ref": "years=[2026] span=2026-2026",
+        "inputs_ref": "years=[2024, 2025, 2026] span=2024-2026",
         "target": ">=3 years",
-        "met_target": false,
+        "met_target": true,
         "judge_model": null,
         "samples": 1
       },
@@ -211,77 +211,45 @@
     {
       "result": {
         "metric_id": "CO-4",
-        "value": 1.0,
-        "reason_if_none": null,
+        "value": null,
+        "reason_if_none": "no 10-K risk-factor text was retrieved, so there is nothing to compare with",
         "unit": "ratio",
-        "method": "auto",
-        "inputs_ref": "factors=6 covered=6 risk_statements=7 method=lexical judge=P40",
+        "method": "auto+judge",
+        "inputs_ref": null,
         "target": ">=80%",
-        "met_target": true,
+        "met_target": null,
         "judge_model": null,
         "samples": 1
       },
       "name": "Risk Factor Coverage vs 10-K",
       "kind": "auto+judge",
-      "status": "computed",
+      "status": "not_available",
       "pending_prompt": null,
       "judge": {
         "metric": "CO-4",
         "rubric": "CO-4:review:v1",
-        "value": 5.0,
-        "reason_if_none": null,
-        "samples": [
-          {
-            "sample": 0,
-            "model": "groq/openai/gpt-oss-20b",
-            "value": 5.0,
-            "items": [],
-            "dropped_items": 0,
-            "rationale": "All material risks identified in the filing\u2014competition for Office, server products, search advertising, internal product development, and R&D expenses\u2014are explicitly referenced in the report\u2019s risk statements. No filing risk is omitted.",
-            "cached": false
-          },
-          {
-            "sample": 1,
-            "model": "groq/qwen/qwen3.8-27b",
-            "value": 5.0,
-            "items": [],
-            "dropped_items": 0,
-            "rationale": "The report's risk statements directly quote or closely paraphrase all the risk passages provided from the company's filing. Therefore, all material risks listed in the filing are covered by the report.",
-            "cached": false
-          },
-          {
-            "sample": 2,
-            "model": "gemini/gemini-3.5-flash-lite",
-            "value": 5.0,
-            "items": [],
-            "dropped_items": 0,
-            "rationale": "All of the risk passages and data points from the filing are fully represented in the risk statements of the report.",
-            "cached": false
-          }
-        ],
+        "value": null,
+        "reason_if_none": "no 10-K risk-factor text was retrieved, so there is nothing to compare with",
+        "samples": [],
         "failed_samples": [],
-        "models": [
-          "groq/openai/gpt-oss-20b",
-          "groq/qwen/qwen3.8-27b",
-          "gemini/gemini-3.5-flash-lite"
-        ],
+        "models": [],
         "spread": 0.0,
         "injection_flags": [],
         "truncated": false,
-        "input_chars": 5530
+        "input_chars": 0
       }
     },
     {
       "result": {
         "metric_id": "AD-1",
-        "value": 0.0,
+        "value": 0.632111251580278,
         "reason_if_none": null,
         "unit": "per_page",
         "method": "judge",
-        "inputs_ref": "AD-1:count:v1 samples=3 spread=0 count=0 pages=3.38",
+        "inputs_ref": "AD-1:count:v1 samples=3 spread=0 count=3 pages=4.75",
         "target": ">=3 per page",
         "met_target": false,
-        "judge_model": "groq/openai/gpt-oss-20b+groq/qwen/qwen3.8-27b+gemini/gemini-3.5-flash-lite",
+        "judge_model": "groq/qwen/qwen3.8-27b+gemini/gemini-3.5-flash-lite",
         "samples": 3
       },
       "name": "Insight Density",
@@ -291,47 +259,85 @@
       "judge": {
         "metric": "AD-1",
         "rubric": "AD-1:count:v1",
-        "value": 0.0,
+        "value": 3.0,
         "reason_if_none": null,
         "samples": [
           {
             "sample": 0,
-            "model": "groq/openai/gpt-oss-20b",
-            "value": 0.0,
-            "items": [],
+            "model": "groq/qwen/qwen3.8-27b",
+            "value": 3.0,
+            "items": [
+              {
+                "quote": "MSFT: EPSDiluted growth accelerated from +15.6% (FY2025) to +31.6% (FY2026). Comparing the two rates is an interpretation of two calculations, not a forecast, and states no figure the calculation engine did not compute.",
+                "note": "Relates two growth rates to identify a trend (acceleration)."
+              },
+              {
+                "quote": "MSFT: NetIncome growth accelerated from +15.5% (FY2025) to +31.3% (FY2026). Comparing the two rates is an interpretation of two calculations, not a forecast, and states no figure the calculation engine did not compute.",
+                "note": "Relates two growth rates to identify a trend (acceleration)."
+              },
+              {
+                "quote": "Microsoft\u2019s capital expenditures reached $116 billion in the year ended June 2026, nearly 5x the level four years earlier, while NVIDIA has kept a gross margin above 70% for three straight fiscal years.",
+                "note": "Draws a comparison between Microsoft's capex growth and NVIDIA's gross margin performance."
+              }
+            ],
             "dropped_items": 0,
-            "rationale": "No non\u2011obvious analytical observations are present in the report; all statements are factual or descriptive.",
+            "rationale": "The report contains two explicit interpretations regarding the acceleration of EPS and Net Income growth, which relate multiple data points to draw a trend. Additionally, a key development fact draws a non-obvious comparison between Microsoft's capital expenditure trajectory and NVIDIA's gross margin stability. Other statements are restated facts, definitions, or disclaimers.",
             "cached": false
           },
           {
             "sample": 1,
             "model": "groq/qwen/qwen3.8-27b",
-            "value": 0.0,
-            "items": [],
+            "value": 3.0,
+            "items": [
+              {
+                "quote": "MSFT: EPSDiluted growth accelerated from +15.6% (FY2025) to +31.6% (FY2026). Comparing the two rates is an interpretation of two calculations, not a forecast, and states no figure the calculation engine did not compute.",
+                "note": "Relates two growth rates to identify a trend (acceleration)."
+              },
+              {
+                "quote": "MSFT: NetIncome growth accelerated from +15.5% (FY2025) to +31.3% (FY2026). Comparing the two rates is an interpretation of two calculations, not a forecast, and states no figure the calculation engine did not compute.",
+                "note": "Relates two growth rates to identify a trend (acceleration)."
+              },
+              {
+                "quote": "Microsoft\u2019s capital expenditures reached $116 billion in the year ended June 2026, nearly 5x the level four years earlier, while NVIDIA has kept a gross margin above 70% for three straight fiscal years.",
+                "note": "Draws a comparison between Microsoft's capex growth and NVIDIA's gross margin performance."
+              }
+            ],
             "dropped_items": 0,
-            "rationale": "The report consists primarily of restated facts, definitions, and data limitations. It explicitly states that 0 insights were generated during synthesis and notes that cross-source findings were incomplete. There are no statements that relate multiple facts, draw comparisons, or identify trends beyond simple restatement of retrieved data.",
+            "rationale": "The report contains two explicit interpretations regarding the acceleration of EPS and Net Income growth, which relate multiple data points to draw a trend. Additionally, a key development fact draws a non-obvious comparison between Microsoft's capital expenditure trajectory and NVIDIA's gross margin stability. Other statements are restated facts, definitions, or disclaimers.",
             "cached": false
           },
           {
             "sample": 2,
             "model": "gemini/gemini-3.5-flash-lite",
-            "value": 0.0,
-            "items": [],
+            "value": 3.0,
+            "items": [
+              {
+                "quote": "MSFT: EPSDiluted growth accelerated from +15.6% (FY2025) to +31.6% (FY2026). Comparing the two rates is an interpretation of two calculations, not a forecast, and states no figure the calculation engine did not compute.",
+                "note": "Compares EPS growth rates across two fiscal years to highlight an acceleration trend."
+              },
+              {
+                "quote": "MSFT: NetIncome growth accelerated from +15.5% (FY2025) to +31.3% (FY2026). Comparing the two rates is an interpretation of two calculations, not a forecast, and states no figure the calculation engine did not compute.",
+                "note": "Compares net income growth rates between FY2025 and FY2026, identifying an acceleration trend."
+              },
+              {
+                "quote": "Microsoft\u2019s capital expenditures reached $116 billion in the year ended June 2026, nearly 5x the level four years earlier, while NVIDIA has kept a gross margin above 70% for three straight fiscal years.",
+                "note": "Compares Microsoft's capital expenditure growth to Nvidia's gross margin performance."
+              }
+            ],
             "dropped_items": 0,
-            "rationale": "The provided document is an automated research report profile containing basic facts, quotes from regulatory filings, web pages, and methodology notes. A thorough review of the text reveals no analytical observations that go beyond restating retrieved facts, draw comparisons, trends, or implications, or point out tensions. Therefore, the list of items is empty.",
+            "rationale": "Extracted non-obvious analytical observations that compare financial metrics, describe acceleration trends, or draw comparative implications between companies, using exact quotes from the document.",
             "cached": false
           }
         ],
         "failed_samples": [],
         "models": [
-          "groq/openai/gpt-oss-20b",
           "groq/qwen/qwen3.8-27b",
           "gemini/gemini-3.5-flash-lite"
         ],
         "spread": 0.0,
         "injection_flags": [],
         "truncated": false,
-        "input_chars": 11462
+        "input_chars": 14904
       }
     },
     {
@@ -341,7 +347,7 @@
         "reason_if_none": null,
         "unit": "count",
         "method": "auto",
-        "inputs_ref": "synthesis_items=1 carried=1 multi_source=none",
+        "inputs_ref": "synthesis_items=10 carried=2 multi_source=none",
         "target": ">=5 per report",
         "met_target": false,
         "judge_model": null,
@@ -356,13 +362,13 @@
     {
       "result": {
         "metric_id": "AD-3",
-        "value": 0.0,
+        "value": 10.0,
         "reason_if_none": null,
         "unit": "count",
         "method": "auto",
-        "inputs_ref": "calculations_in_run=0 cited=0 original=0",
+        "inputs_ref": "calculations_in_run=19 cited=10 original=10",
         "target": ">=10 original calculations",
-        "met_target": false,
+        "met_target": true,
         "judge_model": null,
         "samples": 1
       },
@@ -406,7 +412,7 @@
     {
       "result": {
         "metric_id": "CS-1",
-        "value": 2.0,
+        "value": 4.0,
         "reason_if_none": null,
         "unit": "rubric_1_5",
         "method": "judge",
@@ -423,69 +429,72 @@
       "judge": {
         "metric": "CS-1",
         "rubric": "CS-1:score:v1",
-        "value": 2.0,
+        "value": 4.0,
         "reason_if_none": null,
         "samples": [
           {
             "sample": 0,
             "model": "groq/openai/gpt-oss-20b",
-            "value": 2.0,
+            "value": 4.0,
             "items": [
               {
-                "quote": "## Financial Analysis\n\nThe 10-K states, on supply: \"based and on-premises business solutions for financial management, enterprise resource planning (\u201cERP\u201d), customer relationship management (\u201cCRM\u201d), and supply chain management, as well as agentic AI and other low code application development platforms, for small and medium businesses, large organizat\"",
-                "note": "The section titled \"Financial Analysis\" discusses supply\u2011chain constraints rather than financial metrics, creating a mismatch in the expected content."
+                "quote": "Executive Summary",
+                "note": "Provides high\u2011level facts before any context, which is acceptable but repeats later in Company Overview."
               },
               {
-                "quote": "## Risk Assessment\n\n2026-07-21 (web_page, tier 5): Microsoft and Mistral expand strategic partnership to give enterprises and regulated industries frontier AI they can control.",
-                "note": "Risk Assessment repeats a key development event already listed in Key Developments, indicating redundancy and weak progression."
+                "quote": "Key Developments",
+                "note": "Placed after Financial Analysis; the flow is logical but could be earlier to set context for numbers."
+              },
+              {
+                "quote": "Research Methodology",
+                "note": "Appears after Key Developments; methodology is usually earlier, but still understandable."
               }
             ],
             "dropped_items": 0,
-            "rationale": "The report follows a recognizable sequence\u2014summary, scope, overview, analysis, developments, risk, methodology, limitations, sources, and notes\u2014but the content of several sections does not logically follow the preceding ones. The \"Financial Analysis\" section focuses on supply\u2011chain statements instead of financial data, and the \"Risk Assessment\" duplicates information from \"Key Developments\". Transitions are abrupt and some sections feel disconnected, resulting in a weak overall logical flow.",
+            "rationale": "The report follows a sensible progression: summary, scope, overview, financials, developments, then methodology and limitations. Claims are introduced before use, and transitions are generally smooth. Minor ordering choices (methodology after analysis) create small gaps, but overall coherence is strong.",
             "cached": false
           },
           {
             "sample": 1,
             "model": "groq/qwen/qwen3.8-27b",
-            "value": 2.0,
+            "value": 4.0,
             "items": [
               {
-                "quote": "Microsoft Corp describes itself: MSFT market capitalisation 3,928,487,227,500 USD _(FACT, confidence 0.40)_",
-                "note": "The Executive Summary contains only a single, low-confidence fact about market capitalization, which is then repeated verbatim in the Company Overview section. This creates a disjointed start where the summary does not summarize the report's findings but merely duplicates a data point."
+                "quote": "MSFT revenue for FY2026 was $331.84 billion. _(FACT)_",
+                "note": "The Executive Summary presents high-level financial metrics (revenue, gross profit, operating income) before the 'Financial Analysis' section provides the detailed tables and context for these figures, establishing a logical top-down structure."
               },
               {
-                "quote": "The 10-K states, on supply: \"based and on-premises business solutions for financial management, enterprise resource planning (\u201cERP\u201d), customer relationship management (\u201cCRM\u201d), and supply chain management, as well as agentic AI and other low code application development platforms, for small and medium businesses, large organizat\" _(FACT, confidence 0.60)_",
-                "note": "The Financial Analysis section is titled as such but contains only qualitative quotes about supply chain constraints and business solutions from the 10-K. It lacks any actual financial figures, ratios, or performance analysis, making the section title misleading and the content disconnected from the 'Financial Summary' requested in the Scope."
+                "quote": "time_window: the most recent completed fiscal period, with every figure stamped with its as-of date.",
+                "note": "The 'Scope & Assumptions' section clearly defines the parameters (time window, audience) that govern the subsequent sections, ensuring the reader understands the constraints before the analysis begins."
               },
               {
-                "quote": "2026-07-21 (web_page, tier 5): Microsoft and Mistral expand strategic partnership to give enterprises and regulated industries frontier AI they can control. REDMOND, Wash., and PARIS \u2014 July 21, 2026 \u2014Microsoft Corp. _(FACT, confidence 0.05)_",
-                "note": "The Risk Assessment section includes a news item about a partnership with Mistral, which is also listed in the Key Developments section. This repetition breaks the logical flow and suggests a lack of distinct categorization between 'developments' and 'risks'."
+                "quote": "Company description (10-K, as of 2026-07-29): Microsoft is a technology company committed to making digital technology and artificial intelligence (\u201cAI\u201d) available broadly and doing so responsibly.",
+                "note": "The 'Company Overview' section provides the foundational context (description, headquarters, executives) before moving into the specific financial data in the next section."
               },
               {
-                "quote": "Other, net | | | (2,839 | ) | | | (2,291 | ) | | | (1,309 | ) Net cash used in financing | | | (52,546 | ) | | | (51,699 | ) | | | (37,757 | ) Investing Additions to property and equipment | | | (115,948 | ) | | | (64,551 | ) | | | (44,477 | ) Acquisition of companies, net of cash acquired and divestitures, and purchases of intangible and other assets | | | \u2026 _(FACT)_",
-                "note": "The Risk Assessment section includes raw financial statement data (cash flows, R&D expenses) which does not constitute a risk assessment. This material is misplaced and does not follow from the preceding qualitative risk factors."
+                "quote": "MSFT: EPSDiluted growth accelerated from +15.6% (FY2025) to +31.6% (FY2026). Comparing the two rates is an interpretation of two calculations, not a forecast, and states no figure the calculation engine did not compute. _(INTERPRETATION)_",
+                "note": "The 'Financial Analysis' section builds on the overview by providing detailed year-over-year comparisons and interpretations of growth trends, which logically follows the static company profile."
+              },
+              {
+                "quote": "2026-10-19 (web_page, tier 4): Microsoft Cost Cuts: What a 20% Reduction at Azure Could Mean for MSFT Stock. For full-year FY2026, Microsoft generated $331.8 billion in revenue, up 18%. _(FACT, confidence 0.35)_",
+                "note": "The 'Key Developments' section introduces recent news and qualitative factors that contextualize the financial performance discussed in the previous section, maintaining a logical flow from static data to dynamic events."
+              },
+              {
+                "quote": "How claims were checked is in Confidence & Verification Notes; what could not be found is in Data Limitations.",
+                "note": "The 'Research Methodology' and 'Data Limitations' sections provide the necessary transparency and caveats after the main content, allowing the reader to assess the reliability of the preceding claims."
               }
             ],
             "dropped_items": 0,
-            "rationale": "The report lacks a coherent logical argument. The Executive Summary is trivial and repetitive. The Financial Analysis section contains no financial analysis, only supply chain quotes. The Risk Assessment section mixes unrelated news items and raw financial data with actual risk factors. Sections do not build upon each other; instead, they appear to be disjointed collections of retrieved snippets with poor categorization and significant repetition.",
+            "rationale": "The report follows a clear and logical progression: it starts with an executive summary, defines the scope, provides a company overview, presents detailed financial analysis, discusses recent developments, and concludes with methodology and limitations. Each section builds upon the previous one, and claims are introduced before they are relied upon in the analysis. The transitions are smooth, and the structure supports a coherent argument.",
             "cached": false
           },
           {
             "sample": 2,
             "model": "gemini/gemini-3.5-flash-lite",
-            "value": 2.0,
-            "items": [
-              {
-                "quote": "The 10-K states, on supply: \"based and on-premises business solutions for financial management, enterprise resource planning (\u201cERP\u201d), customer relationship management (\u201cCRM\u201d), and supply chain management, as well as agentic AI and other low code application development platforms, for small and medium businesses, large organizat\"",
-                "note": "The Financial Analysis section immediately opens with a garbled raw quote from a 10-K about software solutions and supply chain rather than providing a structured financial analysis."
-              },
-              {
-                "quote": "2026-07-21 (web_page, tier 5): Microsoft and Mistral expand strategic partnership to give enterprises and regulated industries frontier AI they can control. REDMOND, Wash., and PARIS \u2014 July 21, 2026 \u2014Microsoft Corp.",
-                "note": "The Risk Assessment section simply dumps unanalyzed news headlines and financial statement snippets rather than discussing actual risks."
-              }
-            ],
-            "dropped_items": 0,
-            "rationale": "While the document follows a standard template order (Executive Summary, Scope, Overview, Financial Analysis, Key Developments, Risk Assessment), the internal content of the sections fails to build a logical argument. The Financial Analysis section does not contain financial analysis but rather a fragmented quote about software solutions and supply chains. Furthermore, the Risk Assessment section merely lists recent news items and unformatted financial table fragments rather than evaluating risks, resulting in disconnected and misplaced content.",
+            "value": 4.0,
+            "items": [],
+            "dropped_items": 1,
+            "rationale": "The report follows a clear and logical progression: it begins with an Executive Summary and Scope & Assumptions, transitions smoothly into a detailed Company Overview (including business description and executive tables), follows up with a comprehensive Financial Analysis with historical tables, and concludes with Key Developments and metadata sections (Methodology, Limitations, Sources). Each section builds naturally on the previous one, maintaining a coherent and professional arc.",
             "cached": false
           }
         ],
@@ -498,7 +507,7 @@
         "spread": 0.0,
         "injection_flags": [],
         "truncated": false,
-        "input_chars": 11462
+        "input_chars": 14904
       }
     },
     {
@@ -508,7 +517,7 @@
         "reason_if_none": null,
         "unit": "count",
         "method": "auto",
-        "inputs_ref": "comparable_statements=0 (fewer than two, so none can contradict)",
+        "inputs_ref": "comparable=5 contradictions=none judge=P40",
         "target": "0 contradictions",
         "met_target": true,
         "judge_model": null,
@@ -530,7 +539,7 @@
             "value": 5.0,
             "items": [],
             "dropped_items": 0,
-            "rationale": "The report contains no self-contradictions. The market capitalization figure is consistent across sections, and the various partnership announcements and risk factors do not conflict with one another.",
+            "rationale": "The report is internally consistent. The financial figures in the Executive Summary match the Financial Analysis table. The growth rates cited in the 'Key Developments' section (18% revenue growth) are consistent with the calculated growth rate (17.8%) within the context of rounding and source differences (tier 4 web page vs. calculation engine). There are no contradictory statements regarding the same company, metric, and period.",
             "cached": false
           },
           {
@@ -539,7 +548,7 @@
             "value": 5.0,
             "items": [],
             "dropped_items": 0,
-            "rationale": "The report contains no self-contradictions. The market capitalization figure is consistent across sections, and the various partnership announcements and risk factors do not conflict with one another.",
+            "rationale": "The report is internally consistent. The financial figures in the Executive Summary match the Financial Analysis table. The growth rates cited in the 'Key Developments' section (18% revenue growth) are consistent with the calculated growth rate (17.8%) within the context of rounding and source differences (tier 4 web page vs. calculation engine). There are no contradictory statements regarding the same company, metric, and period.",
             "cached": false
           },
           {
@@ -548,7 +557,7 @@
             "value": 5.0,
             "items": [],
             "dropped_items": 0,
-            "rationale": "A thorough review of the financial research report reveals no internal contradictions or conflicting statements regarding companies, metrics, or trends for the same periods.",
+            "rationale": "The report does not contain any self-contradictions regarding the company, metrics, or periods. All figures and trends remain consistent throughout the executive summary, financial tables, and developments.",
             "cached": false
           }
         ],
@@ -560,7 +569,7 @@
         "spread": 0.0,
         "injection_flags": [],
         "truncated": false,
-        "input_chars": 11462
+        "input_chars": 14904
       }
     },
     {
@@ -570,7 +579,7 @@
         "reason_if_none": null,
         "unit": "rubric_1_5",
         "method": "judge",
-        "inputs_ref": "CS-3:score:v1 samples=3 spread=1",
+        "inputs_ref": "CS-3:score:v1 samples=3 spread=0",
         "target": "rubric (source gives no threshold)",
         "met_target": null,
         "judge_model": "groq/openai/gpt-oss-20b+groq/qwen/qwen3.8-27b+gemini/gemini-3.5-flash-lite",
@@ -589,19 +598,19 @@
           {
             "sample": 0,
             "model": "groq/openai/gpt-oss-20b",
-            "value": 1.0,
+            "value": 2.0,
             "items": [
               {
-                "quote": "Microsoft Corp describes itself: MSFT market capitalisation 3,928,487,227,500 USD _(FACT, confidence 0.40)_",
-                "note": "Executive summary contains only a single fact about market cap, omitting all other major findings, caveats, and developments presented in the body."
+                "quote": "MSFT revenue for FY2026 was $331.84 billion.",
+                "note": "Summary omits other key financial metrics such as net income, diluted EPS, and operating income growth."
               },
               {
-                "quote": "Company description (company_profile, as of 2026-10-16): MSFT market capitalisation 3,928,487,227,500 USD _(FACT, confidence 0.40)_",
-                "note": "Body repeats the market\u2011cap fact but also includes extensive financial analysis, key developments, risk assessment, and data limitations that the summary does not mention."
+                "quote": "MSFT operating income for FY2026 was $155.24 billion.",
+                "note": "Summary fails to mention the body\u2019s caveats, uncertainties about executive officer listings, and key developments."
               }
             ],
             "dropped_items": 0,
-            "rationale": "The summary fails to reflect the body\u2019s main findings, caveats, and key points, presenting a misleadingly minimal view.",
+            "rationale": "The executive summary covers only a subset of the body\u2019s financial figures and ignores major findings (net income, EPS), key developments, and stated uncertainties. It therefore provides an incomplete and somewhat misleading snapshot of the report\u2019s content.",
             "cached": false
           },
           {
@@ -610,34 +619,41 @@
             "value": 2.0,
             "items": [
               {
-                "quote": "Microsoft Corp describes itself: MSFT market capitalisation 3,928,487,227,500 USD _(FACT, confidence 0.40)_",
-                "note": "The executive summary contains only a single data point (market capitalization) and omits all other major findings from the body, such as the company overview, financial analysis, key developments (partnerships with Databricks, Mistral, AMD, 3M), and risk assessment."
+                "quote": "Microsoft Corp describes itself: Microsoft is a technology company committed to making digital technology and artificial intelligence (\u201cAI\u201d) available broadly and doing so responsibly. _(FACT)_",
+                "note": "The summary includes the company description, which is a main finding in the body."
               },
               {
-                "quote": "This thread rests on one kind of source (regulatory_filing) and is not corroborated across source types. _(UNCERTAINTY)_",
-                "note": "The body explicitly states that the supply chain thread 'rests on one kind of source (regulatory_filing) and is not corroborated across source types,' a material caveat that is absent from the summary."
+                "quote": "MSFT revenue for FY2026 was $331.84 billion. _(FACT)_",
+                "note": "The summary includes the FY2026 revenue figure, which is a main finding in the body."
               },
               {
-                "quote": "Databricks and Microsoft expand partnership to help enterprises bring business context to enterprise AI",
-                "note": "The body lists several significant recent developments, including the expansion of the partnership with Databricks, which is not mentioned in the executive summary."
+                "quote": "MSFT revenue growth in FY2026 against the prior year was +17.8%. _(CALCULATION)_",
+                "note": "The summary includes the FY2026 revenue growth calculation, which is a main finding in the body."
+              },
+              {
+                "quote": "MSFT gross profit for FY2026 was $225.47 billion. _(FACT)_",
+                "note": "The summary includes the FY2026 gross profit figure, which is a main finding in the body."
+              },
+              {
+                "quote": "MSFT gross profit growth in FY2026 against the prior year was +16.3%. _(CALCULATION)_",
+                "note": "The summary includes the FY2026 gross profit growth calculation, which is a main finding in the body."
+              },
+              {
+                "quote": "MSFT operating income for FY2026 was $155.24 billion. _(FACT)_",
+                "note": "The summary includes the FY2026 operating income figure, which is a main finding in the body."
               }
             ],
             "dropped_items": 0,
-            "rationale": "The executive summary is extremely limited, containing only one fact (market capitalization) while the body covers a comprehensive profile including company overview, financial analysis, key developments, and risk assessment. It fails to capture the main findings of the report and omits all material caveats and uncertainties discussed in the body. Therefore, it is rated as 'Poor' because it covers only a minor part of the body and drops major findings.",
+            "rationale": "The executive summary is a very narrow subset of the report's content. While the figures it does include are accurate and supported by the body, it omits the majority of the report's main findings, including net income, EPS, market capitalization, employee count, key executives, and recent developments (such as AI chip comparisons and cost cuts). It also fails to carry over the body's caveats regarding data limitations and uncertainties. Therefore, it covers only a minor part of the body and",
             "cached": false
           },
           {
             "sample": 2,
             "model": "gemini/gemini-3.5-flash-lite",
             "value": 2.0,
-            "items": [
-              {
-                "quote": "EXECUTIVE SUMMARY\nMicrosoft Corp describes itself: MSFT market capitalisation 3,928,487,227,500 USD _(FACT, confidence 0.40)_",
-                "note": "The executive summary is extremely sparse, consisting of only a single market capitalization data point and omitting all major findings, body sections, key developments, and risk assessments."
-              }
-            ],
-            "dropped_items": 0,
-            "rationale": "The executive summary is nearly absent, containing only one data point about market capitalization and completely dropping major sections of the report such as company overview details, financial analysis, key developments, partnerships, and risk assessments. Therefore, it is poor as it covers only a tiny fraction of the body.",
+            "items": [],
+            "dropped_items": 1,
+            "rationale": "The executive summary is extremely sparse, consisting of only two sentences that repeat a fraction of the financial metrics from the Financial Analysis table and the company description. It leaves out almost the entirety of the body, including key developments, executive leadership, and important data limitations and uncertainties, earning it a score of 2.",
             "cached": false
           }
         ],
@@ -647,10 +663,10 @@
           "groq/qwen/qwen3.8-27b",
           "gemini/gemini-3.5-flash-lite"
         ],
-        "spread": 1.0,
+        "spread": 0.0,
         "injection_flags": [],
         "truncated": false,
-        "input_chars": 11487
+        "input_chars": 14929
       }
     },
     {
@@ -660,7 +676,7 @@
         "reason_if_none": null,
         "unit": "ratio",
         "method": "auto",
-        "inputs_ref": "checks=6 pages=3.38 failed=none judge=P40",
+        "inputs_ref": "checks=6 pages=4.75 failed=none judge=P40",
         "target": "template + length (source gives no numeric threshold)",
         "met_target": true,
         "judge_model": null,
@@ -673,73 +689,34 @@
       "judge": {
         "metric": "CS-4",
         "rubric": "CS-4:review:v1",
-        "value": 2.0,
+        "value": 5.0,
         "reason_if_none": null,
         "samples": [
           {
             "sample": 0,
             "model": "groq/qwen/qwen3.8-27b",
-            "value": 2.0,
-            "items": [
-              {
-                "quote": "## Financial Analysis\nThe 10-K states, on supply: \"based and on-premises business solutions for financial management, enterprise resource planning (\u201cERP\u201d), customer relationship mana ...",
-                "note": "The heading 'Financial Analysis' promises a financial review, but the section contains a single, truncated quote about supply chain/ERP solutions, which is not a financial analysis."
-              },
-              {
-                "quote": "## Risk Assessment\n2026-07-21 (web_page, tier 5): Microsoft and Mistral expand strategic partnership to give enterprises and regulated industries frontier AI they can control. RED ...",
-                "note": "The heading 'Risk Assessment' implies an analysis of risks, but the section is a list of raw, truncated source snippets (including a partnership announcement and a garbled financial table fragment) without any risk-focused prose or synthesis."
-              },
-              {
-                "quote": "|, | 10-K | MSFT 10-K via sec_filing_search, as of 2026-06-30 | 2026-07-29 | https://www.sec.gov/Archives/edgar/data/789019/000119312526323660/msft-20260630.htm (0001193125-26-323660) | 2026-10-17 | 1 |",
-                "note": "The 'Sources' table contains malformed rows with empty or comma-filled marker cells (e.g., '|,|' and '|,,,,|'), making the table structure inconsistent and hard to read."
-              },
-              {
-                "quote": "## Executive Summary\nMicrosoft Corp describes itself: MSFT market capitalisation 3,928,487,227,500 USD _(FACT, confidence 0.40)_",
-                "note": "The 'Executive Summary' section contains only a single, low-confidence fact about market capitalization, which is insufficient for a summary and does not reflect the content of the rest of the report."
-              }
-            ],
+            "value": 5.0,
+            "items": [],
             "dropped_items": 0,
-            "rationale": "The document has significant formatting and structural issues. Headings like 'Financial Analysis' and 'Risk Assessment' do not match their content, which consists of raw, truncated snippets rather than analyzed prose. The 'Sources' table is malformed with broken rows. The 'Executive Summary' is inadequate. These issues make the document hard to read and poorly organized.",
+            "rationale": "The document uses headings that accurately reflect the content of each section. Tables are appropriately used for structured data such as executive officers, financial metrics, and source lists, while prose is used for narrative descriptions and interpretations. The formatting is clear and readable, with no significant issues.",
             "cached": false
           },
           {
             "sample": 1,
             "model": "groq/qwen/qwen3.8-27b",
-            "value": 2.0,
-            "items": [
-              {
-                "quote": "## Financial Analysis\nThe 10-K states, on supply: \"based and on-premises business solutions for financial management, enterprise resource planning (\u201cERP\u201d), customer relationship mana ...",
-                "note": "The heading 'Financial Analysis' promises a financial review, but the section contains a single, truncated quote about supply chain/ERP solutions, which is not a financial analysis."
-              },
-              {
-                "quote": "## Risk Assessment\n2026-07-21 (web_page, tier 5): Microsoft and Mistral expand strategic partnership to give enterprises and regulated industries frontier AI they can control. RED ...",
-                "note": "The heading 'Risk Assessment' implies an analysis of risks, but the section is a list of raw, truncated source snippets (including a partnership announcement and a garbled financial table fragment) without any risk-focused prose or synthesis."
-              },
-              {
-                "quote": "|, | 10-K | MSFT 10-K via sec_filing_search, as of 2026-06-30 | 2026-07-29 | https://www.sec.gov/Archives/edgar/data/789019/000119312526323660/msft-20260630.htm (0001193125-26-323660) | 2026-10-17 | 1 |",
-                "note": "The 'Sources' table contains malformed rows with empty or comma-filled marker cells (e.g., '|,|' and '|,,,,|'), making the table structure inconsistent and hard to read."
-              },
-              {
-                "quote": "## Executive Summary\nMicrosoft Corp describes itself: MSFT market capitalisation 3,928,487,227,500 USD _(FACT, confidence 0.40)_",
-                "note": "The 'Executive Summary' section contains only a single, low-confidence fact about market capitalization, which is insufficient for a summary and does not reflect the content of the rest of the report."
-              }
-            ],
+            "value": 5.0,
+            "items": [],
             "dropped_items": 0,
-            "rationale": "The document has significant formatting and structural issues. Headings like 'Financial Analysis' and 'Risk Assessment' do not match their content, which consists of raw, truncated snippets rather than analyzed prose. The 'Sources' table is malformed with broken rows. The 'Executive Summary' is inadequate. These issues make the document hard to read and poorly organized.",
+            "rationale": "The document uses headings that accurately reflect the content of each section. Tables are appropriately used for structured data such as executive officers, financial metrics, and source lists, while prose is used for narrative descriptions and interpretations. The formatting is clear and readable, with no significant issues.",
             "cached": false
           },
           {
             "sample": 2,
             "model": "gemini/gemini-3.5-flash-lite",
-            "value": 2.0,
-            "items": [
-              {
-                "quote": "Other, net | | | (2,839 | ) | | | (2,291 | ) | | | (1,309 | ) Net cash used in financing | | | (52,546 | ) | | | (51,699 | ) | | | (3 ...",
-                "note": "Raw financial table data with broken markdown formatting was dumped directly into the Risk Assessment section."
-              }
-            ],
+            "value": 5.0,
+            "items": [],
             "dropped_items": 0,
-            "rationale": "The document is mostly structured, but contains a glaring formatting error in the Risk Assessment section where raw table text (or broken markdown rows with financial figures) is dumped into a bullet point or paragraph format instead of being properly rendered as a table. This hurts readability significantly in that section.",
+            "rationale": "The document is well structured with appropriate headings, clear tables for financial and executive data, and well-organized prose for descriptions. Everything is legible and follows a professional financial report layout.",
             "cached": false
           }
         ],
@@ -751,19 +728,19 @@
         "spread": 0.0,
         "injection_flags": [],
         "truncated": false,
-        "input_chars": 8173
+        "input_chars": 12152
       }
     },
     {
       "result": {
         "metric_id": "AB-1",
-        "value": 0.8333333333333334,
+        "value": 0.5714285714285714,
         "reason_if_none": null,
         "unit": "ratio",
         "method": "auto",
-        "inputs_ref": "calls=6 useful=5 idle=news_sentiment by=tool",
+        "inputs_ref": "calls=7 useful=4 idle=sec_filing_search,news_sentiment,financial_data_api by=tool",
         "target": ">=70%",
-        "met_target": true,
+        "met_target": false,
         "judge_model": null,
         "samples": 1
       },
@@ -780,7 +757,7 @@
         "reason_if_none": null,
         "unit": "ratio",
         "method": "auto",
-        "inputs_ref": "errors=1 recovered=1 methods=retry:news_sentiment",
+        "inputs_ref": "errors=1 recovered=1 methods=retry:financial_data_api",
         "target": ">=90%",
         "met_target": true,
         "judge_model": null,
@@ -821,8 +798,8 @@
             "value": 5.0,
             "items": [],
             "dropped_items": 0,
-            "rationale": "The plan fully addresses all components of the query\u2014business overview, financial summary, key executives, and recent developments\u2014in a logical sequence. Each step uses appropriate tools and the final compilation step ensures a standardized report format. No revisions are needed, and the plan is complete and well-ordered.",
-            "cached": false
+            "rationale": "The plan fully addresses all requested components\u2014business overview, financial summary, key executives, and recent developments\u2014in a logical sequence. Each step uses appropriate tools, and the final report step consolidates all evidence. No revisions are needed, and the plan is both complete and economical.",
+            "cached": true
           },
           {
             "sample": 1,
@@ -830,17 +807,17 @@
             "value": 5.0,
             "items": [
               {
-                "quote": "s1: Retrieve business overview, operations description, and key executive leadership details for Microsoft Corporation.",
-                "note": "The plan covers all four required components (business overview, financial summary, key executives, recent developments) with appropriate tools and a logical dependency structure (s1-s3 feed into s4)."
+                "quote": "s1: Establish MICROSOFT CORP's business overview, segments, key executives and leadership | tools: company_profile, sec_filing_search, web_search | sections: company_overview | depends on: none",
+                "note": "The plan covers all four required components (business overview, financial summary, key executives, recent developments) with appropriate tools and a logical dependency structure (verification depends on data retrieval, report depends on all steps)."
               },
               {
-                "quote": "Revisions: 0",
-                "note": "The plan is complete and well-ordered; no revisions are needed or provided, which is consistent with a high-quality initial plan."
+                "quote": "s4: Verify the headline figures against an independent source | tools: financial_data_api, fact_checker | sections: none | depends on: s2",
+                "note": "The plan includes a verification step for financial data, which is a good practice for a comprehensive profile, and the final report step ensures all sections are addressed or gaps are disclosed."
               }
             ],
             "dropped_items": 0,
-            "rationale": "The initial plan comprehensively addresses the query's requirements with suitable tools and a workable order. Since no revisions are present, the criterion for revisions is vacuously satisfied (no unjustified revisions). The plan is economical and complete.",
-            "cached": false
+            "rationale": "The plan is comprehensive, well-ordered, and uses appropriate tools for each step. It covers all aspects of the query (business overview, financials, executives, developments) and includes a verification step. Since there are no revisions, the criterion regarding revisions is vacuously satisfied (no unjustified revisions). The plan is economical and complete.",
+            "cached": true
           },
           {
             "sample": 2,
@@ -848,8 +825,8 @@
             "value": 4.0,
             "items": [],
             "dropped_items": 0,
-            "rationale": "The research plan comprehensively covers all aspects of the query, including business overview, financial summary, key executives, and recent developments. The steps are logically structured, use appropriate tools, and culminate in a well-organized compilation step. There are no revisions present, but the initial plan itself is solid and workable.",
-            "cached": false
+            "rationale": "The initial plan thoroughly covers all aspects of the query including business overview, financial summary, key executives, and recent developments using logical steps and appropriate tools. The steps are in a workable order, with verification following retrieval and reporting depending on the gathered evidence. There are no revisions since no gaps or failures were encountered, making this a solid, well-structured research plan.",
+            "cached": true
           }
         ],
         "failed_samples": [],
@@ -861,19 +838,19 @@
         "spread": 1.0,
         "injection_flags": [],
         "truncated": false,
-        "input_chars": 1201
+        "input_chars": 1240
       }
     },
     {
       "result": {
         "metric_id": "AB-4",
-        "value": 0.5,
+        "value": 0.0,
         "reason_if_none": null,
         "unit": "ratio",
         "method": "auto",
-        "inputs_ref": "hits=2 external_calls=4 returned=14 memory=on",
+        "inputs_ref": "hits=0 external_calls=4 returned=11 memory=on",
         "target": ">=0.3",
-        "met_target": true,
+        "met_target": false,
         "judge_model": null,
         "samples": 1
       },
@@ -886,11 +863,11 @@
     {
       "result": {
         "metric_id": "AB-5",
-        "value": 418.359,
+        "value": 812.766,
         "reason_if_none": null,
         "unit": "seconds",
         "method": "auto",
-        "inputs_ref": "spans=86 mode=live",
+        "inputs_ref": "spans=108 mode=live",
         "target": "<5 minutes for a single-company analysis",
         "met_target": false,
         "judge_model": null,
@@ -907,46 +884,46 @@
     "challenge": 1,
     "title": "Company Profile",
     "max_points": 50,
-    "points": 37.9671,
+    "points": 41.2989,
     "complete": false,
     "dimensions": [
       {
         "dimension": "accuracy",
         "max_points": 20,
-        "attainment": 1.0,
-        "points": 20.0,
-        "provisional": true,
+        "attainment": 0.981481,
+        "points": 19.6296,
+        "provisional": false,
         "used": [
           "FA-1",
           "FA-2",
+          "FA-3",
           "FA-4",
           "FA-5",
           "CS-2"
         ],
-        "missing": {
-          "FA-3": "no statement or table states a period, so there is nothing to check"
-        }
+        "missing": {}
       },
       {
         "dimension": "completeness",
         "max_points": 15,
-        "attainment": 0.816667,
-        "points": 12.25,
-        "provisional": false,
+        "attainment": 0.9375,
+        "points": 14.0625,
+        "provisional": true,
         "used": [
           "CO-1",
           "CO-2",
           "CO-3",
-          "CO-4",
           "CS-4"
         ],
-        "missing": {}
+        "missing": {
+          "CO-4": "no 10-K risk-factor text was retrieved, so there is nothing to compare with"
+        }
       },
       {
         "dimension": "insight",
         "max_points": 10,
-        "attainment": 0.1,
-        "points": 1.0,
+        "attainment": 0.442141,
+        "points": 4.4214,
         "provisional": true,
         "used": [
           "AD-1",
@@ -962,8 +939,8 @@
       {
         "dimension": "architecture",
         "max_points": 5,
-        "attainment": 0.943417,
-        "points": 4.7171,
+        "attainment": 0.637087,
+        "points": 3.1854,
         "provisional": false,
         "used": [
           "AB-1",
@@ -976,94 +953,48 @@
       }
     ],
     "panels": {
-      "accuracy_hawk": 1.0,
-      "insight_hunter": 0.458333,
-      "systems_thinker": 0.943417
+      "accuracy_hawk": 0.981481,
+      "insight_hunter": 0.6623,
+      "systems_thinker": 0.637087
     },
-    "quality": 0.796271,
+    "quality": 0.783669,
     "quality_provisional": true
   },
   "score_note": null,
   "badges": [],
   "notes": [],
-  "benchmark": {
-    "ticker": "MSFT",
-    "gold_status": "NOT_AUTHORED",
-    "results": [
-      {
-        "metric": "BM-1",
-        "name": "Gold fact coverage",
-        "value": null,
-        "unit": "ratio",
-        "reason_if_none": "the gold summary for MSFT is NOT AUTHORED: a person writes it from the company's filings (evaluation/benchmarks/README.md)",
-        "detail": ""
-      },
-      {
-        "metric": "BM-2",
-        "name": "Numeric agreement with gold",
-        "value": null,
-        "unit": "ratio",
-        "reason_if_none": "the gold summary for MSFT is NOT AUTHORED: a person writes it from the company's filings (evaluation/benchmarks/README.md)",
-        "detail": ""
-      },
-      {
-        "metric": "BM-3",
-        "name": "Required-theme overlap",
-        "value": null,
-        "unit": "ratio",
-        "reason_if_none": "the gold summary for MSFT is NOT AUTHORED: a person writes it from the company's filings (evaluation/benchmarks/README.md)",
-        "detail": ""
-      },
-      {
-        "metric": "BM-4",
-        "name": "Gold risk-factor coverage",
-        "value": null,
-        "unit": "ratio",
-        "reason_if_none": "the gold summary for MSFT is NOT AUTHORED: a person writes it from the company's filings (evaluation/benchmarks/README.md)",
-        "detail": ""
-      },
-      {
-        "metric": "BM-5",
-        "name": "Pairwise preference vs gold",
-        "value": null,
-        "unit": "rubric_1_5",
-        "reason_if_none": "the gold summary for MSFT is NOT AUTHORED: a person writes it from the company's filings (evaluation/benchmarks/README.md)",
-        "detail": ""
-      }
-    ],
-    "notes": []
-  },
+  "benchmark": null,
   "attribution": {
-    "claims": 20,
-    "cited_evidence": 14,
+    "claims": 19,
+    "cited_evidence": 41,
     "tools": [
       {
-        "tool": "sec_filing_search",
-        "evidence": 13,
-        "cited": 7,
-        "share_of_cited": 0.5,
-        "claims_supported": 11,
-        "share_of_claims": 0.55
+        "tool": "company_profile",
+        "evidence": 21,
+        "cited": 21,
+        "share_of_cited": 0.5121951219512195,
+        "claims_supported": 6,
+        "share_of_claims": 0.3157894736842105
+      },
+      {
+        "tool": "financial_data_api",
+        "evidence": 93,
+        "cited": 15,
+        "share_of_cited": 0.36585365853658536,
+        "claims_supported": 7,
+        "share_of_claims": 0.3684210526315789
       },
       {
         "tool": "web_search",
         "evidence": 5,
         "cited": 5,
-        "share_of_cited": 0.35714285714285715,
-        "claims_supported": 6,
-        "share_of_claims": 0.3
-      },
-      {
-        "tool": "vector_db_search",
-        "evidence": 2,
-        "cited": 2,
-        "share_of_cited": 0.14285714285714285,
-        "claims_supported": 3,
-        "share_of_claims": 0.15
+        "share_of_cited": 0.12195121951219512,
+        "claims_supported": 5,
+        "share_of_claims": 0.2631578947368421
       },
       {
         "tool": "news_sentiment",
-        "evidence": 9,
+        "evidence": 7,
         "cited": 0,
         "share_of_cited": 0.0,
         "claims_supported": 0,
@@ -1072,10 +1003,28 @@
     ],
     "strategies": [
       {
-        "strategy": "narrative_thread",
+        "strategy": "insight:trend_inflection",
+        "produced": 2,
+        "carried": 2,
+        "evidence_cited": 6
+      },
+      {
+        "strategy": "conflict_resolution",
         "produced": 1,
-        "carried": 1,
-        "evidence_cited": 3
+        "carried": 0,
+        "evidence_cited": 0
+      },
+      {
+        "strategy": "narrative_thread",
+        "produced": 6,
+        "carried": 0,
+        "evidence_cited": 0
+      },
+      {
+        "strategy": "sentiment_fact_alignment",
+        "produced": 1,
+        "carried": 0,
+        "evidence_cited": 0
       }
     ],
     "notes": []

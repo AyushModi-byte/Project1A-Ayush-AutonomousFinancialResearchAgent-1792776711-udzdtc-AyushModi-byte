@@ -240,6 +240,23 @@ async def test_a_transcript_needs_enough_passages_to_be_the_call(rig: Rig) -> No
 
 async def test_company_profile_is_substituted_from_a_stored_profile(rig: Rig) -> None:
     await rig.memory.store(
+        "Dana Roe, Chief Executive Officer of Charlie Cloud, the datacenter business",
+        meta(
+            chunk_type="evidence_text:executive_officer",
+            ticker="CHLY",
+            source_type=DocType.COMPANY_PROFILE,
+            accession=None,
+            source_url="https://sec.gov/cgi-bin/browse?CIK=chly",
+        ),
+    )
+    look = await service(rig).lookup_before_call("company_profile", {"ticker": "chly"})
+    sub = look.substitution
+    assert sub is not None
+    assert sub.ticker == "CHLY"
+
+
+async def test_a_stored_profile_without_officers_does_not_stand_in(rig: Rig) -> None:
+    await rig.memory.store(
         "company profile Charlie Cloud sector technology business datacenter",
         meta(
             ticker="CHLY",
@@ -248,9 +265,9 @@ async def test_company_profile_is_substituted_from_a_stored_profile(rig: Rig) ->
             source_url="https://sec.gov/cgi-bin/browse?CIK=chly",
         ),
     )
-    sub = await service(rig).recall_before_call("company_profile", {"ticker": "chly"})
-    assert sub is not None
-    assert sub.ticker == "CHLY"
+    look = await service(rig).lookup_before_call("company_profile", {"ticker": "chly"})
+    assert look.substitution is None
+    assert "executive_officer record" in (look.reason or "")
 
 
 async def test_arguments_may_be_a_pydantic_model(rig: Rig) -> None:

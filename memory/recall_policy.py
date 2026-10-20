@@ -59,6 +59,9 @@ class SubstitutionRule(AraModel):
     section_keys: dict[str, str] = Field(default_factory=dict)
     query: str
     min_hits: int = Field(default=1, ge=1)
+    must_include_scope: str | None = None
+    """A scope (``Evidence.scope``) at least one kept passage must carry; a stored profile with no
+    officer records must not stand in for a call whose step asks for executives."""
 
     @model_validator(mode="after")
     def _check(self) -> SubstitutionRule:

@@ -1687,5 +1687,16 @@ Record every important decision here. Do not change an accepted decision without
 - **Date:** 2026-10-19
 - **Status:** Accepted
 
+## ADR-129 - Challenge 1 rework: a stored profile stands in only if it holds officers; text records keep their scope
+- **Decision:** (1) Memory may replace a `company_profile` call only when a kept passage carries the `executive_officer` scope (`recall.yaml` `must_include_scope`); otherwise the live tool runs. (2) A text record is stored with its scope in the chunk type (`evidence_text:<scope>`) and recalled with that scope restored. (3) `ara.figures.extract_numbers` no longer treats the start of a text as following a currency symbol.
+- **Context:** run 9 answered `company_profile` from memory without officers, and the duplicate-call guard then blocked the live call, so no executives reached the report. Run 10 recalled officers but the drafter builds its executives table from `scope == executive_officer`, which memory dropped, so one officer was printed as the "company description". Run 11 crashed: a recalled officer text starting with a number gave a figure with empty text (`"" in "$€£¥"` is true).
+- **Options considered:** (a) lower the memory TTL; (b) have the drafter recognise officers by their wording; (c) keep the scope on the record.
+- **Selected option:** (c) with (1). (a) hides the defect; (b) infers a role from prose.
+- **Reason:** run 12 delivered five officers from the 10-K, each cited. Nothing was faked: the officers are the live tool's records.
+- **Trade-offs:** earlier text records have no scope, so a profile stored before this change is not reused once and is re-fetched (AB-4 was 0 on run 12 for that reason, and latency rose); the first run after a change pays for it.
+- **Consequences:** tests added (scope round trip, officerless profile refused, leading-number figure). TD-219.
+- **Date:** 2026-10-20
+- **Status:** Accepted
+
 ## ADR template
 ADR ID · Decision · Context · Options considered · Selected option · Reason · Trade-offs · Consequences · Date · Status

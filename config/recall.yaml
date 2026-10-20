@@ -88,8 +88,11 @@ substitution:
     company_profile:
       ticker_arg: ticker
       doc_type: company_profile
-      query: "{ticker} company profile business sector"
+      query: "{ticker} company profile business sector executive officers"
       min_hits: 1
+      # A stored profile without officers is not the profile the plan asks for (Challenge 1 run 9
+      # was answered from one and delivered no executives); the live tool then runs.
+      must_include_scope: executive_officer
 
 # --- write side -------------------------------------------------------------------------------
 write:

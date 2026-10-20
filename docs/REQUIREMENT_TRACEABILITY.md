@@ -497,4 +497,4 @@ refer to `docs/ERROR_AUDIT_LEDGER.md`.
 | EVL-035 | Attribution: tool share of cited evidence and claims; strategies producing insights | evaluation/attribution.py | tests/unit/test_attribution_dashboard.py | DONE | TD-214 |
 | EVL-036 | Dashboard (markdown + HTML) challenges x metrics x versions | evaluation/dashboard.py, scripts/build_dashboard.py | test_attribution_dashboard.py, e2e | DONE | |
 | EVL-037 | `results/evaluation_report.md` generated from data only | evaluation/evaluation_report.py | test_attribution_dashboard.py | DONE | |
-| CHAL-001 | Challenge 1 Microsoft profile run (P42) | results/challenge_1.*, docs/challenges/challenge_1.md, docs/optimization_log.md | live run 9; unit tests listed in PROJECT_PROGRESS P42 | NEEDS_REWORK | executives not delivered; targets partly missed (TD-216..218) |
+| CHAL-001 | Challenge 1 Microsoft profile run (P42) | results/challenge_1.*, docs/challenges/challenge_1.md, docs/optimization_log.md | live run 12 (ADR-129); unit tests listed in PROJECT_PROGRESS P42 | COMPLETED (gaps disclosed: TD-217, TD-219) | executives delivered in run 12; targets partly missed (TD-216..219) |

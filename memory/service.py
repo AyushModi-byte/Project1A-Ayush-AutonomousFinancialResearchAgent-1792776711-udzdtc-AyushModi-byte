@@ -34,7 +34,7 @@ from ara.models.memory import MemoryHit, MemoryRecord
 from ara.models.planning import QueryProfile
 from ara.models.recall import MemoryFilter, RecallHit
 from memory.context_models import ContextSnapshot
-from memory.evidence_records import Rejected, prepare_write
+from memory.evidence_records import Rejected, prepare_write, scope_of
 from memory.recall_convert import to_evidence, to_memory_hit
 from memory.recall_counters import SubstitutionLedger
 from memory.recall_models import (
@@ -307,6 +307,14 @@ class LongTermMemory:
             detail = "; ".join(why_not) or f"memory holds {len(good)} matching passage(s)"
             code = "stale" if any("reused for at most" in k for k in why_not) else "too_little"
             return _Miss(code, f"{detail} (needs {rule.min_hits} passage(s) to replace {tool})")
+        if rule.must_include_scope and not any(
+            scope_of(h.record) == rule.must_include_scope for h in good
+        ):
+            return _Miss(
+                "too_little",
+                f"no stored passage is a {rule.must_include_scope} record "
+                f"(needed to replace {tool})",
+            )
         self._served += 1
         step = (step_id or f"call:{tool}")[:_STEP_MAX]
         held = {h.record.id: self._held_confidence(h.record, now) for h in good}
