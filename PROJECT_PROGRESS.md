@@ -62,7 +62,7 @@ Statuses: NOT_STARTED · IN_PROGRESS · BLOCKED · COMPLETED · NEEDS_REWORK
 | P40 | LLM-as-judge | NOT_STARTED | – | – | – | – | – | – |
 | P41 | Benchmark infra & dashboard | NOT_STARTED | – | – | – | – | – | – |
 | P42 | Challenge 1 — Microsoft profile | COMPLETED | 2026-10-17 | 2026-10-20 | `agent/{exec_prompt,exec_io,exec_state,core,prompts,planner,draft_context,draft_facts,draft_summary}.py`, `graph/{nodes_run,nodes_front}.py`, `synthesis/normalize/sink.py`, `ara/models/state.py`, `tools/{financial_api,report_generator}.py`, `agent/llm/gemini.py`, `config/budgets.yaml`, `results/challenge_1.*`, `results/quality_baseline.json`, `docs/{optimization_log,challenges/challenge_1}.md` | tests added/updated in test_state, test_drafter, test_exec_prompt, test_planner, test_plan_config, test_normalizer, test_replan, test_financial_api_tool, test_llm_adapters, e2e evaluation runner | live run 9 evaluated with judge; quality 0.796 (provisional); see docs/challenges/challenge_1.md | ADR-128, TD-216..218. Key executives NOT delivered in the official run; CO-2/CO-3/AD-1..3/AB-5 targets not met; run-to-run variance (run 8: 0.857)
-| P43 | Challenge 2 — Apple earnings | NOT_STARTED | – | – | – | – | – | – |
+| P43 | Challenge 2 — Apple earnings | NEEDS_REWORK | 2026-10-20 | 2026-10-20 | `results/challenge_2.*`, `docs/challenges/challenge_2.md`, `docs/TECHNICAL_DEBT.md` | no new code | live run 1 + `evaluate_run --judge --benchmark` | Acceptance not met: annual not quarterly figures, no actual-vs-consensus table, no guidance section; TD-220, TD-221 |
 | P44 | Challenge 3 — Tesla risk | NOT_STARTED | – | – | – | – | – | – |
 | P45 | Challenge 4 — Cloud comparison | NOT_STARTED | – | – | – | – | – | – |
 | P46 | Challenge 5 — Palantir contradiction | NOT_STARTED | – | – | – | – | – | – |
@@ -1956,6 +1956,7 @@ P38 (framework), P39 (18 automated engines), P40 (judge) and P41 (benchmark infr
 - Record 10-min Loom (Challenge 4), rename/transfer repo, submit portal form — P57.
 
 ## Next Recommended Task
+P43 rework - an earnings drafter for the `earnings_analysis` template (TD-220): latest quarter from filings, actual vs consensus table with beat/miss deltas, guidance and call takeaways, a disclosure when the 8-K release stands in for the transcript; then re-run Challenge 2. P44 (Tesla) does not depend on it. Earlier note (P42 rework, P43 run):
 P43 - Challenge 2 (Apple earnings). Carry the P42 gaps (TD-217, TD-219) and watch whether the planner falls back to the template plan again (TD-218); author the three gold summaries first if you can (evaluation/benchmarks/CHECKLIST.md). Earlier note (P42 rework, now done):
 P42 - Challenge 1 (Microsoft company profile) run for real: read the Part 3 preamble and prompt; `python scripts/verify_quotas.py`; run live (`ARA_LIVE=1`) saving `results/challenge_1.md`, `results/traces/challenge_1.trace.jsonl`, `results/challenge_1.state.json`, `results/challenge_1.metrics.json` (evaluate with `python -m scripts.evaluate_run <run> --challenge 1 --judge --benchmark`, then `python -m scripts.build_dashboard`); inspect the report and trace for defects (the 5 unused narrative threads, TD-214; section coverage; CO-2 source diversity) and re-run keeping both runs. If keys or quota are missing, stop with `BLOCKED: USER ACTION REQUIRED`. Earlier note (P41, now done):
 P41 - Benchmark infrastructure, dashboard and evaluation report generator (`evaluation/benchmarks/` schema and validator for gold summaries of Microsoft, Apple and Tesla - do NOT invent gold content, ship templates and a checklist and log a USER ACTION REQUIRED to author them from primary filings; benchmark comparison metrics including a judge pairwise comparison; `evaluation/dashboard.py` and `results/evaluation_report.md`; `evaluation/attribution.py`). Calibrates the P40 judge on the gold reports once they exist (TD-207) and decides whether a review adjusts a metric (TD-209). Earlier note (P40, now done):
@@ -2108,4 +2109,4 @@ Live (P02, unchanged): `ARA_LIVE=1 scripts/verify_quotas.py` → 5/5 configured 
 `ARA_LIVE=1 pytest -m live` → 5 passed.
 
 ## Last Updated
-2026-10-20 (P42 rework)
+2026-10-20 (P43 run, NEEDS_REWORK)
