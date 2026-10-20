@@ -5,7 +5,7 @@
 - Run: `results\_c1run12` (session `ses_6a1b3664e674`, template `company_profile`)
 - Claims 19, evidence 126, tool calls 7, spans 108
 - Challenge: 1
-- Generated 2026-10-20T11:21:35.962673+00:00
+- Generated 2026-10-20T16:29:43.314456+00:00
 - Metrics: 20 computed, 0 pending, 2 not available
 
 ## Metrics
@@ -72,6 +72,18 @@ Median of the valid samples at temperature 0. An auto+judge metric keeps its aut
 **CS-4** - The document uses headings that accurately reflect the content of each section. Tables are appropriately used for structured data such as executive officers, financial metrics, and source lists, while prose is used for narrative descriptions and interpretations. The formatting is clear and readable…
 
 **AB-3** - The plan fully addresses all requested components—business overview, financial summary, key executives, and recent developments—in a logical sequence. Each step uses appropriate tools, and the final report step consolidates all evidence. No revisions are needed, and the plan is both complete and ec…
+
+## Benchmark (gold summary)
+
+Company: MSFT; gold summary: **AUTHORED**.
+
+| Metric | Name | Result | Detail |
+|---|---|---|---|
+| BM-1 | Gold fact coverage | 1 ratio | facts=5 covered=5 missing=none |
+| BM-2 | Numeric agreement with gold | 1 ratio | stated=5 agree=5 differ=none tolerance=0.005 |
+| BM-3 | Required-theme overlap | 0.75 ratio | themes=4 covered=3 missing=segment-mix |
+| BM-4 | Gold risk-factor coverage | 0 ratio | headings=8 covered=0 risk_statements=0 method=lexical |
+| BM-5 | Pairwise preference vs gold | 5 rubric_1_5 | samples=5,2,5,5 models=groq/openai/gpt-oss-20b+groq/qwen/qwen3.8-27b+gemini/gemini-3.5-flash-lite |
 
 ## Attribution
 

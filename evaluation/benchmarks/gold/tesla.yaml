@@ -1,7 +1,98 @@
-# NOT AUTHORED. A person writes this summary from Tesla's primary filings
-# (see ../README.md and ../CHECKLIST.md). Until then the benchmark metrics for Tesla report
-# NOT_AVAILABLE; nothing here is a financial claim and nothing may be filled in by the system.
 version: 1
 company: Tesla, Inc.
 ticker: TSLA
-status: NOT_AUTHORED
+cik: "0001318605"
+status: AUTHORED
+fiscal_year: FY2025
+authored_by: Ayush Modi
+authored_on: "2026-10-20"
+
+key_facts:
+  - fact_id: revenue-fy
+    metric: Revenue
+    period: FY2025
+    value: "94827"
+    unit: currency
+    scale: millions
+    citation:
+      accession: 0001628280-26-003952
+      url: https://www.sec.gov/Archives/edgar/data/1318605/000162828026003952/tsla-20251231.htm
+      section: Item 8, consolidated statements of operations (total revenues)
+
+  - fact_id: gross-profit-fy
+    metric: GrossProfit
+    period: FY2025
+    value: "17094"
+    unit: currency
+    scale: millions
+    citation:
+      accession: 0001628280-26-003952
+      url: https://www.sec.gov/Archives/edgar/data/1318605/000162828026003952/tsla-20251231.htm
+      section: Item 8, consolidated statements of operations (total gross profit)
+
+  - fact_id: operating-income-fy
+    metric: OperatingIncome
+    period: FY2025
+    value: "4355"
+    unit: currency
+    scale: millions
+    citation:
+      accession: 0001628280-26-003952
+      url: https://www.sec.gov/Archives/edgar/data/1318605/000162828026003952/tsla-20251231.htm
+      section: Item 8, consolidated statements of operations (income from operations)
+
+  - fact_id: net-income-fy
+    metric: NetIncome
+    period: FY2025
+    value: "3794"
+    unit: currency
+    scale: millions
+    citation:
+      accession: 0001628280-26-003952
+      url: https://www.sec.gov/Archives/edgar/data/1318605/000162828026003952/tsla-20251231.htm
+      section: Item 8, consolidated statements of operations (net income attributable to common stockholders)
+
+  - fact_id: eps-diluted-fy
+    metric: EPSDiluted
+    period: FY2025
+    value: "1.08"
+    unit: per_share
+    scale: units
+    citation:
+      accession: 0001628280-26-003952
+      url: https://www.sec.gov/Archives/edgar/data/1318605/000162828026003952/tsla-20251231.htm
+      section: Item 8, consolidated statements of operations (diluted net income per share)
+
+required_themes:
+  - theme_id: auto-demand-margins
+    name: Automotive demand, deliveries and margins
+    terms: ["Model 3", "Model Y", "automotive", "deliveries", "Cybertruck"]
+
+  - theme_id: energy-storage
+    name: Energy generation and storage growth
+    terms: ["Megapack", "Powerwall", "energy storage", "GWh", "energy generation and storage"]
+
+  - theme_id: ai-autonomy-robotics
+    name: AI, autonomy and robotics (FSD, Robotaxi, Optimus)
+    terms: ["FSD (Supervised)", "Robotaxi", "Optimus", "Cybercab", "Bots"]
+
+  - theme_id: incentives-tariffs
+    name: Government incentives, regulatory credits and tariffs
+    terms: ["OBBBA", "regulatory credits", "tariffs", "tax credits"]
+
+risk_factors:
+  accession: 0001628280-26-003952
+  items:
+    - "We may experience issues or delays in developing, launching and ramping the production of our products, services and features, or we may be unable to control our manufacturing costs."
+    - "Our suppliers may fail to deliver components according to schedules, prices, quality and volumes that are acceptable to us, or we may be unable to manage these components effectively."
+    - "Our future growth and success are dependent upon demand for our electric vehicles and adoption of autonomous driving solutions."
+    - "We face strong competition for our products and services from a growing list of established and new competitors."
+    - "We are highly dependent on the services of Elon Musk, Technoking of Tesla and our Chief Executive Officer."
+    - "Demand for our products and services may be impacted by the status of government and economic incentives supporting the development and adoption of such products."
+
+notes: >-
+  Latest 10-K as of 2026-10-20 is FY2025 (calendar year ended December 31, 2025), original filing
+  dated 2026-01-29. A later 10-K/A (Amendment No. 1) exists for Part III only and is not used here.
+  Net income is the net income attributable to common stockholders (3,794 million, the "$3.79
+  billion" cited in MD&A), not consolidated net income including noncontrolling interests (3,855
+  million). Figures are in millions as printed on the statement, EPS is diluted GAAP.

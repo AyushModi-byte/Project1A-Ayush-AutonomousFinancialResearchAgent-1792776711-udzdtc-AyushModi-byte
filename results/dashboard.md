@@ -6,17 +6,19 @@ Cells show the value; `met` / `unmet` is against the metric's target, `n/a` mean
 
 | Challenge | Version | FA-1 | FA-2 | FA-3 | FA-4 | FA-5 | CO-1 | CO-2 | CO-3 | CO-4 | AD-1 | AD-2 | AD-3 | AD-4 | CS-1 | CS-2 | CS-3 | CS-4 | AB-1 | AB-2 | AB-3 | AB-4 | AB-5 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Challenge 1 | final | 1 (met) | 1 (met) | n/a (na) | 1 (met) | 0 (met) | 1 (met) | 3 (unmet) | 1 (unmet) | 1 (met) | 0 (unmet) | 0 (unmet) | 0 (unmet) | n/a (na) | 2 (info) | 0 (met) | 2 (info) | 1 (met) | 0.833 (met) | 1 (met) | 5 (info) | 0.5 (met) | 418 (unmet) |
+| Challenge 1 | final | 1 (met) | 1 (met) | 0.889 (unmet) | 1 (met) | 0 (met) | 1 (met) | 3 (unmet) | 3 (met) | n/a (na) | 0.632 (unmet) | 0 (unmet) | 10 (met) | n/a (na) | 4 (info) | 0 (met) | 2 (info) | 1 (met) | 0.571 (unmet) | 1 (met) | 5 (info) | 0 (unmet) | 813 (unmet) |
 
 ## Versions
 
 | Challenge | Version | Mode | Matrix points | Research quality | Complete | Computed |
 |---|---|---|---|---|---|---|
 | Challenge 1 | run8 | live | 41.9743/50 | 0.857 | provisional | 20/22 |
-| Challenge 1 | final | live | 37.9671/50 | 0.796 | provisional | 20/22 |
+| Challenge 1 | run9 | live | 37.9671/50 | 0.796 | provisional | 20/22 |
+| Challenge 1 | run10 | live | 42.2429/50 | 0.838 | provisional | 19/22 |
+| Challenge 1 | final | live | 41.2989/50 | 0.784 | provisional | 20/22 |
 
 ## Benchmark
 
 | Challenge | Version | Gold comparison |
 |---|---|---|
-| Challenge 1 | final | NOT_AUTHORED: 0 of 5 computed |
+| Challenge 1 | final | not run |

@@ -1,7 +1,98 @@
-# NOT AUTHORED. A person writes this summary from Apple's primary filings
-# (see ../README.md and ../CHECKLIST.md). Until then the benchmark metrics for Apple report
-# NOT_AVAILABLE; nothing here is a financial claim and nothing may be filled in by the system.
 version: 1
 company: Apple Inc.
 ticker: AAPL
-status: NOT_AUTHORED
+cik: "0000320193"
+status: AUTHORED
+fiscal_year: FY2025
+authored_by: Ayush Modi
+authored_on: "2026-10-20"
+
+key_facts:
+  - fact_id: revenue-fy
+    metric: Revenue
+    period: FY2025
+    value: "416161"
+    unit: currency
+    scale: millions
+    citation:
+      accession: 0000320193-25-000079
+      url: https://www.sec.gov/Archives/edgar/data/320193/000032019325000079/aapl-20250927.htm
+      section: Item 8, consolidated statements of operations (total net sales)
+
+  - fact_id: gross-profit-fy
+    metric: GrossProfit
+    period: FY2025
+    value: "195201"
+    unit: currency
+    scale: millions
+    citation:
+      accession: 0000320193-25-000079
+      url: https://www.sec.gov/Archives/edgar/data/320193/000032019325000079/aapl-20250927.htm
+      section: Item 8, consolidated statements of operations (gross margin); also Item 7, Gross Margin table
+
+  - fact_id: operating-income-fy
+    metric: OperatingIncome
+    period: FY2025
+    value: "133050"
+    unit: currency
+    scale: millions
+    citation:
+      accession: 0000320193-25-000079
+      url: https://www.sec.gov/Archives/edgar/data/320193/000032019325000079/aapl-20250927.htm
+      section: Item 8, consolidated statements of operations (operating income)
+
+  - fact_id: net-income-fy
+    metric: NetIncome
+    period: FY2025
+    value: "112010"
+    unit: currency
+    scale: millions
+    citation:
+      accession: 0000320193-25-000079
+      url: https://www.sec.gov/Archives/edgar/data/320193/000032019325000079/aapl-20250927.htm
+      section: Item 8, consolidated statements of operations (net income)
+
+  - fact_id: eps-diluted-fy
+    metric: EPSDiluted
+    period: FY2025
+    value: "7.46"
+    unit: per_share
+    scale: units
+    citation:
+      accession: 0000320193-25-000079
+      url: https://www.sec.gov/Archives/edgar/data/320193/000032019325000079/aapl-20250927.htm
+      section: Item 8, consolidated statements of operations (diluted earnings per share)
+
+required_themes:
+  - theme_id: services-growth
+    name: Services growth and mix
+    terms: ["Services", "App Store", "advertising", "AppleCare", "cloud services"]
+
+  - theme_id: iphone-dependence
+    name: iPhone concentration and product-category performance
+    terms: ["iPhone", "single product category", "Wearables, Home and Accessories"]
+
+  - theme_id: tariffs-supply-chain
+    name: Tariffs, trade policy and supply chain concentration
+    terms: ["tariffs", "outsourcing partners", "single or limited sources", "China mainland"]
+
+  - theme_id: regulatory-antitrust
+    name: Regulatory and antitrust exposure
+    terms: ["Digital Markets Act", "antitrust", "Epic Games", "Google", "App Store"]
+
+risk_factors:
+  accession: 0000320193-25-000079
+  items:
+    - "The Company’s operations and performance depend significantly on global and regional economic conditions and adverse economic conditions can materially adversely affect the Company’s business, results of operations, financial condition and stock price."
+    - "The Company’s business can be impacted by political events, trade and other international disputes, geopolitical tensions, conflict, terrorism, natural disasters, public health issues, industrial accidents and other business interruptions."
+    - "Global markets for the Company’s products and services are highly competitive and subject to rapid technological change, and the Company may be unable to compete effectively in these markets."
+    - "The Company depends on component and product manufacturing and logistical services provided by outsourcing partners, many of which are located outside of the U.S."
+    - "The Company’s business, results of operations and financial condition could be adversely impacted by unfavorable results of legal proceedings or government investigations."
+    - "The Company’s net sales and gross margins are subject to volatility and downward pressure due to a variety of factors."
+
+notes: >-
+  Latest 10-K as of 2026-10-20 is FY2025 (52 weeks ended September 27, 2025), filed 2025-10-31.
+  The FY2026 10-K (year ending late September 2026) had not yet been filed on this date, so it
+  should replace this file once it appears. Apple labels revenue "Total net sales"; it is mapped
+  to the Revenue metric. Figures are in millions as printed on the statement, EPS is diluted GAAP.
+  Gross margin 195,201 less total operating expenses 62,151 equals operating income 133,050.

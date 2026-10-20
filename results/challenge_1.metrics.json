@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-10-20T11:21:35.962673Z",
+  "generated_at": "2026-10-20T16:29:43.314456Z",
   "run": {
     "directory": "results\\_c1run12",
     "session_id": "ses_6a1b3664e674",
@@ -81,7 +81,7 @@
             "items": [],
             "dropped_items": 0,
             "rationale": "The prose periods for all financial claims (FY2026, FY2025, FY2024) align with the periods specified in their corresponding evidence fields. The web page citations contain internal dates that match the citation headers, and the 'no period' evidence fields for descriptive or market data do not conflict with the specific dates provided in the prose.",
-            "cached": false
+            "cached": true
           },
           {
             "sample": 1,
@@ -90,7 +90,7 @@
             "items": [],
             "dropped_items": 0,
             "rationale": "The prose periods for all financial claims (FY2026, FY2025, FY2024) align with the periods specified in their corresponding evidence fields. The web page citations contain internal dates that match the citation headers, and the 'no period' evidence fields for descriptive or market data do not conflict with the specific dates provided in the prose.",
-            "cached": false
+            "cached": true
           },
           {
             "sample": 2,
@@ -99,7 +99,7 @@
             "items": [],
             "dropped_items": 0,
             "rationale": "Every prose period in the document matches its cited evidence period without any discrepancies.",
-            "cached": false
+            "cached": true
           }
         ],
         "failed_samples": [],
@@ -282,7 +282,7 @@
             ],
             "dropped_items": 0,
             "rationale": "The report contains two explicit interpretations regarding the acceleration of EPS and Net Income growth, which relate multiple data points to draw a trend. Additionally, a key development fact draws a non-obvious comparison between Microsoft's capital expenditure trajectory and NVIDIA's gross margin stability. Other statements are restated facts, definitions, or disclaimers.",
-            "cached": false
+            "cached": true
           },
           {
             "sample": 1,
@@ -304,7 +304,7 @@
             ],
             "dropped_items": 0,
             "rationale": "The report contains two explicit interpretations regarding the acceleration of EPS and Net Income growth, which relate multiple data points to draw a trend. Additionally, a key development fact draws a non-obvious comparison between Microsoft's capital expenditure trajectory and NVIDIA's gross margin stability. Other statements are restated facts, definitions, or disclaimers.",
-            "cached": false
+            "cached": true
           },
           {
             "sample": 2,
@@ -326,7 +326,7 @@
             ],
             "dropped_items": 0,
             "rationale": "Extracted non-obvious analytical observations that compare financial metrics, describe acceleration trends, or draw comparative implications between companies, using exact quotes from the document.",
-            "cached": false
+            "cached": true
           }
         ],
         "failed_samples": [],
@@ -452,7 +452,7 @@
             ],
             "dropped_items": 0,
             "rationale": "The report follows a sensible progression: summary, scope, overview, financials, developments, then methodology and limitations. Claims are introduced before use, and transitions are generally smooth. Minor ordering choices (methodology after analysis) create small gaps, but overall coherence is strong.",
-            "cached": false
+            "cached": true
           },
           {
             "sample": 1,
@@ -486,7 +486,7 @@
             ],
             "dropped_items": 0,
             "rationale": "The report follows a clear and logical progression: it starts with an executive summary, defines the scope, provides a company overview, presents detailed financial analysis, discusses recent developments, and concludes with methodology and limitations. Each section builds upon the previous one, and claims are introduced before they are relied upon in the analysis. The transitions are smooth, and the structure supports a coherent argument.",
-            "cached": false
+            "cached": true
           },
           {
             "sample": 2,
@@ -495,7 +495,7 @@
             "items": [],
             "dropped_items": 1,
             "rationale": "The report follows a clear and logical progression: it begins with an Executive Summary and Scope & Assumptions, transitions smoothly into a detailed Company Overview (including business description and executive tables), follows up with a comprehensive Financial Analysis with historical tables, and concludes with Key Developments and metadata sections (Methodology, Limitations, Sources). Each section builds naturally on the previous one, maintaining a coherent and professional arc.",
-            "cached": false
+            "cached": true
           }
         ],
         "failed_samples": [],
@@ -540,7 +540,7 @@
             "items": [],
             "dropped_items": 0,
             "rationale": "The report is internally consistent. The financial figures in the Executive Summary match the Financial Analysis table. The growth rates cited in the 'Key Developments' section (18% revenue growth) are consistent with the calculated growth rate (17.8%) within the context of rounding and source differences (tier 4 web page vs. calculation engine). There are no contradictory statements regarding the same company, metric, and period.",
-            "cached": false
+            "cached": true
           },
           {
             "sample": 1,
@@ -549,7 +549,7 @@
             "items": [],
             "dropped_items": 0,
             "rationale": "The report is internally consistent. The financial figures in the Executive Summary match the Financial Analysis table. The growth rates cited in the 'Key Developments' section (18% revenue growth) are consistent with the calculated growth rate (17.8%) within the context of rounding and source differences (tier 4 web page vs. calculation engine). There are no contradictory statements regarding the same company, metric, and period.",
-            "cached": false
+            "cached": true
           },
           {
             "sample": 2,
@@ -558,7 +558,7 @@
             "items": [],
             "dropped_items": 0,
             "rationale": "The report does not contain any self-contradictions regarding the company, metrics, or periods. All figures and trends remain consistent throughout the executive summary, financial tables, and developments.",
-            "cached": false
+            "cached": true
           }
         ],
         "failed_samples": [],
@@ -611,7 +611,7 @@
             ],
             "dropped_items": 0,
             "rationale": "The executive summary covers only a subset of the body\u2019s financial figures and ignores major findings (net income, EPS), key developments, and stated uncertainties. It therefore provides an incomplete and somewhat misleading snapshot of the report\u2019s content.",
-            "cached": false
+            "cached": true
           },
           {
             "sample": 1,
@@ -645,7 +645,7 @@
             ],
             "dropped_items": 0,
             "rationale": "The executive summary is a very narrow subset of the report's content. While the figures it does include are accurate and supported by the body, it omits the majority of the report's main findings, including net income, EPS, market capitalization, employee count, key executives, and recent developments (such as AI chip comparisons and cost cuts). It also fails to carry over the body's caveats regarding data limitations and uncertainties. Therefore, it covers only a minor part of the body and",
-            "cached": false
+            "cached": true
           },
           {
             "sample": 2,
@@ -654,7 +654,7 @@
             "items": [],
             "dropped_items": 1,
             "rationale": "The executive summary is extremely sparse, consisting of only two sentences that repeat a fraction of the financial metrics from the Financial Analysis table and the company description. It leaves out almost the entirety of the body, including key developments, executive leadership, and important data limitations and uncertainties, earning it a score of 2.",
-            "cached": false
+            "cached": true
           }
         ],
         "failed_samples": [],
@@ -699,7 +699,7 @@
             "items": [],
             "dropped_items": 0,
             "rationale": "The document uses headings that accurately reflect the content of each section. Tables are appropriately used for structured data such as executive officers, financial metrics, and source lists, while prose is used for narrative descriptions and interpretations. The formatting is clear and readable, with no significant issues.",
-            "cached": false
+            "cached": true
           },
           {
             "sample": 1,
@@ -708,7 +708,7 @@
             "items": [],
             "dropped_items": 0,
             "rationale": "The document uses headings that accurately reflect the content of each section. Tables are appropriately used for structured data such as executive officers, financial metrics, and source lists, while prose is used for narrative descriptions and interpretations. The formatting is clear and readable, with no significant issues.",
-            "cached": false
+            "cached": true
           },
           {
             "sample": 2,
@@ -717,7 +717,7 @@
             "items": [],
             "dropped_items": 0,
             "rationale": "The document is well structured with appropriate headings, clear tables for financial and executive data, and well-organized prose for descriptions. Everything is legible and follows a professional financial report layout.",
-            "cached": false
+            "cached": true
           }
         ],
         "failed_samples": [],
@@ -963,7 +963,53 @@
   "score_note": null,
   "badges": [],
   "notes": [],
-  "benchmark": null,
+  "benchmark": {
+    "ticker": "MSFT",
+    "gold_status": "AUTHORED",
+    "results": [
+      {
+        "metric": "BM-1",
+        "name": "Gold fact coverage",
+        "value": 1.0,
+        "unit": "ratio",
+        "reason_if_none": null,
+        "detail": "facts=5 covered=5 missing=none"
+      },
+      {
+        "metric": "BM-2",
+        "name": "Numeric agreement with gold",
+        "value": 1.0,
+        "unit": "ratio",
+        "reason_if_none": null,
+        "detail": "stated=5 agree=5 differ=none tolerance=0.005"
+      },
+      {
+        "metric": "BM-3",
+        "name": "Required-theme overlap",
+        "value": 0.75,
+        "unit": "ratio",
+        "reason_if_none": null,
+        "detail": "themes=4 covered=3 missing=segment-mix"
+      },
+      {
+        "metric": "BM-4",
+        "name": "Gold risk-factor coverage",
+        "value": 0.0,
+        "unit": "ratio",
+        "reason_if_none": null,
+        "detail": "headings=8 covered=0 risk_statements=0 method=lexical"
+      },
+      {
+        "metric": "BM-5",
+        "name": "Pairwise preference vs gold",
+        "value": 5.0,
+        "unit": "rubric_1_5",
+        "reason_if_none": null,
+        "detail": "samples=5,2,5,5 models=groq/openai/gpt-oss-20b+groq/qwen/qwen3.8-27b+gemini/gemini-3.5-flash-lite"
+      }
+    ],
+    "notes": []
+  },
   "attribution": {
     "claims": 19,
     "cited_evidence": 41,

@@ -10,7 +10,7 @@ Official run: `results/_c1run12` (live, 2026-10-20, after the ADR-129 rework; ru
 - Verification passed; the report states what it holds and discloses gaps.
 
 ## Measured against the prompt's targets (automated + judge, gold absent)
-Met: FA-1, FA-2, FA-4, FA-5, CO-1, CS-2, CS-4, AB-1, AB-2, AB-4. Not met: CO-2 (3 source types), CO-3 (1 year; run 8 had 3), AD-1/2/3 (0), AB-5 (418 s; the live run was slow, not a code change). Not evaluable: FA-3 (no stated period), AD-4 (template has no forward-looking section). Score is provisional (TD-217). Gold-based metrics are NOT_AVAILABLE (TD-207).
+Met: FA-1, FA-2, FA-4, FA-5, CO-1, CS-2, CS-4, AB-1, AB-2, AB-4. Not met: CO-2 (3 source types), CO-3 (1 year; run 8 had 3), AD-1/2/3 (0), AB-5 (418 s; the live run was slow, not a code change). Not evaluable: FA-3 (no stated period), AD-4 (template has no forward-looking section). Score is provisional (TD-217). Gold-based metrics (run 12, Ayush Modi's Microsoft summary): BM-1 1.0 (5/5 facts), BM-2 1.0 (5/5 agree within 0.5%), BM-3 0.75 (segment-mix theme missing), BM-4 0 (no 10-K risk text retrieved, lexical match found none of 8 headings), BM-5 5 on a 5,2,5,5 split across judge samples (one dissent; read as a lean towards the report, not a clean 5).
 
 ## Rework (runs 10-12, ADR-129)
 Run 12: **key executives delivered** (Nadella, Althoff, Coleman, Hood, Numoto from the 10-K, each cited); 3 fiscal years of statements (CO-3 met); AD-3 10 (met); AB-2 1.0. Still not met: CO-2 (3 types), AD-1 (0.63/page), AD-2 (0), FA-3 (0.89), AB-1 (0.57), AB-4 (0: stored profiles had no officer scope, so memory was refused once), AB-5 (813 s). Not evaluable: CO-4, AD-4. The plan fell back to the template again (TD-218). TD-219.

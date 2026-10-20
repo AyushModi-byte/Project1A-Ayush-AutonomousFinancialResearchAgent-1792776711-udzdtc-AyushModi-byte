@@ -1,7 +1,101 @@
-# NOT AUTHORED. A person writes this summary from Microsoft's primary filings
-# (see ../README.md and ../CHECKLIST.md). Until then the benchmark metrics for Microsoft report
-# NOT_AVAILABLE; nothing here is a financial claim and nothing may be filled in by the system.
 version: 1
 company: Microsoft Corporation
 ticker: MSFT
-status: NOT_AUTHORED
+cik: "0000789019"
+status: AUTHORED
+fiscal_year: FY2026
+authored_by: Ayush Modi
+authored_on: "2026-10-20"
+
+key_facts:
+  - fact_id: revenue-fy
+    metric: Revenue
+    period: FY2026
+    value: "331839"
+    unit: currency
+    scale: millions
+    citation:
+      accession: 0001193125-26-323660
+      url: https://www.sec.gov/Archives/edgar/data/789019/000119312526323660/msft-20260630.htm
+      section: Item 8, income statements (total revenue)
+
+  - fact_id: operating-income-fy
+    metric: OperatingIncome
+    period: FY2026
+    value: "155237"
+    unit: currency
+    scale: millions
+    citation:
+      accession: 0001193125-26-323660
+      url: https://www.sec.gov/Archives/edgar/data/789019/000119312526323660/msft-20260630.htm
+      section: Item 8, income statements (operating income)
+
+  - fact_id: net-income-fy
+    metric: NetIncome
+    period: FY2026
+    value: "133749"
+    unit: currency
+    scale: millions
+    citation:
+      accession: 0001193125-26-323660
+      url: https://www.sec.gov/Archives/edgar/data/789019/000119312526323660/msft-20260630.htm
+      section: Item 8, income statements (net income)
+
+  - fact_id: gross-profit-fy
+    metric: GrossProfit
+    period: FY2026
+    value: "225465"
+    unit: currency
+    scale: millions
+    citation:
+      accession: 0001193125-26-323660
+      url: https://www.sec.gov/Archives/edgar/data/789019/000119312526323660/msft-20260630.htm
+      section: Item 8, income statements (gross margin line)
+
+  - fact_id: eps-diluted-fy
+    metric: EPSDiluted
+    period: FY2026
+    value: "17.95"
+    unit: per_share
+    scale: units
+    citation:
+      accession: 0001193125-26-323660
+      url: https://www.sec.gov/Archives/edgar/data/789019/000119312526323660/msft-20260630.htm
+      section: Item 8, income statements (diluted earnings per share)
+
+required_themes:
+  - theme_id: cloud-azure
+    name: Cloud growth (Azure and Microsoft Cloud)
+    terms: ["Azure", "Microsoft Cloud", "Intelligent Cloud", "cloud-based"]
+
+  - theme_id: ai-investment
+    name: AI investment and Copilot monetization
+    terms: ["Copilot", "AI", "datacenters", "capital expenditures"]
+
+  - theme_id: segment-mix
+    name: Segment mix and profitability
+    terms: ["Productivity and Business Processes", "Intelligent Cloud", "More Personal Computing", "operating segments"]
+
+  - theme_id: openai-partnership
+    name: OpenAI partnership and AI partner dependence
+    terms: ["OpenAI", "strategic relationships", "frontier model providers"]
+
+risk_factors:
+  accession: 0001193125-26-323660
+  items:
+    - "We face intense competition across all markets for our products and services, which could adversely affect our results of operations."
+    - "Our cloud and AI strategy requires substantial investments and depends on evolving customer demand, technological developments, competitive dynamics, and regulatory conditions, any of which could adversely affect our business, financial condition, and results of operations."
+    - "Our success depends on our ability to develop, deliver, and maintain competitive cloud-based and AI products and services that achieve broad customer adoption and sustainable revenue growth."
+    - "We make significant investments in products and services that may not achieve expected returns."
+    - "Cyberattacks and security vulnerabilities could lead to reduced revenue, increased costs, liability claims, or harm to our reputation or competitive position."
+    - "Issues in the development, deployment, and use of AI may result in reputational or competitive harm or liability."
+    - "We may be unable to develop and expand adequate infrastructure."
+    - "We may have additional tax liabilities."
+
+notes: >-
+  Latest 10-K as of 2026-10-20 is FY2026 (year ended June 30, 2026), filed 2026-07-29.
+  Chose the five headline income-statement lines from Item 8. Gross profit is the statement's
+  "Gross margin" line (revenue 331,839 minus cost of revenue 106,374). Net income of 133,749
+  includes net gains on OpenAI investments (4,963 million, per the earnings release non-GAAP
+  reconciliation); the GAAP figure is the one recorded here. EPS is diluted GAAP. All dollar
+  figures are in millions as printed on the statement.
