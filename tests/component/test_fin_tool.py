@@ -498,6 +498,22 @@ async def test_a_metric_filter_returns_only_those_metrics(
     assert len(data.datapoints) == 10
 
 
+async def test_an_empty_metrics_list_means_every_metric_not_none(
+    fake_clock: FakeClock, fake_sleeper: FakeSleeper
+) -> None:
+    data, _ = await fetch(
+        ["fmp__MSFT__income__A"],
+        fake_clock,
+        fake_sleeper,
+        ticker="MSFT",
+        statement_type="income",
+        period="annual",
+        years=5,
+        metrics=[],
+    )
+    assert len(data.datapoints) > 10
+
+
 async def test_an_unknown_ticker_raises_entity_not_found_when_every_provider_says_so(
     fake_clock: FakeClock, fake_sleeper: FakeSleeper
 ) -> None:

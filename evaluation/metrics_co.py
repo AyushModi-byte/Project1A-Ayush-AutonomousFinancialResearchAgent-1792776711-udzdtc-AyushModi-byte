@@ -134,19 +134,12 @@ def co_4(config: MetricConfig, matcher: RiskMatcher | None = None) -> Engine:
 
     def compute(spec: MetricSpec, run: RunArtifacts) -> MetricResult:
         v = view(run)
-        cues = tuple(c.lower() for c in config.risk_cues)
-        factors = {
-            i: str(e.get("text") or "")
-            for i, e in v.evidence.items()
-            if (e.get("source") or {}).get("tool") == "sec_filing_search"
-            and str((e.get("source") or {}).get("doc_type")) in config.risk_doc_types
-            and any(c in str(e.get("text") or "").lower() for c in cues)
-        }
+        factors = v.risk_factor_texts(config.risk_doc_types, config.risk_cues)
         if not factors:
             return gap(
                 spec, "no 10-K risk-factor text was retrieved, so there is nothing to compare with"
             )
-        risks = [s.text for s in v.statements if s.section == config.risk_section]
+        risks = v.section_texts(config.risk_section)
         covered = [i for i, text in factors.items() if use.covers(text, risks)]
         return result(
             spec,

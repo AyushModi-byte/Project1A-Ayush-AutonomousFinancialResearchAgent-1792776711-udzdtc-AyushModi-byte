@@ -282,8 +282,12 @@ class FinancialDataApiTool(BaseTool):
 
 # =============================================================================== helpers
 def _validate_metrics(args: FinancialDataArgs) -> frozenset[str] | None:
-    """Check a ``metrics`` filter against this statement's canonical names."""
-    if args.metrics is None:
+    """Check a ``metrics`` filter against this statement's canonical names.
+
+    An empty list names no metric, so it filters nothing: a model that writes ``metrics: []`` means
+    "all of them", and answering with zero datapoints would make the call look partial for nothing.
+    """
+    if not args.metrics:
         return None
     valid = (
         set(RATIO_METRICS)

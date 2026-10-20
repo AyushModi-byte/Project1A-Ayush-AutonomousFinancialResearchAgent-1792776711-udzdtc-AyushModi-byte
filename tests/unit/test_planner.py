@@ -69,7 +69,7 @@ async def test_a_valid_model_plan_is_used_as_written() -> None:
     assert [s.step_id for s in result.plan.steps] == ["s1", "s2", "s3", "s4", "s5"]
     assert result.plan.steps[1].tool_rationale == "structured statements first"
     assert (result.provider, result.model) == ("scripted", "scripted-1")
-    assert result.prompt_version == PLANNER_VERSION == "planner/v3"
+    assert result.prompt_version == PLANNER_VERSION == "planner/v8"
     assert result.plan.plan_id.startswith("plan-")
     assert result.plan.version == 1
 

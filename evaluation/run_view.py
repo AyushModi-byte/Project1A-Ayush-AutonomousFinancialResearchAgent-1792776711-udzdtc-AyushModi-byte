@@ -9,6 +9,7 @@ line which records it used. It never interprets a record; it only finds it.
 from __future__ import annotations
 
 import re
+from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any, Final
 
@@ -74,6 +75,36 @@ class RunView:
         """Return every evidence id the final report cites (statements, tables, charts)."""
         ids = {i for s in self.statements for i in s.evidence_ids}
         return frozenset(ids | set(self.table_ids()[0]))
+
+    def section_texts(self, section: str) -> list[str]:
+        """Return the statements of ``section`` and the rows of its tables, each as one passage."""
+        texts = [s.text for s in self.statements if s.section == section]
+        for name, block in self.blocks:
+            if name == section and block.get("type") == "table":
+                texts += [" | ".join(str(c) for c in row) for row in block.get("rows") or ()]
+        return texts
+
+    def risk_factor_texts(self, doc_types: Sequence[str], cues: Sequence[str]) -> dict[str, str]:
+        """Return the 10-K risk-factor passages the run retrieved, by evidence id.
+
+        Chunks the filing extractor stamped ``risk_factors`` are exactly the risk factors; for a run
+        recorded before that stamp existed, filing text that carries a risk cue stands in.
+        """
+        filing = {
+            i: e
+            for i, e in self.evidence.items()
+            if (e.get("source") or {}).get("tool") == "sec_filing_search"
+            and str((e.get("source") or {}).get("doc_type")) in doc_types
+        }
+        stamped = {i: e for i, e in filing.items() if e.get("scope") == "risk_factors"}
+        if stamped:
+            return {i: str(e.get("text") or "") for i, e in stamped.items()}
+        low = tuple(c.lower() for c in cues)
+        return {
+            i: str(e.get("text") or "")
+            for i, e in filing.items()
+            if any(c in str(e.get("text") or "").lower() for c in low)
+        }
 
     def cited_calc_ids(self) -> frozenset[str]:
         """Return every calculation id the final report cites."""

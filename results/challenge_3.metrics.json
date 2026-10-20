@@ -1,0 +1,867 @@
+{
+  "generated_at": "2026-10-20T22:55:42.443431Z",
+  "run": {
+    "directory": "results\\_c3run6",
+    "session_id": "ses_a703497570a8",
+    "mode": "live",
+    "template": "risk_assessment",
+    "query": "Produce a comprehensive risk assessment for Tesla Inc. covering financial risks, operational risks, regulatory risks, and competitive risks.",
+    "claims": 58,
+    "evidence": 210,
+    "tool_calls": 13,
+    "spans": 234
+  },
+  "challenge": 3,
+  "outcomes": [
+    {
+      "result": {
+        "metric_id": "FA-1",
+        "value": 1.0,
+        "reason_if_none": null,
+        "unit": "ratio",
+        "method": "auto",
+        "inputs_ref": "figures=64 matched=64 refetch=not taken failed=none",
+        "target": ">98%",
+        "met_target": true,
+        "judge_model": null,
+        "samples": 1
+      },
+      "name": "Numerical Accuracy Rate",
+      "kind": "auto",
+      "status": "computed",
+      "pending_prompt": null,
+      "judge": null
+    },
+    {
+      "result": {
+        "metric_id": "FA-2",
+        "value": 0.8924731182795699,
+        "reason_if_none": null,
+        "unit": "ratio",
+        "method": "auto",
+        "inputs_ref": "citations=93 bad=E282(unsupported),E25(unsupported),E304(unsupported),E305(unsupported),E307(unsupported),E308(unsupported) (+4) live=off",
+        "target": "100%",
+        "met_target": false,
+        "judge_model": null,
+        "samples": 1
+      },
+      "name": "Citation Accuracy",
+      "kind": "auto",
+      "status": "computed",
+      "pending_prompt": null,
+      "judge": null
+    },
+    {
+      "result": {
+        "metric_id": "FA-3",
+        "value": 0.8461538461538461,
+        "reason_if_none": null,
+        "unit": "ratio",
+        "method": "auto",
+        "inputs_ref": "stated=13 ok=11 wrong=CL1,CL2 judge=P40",
+        "target": "100%",
+        "met_target": false,
+        "judge_model": null,
+        "samples": 1
+      },
+      "name": "Temporal Accuracy",
+      "kind": "auto+judge",
+      "status": "computed",
+      "pending_prompt": null,
+      "judge": {
+        "metric": "FA-3",
+        "rubric": "FA-3:review:v1",
+        "value": null,
+        "reason_if_none": "1 of 3 judge samples were valid (at least 2 are needed): sample 1: every judge model failed: qwen/qwen3.8-27b: groq rate limit or quota exceeded: Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_01m287t04vec; sample 2: every judge model failed: gemini-3.5-flash-lite: gemini rate limit or quota exceeded: You exceeded your current quota, please check your plan and billing detail",
+        "samples": [
+          {
+            "sample": 0,
+            "model": "groq/qwen/qwen3.8-27b",
+            "value": 5.0,
+            "items": [],
+            "dropped_items": 0,
+            "rationale": "The prose periods in the financial claims (FY2025, FY2024) align with the cited evidence periods. The web page and news article entries do not contain specific financial claims with periods that conflict with their evidence; they are either general context or have 'no period' listed as evidence, which does not constitute a disagreement with a specific prose period in the context of the financial claims.",
+            "cached": false
+          }
+        ],
+        "failed_samples": [
+          "sample 1: every judge model failed: qwen/qwen3.8-27b: groq rate limit or quota exceeded: Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_01m287t04vec",
+          "sample 2: every judge model failed: gemini-3.5-flash-lite: gemini rate limit or quota exceeded: You exceeded your current quota, please check your plan and billing detail"
+        ],
+        "models": [
+          "groq/qwen/qwen3.8-27b"
+        ],
+        "spread": 0.0,
+        "injection_flags": [],
+        "truncated": false,
+        "input_chars": 7560
+      }
+    },
+    {
+      "result": {
+        "metric_id": "FA-4",
+        "value": 1.0,
+        "reason_if_none": null,
+        "unit": "ratio",
+        "method": "auto",
+        "inputs_ref": "claims=27 ok=27 wrong=none names=structured",
+        "target": "100%",
+        "met_target": true,
+        "judge_model": null,
+        "samples": 1
+      },
+      "name": "Entity Accuracy",
+      "kind": "auto",
+      "status": "computed",
+      "pending_prompt": null,
+      "judge": null
+    },
+    {
+      "result": {
+        "metric_id": "FA-5",
+        "value": 0.0,
+        "reason_if_none": null,
+        "unit": "count",
+        "method": "auto",
+        "inputs_ref": "statements=32 rate=0.000 untraceable=none",
+        "target": "0",
+        "met_target": true,
+        "judge_model": null,
+        "samples": 1
+      },
+      "name": "Hallucination Rate",
+      "kind": "auto",
+      "status": "computed",
+      "pending_prompt": null,
+      "judge": null
+    },
+    {
+      "result": {
+        "metric_id": "CO-1",
+        "value": 1.0,
+        "reason_if_none": null,
+        "unit": "ratio",
+        "method": "auto",
+        "inputs_ref": "template=risk_assessment required=8 missing=none disclosed_gap=none",
+        "target": "100%",
+        "met_target": true,
+        "judge_model": null,
+        "samples": 1
+      },
+      "name": "Section Coverage",
+      "kind": "auto",
+      "status": "computed",
+      "pending_prompt": null,
+      "judge": null
+    },
+    {
+      "result": {
+        "metric_id": "CO-2",
+        "value": 5.0,
+        "reason_if_none": null,
+        "unit": "count",
+        "method": "auto",
+        "inputs_ref": "cited=93 types=earnings_calls,financial_data,industry_reports,news,sec_filings",
+        "target": ">=4 source types",
+        "met_target": true,
+        "judge_model": null,
+        "samples": 1
+      },
+      "name": "Data Source Diversity",
+      "kind": "auto",
+      "status": "computed",
+      "pending_prompt": null,
+      "judge": null
+    },
+    {
+      "result": {
+        "metric_id": "CO-3",
+        "value": 5.0,
+        "reason_if_none": null,
+        "unit": "years",
+        "method": "auto",
+        "inputs_ref": "years=[2022, 2023, 2024, 2025, 2026] span=2022-2026",
+        "target": ">=3 years",
+        "met_target": true,
+        "judge_model": null,
+        "samples": 1
+      },
+      "name": "Temporal Coverage",
+      "kind": "auto",
+      "status": "computed",
+      "pending_prompt": null,
+      "judge": null
+    },
+    {
+      "result": {
+        "metric_id": "CO-4",
+        "value": 1.0,
+        "reason_if_none": null,
+        "unit": "ratio",
+        "method": "auto",
+        "inputs_ref": "factors=12 covered=12 risk_statements=49 method=lexical judge=P40",
+        "target": ">=80%",
+        "met_target": true,
+        "judge_model": null,
+        "samples": 1
+      },
+      "name": "Risk Factor Coverage vs 10-K",
+      "kind": "auto+judge",
+      "status": "computed",
+      "pending_prompt": null,
+      "judge": {
+        "metric": "CO-4",
+        "rubric": "CO-4:review:v1",
+        "value": null,
+        "reason_if_none": "0 of 3 judge samples were valid (at least 2 are needed): sample 0: every judge model failed: openai/gpt-oss-20b: groq rate limit or quota exceeded: Rate limit reached for model `openai/gpt-oss-20b` in organization `org_01m287t0; sample 1: every judge model failed: qwen/qwen3.8-27b: groq rate limit or quota exceeded: Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_01m287t04vec; sample 2: every judge model failed: gemini-3.5-flash-lite: gemini rate limit or quota exceeded: You",
+        "samples": [],
+        "failed_samples": [
+          "sample 0: every judge model failed: openai/gpt-oss-20b: groq rate limit or quota exceeded: Rate limit reached for model `openai/gpt-oss-20b` in organization `org_01m287t0",
+          "sample 1: every judge model failed: qwen/qwen3.8-27b: groq rate limit or quota exceeded: Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_01m287t04vec",
+          "sample 2: every judge model failed: gemini-3.5-flash-lite: gemini rate limit or quota exceeded: You exceeded your current quota, please check your plan and billing detail"
+        ],
+        "models": [],
+        "spread": 0.0,
+        "injection_flags": [],
+        "truncated": false,
+        "input_chars": 15175
+      }
+    },
+    {
+      "result": {
+        "metric_id": "AD-1",
+        "value": null,
+        "reason_if_none": "0 of 3 judge samples were valid (at least 2 are needed): sample 0: every judge model failed: openai/gpt-oss-20b: groq transport error: ConnectError.; qwen/qwen3.8-27b: groq transport error: ConnectError.; gemini-3.5-flash-lite:; sample 1: every judge model failed: qwen/qwen3.8-27b: groq transport error: ConnectError.; gemini-3.5-flash-lite: gemini transport error: ConnectError.; openai/gpt-oss-20; sample 2: every judge model failed: gemini-3.5-flash-lite: gemini transport error: ConnectError.; o",
+        "unit": "per_page",
+        "method": "judge",
+        "inputs_ref": null,
+        "target": ">=3 per page",
+        "met_target": null,
+        "judge_model": null,
+        "samples": 1
+      },
+      "name": "Insight Density",
+      "kind": "judge",
+      "status": "not_available",
+      "pending_prompt": null,
+      "judge": {
+        "metric": "AD-1",
+        "rubric": "AD-1:count:v1",
+        "value": null,
+        "reason_if_none": "0 of 3 judge samples were valid (at least 2 are needed): sample 0: every judge model failed: openai/gpt-oss-20b: groq transport error: ConnectError.; qwen/qwen3.8-27b: groq transport error: ConnectError.; gemini-3.5-flash-lite:; sample 1: every judge model failed: qwen/qwen3.8-27b: groq transport error: ConnectError.; gemini-3.5-flash-lite: gemini transport error: ConnectError.; openai/gpt-oss-20; sample 2: every judge model failed: gemini-3.5-flash-lite: gemini transport error: ConnectError.; o",
+        "samples": [],
+        "failed_samples": [
+          "sample 0: every judge model failed: openai/gpt-oss-20b: groq transport error: ConnectError.; qwen/qwen3.8-27b: groq transport error: ConnectError.; gemini-3.5-flash-lite:",
+          "sample 1: every judge model failed: qwen/qwen3.8-27b: groq transport error: ConnectError.; gemini-3.5-flash-lite: gemini transport error: ConnectError.; openai/gpt-oss-20",
+          "sample 2: every judge model failed: gemini-3.5-flash-lite: gemini transport error: ConnectError.; openai/gpt-oss-20b: groq transport error: ConnectError.; qwen/qwen3.8-27"
+        ],
+        "models": [],
+        "spread": 0.0,
+        "injection_flags": [],
+        "truncated": true,
+        "input_chars": 24000
+      }
+    },
+    {
+      "result": {
+        "metric_id": "AD-2",
+        "value": 2.0,
+        "reason_if_none": null,
+        "unit": "count",
+        "method": "auto",
+        "inputs_ref": "synthesis_items=23 carried=2 multi_source=align:0,align:1",
+        "target": ">=5 per report",
+        "met_target": false,
+        "judge_model": null,
+        "samples": 1
+      },
+      "name": "Cross-Source Synthesis",
+      "kind": "auto",
+      "status": "computed",
+      "pending_prompt": null,
+      "judge": null
+    },
+    {
+      "result": {
+        "metric_id": "AD-3",
+        "value": 35.0,
+        "reason_if_none": null,
+        "unit": "count",
+        "method": "auto",
+        "inputs_ref": "calculations_in_run=45 cited=35 original=35",
+        "target": ">=10 original calculations",
+        "met_target": true,
+        "judge_model": null,
+        "samples": 1
+      },
+      "name": "Quantitative Reasoning",
+      "kind": "auto",
+      "status": "computed",
+      "pending_prompt": null,
+      "judge": null
+    },
+    {
+      "result": {
+        "metric_id": "AD-4",
+        "value": 2.0,
+        "reason_if_none": null,
+        "unit": "count",
+        "method": "auto",
+        "inputs_ref": "sections=outlook_scenarios,risk_assessment judge=P40",
+        "target": ">=2 forward-looking sections",
+        "met_target": true,
+        "judge_model": null,
+        "samples": 1
+      },
+      "name": "Forward-Looking Analysis",
+      "kind": "auto+judge",
+      "status": "computed",
+      "pending_prompt": null,
+      "judge": {
+        "metric": "AD-4",
+        "rubric": "AD-4:review:v1",
+        "value": 4.5,
+        "reason_if_none": null,
+        "samples": [
+          {
+            "sample": 0,
+            "model": "groq/qwen/qwen3.8-27b",
+            "value": 5.0,
+            "items": [],
+            "dropped_items": 0,
+            "rationale": "The document explicitly states that the scenarios are not forecasts and that no forward values are estimated. The assumptions for each scenario are clearly stated (persistence vs. reversion of reported rates) and are directly supported by the cited figures (the specific growth rates provided in the JSON data). The conclusions (the scenario readings) follow logically from these assumptions and figures. There are no unsupported assumptions or logical gaps.",
+            "cached": true
+          },
+          {
+            "sample": 1,
+            "model": "groq/openai/gpt-oss-20b",
+            "value": 4.0,
+            "items": [
+              {
+                "quote": "Severity ratings in the register are an interpretation: a count of independent signals (dated news about the same risk, engine-computed indicators for its category) that supports reading one disclosed risk as more pressing than another. They are not probabilities and not a forecast.",
+                "note": "Assumptions are stated but not supported by any cited figures; the conclusion is not derived from data."
+              },
+              {
+                "quote": "No forward estimate of any figure is made here: the scenarios compare growth rates that were already reported, and the analyst does not predict prices or results.",
+                "note": "Conclusion is stated without any explicit assumptions, creating a minor logical gap."
+              }
+            ],
+            "dropped_items": 0,
+            "rationale": "All scenario passages are largely reasoned from the cited growth\u2011rate figures, with assumptions explicitly stated. The severity\u2011rating passage lacks data support, and the final statement omits stated assumptions, constituting minor gaps.",
+            "cached": false
+          }
+        ],
+        "failed_samples": [
+          "sample 2: every judge model failed: gemini-3.5-flash-lite: gemini rate limit or quota exceeded: You exceeded your current quota, please check your plan and billing detail"
+        ],
+        "models": [
+          "groq/qwen/qwen3.8-27b",
+          "groq/openai/gpt-oss-20b"
+        ],
+        "spread": 1.0,
+        "injection_flags": [],
+        "truncated": false,
+        "input_chars": 2633
+      }
+    },
+    {
+      "result": {
+        "metric_id": "CS-1",
+        "value": null,
+        "reason_if_none": "0 of 3 judge samples were valid (at least 2 are needed): sample 0: every judge model failed: openai/gpt-oss-20b: groq transport error: ConnectError.; qwen/qwen3.8-27b: groq transport error: ConnectError.; gemini-3.5-flash-lite:; sample 1: every judge model failed: qwen/qwen3.8-27b: groq transport error: ConnectError.; gemini-3.5-flash-lite: gemini transport error: ConnectError.; openai/gpt-oss-20; sample 2: every judge model failed: gemini-3.5-flash-lite: gemini transport error: ConnectError.; o",
+        "unit": "rubric_1_5",
+        "method": "judge",
+        "inputs_ref": null,
+        "target": "rubric 1-5 (source gives no threshold)",
+        "met_target": null,
+        "judge_model": null,
+        "samples": 1
+      },
+      "name": "Logical Flow",
+      "kind": "judge",
+      "status": "not_available",
+      "pending_prompt": null,
+      "judge": {
+        "metric": "CS-1",
+        "rubric": "CS-1:score:v1",
+        "value": null,
+        "reason_if_none": "0 of 3 judge samples were valid (at least 2 are needed): sample 0: every judge model failed: openai/gpt-oss-20b: groq transport error: ConnectError.; qwen/qwen3.8-27b: groq transport error: ConnectError.; gemini-3.5-flash-lite:; sample 1: every judge model failed: qwen/qwen3.8-27b: groq transport error: ConnectError.; gemini-3.5-flash-lite: gemini transport error: ConnectError.; openai/gpt-oss-20; sample 2: every judge model failed: gemini-3.5-flash-lite: gemini transport error: ConnectError.; o",
+        "samples": [],
+        "failed_samples": [
+          "sample 0: every judge model failed: openai/gpt-oss-20b: groq transport error: ConnectError.; qwen/qwen3.8-27b: groq transport error: ConnectError.; gemini-3.5-flash-lite:",
+          "sample 1: every judge model failed: qwen/qwen3.8-27b: groq transport error: ConnectError.; gemini-3.5-flash-lite: gemini transport error: ConnectError.; openai/gpt-oss-20",
+          "sample 2: every judge model failed: gemini-3.5-flash-lite: gemini transport error: ConnectError.; openai/gpt-oss-20b: groq transport error: ConnectError.; qwen/qwen3.8-27"
+        ],
+        "models": [],
+        "spread": 0.0,
+        "injection_flags": [],
+        "truncated": true,
+        "input_chars": 24000
+      }
+    },
+    {
+      "result": {
+        "metric_id": "CS-2",
+        "value": 0.0,
+        "reason_if_none": null,
+        "unit": "count",
+        "method": "auto",
+        "inputs_ref": "comparable=6 contradictions=none judge=P40",
+        "target": "0 contradictions",
+        "met_target": true,
+        "judge_model": null,
+        "samples": 1
+      },
+      "name": "Internal Consistency",
+      "kind": "auto+judge",
+      "status": "computed",
+      "pending_prompt": null,
+      "judge": {
+        "metric": "CS-2",
+        "rubric": "CS-2:review:v1",
+        "value": null,
+        "reason_if_none": "0 of 3 judge samples were valid (at least 2 are needed): sample 0: every judge model failed: openai/gpt-oss-20b: groq rate limit or quota exceeded: Rate limit reached for model `openai/gpt-oss-20b` in organization `org_01m287t0; sample 1: every judge model failed: qwen/qwen3.8-27b: groq rate limit or quota exceeded: Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_01m287t04vec; sample 2: every judge model failed: gemini-3.5-flash-lite: gemini rate limit or quota exceeded: You",
+        "samples": [],
+        "failed_samples": [
+          "sample 0: every judge model failed: openai/gpt-oss-20b: groq rate limit or quota exceeded: Rate limit reached for model `openai/gpt-oss-20b` in organization `org_01m287t0",
+          "sample 1: every judge model failed: qwen/qwen3.8-27b: groq rate limit or quota exceeded: Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_01m287t04vec",
+          "sample 2: every judge model failed: gemini-3.5-flash-lite: gemini rate limit or quota exceeded: You exceeded your current quota, please check your plan and billing detail"
+        ],
+        "models": [],
+        "spread": 0.0,
+        "injection_flags": [],
+        "truncated": true,
+        "input_chars": 24000
+      }
+    },
+    {
+      "result": {
+        "metric_id": "CS-3",
+        "value": null,
+        "reason_if_none": "0 of 3 judge samples were valid (at least 2 are needed): sample 0: every judge model failed: openai/gpt-oss-20b: groq transport error: ConnectError.; qwen/qwen3.8-27b: groq transport error: ConnectError.; gemini-3.5-flash-lite:; sample 1: every judge model failed: qwen/qwen3.8-27b: groq rate limit or quota exceeded: Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_01m287t04vec; sample 2: every judge model failed: gemini-3.5-flash-lite: gemini rate limit or quota exceeded: You",
+        "unit": "rubric_1_5",
+        "method": "judge",
+        "inputs_ref": null,
+        "target": "rubric (source gives no threshold)",
+        "met_target": null,
+        "judge_model": null,
+        "samples": 1
+      },
+      "name": "Executive Summary Quality",
+      "kind": "judge",
+      "status": "not_available",
+      "pending_prompt": null,
+      "judge": {
+        "metric": "CS-3",
+        "rubric": "CS-3:score:v1",
+        "value": null,
+        "reason_if_none": "0 of 3 judge samples were valid (at least 2 are needed): sample 0: every judge model failed: openai/gpt-oss-20b: groq transport error: ConnectError.; qwen/qwen3.8-27b: groq transport error: ConnectError.; gemini-3.5-flash-lite:; sample 1: every judge model failed: qwen/qwen3.8-27b: groq rate limit or quota exceeded: Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_01m287t04vec; sample 2: every judge model failed: gemini-3.5-flash-lite: gemini rate limit or quota exceeded: You",
+        "samples": [],
+        "failed_samples": [
+          "sample 0: every judge model failed: openai/gpt-oss-20b: groq transport error: ConnectError.; qwen/qwen3.8-27b: groq transport error: ConnectError.; gemini-3.5-flash-lite:",
+          "sample 1: every judge model failed: qwen/qwen3.8-27b: groq rate limit or quota exceeded: Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_01m287t04vec",
+          "sample 2: every judge model failed: gemini-3.5-flash-lite: gemini rate limit or quota exceeded: You exceeded your current quota, please check your plan and billing detail"
+        ],
+        "models": [],
+        "spread": 0.0,
+        "injection_flags": [],
+        "truncated": true,
+        "input_chars": 24000
+      }
+    },
+    {
+      "result": {
+        "metric_id": "CS-4",
+        "value": 0.8333333333333334,
+        "reason_if_none": null,
+        "unit": "ratio",
+        "method": "auto",
+        "inputs_ref": "checks=6 pages=12.47 failed=length judge=P40",
+        "target": "template + length (source gives no numeric threshold)",
+        "met_target": false,
+        "judge_model": null,
+        "samples": 1
+      },
+      "name": "Professional Formatting",
+      "kind": "auto+judge",
+      "status": "computed",
+      "pending_prompt": null,
+      "judge": {
+        "metric": "CS-4",
+        "rubric": "CS-4:review:v1",
+        "value": null,
+        "reason_if_none": "0 of 3 judge samples were valid (at least 2 are needed): sample 0: every judge model failed: openai/gpt-oss-20b: groq rate limit or quota exceeded: Rate limit reached for model `openai/gpt-oss-20b` in organization `org_01m287t0; sample 1: every judge model failed: qwen/qwen3.8-27b: groq rate limit or quota exceeded: Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_01m287t04vec; sample 2: every judge model failed: gemini-3.5-flash-lite: gemini rate limit or quota exceeded: You",
+        "samples": [],
+        "failed_samples": [
+          "sample 0: every judge model failed: openai/gpt-oss-20b: groq rate limit or quota exceeded: Rate limit reached for model `openai/gpt-oss-20b` in organization `org_01m287t0",
+          "sample 1: every judge model failed: qwen/qwen3.8-27b: groq rate limit or quota exceeded: Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_01m287t04vec",
+          "sample 2: every judge model failed: gemini-3.5-flash-lite: gemini rate limit or quota exceeded: You exceeded your current quota, please check your plan and billing detail"
+        ],
+        "models": [],
+        "spread": 0.0,
+        "injection_flags": [],
+        "truncated": true,
+        "input_chars": 24000
+      }
+    },
+    {
+      "result": {
+        "metric_id": "AB-1",
+        "value": 0.9230769230769231,
+        "reason_if_none": null,
+        "unit": "ratio",
+        "method": "auto",
+        "inputs_ref": "calls=13 useful=12 idle=vector_db_search by=tool",
+        "target": ">=70%",
+        "met_target": true,
+        "judge_model": null,
+        "samples": 1
+      },
+      "name": "Tool Efficiency",
+      "kind": "auto",
+      "status": "computed",
+      "pending_prompt": null,
+      "judge": null
+    },
+    {
+      "result": {
+        "metric_id": "AB-2",
+        "value": 1.0,
+        "reason_if_none": null,
+        "unit": "ratio",
+        "method": "auto",
+        "inputs_ref": "errors=1 recovered=1 methods=retry:news_sentiment",
+        "target": ">=90%",
+        "met_target": true,
+        "judge_model": null,
+        "samples": 1
+      },
+      "name": "Error Recovery Rate",
+      "kind": "auto",
+      "status": "computed",
+      "pending_prompt": null,
+      "judge": null
+    },
+    {
+      "result": {
+        "metric_id": "AB-3",
+        "value": 3.0,
+        "reason_if_none": null,
+        "unit": "rubric_1_5",
+        "method": "judge",
+        "inputs_ref": "AB-3:score:v1 samples=3 spread=1",
+        "target": "qualitative (source gives no threshold)",
+        "met_target": null,
+        "judge_model": "groq/openai/gpt-oss-20b+groq/qwen/qwen3.8-27b",
+        "samples": 3
+      },
+      "name": "Planning Quality",
+      "kind": "judge",
+      "status": "computed",
+      "pending_prompt": null,
+      "judge": {
+        "metric": "AB-3",
+        "rubric": "AB-3:score:v1",
+        "value": 3.0,
+        "reason_if_none": null,
+        "samples": [
+          {
+            "sample": 0,
+            "model": "groq/openai/gpt-oss-20b",
+            "value": 3.0,
+            "items": [
+              {
+                "quote": "Revisions: 1 - version 2 (gap_check): change signals: restatement cue 'restated=true' in financial_data_api | added ['sig_restatement'], changed ['s7'], removed []",
+                "note": "The revision claims to add a restatement signal and modify s7, yet the original plan already includes a sig_restatement step and no details are given for the change to s7. The stated gap is not identified, making the revision vague."
+              }
+            ],
+            "dropped_items": 0,
+            "rationale": "The plan covers the query\u2019s main components in a logical order and uses appropriate tools, but it lacks explicit justification for the revision and does not address any new gaps. Thus it is adequate but not excellent.",
+            "cached": false
+          },
+          {
+            "sample": 1,
+            "model": "groq/qwen/qwen3.8-27b",
+            "value": 4.0,
+            "items": [
+              {
+                "quote": "Retrieve the latest 10-K risk factors section using fallback ordering due to episodic hints",
+                "note": "The plan covers financial, operational, regulatory, and competitive risks with appropriate tools and a logical order, but the revision is triggered by a vague 'episodic hint' rather than a clear gap, and the added step is not fully justified by a recorded failure."
+              },
+              {
+                "quote": "Confirm the restated figures against the latest filing for Tesla, Inc.: record the period, the filing date and whether the earlier value was revised",
+                "note": "The revision adds a step to confirm restated figures, which is a reasonable response to a potential data integrity issue, but the trigger is not clearly stated as a gap or failure in the initial plan."
+              }
+            ],
+            "dropped_items": 0,
+            "rationale": "The initial plan is comprehensive and well-ordered, covering all required risk categories with suitable tools. However, the revision is prompted by a vague 'episodic hint' rather than a clearly stated gap or failure, and the added step, while reasonable, is not fully justified by a recorded issue in the initial plan. This makes the revision partially reasoned but not fully aligned with the rubric's requirement for revisions to be prompted by a stated gap or failure.",
+            "cached": false
+          },
+          {
+            "sample": 2,
+            "model": "groq/openai/gpt-oss-20b",
+            "value": 3.0,
+            "items": [
+              {
+                "quote": "Revisions: 1 - version 2 (gap_check): change signals: restatement cue 'restated=true' in financial_data_api | added ['sig_restatement'], changed ['s7'], removed []",
+                "note": "The revision claims to add a restatement signal and modify s7, yet the original plan already includes a sig_restatement step and no details are given for the change to s7. The stated gap is not identified, making the revision vague."
+              }
+            ],
+            "dropped_items": 0,
+            "rationale": "The plan covers the query\u2019s main components in a logical order and uses appropriate tools, but it lacks some refinement (e.g., explicit handling of regulatory risk details). The single revision does not clearly address a specific gap or provide justification, so the overall quality is adequate but not excellent.",
+            "cached": false
+          }
+        ],
+        "failed_samples": [],
+        "models": [
+          "groq/openai/gpt-oss-20b",
+          "groq/qwen/qwen3.8-27b"
+        ],
+        "spread": 1.0,
+        "injection_flags": [],
+        "truncated": false,
+        "input_chars": 1956
+      }
+    },
+    {
+      "result": {
+        "metric_id": "AB-4",
+        "value": 0.0,
+        "reason_if_none": null,
+        "unit": "ratio",
+        "method": "auto",
+        "inputs_ref": "hits=0 external_calls=9 returned=11 memory=on",
+        "target": ">=0.3",
+        "met_target": false,
+        "judge_model": null,
+        "samples": 1
+      },
+      "name": "Memory Utilization",
+      "kind": "auto",
+      "status": "computed",
+      "pending_prompt": null,
+      "judge": null
+    },
+    {
+      "result": {
+        "metric_id": "AB-5",
+        "value": 1494.394,
+        "reason_if_none": null,
+        "unit": "seconds",
+        "method": "auto",
+        "inputs_ref": "spans=234 mode=live",
+        "target": "<5 minutes for a single-company analysis",
+        "met_target": false,
+        "judge_model": null,
+        "samples": 1
+      },
+      "name": "Latency",
+      "kind": "auto",
+      "status": "computed",
+      "pending_prompt": null,
+      "judge": null
+    }
+  ],
+  "score": {
+    "challenge": 3,
+    "title": "Risk Assessment",
+    "max_points": 75,
+    "points": 64.6457,
+    "complete": false,
+    "dimensions": [
+      {
+        "dimension": "accuracy",
+        "max_points": 25,
+        "attainment": 0.956438,
+        "points": 23.9109,
+        "provisional": false,
+        "used": [
+          "FA-1",
+          "FA-2",
+          "FA-3",
+          "FA-4",
+          "FA-5",
+          "CS-2"
+        ],
+        "missing": {}
+      },
+      {
+        "dimension": "completeness",
+        "max_points": 20,
+        "attainment": 0.966667,
+        "points": 19.3333,
+        "provisional": false,
+        "used": [
+          "CO-1",
+          "CO-2",
+          "CO-3",
+          "CO-4",
+          "CS-4"
+        ],
+        "missing": {}
+      },
+      {
+        "dimension": "insight",
+        "max_points": 20,
+        "attainment": 0.8,
+        "points": 16.0,
+        "provisional": true,
+        "used": [
+          "AD-2",
+          "AD-3",
+          "AD-4"
+        ],
+        "missing": {
+          "AD-1": "0 of 3 judge samples were valid (at least 2 are needed): sample 0: every judge model failed: openai/gpt-oss-20b: groq transport error: ConnectError.; qwen/qwen3.8-27b: groq transport error: ConnectError.; gemini-3.5-flash-lite:; sample 1: every judge model failed: qwen/qwen3.8-27b: groq transport error: ConnectError.; gemini-3.5-flash-lite: gemini transport error: ConnectError.; openai/gpt-oss-20; sample 2: every judge model failed: gemini-3.5-flash-lite: gemini transport error: ConnectError.; o",
+          "CS-1": "0 of 3 judge samples were valid (at least 2 are needed): sample 0: every judge model failed: openai/gpt-oss-20b: groq transport error: ConnectError.; qwen/qwen3.8-27b: groq transport error: ConnectError.; gemini-3.5-flash-lite:; sample 1: every judge model failed: qwen/qwen3.8-27b: groq transport error: ConnectError.; gemini-3.5-flash-lite: gemini transport error: ConnectError.; openai/gpt-oss-20; sample 2: every judge model failed: gemini-3.5-flash-lite: gemini transport error: ConnectError.; o",
+          "CS-3": "0 of 3 judge samples were valid (at least 2 are needed): sample 0: every judge model failed: openai/gpt-oss-20b: groq transport error: ConnectError.; qwen/qwen3.8-27b: groq transport error: ConnectError.; gemini-3.5-flash-lite:; sample 1: every judge model failed: qwen/qwen3.8-27b: groq rate limit or quota exceeded: Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_01m287t04vec; sample 2: every judge model failed: gemini-3.5-flash-lite: gemini rate limit or quota exceeded: You"
+        }
+      },
+      {
+        "dimension": "architecture",
+        "max_points": 10,
+        "attainment": 0.54015,
+        "points": 5.4015,
+        "provisional": false,
+        "used": [
+          "AB-1",
+          "AB-2",
+          "AB-3",
+          "AB-4",
+          "AB-5"
+        ],
+        "missing": {}
+      }
+    ],
+    "panels": {
+      "accuracy_hawk": 0.956438,
+      "insight_hunter": 0.904167,
+      "systems_thinker": 0.54015
+    },
+    "quality": 0.834071,
+    "quality_provisional": true
+  },
+  "score_note": null,
+  "badges": [],
+  "notes": [],
+  "benchmark": {
+    "ticker": "TSLA",
+    "gold_status": "AUTHORED",
+    "results": [
+      {
+        "metric": "BM-1",
+        "name": "Gold fact coverage",
+        "value": 0.8,
+        "unit": "ratio",
+        "reason_if_none": null,
+        "detail": "facts=5 covered=4 missing=eps-diluted-fy"
+      },
+      {
+        "metric": "BM-2",
+        "name": "Numeric agreement with gold",
+        "value": 1.0,
+        "unit": "ratio",
+        "reason_if_none": null,
+        "detail": "stated=4 agree=4 differ=none tolerance=0.005"
+      },
+      {
+        "metric": "BM-3",
+        "name": "Required-theme overlap",
+        "value": 0.75,
+        "unit": "ratio",
+        "reason_if_none": null,
+        "detail": "themes=4 covered=3 missing=incentives-tariffs"
+      },
+      {
+        "metric": "BM-4",
+        "name": "Gold risk-factor coverage",
+        "value": 0.5,
+        "unit": "ratio",
+        "reason_if_none": null,
+        "detail": "headings=6 covered=3 risk_statements=49 method=lexical"
+      },
+      {
+        "metric": "BM-5",
+        "name": "Pairwise preference vs gold",
+        "value": null,
+        "unit": "rubric_1_5",
+        "reason_if_none": "0 of 4 pairwise samples were valid (at least 2, in both orders, are needed): sample 0: every judge model failed: openai/gpt-oss-20b: groq rate limit or quota exceeded: Rate limit reached for model `openai/gpt-oss-20b` in organization `org_01m287t0; sample 1: every judge model failed: qwen/qwen3.8-27b: groq rate limit or quota exceeded: Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_01m287t04vec; sample 2: every judge model failed: gemini-3.5-flash-lite: gemini rate limit or",
+        "detail": ""
+      }
+    ],
+    "notes": []
+  },
+  "attribution": {
+    "claims": 58,
+    "cited_evidence": 93,
+    "tools": [
+      {
+        "tool": "financial_data_api",
+        "evidence": 175,
+        "cited": 59,
+        "share_of_cited": 0.6344086021505376,
+        "claims_supported": 36,
+        "share_of_claims": 0.6206896551724138
+      },
+      {
+        "tool": "sec_filing_search",
+        "evidence": 12,
+        "cited": 12,
+        "share_of_cited": 0.12903225806451613,
+        "claims_supported": 1,
+        "share_of_claims": 0.017241379310344827
+      },
+      {
+        "tool": "news_sentiment",
+        "evidence": 10,
+        "cited": 10,
+        "share_of_cited": 0.10752688172043011,
+        "claims_supported": 5,
+        "share_of_claims": 0.08620689655172414
+      },
+      {
+        "tool": "web_search",
+        "evidence": 10,
+        "cited": 9,
+        "share_of_cited": 0.0967741935483871,
+        "claims_supported": 11,
+        "share_of_claims": 0.1896551724137931
+      },
+      {
+        "tool": "earnings_transcript",
+        "evidence": 3,
+        "cited": 3,
+        "share_of_cited": 0.03225806451612903,
+        "claims_supported": 6,
+        "share_of_claims": 0.10344827586206896
+      }
+    ],
+    "strategies": [
+      {
+        "strategy": "sentiment_fact_alignment",
+        "produced": 2,
+        "carried": 2,
+        "evidence_cited": 15
+      },
+      {
+        "strategy": "conflict_resolution",
+        "produced": 2,
+        "carried": 0,
+        "evidence_cited": 0
+      },
+      {
+        "strategy": "insight:trend_inflection",
+        "produced": 10,
+        "carried": 0,
+        "evidence_cited": 0
+      },
+      {
+        "strategy": "narrative_thread",
+        "produced": 9,
+        "carried": 0,
+        "evidence_cited": 0
+      }
+    ],
+    "notes": []
+  }
+}

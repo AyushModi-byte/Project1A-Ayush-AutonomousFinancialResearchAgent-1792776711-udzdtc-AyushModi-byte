@@ -35,6 +35,7 @@ from agent.draft_facts import (
     risk_assessment,
 )
 from agent.draft_format import citation_for, display_name
+from agent.draft_risk import risk_blocks
 from agent.draft_summary import executive_summary
 from agent.draft_synth import (
     cross_source_findings,
@@ -152,6 +153,7 @@ class Drafter:
         names = set(template.section_names)
 
         earnings = template.id == "earnings_analysis"
+        assessment = template.id == "risk_assessment"
 
         def financial(ctx: DraftContext) -> list[Block]:
             return [
@@ -165,7 +167,8 @@ class Drafter:
             return [*(call_and_guidance(ctx) if earnings else []), *key_developments(ctx)]
 
         def risk(ctx: DraftContext) -> list[Block]:
-            return [*risk_assessment(ctx), *insight_blocks(ctx, ReportSection.RISK_ASSESSMENT)]
+            body = risk_blocks(ctx) if assessment else risk_assessment(ctx)
+            return [*body, *insight_blocks(ctx, ReportSection.RISK_ASSESSMENT)]
 
         def competitive(ctx: DraftContext) -> list[Block]:
             return [

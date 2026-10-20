@@ -69,6 +69,19 @@ class _Earnings(AraModel):
     quote_max_chars: int = Field(ge=80)
 
 
+class _RiskRegister(AraModel):
+    taxonomy: dict[str, tuple[str, ...]] = Field(min_length=1)
+    heading_cues: tuple[str, ...] = Field(min_length=1)
+    heading_max_chars: int = Field(ge=80)
+    news_doc_types: tuple[str, ...] = Field(min_length=1)
+    news_days: int = Field(ge=1, le=730)
+    shared_words: int = Field(ge=1, le=10)
+    word_min_chars: int = Field(ge=3, le=12)
+    emerging_max: int = Field(ge=0, le=10)
+    indicators: dict[str, tuple[str, str]] = Field(default_factory=dict)
+    margin_category: str = Field(min_length=3)
+
+
 class _Summary(AraModel):
     max_items: int = Field(ge=1, le=20)
     percent_places: int = Field(ge=0, le=3)
@@ -86,6 +99,7 @@ class DrafterConfig(AraModel):
     risk: _Texts
     outlook: _Outlook
     earnings: _Earnings
+    risk_register: _RiskRegister
     summary: _Summary
 
     def budget(self, max_pages: int, content_sections: int) -> int:

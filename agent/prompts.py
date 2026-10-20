@@ -106,7 +106,7 @@ def fingerprint(*parts: str) -> str:
 
 
 # --------------------------------------------------------------------------- planner (P23)
-PLANNER_VERSION = "planner/v3"
+PLANNER_VERSION = "planner/v8"
 
 PLANNER_SYSTEM = """\
 You plan financial research. You do not research or answer. Reply with one JSON object matching the
@@ -131,9 +131,11 @@ Plan rules:
   executives and the business description before web_search.
 - A financial summary needs at least three fiscal years of statements, so fetch multi-year
   statements and say so in the step's goal. An earnings request is about the latest reported
-  QUARTER: its results step fetches quarterly statements (period quarterly) and compares the
-  latest quarter with the same quarter a year earlier, and it names the quarter by the company's
-  own fiscal calendar, not the calendar quarter.
+  QUARTER: fetch quarterly statements, compare it with the same quarter a year earlier, and name
+  it by the company's own fiscal calendar.
+- A risk assessment gets a step each for the latest 10-K risk factors (sec_filing_search, section
+  risk_factors, max_chars 60000), annual income, balance and cashflow statements (one
+  financial_data_api call each), current news, and the latest earnings call (earnings_transcript).
 - est_calls is the number of logical tool calls; the total must fit the remaining call budget.
 - priority 1 is most important, 5 least. Never plan an investment recommendation or a prediction.
 """

@@ -311,7 +311,7 @@ def _section(ctx: ExtractContext, view: _Data, entity: str, out: ExtractResult) 
                 filing_date=midnight(filing.filing_date),
                 source=source,
                 extraction_confidence=ctx.config.confidence.verbatim_text,
-                scope=None,
+                scope=section.key,
             )
         )
     left = len(section.chunks) - limit

@@ -269,6 +269,21 @@ class DerivedAnalyzer:
                                 record.input_evidence_ids,
                             )
                         )
+        for numerator, denominator in self._cfg.ratios.values():
+            taken: dict[str, int] = {}
+            for entity, label in self._ratio_periods(settled, numerator, denominator):
+                taken[entity] = taken.get(entity, 0) + 1
+                if taken[entity] > self._cfg.max_per_metric:
+                    continue
+                await request(
+                    CalcType.RATIO,
+                    {
+                        "numerator": settled.values[(entity, numerator, label)].evidence,
+                        "denominator": settled.values[(entity, denominator, label)].evidence,
+                    },
+                    None,
+                    entity,
+                )
         return DerivedResult(
             calculations=tuple(records),
             new_calculations=fresh,
@@ -303,6 +318,18 @@ class DerivedAnalyzer:
                     pairs.append((cur, prev))
                     break
         return pairs
+
+    @staticmethod
+    def _ratio_periods(
+        settled: SettledValues, numerator: str, denominator: str
+    ) -> list[tuple[str, str]]:
+        """Return (entity, label) where both operands are held, newest period first."""
+        rows = [
+            (period_of(item.evidence).end, entity, label)
+            for (entity, metric, label), item in settled.values.items()
+            if metric == numerator and (entity, denominator, label) in settled.values
+        ]
+        return [(entity, label) for _, entity, label in sorted(rows, reverse=True)]
 
     def _margin_periods(
         self, settled: SettledValues, numerator: str

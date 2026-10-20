@@ -82,17 +82,10 @@ def _periods(v: RunView) -> Built:
 
 
 def _risks(v: RunView, config: MetricConfig) -> Built:
-    cues = tuple(c.lower() for c in config.risk_cues)
-    factors = [
-        str(e.get("text") or "")
-        for e in v.evidence.values()
-        if (e.get("source") or {}).get("tool") == "sec_filing_search"
-        and str((e.get("source") or {}).get("doc_type")) in config.risk_doc_types
-        and any(c in str(e.get("text") or "").lower() for c in cues)
-    ]
+    factors = list(v.risk_factor_texts(config.risk_doc_types, config.risk_cues).values())
     if not factors:
         return None, "no 10-K risk-factor text was retrieved, so there is nothing to compare with"
-    risks = [strip_markers(s.text) for s in v.statements if s.section == config.risk_section]
+    risks = [strip_markers(t) for t in v.section_texts(config.risk_section)]
     lines = ["Risk passages from the company's filing:"]
     lines += [f"- {' '.join(f.split())[:_CUT]}" for f in factors]
     lines += ["", "Risk statements of the report:"]

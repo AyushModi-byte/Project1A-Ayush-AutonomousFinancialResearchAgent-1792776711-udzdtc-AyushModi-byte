@@ -140,7 +140,7 @@ def _themes(summary: GoldSummary, text: str) -> BenchmarkResult:
 
 
 def _risks(summary: GoldSummary, v: RunView, config: MetricConfig) -> BenchmarkResult:
-    statements = [s.text for s in v.statements if s.section == config.risk_section]
+    statements = v.section_texts(config.risk_section)
     matcher = LexicalMatcher(config.risk_overlap)
     covered = [r for r in summary.risk_factors.items if matcher.covers(r, statements)]
     total = len(summary.risk_factors.items)

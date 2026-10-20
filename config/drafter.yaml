@@ -77,3 +77,30 @@ summary:
   max_items: 6
   # The percent sign is written with this many decimals for ratios (growth, margins).
   percent_places: 1
+
+risk_register:
+  # Risk assessment template only (P44). A 10-K risk factor is mapped to the first category (by
+  # number of cue hits in its heading sentence; a tie goes to the earlier category) - a keyword
+  # method, disclosed as such in the report.
+  taxonomy:
+    regulatory: [regulat, law, legal, compliance, government, tariff, incentive, tax credit, litigation, investigation, privacy, emission, trade polic, export, antitrust]
+    financial: [debt, liquidity, capital, credit, financing, indebtedness, cash flow, impairment, tax, currency, exchange rate, interest rate, residual value, stock price, profitab]
+    competitive: [competit, market share, pricing, price, demand, consumer, brand, credibility, confidence]
+    operational: [manufactur, supplier, supply, production, factory, ramp, recall, defect, cybersecurity, personnel, employee, delivery, service, battery, cell, warranty, product liability, key employees, infrastructure, depend]
+  heading_cues: [may, could, risk, unable, depend, adverse, fail, subject to, difficult, harm]
+  heading_max_chars: 230
+  # Current news counts as corroboration (and as an emerging risk when no filing heading shares its words).
+  news_doc_types: [news_article, web_page]
+  news_days: 150
+  shared_words: 2 # words of at least word_min_chars shared with a heading make news "about" that risk
+  word_min_chars: 6
+  emerging_max: 4
+  # Calculation-engine ratios shown as quantified indicators: "NUMERATOR/DENOMINATOR" -> [label, category].
+  indicators:
+    "TotalCurrentAssets/TotalCurrentLiabilities": [Current ratio, financial]
+    "TotalDebt/ShareholdersEquity": [Debt to equity, financial]
+    "TotalLiabilities/TotalAssets": [Liabilities to assets, financial]
+    "Cash/TotalCurrentLiabilities": [Cash to current liabilities, financial]
+    "FreeCashFlow/Revenue": [Free cash flow margin, financial]
+    "CapitalExpenditure/Revenue": [Capital expenditure to revenue, operational]
+  margin_category: financial

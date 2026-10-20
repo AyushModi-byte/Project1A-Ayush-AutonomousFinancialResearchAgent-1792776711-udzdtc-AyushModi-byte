@@ -46,6 +46,8 @@ class DerivedConfig(_Strict):
 
     growth_metrics: tuple[str, ...]
     margins: dict[str, str]
+    # Ratio name -> (numerator metric, denominator metric); both for the same fiscal label.
+    ratios: dict[str, tuple[str, str]] = Field(default_factory=dict)
     revenue_metric: str
     period_match_days: int = Field(ge=0, le=60)
     max_per_metric: int = Field(ge=1, le=20)

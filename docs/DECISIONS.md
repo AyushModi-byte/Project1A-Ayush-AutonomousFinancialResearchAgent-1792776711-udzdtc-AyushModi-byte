@@ -1708,3 +1708,11 @@ ADR ID · Decision · Context · Options considered · Selected option · Reason
 - **Trade-offs:** no numeric beat or miss; every gap (consensus, guidance, transcript, quarterly figures, year end) is stated as an UNCERTAINTY.
 - **Consequences:** TD-220 closed, TD-222 opened. The `earnings_transcript` unlock (`unlock_after: {challenge: 2}`) was already in the manifest for progression mode (ADR-012), so no new entry was needed.
 - **Date:** 2026-10-20 - **Status:** accepted.
+
+## ADR-131 - Challenge 3: a risk register drafter, engine ratios, risk-factor scope
+- **Context:** Challenge 3 run 1 quoted raw excerpts, had no taxonomy or register, no quantification (AD-3 0), no executive summary. Later runs showed that the model-written executor read only the filing outline or 5,000 characters of the risk section, sent `metrics: []` to `financial_data_api`, and that the audit report and accounting notes carried risk cues.
+- **Options:** (a) let the model write the register; (b) a deterministic drafter over recorded evidence and calculation records; (c) parse severity from text.
+- **Selected:** (b). Categories come from configured keyword cues on each factor's heading sentence (method and limits stated in the report); severity is the count of independent signals (dated news about the same risk, engine indicators for its category), labelled INTERPRETATION with its assumptions; ratios are requested from the calculation engine in `synthesis/derived.py`; risk-factor chunks carry `scope=risk_factors`; the planner prompt names the section and size. (a) and (c) would write claims no record supports.
+- **Trade-offs:** keyword mapping can misplace a factor; indicators are attached by category, not by causal link; the number of factors retrieved still depends on the executor (12 in run 6, 1 in run 5, 0 in run 2).
+- **Consequences:** TD-223 opened; planner prompt versions v4-v8 (the prompt is at its length ceiling of 2,500 characters).
+- **Date:** 2026-10-21 - **Status:** accepted.

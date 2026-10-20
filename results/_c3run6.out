@@ -1,0 +1,55 @@
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Loading weights:   0%|          | 0/199 [00:00<?, ?it/s]Loading weights: 100%|##########| 199/199 [00:00<00:00, 25326.69it/s]
+ok intake
+ok query_analyzer
+ok disambiguator
+ok memory_recall
+ok planner
+ok plan_validator
+ok step_selector
+ok executor
+ok evidence_normalizer
+ok gap_checker
+ok planner
+ok plan_validator
+ok step_selector
+ok executor
+ok evidence_normalizer
+ok gap_checker
+ok step_selector
+ok executor
+ok evidence_normalizer
+ok gap_checker
+ok step_selector
+ok executor
+ok evidence_normalizer
+ok gap_checker
+ok step_selector
+Loading weights:   0%|          | 0/201 [00:00<?, ?it/s]Loading weights:  15%|#5        | 31/201 [00:00<00:00, 263.17it/s]Loading weights:  29%|##8       | 58/201 [00:00<00:01, 124.98it/s]Loading weights:  37%|###7      | 75/201 [00:00<00:01, 117.17it/s]Loading weights: 100%|##########| 201/201 [00:00<00:00, 317.07it/s]
+ok executor
+ok evidence_normalizer
+ok gap_checker
+ok step_selector
+ok executor
+ok evidence_normalizer
+ok gap_checker
+ok step_selector
+ok executor
+ok evidence_normalizer
+ok gap_checker
+ok synthesizer
+ok drafter
+ok verifier
+ok corrector
+ok verifier
+ok corrector
+ok verifier (1 disclosed)
+ok reporter
+ok evaluator (1 disclosed)
+ok memory_writer
+
+Run ses_a703497570a8 finished; artefacts in results\_c3run6
+results\_c3run6\report.md
+results\_c3run6\trace.jsonl
+results\_c3run6\state.json
+results\_c3run6\run_summary.md

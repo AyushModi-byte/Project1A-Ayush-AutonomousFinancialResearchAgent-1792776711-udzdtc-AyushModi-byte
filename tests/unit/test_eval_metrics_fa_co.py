@@ -540,3 +540,29 @@ def test_the_lexical_matcher_threshold_is_the_configured_one() -> None:
     matcher = LexicalMatcher(0.9)
     assert matcher.covers("alpha beta gamma delta", ["alpha beta gamma delta epsilon"]) is True
     assert matcher.covers("alpha beta gamma delta", ["alpha unrelated words only"]) is False
+
+
+def test_co4_a_risk_register_row_covers_a_factor_like_a_statement_does() -> None:
+    row = [
+        "R1",
+        "Competitive",
+        "Competition from larger rivals could adversely affect market share and pricing. [E1]",
+    ]
+    r = run(
+        evidence_records=RISKS,
+        sections=[
+            section("risk_assessment", table("Risk register", ["ID", "Category", "Risk"], [row]))
+        ],
+    )
+    assert co_4(CONFIG)(spec("CO-4"), r).value == 0.5
+
+
+def test_co4_counts_only_the_stamped_risk_factor_chunks_when_the_run_has_them() -> None:
+    stamped = {**factor("E1", RISKS[0]["text"]), "scope": "risk_factors"}
+    other = factor("E3", "Audit procedures covered litigation risk reserves in the notes")
+    covering = "Competition from larger rivals could adversely affect market share and pricing."
+    r = run(
+        evidence_records=[stamped, other],
+        sections=[section("risk_assessment", para(stmt(covering, ev=("E1",))))],
+    )
+    assert co_4(CONFIG)(spec("CO-4"), r).value == 1.0
