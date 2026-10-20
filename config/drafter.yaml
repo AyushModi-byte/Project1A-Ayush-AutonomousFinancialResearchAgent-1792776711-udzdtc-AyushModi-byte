@@ -61,6 +61,17 @@ outlook:
   # Outlook scenarios are built from this many growth pairs (latest two periods of a metric).
   max_scenarios: 3
 
+earnings:
+  # Earnings template only (TD-220). Consensus is quoted from press evidence, never parsed into a
+  # number: a snippet gives no reporting period (synthesis/normalize/extract_web.py).
+  consensus_window_days: 75 # press counts as coverage of a quarter if published within this many days after it ended
+  consensus_cues: [consensus, analysts, expected, expectations, anticipat, estimates]
+  guidance_cues: [guidance, outlook, expects to, we expect, anticipates]
+  boilerplate: [forward-looking, Private Securities, risks and uncertainties]
+  commentary_cue: " said "
+  max_quotes: 2
+  quote_max_chars: 420
+
 summary:
   # The executive summary states at most this many headline items (more for a longer report).
   max_items: 6

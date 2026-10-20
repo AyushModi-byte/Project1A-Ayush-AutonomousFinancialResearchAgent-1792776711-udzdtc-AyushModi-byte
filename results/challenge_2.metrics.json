@@ -1,15 +1,15 @@
 {
-  "generated_at": "2026-10-20T17:04:30.850302Z",
+  "generated_at": "2026-10-20T19:19:23.657991Z",
   "run": {
-    "directory": "results\\_c2run1",
-    "session_id": "ses_b499bc50a680",
+    "directory": "results\\_c2run3",
+    "session_id": "ses_594667700121",
     "mode": "live",
     "template": "earnings_analysis",
     "query": "Analyze Apple Inc.'s most recent quarterly earnings. Compare actual results to consensus estimates and identify key takeaways from the earnings call.",
-    "claims": 37,
-    "evidence": 46,
-    "tool_calls": 13,
-    "spans": 153
+    "claims": 18,
+    "evidence": 66,
+    "tool_calls": 10,
+    "spans": 118
   },
   "challenge": 2,
   "outcomes": [
@@ -20,7 +20,7 @@
         "reason_if_none": null,
         "unit": "ratio",
         "method": "auto",
-        "inputs_ref": "figures=43 matched=43 refetch=not taken failed=none",
+        "inputs_ref": "figures=31 matched=31 refetch=not taken failed=none",
         "target": ">98%",
         "met_target": true,
         "judge_model": null,
@@ -39,7 +39,7 @@
         "reason_if_none": null,
         "unit": "ratio",
         "method": "auto",
-        "inputs_ref": "citations=27 bad=none live=off",
+        "inputs_ref": "citations=18 bad=none live=off",
         "target": "100%",
         "met_target": true,
         "judge_model": null,
@@ -54,13 +54,13 @@
     {
       "result": {
         "metric_id": "FA-3",
-        "value": 1.0,
+        "value": 0.5,
         "reason_if_none": null,
         "unit": "ratio",
         "method": "auto",
-        "inputs_ref": "stated=12 ok=12 wrong=none judge=P40",
+        "inputs_ref": "stated=2 ok=1 wrong=CL1 judge=P40",
         "target": "100%",
-        "met_target": true,
+        "met_target": false,
         "judge_model": null,
         "samples": 1
       },
@@ -80,7 +80,7 @@
             "value": 5.0,
             "items": [],
             "dropped_items": 0,
-            "rationale": "The document contains no statements where the period named in the prose differs from the period of the cited evidence. All financial claims explicitly state the fiscal year (e.g., FY2025) which matches the evidence period. The 10-Q excerpts cite FY2026Q3, which aligns with the fiscal quarter mentioned in the source text (fiscal 2026 third quarter). Web page items generally do not name a specific financial period in the prose that conflicts with the evidence (which is often 'no period' or a 1",
+            "rationale": "The document contains no prose statements that name a specific fiscal period (e.g., FY2026Q3, Q2 2026) which conflicts with the period of the cited evidence. The only statement explicitly naming a period in the prose is the first one, which names 'FY2026Q3' and cites evidence with 'no period' (which is not a disagreement, but a lack of specific evidence period). All other statements either do not name a specific period in the prose or name a period that is consistent with the context of the",
             "cached": false
           },
           {
@@ -89,7 +89,7 @@
             "value": 5.0,
             "items": [],
             "dropped_items": 0,
-            "rationale": "The periods named in the prose of each statement align with the periods of their cited evidence. For financial metrics, the fiscal years (FY2024, FY2025) match the evidence periods. For the 10-Q excerpts, the evidence period is FY2026Q3, which corresponds to the fiscal quarter ending June 27, 2026, matching the context of the 10-Q document. Web page entries generally do not specify a fiscal period in the prose that conflicts with the 'no period' or specific date evidence provided.",
+            "rationale": "The document contains no prose statements that name a specific fiscal period (e.g., FY2026Q3, Q2 2026) which conflicts with the period of the cited evidence. The only statement explicitly naming a period in the prose is the first one, which names 'FY2026Q3' and cites evidence with 'no period' (which is not a disagreement, but a lack of specific evidence period). All other statements either do not name a specific period in the prose or name a period that is consistent with the context of the",
             "cached": false
           },
           {
@@ -98,7 +98,7 @@
             "value": 5.0,
             "items": [],
             "dropped_items": 0,
-            "rationale": "Every prose period mentioned in the statements correctly aligns with the cited evidence period.",
+            "rationale": "Every statement that specifies a prose period aligns correctly with its cited evidence period, or the evidence has no period assigned, resulting in no discrepancies.",
             "cached": false
           }
         ],
@@ -110,7 +110,7 @@
         "spread": 0.0,
         "injection_flags": [],
         "truncated": false,
-        "input_chars": 7817
+        "input_chars": 4906
       }
     },
     {
@@ -120,7 +120,7 @@
         "reason_if_none": null,
         "unit": "ratio",
         "method": "auto",
-        "inputs_ref": "claims=36 ok=36 wrong=none names=structured",
+        "inputs_ref": "claims=15 ok=15 wrong=none names=structured",
         "target": "100%",
         "met_target": true,
         "judge_model": null,
@@ -139,7 +139,7 @@
         "reason_if_none": null,
         "unit": "count",
         "method": "auto",
-        "inputs_ref": "statements=37 rate=0.000 untraceable=none",
+        "inputs_ref": "statements=18 rate=0.000 untraceable=none",
         "target": "0",
         "met_target": true,
         "judge_model": null,
@@ -158,7 +158,7 @@
         "reason_if_none": null,
         "unit": "ratio",
         "method": "auto",
-        "inputs_ref": "template=earnings_analysis required=8 missing=none disclosed_gap=none",
+        "inputs_ref": "template=earnings_analysis required=8 missing=none disclosed_gap=executive_summary",
         "target": "100%",
         "met_target": true,
         "judge_model": null,
@@ -177,7 +177,7 @@
         "reason_if_none": null,
         "unit": "count",
         "method": "auto",
-        "inputs_ref": "cited=27 types=earnings_calls,industry_reports,sec_filings",
+        "inputs_ref": "cited=18 types=earnings_calls,industry_reports,sec_filings",
         "target": ">=4 source types",
         "met_target": false,
         "judge_model": null,
@@ -192,13 +192,13 @@
     {
       "result": {
         "metric_id": "CO-3",
-        "value": 4.0,
+        "value": 2.0,
         "reason_if_none": null,
         "unit": "years",
         "method": "auto",
-        "inputs_ref": "years=[2023, 2024, 2025, 2026] span=2023-2026",
+        "inputs_ref": "years=[2025, 2026] span=2025-2026",
         "target": ">=3 years",
-        "met_target": true,
+        "met_target": false,
         "judge_model": null,
         "samples": 1
       },
@@ -242,14 +242,14 @@
     {
       "result": {
         "metric_id": "AD-1",
-        "value": 0.6311139160618492,
+        "value": 0.0,
         "reason_if_none": null,
         "unit": "per_page",
         "method": "judge",
-        "inputs_ref": "AD-1:count:v1 samples=3 spread=0 count=4 pages=6.34",
+        "inputs_ref": "AD-1:count:v1 samples=3 spread=1 count=0 pages=5.10",
         "target": ">=3 per page",
         "met_target": false,
-        "judge_model": "groq/qwen/qwen3.8-27b+gemini/gemini-3.5-flash-lite",
+        "judge_model": "groq/openai/gpt-oss-20b+groq/qwen/qwen3.8-27b+gemini/gemini-3.5-flash-lite",
         "samples": 3
       },
       "name": "Insight Density",
@@ -259,107 +259,62 @@
       "judge": {
         "metric": "AD-1",
         "rubric": "AD-1:count:v1",
-        "value": 4.0,
+        "value": 0.0,
         "reason_if_none": null,
         "samples": [
           {
             "sample": 0,
-            "model": "groq/qwen/qwen3.8-27b",
-            "value": 4.0,
-            "items": [
-              {
-                "quote": "AAPL: NetIncome growth accelerated from -3.4% (FY2024) to +19.5% (FY2025), changing direction.",
-                "note": "Relates two growth rates to identify a directional change in net income performance."
-              },
-              {
-                "quote": "Scenario reading for Apple Inc. gross profit (not a forecast): persistence of the FY2025 growth rate of 8.0% versus reversion to the FY2024 rate of 6.8%.",
-                "note": "Draws a comparison between two fiscal year growth rates to frame a scenario analysis."
-              },
-              {
-                "quote": "Scenario reading for Apple Inc. net income (not a forecast): persistence of the FY2025 growth rate of 19.5% versus reversion to the FY2024 rate of -3.4%.",
-                "note": "Draws a comparison between two fiscal year growth rates to frame a scenario analysis."
-              },
-              {
-                "quote": "Scenario reading for Apple Inc. revenue (not a forecast): persistence of the FY2025 growth rate of 6.4% versus reversion to the FY2024 rate of 2.0%.",
-                "note": "Draws a comparison between two fiscal year growth rates to frame a scenario analysis."
-              }
-            ],
+            "model": "groq/openai/gpt-oss-20b",
+            "value": 0.0,
+            "items": [],
             "dropped_items": 0,
-            "rationale": "The report contains four statements that go beyond restating facts by relating multiple data points (growth rates across years) to draw comparisons or identify trends. Other statements are either restatements of figures, definitions, disclaimers, or data gaps, which are excluded per the rubric.",
+            "rationale": "The report contains only factual statements, uncertainties, and source citations; it does not include any analysis that relates multiple facts, draws comparisons, or presents implications. Therefore no non\u2011obvious analytical observations are present to list.",
             "cached": false
           },
           {
             "sample": 1,
             "model": "groq/qwen/qwen3.8-27b",
-            "value": 4.0,
-            "items": [
-              {
-                "quote": "AAPL: NetIncome growth accelerated from -3.4% (FY2024) to +19.5% (FY2025), changing direction.",
-                "note": "Relates two growth rates to identify a directional change in net income performance."
-              },
-              {
-                "quote": "Scenario reading for Apple Inc. gross profit (not a forecast): persistence of the FY2025 growth rate of 8.0% versus reversion to the FY2024 rate of 6.8%.",
-                "note": "Draws a comparison between two fiscal year growth rates to frame a scenario analysis."
-              },
-              {
-                "quote": "Scenario reading for Apple Inc. net income (not a forecast): persistence of the FY2025 growth rate of 19.5% versus reversion to the FY2024 rate of -3.4%.",
-                "note": "Draws a comparison between two fiscal year growth rates to frame a scenario analysis."
-              },
-              {
-                "quote": "Scenario reading for Apple Inc. revenue (not a forecast): persistence of the FY2025 growth rate of 6.4% versus reversion to the FY2024 rate of 2.0%.",
-                "note": "Draws a comparison between two fiscal year growth rates to frame a scenario analysis."
-              }
-            ],
+            "value": 0.0,
+            "items": [],
             "dropped_items": 0,
-            "rationale": "The report contains four statements that go beyond restating facts by relating multiple data points (growth rates across years) to draw comparisons or identify trends. Other statements are either restatements of figures, definitions, disclaimers, or data gaps, which are excluded per the rubric.",
+            "rationale": "The report contains no non-obvious analytical observations. It consists primarily of restated financial figures, direct quotes from sources, and explicit statements of data gaps or uncertainties. There are no synthesized insights, comparisons, or implications drawn by the report itself.",
             "cached": false
           },
           {
             "sample": 2,
             "model": "gemini/gemini-3.5-flash-lite",
-            "value": 4.0,
+            "value": 1.0,
             "items": [
               {
-                "quote": "AAPL: NetIncome growth accelerated from -3.4% (FY2024) to +19.5% (FY2025), changing direction. Comparing the two rates is an interpretation of two calculations, not a forecast, and states no figure the calculation engine did not compute.",
-                "note": "Compares net income growth rates between two fiscal years and highlights the directional change."
-              },
-              {
-                "quote": "Scenario reading for Apple Inc. gross profit (not a forecast): persistence of the FY2025 growth rate of 8.0% versus reversion to the FY2024 rate of 6.8%.",
-                "note": "Constructs a scenario comparison between the FY2025 and FY2024 gross profit growth rates."
-              },
-              {
-                "quote": "Scenario reading for Apple Inc. net income (not a forecast): persistence of the FY2025 growth rate of 19.5% versus reversion to the FY2024 rate of -3.4%.",
-                "note": "Compares persisting versus reverting net income growth rate scenarios based on prior years."
-              },
-              {
-                "quote": "Scenario reading for Apple Inc. revenue (not a forecast): persistence of the FY2025 growth rate of 6.4% versus reversion to the FY2024 rate of 2.0%.",
-                "note": "Compares contrasting revenue growth rate scenarios from prior fiscal periods."
+                "quote": "On October 14, 2026, Apple Inc AAPL reported a modest gain in the third quarter of 2026, though it underperformed the Russell 1000 Value Index\u2019s 2.6% return.",
+                "note": "Compares Apple's stock performance with the Russell 1000 Value Index's return."
               }
             ],
             "dropped_items": 0,
-            "rationale": "Extracted the non-obvious analytical observations, interpretations, and scenario comparisons from the report that go beyond simple factual restatements.",
+            "rationale": "The report contains mostly direct factual restatements and metadata. One non-obvious observation compares Apple's quarterly stock performance with the Russell 1000 Value Index.",
             "cached": false
           }
         ],
         "failed_samples": [],
         "models": [
+          "groq/openai/gpt-oss-20b",
           "groq/qwen/qwen3.8-27b",
           "gemini/gemini-3.5-flash-lite"
         ],
-        "spread": 0.0,
+        "spread": 1.0,
         "injection_flags": [],
         "truncated": false,
-        "input_chars": 20443
+        "input_chars": 16129
       }
     },
     {
       "result": {
         "metric_id": "AD-2",
-        "value": 1.0,
+        "value": 0.0,
         "reason_if_none": null,
         "unit": "count",
         "method": "auto",
-        "inputs_ref": "synthesis_items=10 carried=3 multi_source=th_6c08c9c02f",
+        "inputs_ref": "synthesis_items=7 carried=0 multi_source=none",
         "target": ">=5 per report",
         "met_target": false,
         "judge_model": null,
@@ -393,11 +348,11 @@
     {
       "result": {
         "metric_id": "AD-4",
-        "value": 1.0,
+        "value": 0.0,
         "reason_if_none": null,
         "unit": "count",
         "method": "auto",
-        "inputs_ref": "sections=outlook_scenarios judge=P40",
+        "inputs_ref": "sections=none judge=P40",
         "target": ">=2 forward-looking sections",
         "met_target": false,
         "judge_model": null,
@@ -410,57 +365,25 @@
       "judge": {
         "metric": "AD-4",
         "rubric": "AD-4:review:v1",
-        "value": 5.0,
-        "reason_if_none": null,
-        "samples": [
-          {
-            "sample": 0,
-            "model": "groq/openai/gpt-oss-20b",
-            "value": 5.0,
-            "items": [],
-            "dropped_items": 0,
-            "rationale": "All scenarios explicitly state their assumptions, reference the cited growth rates, and the conclusions (persistence vs reversion) logically follow from those assumptions. No unsupported speculation or missing basis is present.",
-            "cached": false
-          },
-          {
-            "sample": 1,
-            "model": "groq/qwen/qwen3.8-27b",
-            "value": 5.0,
-            "items": [],
-            "dropped_items": 0,
-            "rationale": "The document explicitly states that the scenarios are not forecasts but rather comparisons of already reported growth rates. The assumptions clearly state that the rates are unchanged and no forward values are estimated. The figures provided match the percentages cited in the scenario descriptions (e.g., 0.08035... corresponds to 8.0%). Therefore, the passages are reasoned from the data as described, with no unsupported speculation or logical gaps.",
-            "cached": false
-          },
-          {
-            "sample": 2,
-            "model": "gemini/gemini-3.5-flash-lite",
-            "value": 5.0,
-            "items": [],
-            "dropped_items": 0,
-            "rationale": "Every scenario clearly states its assumptions, bases them accurately on the cited historical figures without projecting forward estimates, and correctly compares the already reported rates.",
-            "cached": false
-          }
-        ],
+        "value": null,
+        "reason_if_none": "the report has no forward-looking or scenario statement",
+        "samples": [],
         "failed_samples": [],
-        "models": [
-          "groq/openai/gpt-oss-20b",
-          "groq/qwen/qwen3.8-27b",
-          "gemini/gemini-3.5-flash-lite"
-        ],
+        "models": [],
         "spread": 0.0,
         "injection_flags": [],
         "truncated": false,
-        "input_chars": 2167
+        "input_chars": 0
       }
     },
     {
       "result": {
         "metric_id": "CS-1",
-        "value": 4.0,
+        "value": 3.0,
         "reason_if_none": null,
         "unit": "rubric_1_5",
         "method": "judge",
-        "inputs_ref": "CS-1:score:v1 samples=3 spread=2",
+        "inputs_ref": "CS-1:score:v1 samples=3 spread=3",
         "target": "rubric 1-5 (source gives no threshold)",
         "met_target": null,
         "judge_model": "groq/openai/gpt-oss-20b+groq/qwen/qwen3.8-27b+gemini/gemini-3.5-flash-lite",
@@ -473,76 +396,72 @@
       "judge": {
         "metric": "CS-1",
         "rubric": "CS-1:score:v1",
-        "value": 4.0,
+        "value": 3.0,
         "reason_if_none": null,
         "samples": [
           {
             "sample": 0,
             "model": "groq/openai/gpt-oss-20b",
-            "value": 2.0,
+            "value": 4.0,
             "items": [
               {
-                "quote": "## Key Developments",
-                "note": "This section lists unrelated news items without linking them to the analysis, creating a disjointed jump."
+                "quote": "## Executive Summary\n\n_Not completed: the run holds no recorded evidence, calculation or synthesis record this section could cite Tried: every evidence record, calculation and synthesis record of the run was examined for this section. Impact: the section has no content; nothing was written for it Suggested action: Run the research again with a tool that supplies this section's data, or consult the company's filings directly.",
+                "note": "The missing Executive Summary is noted but does not break the logical progression of the remaining sections."
               },
               {
-                "quote": "## Risk Assessment",
-                "note": "Appears abruptly after Key Developments, with no transition or explanation of its relevance to the preceding content."
+                "quote": "## Scope & Assumptions\n\n**Question asked:** Analyze Apple Inc.'s most recent quarterly earnings. Compare actual results to consensus estimates and identify key takeaways from the earnings call.",
+                "note": "This section clearly sets the context before any analysis, establishing a logical starting point."
               },
               {
-                "quote": "## Quantitative Analysis",
-                "note": "Placed before Outlook, but the calculations are not referenced earlier, making the flow feel out of sequence."
+                "quote": "## Key Developments\n\nNo forward guidance appears in the release, filing or call text retrieved; where a company gives guidance it is usually on the call, and none is stated here. _(UNCERTAINTY)_",
+                "note": "The section follows the Financial Analysis and provides narrative context, though it could benefit from tighter linkage to the data presented earlier."
+              },
+              {
+                "quote": "## Research Methodology\n\nThe plan (version 1, produced by llm) was revised 0 time(s).",
+                "note": "Methodology is placed after the quantitative analysis, which is acceptable, but a reader might expect it earlier to understand how figures were derived."
+              },
+              {
+                "quote": "## Data Limitations\n\n**Recorded degradations.**\n- **Executive Summary** - the run holds no recorded evidence, calculation or synthesis record this section could cite Tried: every evidence record, calculation and synthesis record of the run was examined for this section. Impact: the section has no content; nothing was written for it Suggested action: Run the research again with a tool that supplies this section's data, or consult the company's filings directly.",
+                "note": "Limitations are appropriately positioned after the methodology, closing the logical chain."
               }
             ],
             "dropped_items": 0,
-            "rationale": "The report follows a recognizable order, but frequent jumps and loosely connected sections (Key Developments, Risk Assessment, Quantitative Analysis) create a weak logical thread.",
+            "rationale": "The report follows a sensible order: context (Scope), quantitative facts (Financial Analysis), narrative (Key Developments), supporting calculations (Quantitative Analysis), explanation of data gathering (Methodology), caveats (Data Limitations), and references. Transitions are mostly smooth, with only minor abruptness in the placement of Methodology and the missing Executive Summary. Overall, the structure is coherent and each section builds on the previous ones, meriting a score of 4.",
             "cached": false
           },
           {
             "sample": 1,
             "model": "groq/qwen/qwen3.8-27b",
-            "value": 4.0,
+            "value": 1.0,
             "items": [
               {
-                "quote": "AAPL revenue for FY2025 was $416.16 billion. _(FACT)_ AAPL revenue growth in FY2025 against the prior year was +6.4%. _(CALCULATION)_",
-                "note": "The Executive Summary presents the core financial results (revenue, gross profit, net income) and their growth rates, establishing the primary subject of the report."
+                "quote": "_Not completed: the run holds no recorded evidence, calculation or synthesis record this section could cite Tried: every evidence record, calculation and synthesis record of the run was examined for this section. Impact: the section has no content; nothing was written for it Suggested action: Run the research again with a tool that supplies this section's data, or consult the company's filings directly._",
+                "note": "The Executive Summary is explicitly marked as not completed and contains no content, breaking the logical flow of a standard report where the summary should precede the detailed analysis."
               },
               {
-                "quote": "**Question asked:** Analyze Apple Inc.'s most recent quarterly earnings. Compare actual results to consensus estimates and identify key takeaways from the earnings call.",
-                "note": "The Scope & Assumptions section logically follows the summary by defining the specific question being answered and the parameters (time window, audience) used to generate the analysis."
+                "quote": "2026-10-19 (web_page, tier 4): What Is Apple (AAPL) Telling The Market With Its Biggest Smart Home Push?. Apple (NasdaqGS:AAPL) introduced Apple HomeView, HomePod mini 2 and the Apple Home Collection smart home lineup on 19 October 2026.",
+                "note": "The Key Developments section is a disorganized list of disparate items (product launches, insider trading, stock price movements, and earnings release quotes) without a clear narrative thread or logical connection between them."
               },
               {
-                "quote": "2026-10-20 (web_page, tier 5): JPMorgan raises Apple stock target to USD 360.00. Company: Apple Inc. ISIN: US0378331005 Ticker: AAPL Primary exchange: NASDAQ Price Lang & Schwarz (as of October 20, 2026, 11:16 a.m. _(FACT, confidence 0.05)_",
-                "note": "The Key Developments section introduces external market context and recent news events, which serves as a bridge between the internal financial data and the subsequent risk assessment."
+                "quote": "**Calculation records**\n\n| Record | Calculation | Company | Period | Result |\n| --- | --- | --- | --- | --- |\n| C1 | growth yoy | Apple Inc. | FY2026Q3 | 28.7% |",
+                "note": "The Quantitative Analysis section presents a table of calculation records without any interpretive text or connection to the Financial Analysis section, leaving the reader to infer the significance of the numbers."
               },
               {
-                "quote": "2026-06-27 (10-Q, tier 1): Beginning in the second quarter of 2025, new tariffs were announced on imports to the U.S., including additional tariffs on imports from China, India, Japan, South Korea, Taiwan, Vietnam and the European Union (\u201cEU\u201d), among others. _(FACT)_",
-                "note": "The Risk Assessment section logically follows the developments by detailing specific risks (tariffs, tax rates) mentioned in the filings, providing a deeper dive into the uncertainties."
-              },
-              {
-                "quote": "**Calculation records**\n\n| Record | Calculation | Company | Period | Result |\n| --- | --- | --- | --- | --- |\n| C1 | growth yoy | Apple Inc. | FY2025 | 8.0% |",
-                "note": "The Quantitative Analysis section provides the underlying calculation records for the figures presented in the Financial Analysis, ensuring transparency and verifiability of the claims."
-              },
-              {
-                "quote": "Scenario reading for Apple Inc. gross profit (not a forecast): persistence of the FY2025 growth rate of 8.0% versus reversion to the FY2024 rate of 6.8%. _(INTERPRETATION)_",
-                "note": "The Outlook / Scenario Analysis section uses the calculated growth rates from the previous sections to provide a forward-looking perspective, clearly labeled as interpretation rather than fact."
-              },
-              {
-                "quote": "The plan (version 1, produced by llm) was revised 0 time(s).\n\n**Tools used.**\n\n| Tool | Calls | Outcomes | Evidence records | Cited in this report |",
-                "note": "The Research Methodology and Data Limitations sections provide the necessary context for how the report was generated and what its limitations are, which is a standard and logical conclusion for a research document."
+                "quote": "**Not simply verified.**\n\n- CL4 - downgraded: no cited passage states what the claim says\n- CL12 - downgraded: the figure rests on 1 independent origin (sec_edgar); 2 are required to call it corroborated\n- CL13 - downgraded: the figure rests on 1 independent origin (sec_edgar); 2 are required to call it corroborated\n- CL15 - downgraded: the figure rests on 1 independent origin (yahoo_finance); 2 are required to call it corroborated",
+                "note": "The report lacks a conclusion or synthesis section, ending abruptly after the methodology and verification notes, which prevents the logical argument from reaching a natural close."
               }
             ],
-            "dropped_items": 1,
-            "rationale": "The report follows a clear and logical structure: it begins with a summary of key findings, defines the scope and assumptions, presents the detailed financial analysis, provides context through key developments, assesses risks, shows the underlying calculations, offers a scenario-based outlook, and concludes with methodology and limitations. Each section builds upon the previous one, and the claims are introduced before they are relied upon in later sections. The transitions are smooth, and",
+            "dropped_items": 0,
+            "rationale": "The report is disorganized and lacks a coherent logical argument. The Executive Summary is missing, the Key Developments section is a disjointed list of unrelated facts, and the Quantitative Analysis section presents data without interpretation or connection to the preceding financial analysis. There is no conclusion or synthesis to tie the sections together, and the transitions between sections are abrupt or non-existent. The report reads more like a collection of raw data and metadata than",
             "cached": false
           },
           {
             "sample": 2,
             "model": "gemini/gemini-3.5-flash-lite",
-            "value": 4.0,
+            "value": 3.0,
             "items": [],
-            "dropped_items": 1,
-            "rationale": "The report flows logically from an Executive Summary into Scope & Assumptions, Financial Analysis, Key Developments, Risk Assessment, Quantitative Analysis, and Scenario Analysis, followed by metadata sections. Each section builds correctly on preceding information, establishing numbers first and analyzing them afterwards. The structure is clear, though transitions between narrative text and raw quotes in the financial analysis are slightly abrupt, justifying a score of 4.",
+            "dropped_items": 2,
+            "rationale": "The report is structured in a sensible, recognizable order for an earnings analysis, moving from scope to financial tables to key developments and quantitative metrics. However, it suffers from a missing executive summary and a key developments section that reads as a raw chronological list of excerpts rather than a fully integrated analytical argument. Sections mostly connect, but the narrative thread is occasionally interrupted by raw data dumps and missing synthesis.",
             "cached": false
           }
         ],
@@ -552,10 +471,10 @@
           "groq/qwen/qwen3.8-27b",
           "gemini/gemini-3.5-flash-lite"
         ],
-        "spread": 2.0,
+        "spread": 3.0,
         "injection_flags": [],
         "truncated": false,
-        "input_chars": 20443
+        "input_chars": 16129
       }
     },
     {
@@ -565,7 +484,7 @@
         "reason_if_none": null,
         "unit": "count",
         "method": "auto",
-        "inputs_ref": "comparable=7 contradictions=none judge=P40",
+        "inputs_ref": "comparable_statements=0 (fewer than two, so none can contradict)",
         "target": "0 contradictions",
         "met_target": true,
         "judge_model": null,
@@ -587,7 +506,7 @@
             "value": 5.0,
             "items": [],
             "dropped_items": 0,
-            "rationale": "The report is internally consistent. The financial figures (Revenue, Gross Profit, Net Income) and their calculated growth rates are consistent across the Executive Summary, Financial Analysis table, and Quantitative Analysis sections. The narrative descriptions of trends (e.g., net income growth accelerating from negative to positive) align with the data. There are no contradictory statements regarding the same company, metric, and period.",
+            "rationale": "The report contains no self-contradictions. The financial figures (Revenue, Net Income, EPS) and their year-over-year growth percentages are consistent across the Financial Analysis table, the Quantitative Analysis calculation records, and the cited sources. The descriptions of the quarter's performance (e.g., 'strongest June quarter ever', 'record business performance') are consistent with the reported growth figures. There are no conflicting statements regarding the same company, metric, \u0438",
             "cached": false
           },
           {
@@ -596,7 +515,7 @@
             "value": 5.0,
             "items": [],
             "dropped_items": 0,
-            "rationale": "The report is internally consistent. The financial figures (Revenue, Gross Profit, Net Income) and their calculated growth rates are consistent across the Executive Summary, Financial Analysis table, and Quantitative Analysis sections. The narrative descriptions of trends (e.g., net income growth accelerating from negative to positive) align with the data. There are no contradictory statements regarding the same company, metric, and period.",
+            "rationale": "The report contains no self-contradictions. The financial figures (Revenue, Net Income, EPS) and their year-over-year growth percentages are consistent across the Financial Analysis table, the Quantitative Analysis calculation records, and the cited sources. The descriptions of the quarter's performance (e.g., 'strongest June quarter ever', 'record business performance') are consistent with the reported growth figures. There are no conflicting statements regarding the same company, metric, \u0438",
             "cached": false
           },
           {
@@ -605,7 +524,7 @@
             "value": 5.0,
             "items": [],
             "dropped_items": 0,
-            "rationale": "After careful review of the document, no self-contradictions were found regarding any company, metric, period, or trend description. All numbers and growth calculations align properly with the provided financial tables and text.",
+            "rationale": "The document contains no self-contradictions regarding companies, metrics, or periods. The reported figures and trends across different sections are consistent.",
             "cached": false
           }
         ],
@@ -617,20 +536,20 @@
         "spread": 0.0,
         "injection_flags": [],
         "truncated": false,
-        "input_chars": 20443
+        "input_chars": 16129
       }
     },
     {
       "result": {
         "metric_id": "CS-3",
-        "value": 3.0,
+        "value": 1.0,
         "reason_if_none": null,
         "unit": "rubric_1_5",
         "method": "judge",
-        "inputs_ref": "CS-3:score:v1 samples=3 spread=1",
+        "inputs_ref": "CS-3:score:v1 samples=3 spread=0",
         "target": "rubric (source gives no threshold)",
         "met_target": null,
-        "judge_model": "groq/qwen/qwen3.8-27b+gemini/gemini-3.5-flash-lite",
+        "judge_model": "groq/openai/gpt-oss-20b+groq/qwen/qwen3.8-27b+gemini/gemini-3.5-flash-lite",
         "samples": 3
       },
       "name": "Executive Summary Quality",
@@ -640,101 +559,62 @@
       "judge": {
         "metric": "CS-3",
         "rubric": "CS-3:score:v1",
-        "value": 3.0,
+        "value": 1.0,
         "reason_if_none": null,
         "samples": [
           {
             "sample": 0,
-            "model": "groq/qwen/qwen3.8-27b",
-            "value": 3.0,
+            "model": "groq/openai/gpt-oss-20b",
+            "value": 1.0,
             "items": [
               {
-                "quote": "AAPL revenue for FY2025 was $416.16 billion.",
-                "note": "The summary states the FY2025 revenue figure, which is supported by the body's Financial Analysis table."
-              },
-              {
-                "quote": "AAPL revenue growth in FY2025 against the prior year was +6.4%.",
-                "note": "The summary states the FY2025 revenue growth rate, which is supported by the body's Financial Analysis table and calculation records."
-              },
-              {
-                "quote": "AAPL gross profit for FY2025 was $195.20 billion.",
-                "note": "The summary states the FY2025 gross profit figure, which is supported by the body's Financial Analysis table."
-              },
-              {
-                "quote": "AAPL gross profit growth in FY2025 against the prior year was +8.0%.",
-                "note": "The summary states the FY2025 gross profit growth rate, which is supported by the body's Financial Analysis table and calculation records."
-              },
-              {
-                "quote": "AAPL net income for FY2025 was $112.01 billion.",
-                "note": "The summary states the FY2025 net income figure, which is supported by the body's Financial Analysis table."
-              },
-              {
-                "quote": "AAPL net income growth in FY2025 against the prior year was +19.5%.",
-                "note": "The summary states the FY2025 net income growth rate, which is supported by the body's Financial Analysis table and calculation records."
+                "quote": "_Not completed: the run holds no recorded evidence, calculation or synthesis record this section could cite Tried: every evidence record, calculation and synthesis record of the run was examined for this section. Impact: the section has no content; nothing was written for it Suggested action: Run the research again with a tool that supplies this section's data, or consult the company's filings directly._",
+                "note": "Executive summary contains no content and does not reflect the body."
               }
             ],
             "dropped_items": 0,
-            "rationale": "The executive summary accurately reports the headline financial figures (revenue, gross profit, net income) and their year-over-year growth rates for FY2025, all of which are directly supported by the 'Financial Analysis' section and 'Quantitative Analysis' calculation records in the body. However, the summary is incomplete relative to the body's scope. The body includes significant sections on 'Key Developments' (e.g., JPMorgan price target, new product launches, smart home push), 'Risk' (1",
+            "rationale": "The executive summary is empty and does not summarize the body\u2019s findings, caveats, or gaps, making it misleading/absent.",
             "cached": false
           },
           {
             "sample": 1,
             "model": "groq/qwen/qwen3.8-27b",
-            "value": 3.0,
+            "value": 1.0,
             "items": [
               {
-                "quote": "AAPL revenue for FY2025 was $416.16 billion.",
-                "note": "The summary states the FY2025 revenue figure, which is supported by the body's Financial Analysis table."
-              },
-              {
-                "quote": "AAPL revenue growth in FY2025 against the prior year was +6.4%.",
-                "note": "The summary states the FY2025 revenue growth rate, which is supported by the body's Financial Analysis table and calculation records."
-              },
-              {
-                "quote": "AAPL gross profit for FY2025 was $195.20 billion.",
-                "note": "The summary states the FY2025 gross profit figure, which is supported by the body's Financial Analysis table."
-              },
-              {
-                "quote": "AAPL gross profit growth in FY2025 against the prior year was +8.0%.",
-                "note": "The summary states the FY2025 gross profit growth rate, which is supported by the body's Financial Analysis table and calculation records."
-              },
-              {
-                "quote": "AAPL net income for FY2025 was $112.01 billion.",
-                "note": "The summary states the FY2025 net income figure, which is supported by the body's Financial Analysis table."
-              },
-              {
-                "quote": "AAPL net income growth in FY2025 against the prior year was +19.5%.",
-                "note": "The summary states the FY2025 net income growth rate, which is supported by the body's Financial Analysis table and calculation records."
+                "quote": "_Not completed: the run holds no recorded evidence, calculation or synthesis record this section could cite Tried: every evidence record, calculation and synthesis record of the run was examined for this section. Impact: the section has no content; nothing was written for it Suggested action: Run the research again with a tool that supplies this section's data, or consult the company's filings directly._",
+                "note": "The executive summary is explicitly marked as not completed and contains no content, failing to state the report's main findings."
               }
             ],
             "dropped_items": 0,
-            "rationale": "The executive summary accurately reports the headline financial figures (revenue, gross profit, net income) and their year-over-year growth rates for FY2025, all of which are directly supported by the 'Financial Analysis' section and 'Quantitative Analysis' calculation records in the body. However, the summary is incomplete relative to the body's scope. The body includes significant sections on 'Key Developments' (e.g., JPMorgan price target, new product launches, smart home push), 'Risk' (1",
+            "rationale": "The executive summary is absent (explicitly noted as 'Not completed' with no content). It fails to state the report's main findings (Apple's FY2026Q3 earnings results), leaves out all material points, and does not carry over the body's caveats. This corresponds to a score of 1 (Misleading or absent).",
             "cached": false
           },
           {
             "sample": 2,
             "model": "gemini/gemini-3.5-flash-lite",
-            "value": 4.0,
+            "value": 1.0,
             "items": [
               {
-                "quote": "AAPL revenue for FY2025 was $416.16 billion. _(FACT)_ AAPL revenue growth in FY2025 against the prior year was +6.4%. _(CALCULATION)_",
-                "note": "The executive summary accurately reflects the headline annual financial figures computed and presented in the body."
+                "quote": "_Not completed: the run holds no recorded evidence, calculation or synthesis record this section could cite Tried: every evidence record, calculation and synthesis record of the run was examined for this section. Impact: the section has no content; nothing was written for it Suggested action: Run the research again with a tool that supplies this section's data, or consult the company's filings directly._",
+                "note": "The executive summary is completely empty and uncompleted, containing only an error message and no findings from the report body."
               }
             ],
             "dropped_items": 0,
-            "rationale": "The executive summary provides a clear and accurate account of the core financial metrics (revenue, gross profit, and net income along with their year-over-year growths) found in the body of the report. It is fully supported by the body and introduces no contradictory or unsupported claims. However, it is quite brief and omits the qualitative aspects, risks, and scenario analyses discussed in the main text, making it slightly incomplete rather than fully comprehensive.",
+            "rationale": "The executive summary was not completed due to a data or processing error during generation. It contains no findings, making it entirely absent and failing to summarize the report's body.",
             "cached": false
           }
         ],
         "failed_samples": [],
         "models": [
+          "groq/openai/gpt-oss-20b",
           "groq/qwen/qwen3.8-27b",
           "gemini/gemini-3.5-flash-lite"
         ],
-        "spread": 1.0,
+        "spread": 0.0,
         "injection_flags": [],
         "truncated": false,
-        "input_chars": 20468
+        "input_chars": 16154
       }
     },
     {
@@ -744,7 +624,7 @@
         "reason_if_none": null,
         "unit": "ratio",
         "method": "auto",
-        "inputs_ref": "checks=6 pages=6.34 failed=none judge=P40",
+        "inputs_ref": "checks=6 pages=5.10 failed=none judge=P40",
         "target": "template + length (source gives no numeric threshold)",
         "met_target": true,
         "judge_model": null,
@@ -757,60 +637,39 @@
       "judge": {
         "metric": "CS-4",
         "rubric": "CS-4:review:v1",
-        "value": 2.0,
+        "value": 5.0,
         "reason_if_none": null,
         "samples": [
           {
             "sample": 0,
             "model": "groq/qwen/qwen3.8-27b",
-            "value": 2.0,
-            "items": [
-              {
-                "quote": "2026-10-20 (web_page, tier 5): JPMorgan raises Apple stock target to USD 360.00. Company: Apple Inc. ISIN: US0378331005 Ticker: AAPL Primary exchange: NASDAQ Pr ...",
-                "note": "The 'Key Developments' section presents a list of raw, unformatted source snippets (including metadata like 'web_page, tier 5' and truncated text) rather than a synthesized narrative or a structured table. This makes the section difficult to read and fails to use the appropriate form for summarizing news events."
-              },
-              {
-                "quote": "2026-06-27 (10-Q, tier 1): Item 2. Management\u2019s Discussion and Analysis of Financial Condition and Results of Operations This Item and other sections of this Qu ...",
-                "note": "The 'Risk Assessment' section consists of raw, truncated excerpts from 10-Q filings rather than a synthesized analysis of risks. The content is disjointed and hard to read as a coherent risk assessment."
-              },
-              {
-                "quote": "|,, | xbrl_companyfacts | AAPL xbrl_companyfacts via financial_data_api, as of 2025-09-27 | 2025-10-31 | https://data.sec.gov/api/xbrl/companyfacts/CIK0000320193.json (0000320193-25-000079) | 2026-10-20 | 1 |",
-                "note": "The 'Sources' table contains malformed data in the 'Marker' column (e.g., ',,' or ',,,'), which is confusing and inappropriate for a reference table."
-              }
-            ],
+            "value": 5.0,
+            "items": [],
             "dropped_items": 0,
-            "rationale": "The document suffers from significant formatting issues in the 'Key Developments' and 'Risk Assessment' sections, where raw, truncated source data is presented instead of synthesized prose or structured tables. Additionally, the 'Sources' table contains malformed markers. These issues make several parts of the document hard to read and inappropriate for their intended purpose.",
+            "rationale": "The document uses headings that accurately reflect the content of each section (e.g., 'Financial Analysis' contains the financial table, 'Key Developments' contains the narrative). Tables are appropriately used for comparing financial figures and listing sources, while prose is used for the argumentative and descriptive parts. The layout is clean and readable, with no significant formatting issues.",
             "cached": false
           },
           {
             "sample": 1,
             "model": "groq/qwen/qwen3.8-27b",
-            "value": 2.0,
-            "items": [
-              {
-                "quote": "2026-10-20 (web_page, tier 5): JPMorgan raises Apple stock target to USD 360.00. Company: Apple Inc. ISIN: US0378331005 Ticker: AAPL Primary exchange: NASDAQ Pr ...",
-                "note": "The 'Key Developments' section presents a list of raw, unformatted source snippets (including metadata like 'web_page, tier 5' and truncated text) rather than a synthesized narrative or a structured table. This makes the section difficult to read and fails to use the appropriate form for summarizing news events."
-              },
-              {
-                "quote": "2026-06-27 (10-Q, tier 1): Item 2. Management\u2019s Discussion and Analysis of Financial Condition and Results of Operations This Item and other sections of this Qu ...",
-                "note": "The 'Risk Assessment' section consists of raw, truncated excerpts from 10-Q filings rather than a synthesized analysis of risks. The content is disjointed and hard to read as a coherent risk assessment."
-              },
-              {
-                "quote": "|,, | xbrl_companyfacts | AAPL xbrl_companyfacts via financial_data_api, as of 2025-09-27 | 2025-10-31 | https://data.sec.gov/api/xbrl/companyfacts/CIK0000320193.json (0000320193-25-000079) | 2026-10-20 | 1 |",
-                "note": "The 'Sources' table contains malformed data in the 'Marker' column (e.g., ',,' or ',,,'), which is confusing and inappropriate for a reference table."
-              }
-            ],
+            "value": 5.0,
+            "items": [],
             "dropped_items": 0,
-            "rationale": "The document suffers from significant formatting issues in the 'Key Developments' and 'Risk Assessment' sections, where raw, truncated source data is presented instead of synthesized prose or structured tables. Additionally, the 'Sources' table contains malformed markers. These issues make several parts of the document hard to read and inappropriate for their intended purpose.",
+            "rationale": "The document uses headings that accurately reflect the content of each section (e.g., 'Financial Analysis' contains the financial table, 'Key Developments' contains the narrative). Tables are appropriately used for comparing financial figures and listing sources, while prose is used for the argumentative and descriptive parts. The layout is clean and readable, with no significant formatting issues.",
             "cached": false
           },
           {
             "sample": 2,
             "model": "gemini/gemini-3.5-flash-lite",
-            "value": 5.0,
-            "items": [],
+            "value": 3.0,
+            "items": [
+              {
+                "quote": "# Executive Summary\n_Not completed: the run holds no recorded evidence, calculation or synthesis record this section could cite Tried: every evidence record, calculation and synthe ...",
+                "note": "The Executive Summary section is left uncompleted due to missing records, leaving a placeholder instead of content."
+              }
+            ],
             "dropped_items": 0,
-            "rationale": "The document structure is clean and well-organized. Headings clearly reflect the content of each section, tables are appropriately used for structured financial metrics and calculation records, and prose is effectively used for qualitative analysis and scenario discussions. Formatting conventions such as disclaimers, legends, and sources are properly adhered to without readability issues.",
+            "rationale": "The document is generally well-structured with clear headings, appropriate use of tables for financial metrics and quantitative records, and prose where explanations are needed. However, the Executive Summary section is incomplete and left with an error placeholder message, which detracts from the professional formatting of the report.",
             "cached": false
           }
         ],
@@ -819,20 +678,20 @@
           "groq/qwen/qwen3.8-27b",
           "gemini/gemini-3.5-flash-lite"
         ],
-        "spread": 3.0,
+        "spread": 2.0,
         "injection_flags": [],
         "truncated": false,
-        "input_chars": 14389
+        "input_chars": 12158
       }
     },
     {
       "result": {
         "metric_id": "AB-1",
-        "value": 0.7692307692307693,
+        "value": 0.8,
         "reason_if_none": null,
         "unit": "ratio",
         "method": "auto",
-        "inputs_ref": "calls=13 useful=10 idle=vector_db_search,news_sentiment,news_sentiment by=tool",
+        "inputs_ref": "calls=10 useful=8 idle=financial_data_api,news_sentiment by=tool",
         "target": ">=70%",
         "met_target": true,
         "judge_model": null,
@@ -847,13 +706,13 @@
     {
       "result": {
         "metric_id": "AB-2",
-        "value": 0.5,
+        "value": 1.0,
         "reason_if_none": null,
         "unit": "ratio",
         "method": "auto",
-        "inputs_ref": "errors=2 recovered=1 methods=retry:news_sentiment",
+        "inputs_ref": "errors=2 recovered=2 methods=retry:financial_data_api,retry:news_sentiment",
         "target": ">=90%",
-        "met_target": false,
+        "met_target": true,
         "judge_model": null,
         "samples": 1
       },
@@ -870,7 +729,7 @@
         "reason_if_none": null,
         "unit": "rubric_1_5",
         "method": "judge",
-        "inputs_ref": "AB-3:score:v1 samples=3 spread=0",
+        "inputs_ref": "AB-3:score:v1 samples=3 spread=1",
         "target": "qualitative (source gives no threshold)",
         "met_target": null,
         "judge_model": "groq/openai/gpt-oss-20b+groq/qwen/qwen3.8-27b+gemini/gemini-3.5-flash-lite",
@@ -889,19 +748,23 @@
           {
             "sample": 0,
             "model": "groq/openai/gpt-oss-20b",
-            "value": 4.0,
+            "value": 3.0,
             "items": [
               {
-                "quote": "s4: Perform recheck using web search before generating the report to ensure no new breaking developments occurred.",
-                "note": "Redundant with the later \"recheck\" step; could be merged for efficiency."
+                "quote": "s2: Fetch consensus estimates and actual earnings results via web search.",
+                "note": "Using web_search for consensus estimates may miss dedicated earnings estimate APIs, potentially reducing accuracy."
               },
               {
-                "quote": "s1: Fetch multi-year financial statements and company profile for Apple Inc. to establish a baseline and satisfy financial analysis requirements.",
-                "note": "Baseline step is useful but not strictly required for the query; still acceptable."
+                "quote": "s1: Retrieve recent quarterly financial statements and verify earnings figures from memory records.",
+                "note": "\"memory records\" is vague; a direct data source (e.g., SEC filing) should be primary."
+              },
+              {
+                "quote": "recheck: Recheck news and web sources just before the report is finalised, so time-sensitive facts are current",
+                "note": "Rechecking after all data is gathered may be redundant; earlier verification could prevent stale data."
               }
             ],
             "dropped_items": 0,
-            "rationale": "The plan covers all requested elements\u2014baseline data, consensus vs. actual results, earnings call transcript, and a final report\u2014in a logical order. Tool choices are appropriate for each step. The only inefficiency is the duplicate recheck step, but overall the plan is workable and complete.",
+            "rationale": "The plan covers the core tasks\u2014data retrieval, consensus comparison, and call takeaways\u2014in a logical order and uses suitable tools overall. However, some tool choices are suboptimal and a few steps lack clarity, so the plan is adequate but not excellent.",
             "cached": false
           },
           {
@@ -910,24 +773,24 @@
             "value": 4.0,
             "items": [
               {
-                "quote": "s1: Fetch multi-year financial statements and company profile for Apple Inc. to establish a baseline and satisfy financial analysis requirements.",
-                "note": "The plan covers the query's main components (financials, estimates vs actuals, earnings call) in a logical order with appropriate tools."
+                "quote": "s1: Retrieve recent quarterly financial statements and verify earnings figures from memory records. | tools: financial_data_api, sec_filing_search, vector_db_search | sections: financial_analysis | depends on: none",
+                "note": "The plan covers the query's main components (financials, consensus comparison, earnings call takeaways) in a logical order with appropriate tools."
               },
               {
-                "quote": "s2: Retrieve consensus estimates and actual earnings results for Apple Inc.'s most recent quarter using web search.",
-                "note": "The plan addresses the comparison of actual results to consensus estimates."
+                "quote": "s2: Fetch consensus estimates and actual earnings results via web search. | tools: web_search, news_sentiment, vector_db_search | sections: quantitative_analysis | depends on: s1",
+                "note": "The plan includes a step to fetch consensus estimates and actual results, addressing the comparison requirement."
               },
               {
-                "quote": "s3: Retrieve the recent earnings call transcript for Apple Inc. to extract key takeaways and management commentary.",
-                "note": "The plan addresses the identification of key takeaways from the earnings call."
+                "quote": "s3: Extract key takeaways from the latest earnings call transcript. | tools: earnings_transcript, sec_filing_search, web_search | sections: key_developments | depends on: s1",
+                "note": "The plan includes a step to extract key takeaways from the earnings call, addressing the qualitative analysis requirement."
               },
               {
-                "quote": "s5: Generate the comprehensive earnings analysis report using the gathered data and required sections.",
-                "note": "The plan includes a final step to generate the report, completing the workflow."
+                "quote": "s4: Generate the final earnings analysis report incorporating all required sections. | tools: report_generator | sections: executive_summary, scope_and_assumptions, financial_analysis, key_developments, quantitative_analysis, data_limitations, sources, confidence_and_verification | depends on: s1, s2, s3, recheck",
+                "note": "The plan includes a final step to generate the report, integrating all previous steps."
               }
             ],
             "dropped_items": 0,
-            "rationale": "The initial plan is comprehensive and well-ordered, covering all aspects of the query (financial baseline, estimate comparison, earnings call analysis, and report generation) with suitable tools for each step. Since there are no revisions, the criterion regarding revisions is vacuously satisfied (no unjustified revisions exist). The plan is adequate to good, but lacks the 'excellent' quality of being explicitly economical or having justified revisions (as none are present to judge). It is a",
+            "rationale": "The plan is adequate to good. It covers all parts of the query (financials, consensus, earnings call) in a workable order with suitable tools. There are no revisions, so the criterion regarding revisions is vacuously satisfied or not applicable, but the initial plan is solid. It is not 'Excellent' because it relies on 'memory records' in s1 which might be less robust than direct API calls for verification, and the 'recheck' step is a bit generic, but overall it is a good plan.",
             "cached": false
           },
           {
@@ -936,7 +799,7 @@
             "value": 4.0,
             "items": [],
             "dropped_items": 0,
-            "rationale": "The initial plan thoroughly covers the query requirements including recent earnings, consensus estimates comparison, and earnings call takeaways in a logical, workable order with appropriate tools. There are no revisions present, so the evaluation reflects a solid, well-constructed initial plan.",
+            "rationale": "The initial plan covers the user's query well by retrieving financial statements, comparing actual results to consensus estimates, and extracting key takeaways from the earnings call in a logical order using appropriate tools. There are no revisions present in the document, so the evaluation is based on a solid initial plan.",
             "cached": false
           }
         ],
@@ -946,10 +809,10 @@
           "groq/qwen/qwen3.8-27b",
           "gemini/gemini-3.5-flash-lite"
         ],
-        "spread": 0.0,
+        "spread": 1.0,
         "injection_flags": [],
         "truncated": false,
-        "input_chars": 1672
+        "input_chars": 1289
       }
     },
     {
@@ -959,7 +822,7 @@
         "reason_if_none": null,
         "unit": "ratio",
         "method": "auto",
-        "inputs_ref": "hits=0 external_calls=12 returned=0 memory=on",
+        "inputs_ref": "hits=0 external_calls=9 returned=7 memory=on",
         "target": ">=0.3",
         "met_target": false,
         "judge_model": null,
@@ -974,11 +837,11 @@
     {
       "result": {
         "metric_id": "AB-5",
-        "value": 1353.626,
+        "value": 553.752,
         "reason_if_none": null,
         "unit": "seconds",
         "method": "auto",
-        "inputs_ref": "spans=153 mode=live",
+        "inputs_ref": "spans=118 mode=live",
         "target": "<5 minutes for a single-company analysis",
         "met_target": false,
         "judge_model": null,
@@ -995,14 +858,14 @@
     "challenge": 2,
     "title": "Earnings Analysis",
     "max_points": 70,
-    "points": 56.7053,
+    "points": 50.3335,
     "complete": false,
     "dimensions": [
       {
         "dimension": "accuracy",
         "max_points": 25,
-        "attainment": 1.0,
-        "points": 25.0,
+        "attainment": 0.916667,
+        "points": 22.9167,
         "provisional": false,
         "used": [
           "FA-1",
@@ -1017,8 +880,8 @@
       {
         "dimension": "completeness",
         "max_points": 20,
-        "attainment": 0.9375,
-        "points": 18.75,
+        "attainment": 0.854167,
+        "points": 17.0833,
         "provisional": true,
         "used": [
           "CO-1",
@@ -1033,8 +896,8 @@
       {
         "dimension": "insight",
         "max_points": 15,
-        "attainment": 0.526729,
-        "points": 7.9009,
+        "attainment": 0.25,
+        "points": 3.75,
         "provisional": false,
         "used": [
           "AD-1",
@@ -1049,8 +912,8 @@
       {
         "dimension": "architecture",
         "max_points": 10,
-        "attainment": 0.505437,
-        "points": 5.0544,
+        "attainment": 0.658352,
+        "points": 6.5835,
         "provisional": false,
         "used": [
           "AB-1",
@@ -1063,11 +926,11 @@
       }
     ],
     "panels": {
-      "accuracy_hawk": 1.0,
-      "insight_hunter": 0.691037,
-      "systems_thinker": 0.505437
+      "accuracy_hawk": 0.916667,
+      "insight_hunter": 0.491667,
+      "systems_thinker": 0.658352
     },
-    "quality": 0.768222,
+    "quality": 0.703338,
     "quality_provisional": true
   },
   "score_note": null,
@@ -1080,26 +943,26 @@
       {
         "metric": "BM-1",
         "name": "Gold fact coverage",
-        "value": 0.6,
+        "value": 0.0,
         "unit": "ratio",
         "reason_if_none": null,
-        "detail": "facts=5 covered=3 missing=operating-income-fy,eps-diluted-fy"
+        "detail": "facts=5 covered=0 missing=revenue-fy,gross-profit-fy,operating-income-fy,net-income-fy,eps-diluted-fy"
       },
       {
         "metric": "BM-2",
         "name": "Numeric agreement with gold",
-        "value": 1.0,
+        "value": null,
         "unit": "ratio",
-        "reason_if_none": null,
-        "detail": "stated=3 agree=3 differ=none tolerance=0.005"
+        "reason_if_none": "the report states none of the gold facts: nothing to compare",
+        "detail": ""
       },
       {
         "metric": "BM-3",
         "name": "Required-theme overlap",
-        "value": 0.75,
+        "value": 0.5,
         "unit": "ratio",
         "reason_if_none": null,
-        "detail": "themes=4 covered=3 missing=regulatory-antitrust"
+        "detail": "themes=4 covered=2 missing=tariffs-supply-chain,regulatory-antitrust"
       },
       {
         "metric": "BM-4",
@@ -1107,54 +970,54 @@
         "value": 0.0,
         "unit": "ratio",
         "reason_if_none": null,
-        "detail": "headings=6 covered=0 risk_statements=4 method=lexical"
+        "detail": "headings=6 covered=0 risk_statements=0 method=lexical"
       },
       {
         "metric": "BM-5",
         "name": "Pairwise preference vs gold",
-        "value": 5.0,
+        "value": 4.5,
         "unit": "rubric_1_5",
         "reason_if_none": null,
-        "detail": "samples=5,5,5,1 models=groq/openai/gpt-oss-20b+groq/qwen/qwen3.8-27b+gemini/gemini-3.5-flash-lite"
+        "detail": "samples=5,5,4,4 models=groq/qwen/qwen3.8-27b+gemini/gemini-3.5-flash-lite+groq/openai/gpt-oss-20b"
       }
     ],
     "notes": []
   },
   "attribution": {
-    "claims": 37,
-    "cited_evidence": 27,
+    "claims": 18,
+    "cited_evidence": 18,
     "tools": [
       {
         "tool": "web_search",
-        "evidence": 15,
-        "cited": 12,
-        "share_of_cited": 0.4444444444444444,
-        "claims_supported": 12,
-        "share_of_claims": 0.32432432432432434
+        "evidence": 10,
+        "cited": 10,
+        "share_of_cited": 0.5555555555555556,
+        "claims_supported": 11,
+        "share_of_claims": 0.6111111111111112
       },
       {
         "tool": "financial_data_api",
-        "evidence": 18,
-        "cited": 9,
+        "evidence": 48,
+        "cited": 6,
         "share_of_cited": 0.3333333333333333,
-        "claims_supported": 12,
-        "share_of_claims": 0.32432432432432434
-      },
-      {
-        "tool": "sec_filing_search",
-        "evidence": 5,
-        "cited": 4,
-        "share_of_cited": 0.14814814814814814,
-        "claims_supported": 10,
-        "share_of_claims": 0.2702702702702703
+        "claims_supported": 0,
+        "share_of_claims": 0.0
       },
       {
         "tool": "earnings_transcript",
-        "evidence": 3,
-        "cited": 2,
-        "share_of_cited": 0.07407407407407407,
-        "claims_supported": 2,
-        "share_of_claims": 0.05405405405405406
+        "evidence": 2,
+        "cited": 1,
+        "share_of_cited": 0.05555555555555555,
+        "claims_supported": 3,
+        "share_of_claims": 0.16666666666666666
+      },
+      {
+        "tool": "sec_filing_search",
+        "evidence": 1,
+        "cited": 1,
+        "share_of_cited": 0.05555555555555555,
+        "claims_supported": 1,
+        "share_of_claims": 0.05555555555555555
       },
       {
         "tool": "news_sentiment",
@@ -1168,19 +1031,7 @@
     "strategies": [
       {
         "strategy": "narrative_thread",
-        "produced": 6,
-        "carried": 2,
-        "evidence_cited": 8
-      },
-      {
-        "strategy": "insight:trend_inflection",
-        "produced": 1,
-        "carried": 1,
-        "evidence_cited": 3
-      },
-      {
-        "strategy": "insight:growth_vs_risk_text",
-        "produced": 1,
+        "produced": 5,
         "carried": 0,
         "evidence_cited": 0
       },

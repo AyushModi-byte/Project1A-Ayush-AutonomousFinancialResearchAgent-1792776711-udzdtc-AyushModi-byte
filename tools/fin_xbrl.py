@@ -24,9 +24,10 @@ from datetime import date
 from typing import Final
 
 from ara.clock import Clock, SystemClock
-from ara.errors import DataQualityError, SchemaValidationError
+from ara.errors import DataQualityError, EntityNotFoundError, SchemaValidationError, ToolError
 from ara.models.enums import Unit
 from tools.fin_metrics import MetricDef
+from tools.fin_normalize import derive_label
 from tools.fin_providers import (
     PROFILES,
     FetchRequest,
@@ -92,6 +93,7 @@ class XbrlAdapter:
                 f"{request.statement_type} periods; the company may not file that kind of period",
                 context={"provider": "sec_xbrl", "cik": company.cik},
             )
+        note = await self._label_quarters(periods, request, company.cik)
         chosen = sorted(periods, reverse=True)[: request.count]
         fetch = ProviderFetch(
             provider="sec_xbrl",
@@ -102,12 +104,37 @@ class XbrlAdapter:
             cik=company.cik,
             company_name=company.name,
         )
+        if note:
+            fetch.notes.append(note)
         if request.kind == "quarterly" and any(not m.instant for m in request.metrics):
             fetch.notes.append(
                 "SEC XBRL has no fiscal Q4 flow figures (a 10-K reports the full year); "
                 "income and cash-flow metrics omit Q4, balance-sheet metrics include it"
             )
         return fetch
+
+    async def _label_quarters(
+        self, periods: dict[date, RawPeriod], request: FetchRequest, cik: str
+    ) -> str | None:
+        """Label quarters from the registrant's own fiscal year end, not from the latest quarter.
+
+        The aligner infers the year-end month from the newest period end, which is right for annual
+        data and wrong for quarters: Apple's June 2026 quarter would be taken as its year end and
+        every quarter labelled one too high. SEC's submissions file states the fiscal year end
+        (``0926``), so the label is computed from that; without it the aligner's guess stands.
+        """
+        if request.kind != "quarterly":
+            return None
+        try:
+            fiscal_year_end = (await self._client.submissions(cik)).fiscal_year_end
+        except (EntityNotFoundError, ToolError):
+            fiscal_year_end = None
+        month = int(fiscal_year_end[:2]) if fiscal_year_end and fiscal_year_end[:2].isdigit() else 0
+        if not 1 <= month <= 12:
+            return "fiscal quarters were labelled from the newest period end: SEC gave no year end"
+        for end, period in periods.items():
+            period.label = derive_label(end, "quarterly", month)
+        return None
 
     # ------------------------------------------------------------------ selection
     def _candidates(

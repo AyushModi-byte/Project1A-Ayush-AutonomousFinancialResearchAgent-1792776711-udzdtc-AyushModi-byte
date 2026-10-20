@@ -59,6 +59,16 @@ class _Outlook(AraModel):
     max_scenarios: int = Field(ge=0, le=10)
 
 
+class _Earnings(AraModel):
+    consensus_window_days: int = Field(ge=1, le=365)
+    consensus_cues: tuple[str, ...] = Field(min_length=1)
+    guidance_cues: tuple[str, ...] = Field(min_length=1)
+    boilerplate: tuple[str, ...] = ()
+    commentary_cue: str = Field(min_length=3)
+    max_quotes: int = Field(ge=1, le=6)
+    quote_max_chars: int = Field(ge=80)
+
+
 class _Summary(AraModel):
     max_items: int = Field(ge=1, le=20)
     percent_places: int = Field(ge=0, le=3)
@@ -75,6 +85,7 @@ class DrafterConfig(AraModel):
     developments: _Texts
     risk: _Texts
     outlook: _Outlook
+    earnings: _Earnings
     summary: _Summary
 
     def budget(self, max_pages: int, content_sections: int) -> int:

@@ -7,6 +7,7 @@ Cells show the value; `met` / `unmet` is against the metric's target, `n/a` mean
 | Challenge | Version | FA-1 | FA-2 | FA-3 | FA-4 | FA-5 | CO-1 | CO-2 | CO-3 | CO-4 | AD-1 | AD-2 | AD-3 | AD-4 | CS-1 | CS-2 | CS-3 | CS-4 | AB-1 | AB-2 | AB-3 | AB-4 | AB-5 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | Challenge 1 | final | 1 (met) | 1 (met) | 0.889 (unmet) | 1 (met) | 0 (met) | 1 (met) | 3 (unmet) | 3 (met) | n/a (na) | 0.632 (unmet) | 0 (unmet) | 10 (met) | n/a (na) | 4 (info) | 0 (met) | 2 (info) | 1 (met) | 0.571 (unmet) | 1 (met) | 5 (info) | 0 (unmet) | 813 (unmet) |
+| Challenge 2 | final | 1 (met) | 1 (met) | 0.5 (unmet) | 1 (met) | 0 (met) | 1 (met) | 3 (unmet) | 2 (unmet) | n/a (na) | 0 (unmet) | 0 (unmet) | 12 (met) | 0 (unmet) | 3 (info) | 0 (met) | 1 (info) | 1 (met) | 0.8 (met) | 1 (met) | 4 (info) | 0 (unmet) | 554 (unmet) |
 
 ## Versions
 
@@ -16,9 +17,11 @@ Cells show the value; `met` / `unmet` is against the metric's target, `n/a` mean
 | Challenge 1 | run9 | live | 37.9671/50 | 0.796 | provisional | 20/22 |
 | Challenge 1 | run10 | live | 42.2429/50 | 0.838 | provisional | 19/22 |
 | Challenge 1 | final | live | 41.2989/50 | 0.784 | provisional | 20/22 |
+| Challenge 2 | final | live | 50.3335/70 | 0.703 | provisional | 21/22 |
 
 ## Benchmark
 
 | Challenge | Version | Gold comparison |
 |---|---|---|
-| Challenge 1 | final | not run |
+| Challenge 1 | final | AUTHORED: 5 of 5 computed |
+| Challenge 2 | final | AUTHORED: 4 of 5 computed |

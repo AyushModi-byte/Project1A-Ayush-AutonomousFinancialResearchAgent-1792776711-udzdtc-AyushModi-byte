@@ -1700,3 +1700,11 @@ Record every important decision here. Do not change an accepted decision without
 
 ## ADR template
 ADR ID · Decision · Context · Options considered · Selected option · Reason · Trade-offs · Consequences · Date · Status
+
+## ADR-130 - Challenge 2 rework: fiscal quarters from SEC's year end, planner v3, an earnings drafter
+- **Context:** Run 1 reported FY2025 annual figures; the quarter table, when first built, labelled Apple's June quarter FY2026Q4 because `derive_label` inferred the fiscal year-end month from the newest quarter's end. There was no consensus, guidance or call section, and the 8-K stand-in for the paywalled transcript was not disclosed.
+- **Options:** (a) infer the year end from the data; (b) read `fiscal_year_end` from SEC submissions; (c) parse press consensus into numbers to compute a beat or miss.
+- **Selected:** (b), planner v3 (earnings requests fetch quarterly statements), and `agent/draft_earnings.py` configured in `config/drafter.yaml`. Consensus is quoted, not parsed (c is rejected: `extract_web` reads no figure from a snippet because it gives no period, so a computed beat or miss could not be tied to the quarter).
+- **Trade-offs:** no numeric beat or miss; every gap (consensus, guidance, transcript, quarterly figures, year end) is stated as an UNCERTAINTY.
+- **Consequences:** TD-220 closed, TD-222 opened. The `earnings_transcript` unlock (`unlock_after: {challenge: 2}`) was already in the manifest for progression mode (ADR-012), so no new entry was needed.
+- **Date:** 2026-10-20 - **Status:** accepted.

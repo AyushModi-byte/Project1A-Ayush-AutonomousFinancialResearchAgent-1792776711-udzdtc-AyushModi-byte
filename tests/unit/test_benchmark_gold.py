@@ -63,15 +63,15 @@ def test_a_complete_authored_summary_is_valid() -> None:
     assert problems(authored()) == []
 
 
-def test_the_packaged_summaries_are_flagged_stubs_with_no_content() -> None:
+def test_the_packaged_summaries_are_authored_with_content() -> None:
     gold = load_gold(GOLD_DIR)
     assert set(gold.summaries) == {"MSFT", "AAPL", "TSLA"}
     for summary in gold.summaries.values():
-        assert summary.status is GoldStatus.NOT_AUTHORED
-        assert not summary.key_facts
-        assert not summary.required_themes
-        assert not summary.risk_factors.items
-    assert gold.authored() == ()
+        assert summary.status is GoldStatus.AUTHORED
+        assert summary.key_facts
+        assert summary.required_themes
+        assert summary.risk_factors.items
+    assert len(gold.authored()) == 3
 
 
 def test_a_stub_with_content_is_refused() -> None:

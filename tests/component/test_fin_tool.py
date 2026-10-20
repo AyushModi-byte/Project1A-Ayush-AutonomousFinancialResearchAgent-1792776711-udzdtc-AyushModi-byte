@@ -432,7 +432,12 @@ async def test_quarterly_data_is_aligned_and_the_missing_sec_q4_flow_is_disclose
     fake_clock: FakeClock, fake_sleeper: FakeSleeper
 ) -> None:
     data, result = await fetch(
-        ["fmp__MSFT__income__Q", "yahoo__MSFT__income__Q", "sec_xbrl__MSFT"],
+        [
+            "fmp__MSFT__income__Q",
+            "yahoo__MSFT__income__Q",
+            "sec_xbrl__MSFT",
+            "sec_filing_search/MSFT",
+        ],
         fake_clock,
         fake_sleeper,
         ticker="MSFT",

@@ -10,6 +10,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from datetime import date
 from decimal import Decimal
+from types import SimpleNamespace
 from typing import Any
 
 import httpx
@@ -43,9 +44,19 @@ def req(
 class StubEdgar:
     """Stands in for :class:`EdgarClient`: serves one ``companyfacts`` payload."""
 
-    def __init__(self, payload: Mapping[str, Any], *, fail: Exception | None = None) -> None:
+    def __init__(
+        self,
+        payload: Mapping[str, Any],
+        *,
+        fail: Exception | None = None,
+        fiscal_year_end: str | None = "1231",
+    ) -> None:
         self.payload = payload
         self.fail = fail
+        self.fiscal_year_end = fiscal_year_end
+
+    async def submissions(self, cik: str) -> Any:
+        return SimpleNamespace(fiscal_year_end=self.fiscal_year_end)
 
     async def resolve_ticker(self, ticker: str) -> CompanyRef:
         if self.fail is not None:
@@ -352,3 +363,33 @@ async def test_a_company_that_files_no_quarterly_periods_is_a_data_quality_error
     with pytest.raises(DataQualityError) as caught:
         await fetch_from(payload, req(kind="quarterly"))
     assert caught.value.error_class.value == "quality"
+
+
+async def test_quarters_are_labelled_from_the_fiscal_year_end_not_the_newest_quarter() -> None:
+    """Apple's year ends in September: the June quarter is Q3, not Q4 (the newest-end guess)."""
+    payload = facts(
+        {
+            "Revenues": {
+                "USD": [
+                    row(3, "2026-06-27", start="2026-03-29", form="10-Q"),
+                    row(2, "2026-03-28", start="2025-12-28", form="10-Q"),
+                    row(1, "2025-12-27", start="2025-09-28", form="10-Q"),
+                ]
+            }
+        }
+    )
+    edgar = StubEdgar(payload, fiscal_year_end="0926")
+    fetch = await XbrlAdapter(edgar).fetch(req(kind="quarterly"))  # type: ignore[arg-type]
+    assert {p.end: p.label for p in fetch.periods} == {
+        date(2026, 6, 27): "FY2026Q3",
+        date(2026, 3, 28): "FY2026Q2",
+        date(2025, 12, 27): "FY2026Q1",
+    }
+
+
+async def test_without_a_stated_year_end_the_aligner_guess_stands_and_is_disclosed() -> None:
+    payload = facts({"Revenues": {"USD": [row(3, "2026-06-27", start="2026-03-29", form="10-Q")]}})
+    edgar = StubEdgar(payload, fiscal_year_end=None)
+    fetch = await XbrlAdapter(edgar).fetch(req(kind="quarterly"))  # type: ignore[arg-type]
+    assert fetch.periods[0].label is None
+    assert any("SEC gave no year end" in n for n in fetch.notes)

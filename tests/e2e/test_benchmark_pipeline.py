@@ -39,14 +39,12 @@ def c1(tmp_path_factory: pytest.TempPathFactory) -> RunResult:
     )
 
 
-def test_gold_metrics_are_not_available_while_the_stubs_are_not_authored(c1: RunResult) -> None:
+def test_gold_metrics_are_computed_from_the_authored_summary(c1: RunResult) -> None:
     report = compare_run(load_run(c1.output_dir), load_gold())
     assert report.ticker == "MSFT"
-    assert report.gold_status == "NOT_AUTHORED"
+    assert report.gold_status == "AUTHORED"
     assert [r.metric for r in report.results] == ["BM-1", "BM-2", "BM-3", "BM-4", "BM-5"]
-    for item in report.results:
-        assert item.value is None
-        assert "NOT AUTHORED" in (item.reason_if_none or "")
+    assert any(item.value is not None for item in report.results)
 
 
 def test_attribution_of_the_real_run_adds_up(c1: RunResult) -> None:
@@ -69,12 +67,12 @@ def test_dashboard_and_report_render_from_the_real_run(c1: RunResult, tmp_path: 
     entries = [DashboardEntry("replay", report, "metrics.json")]
     md = render_markdown(entries)
     assert "| Challenge 1 | replay |" in md
-    assert "NOT_AUTHORED: 0 of 5 computed" in md
+    assert "AUTHORED: 4 of 5 computed" in md
     assert "offline_replay" in md
     assert render_html(entries).startswith("<!doctype html>")
     written = write_dashboard(entries, tmp_path)
     assert all(p.is_file() for p in written)
     text = render_evaluation_report(entries)
     assert "offline replays of recorded data" in text
-    assert "NOT_AUTHORED" in text
+    assert "AUTHORED" in text
     assert "### Attribution" in text

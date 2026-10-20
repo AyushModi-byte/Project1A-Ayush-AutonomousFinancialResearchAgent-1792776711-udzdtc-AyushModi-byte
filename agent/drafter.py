@@ -26,6 +26,7 @@ from agent.degradation import DegradationReport
 from agent.draft_book import ClaimBook
 from agent.draft_config import DrafterConfig, load_drafter_config
 from agent.draft_context import DraftContext
+from agent.draft_earnings import call_and_guidance, quarter_blocks
 from agent.draft_facts import (
     company_overview,
     competitive_position,
@@ -150,12 +151,18 @@ class Drafter:
     def _builders(template: ReportTemplate) -> dict[ReportSection, Builder]:
         names = set(template.section_names)
 
+        earnings = template.id == "earnings_analysis"
+
         def financial(ctx: DraftContext) -> list[Block]:
             return [
+                *(quarter_blocks(ctx) if earnings else []),
                 *financial_table(ctx),
                 *thread_blocks(ctx, single_source=True),
                 *insight_blocks(ctx, ReportSection.FINANCIAL_ANALYSIS),
             ]
+
+        def developments(ctx: DraftContext) -> list[Block]:
+            return [*(call_and_guidance(ctx) if earnings else []), *key_developments(ctx)]
 
         def risk(ctx: DraftContext) -> list[Block]:
             return [*risk_assessment(ctx), *insight_blocks(ctx, ReportSection.RISK_ASSESSMENT)]
@@ -173,7 +180,7 @@ class Drafter:
         return {
             ReportSection.COMPANY_OVERVIEW: company_overview,
             ReportSection.FINANCIAL_ANALYSIS: financial,
-            ReportSection.KEY_DEVELOPMENTS: key_developments,
+            ReportSection.KEY_DEVELOPMENTS: developments,
             ReportSection.RISK_ASSESSMENT: risk,
             ReportSection.COMPETITIVE_POSITION: competitive,
             ReportSection.CROSS_SOURCE_FINDINGS: cross_source_findings,

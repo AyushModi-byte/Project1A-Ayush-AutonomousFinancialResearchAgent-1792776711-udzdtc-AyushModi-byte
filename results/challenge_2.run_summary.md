@@ -6,7 +6,7 @@
 ## Request
 
 - Query: Analyze Apple Inc.'s most recent quarterly earnings. Compare actual results to consensus estimates and identify key takeaways from the earnings call.
-- Session: `ses_b499bc50a680`; trace: `tr_869bcad9405b`
+- Session: `ses_594667700121`; trace: `tr_29befbd9d277`
 - Urgency: standard; format: full_report; interactive: False
 - Classified as **earnings** (llm); entities: Apple Inc.
 
@@ -21,28 +21,24 @@ Method: llm; version 1; replans: 0.
 
 | step | tools | status | calls | summary (unverified) |
 |---|---|---|---|---|
-| s1 | financial_data_api, sec_filing_search, vector_db_search | done | 2 | Retrieved comprehensive multi-year financial data and statements for Apple Inc.… |
-| s2 | web_search, news_sentiment, vector_db_search | done | 1 | Retrieved actual earnings results and consensus estimates for Apple Inc.'s rece… |
+| s1 | financial_data_api, sec_filing_search, vector_db_search | done | 2 | Retrieved quarterly financial statements for Apple Inc. (AAPL) covering recent … |
+| s2 | web_search, news_sentiment, vector_db_search | done | 1 | Successfully acquired consensus analyst estimates and actual reported numbers f… |
 | s3 | earnings_transcript, sec_filing_search, web_search | done | 3 | iteration cap reached after 3 iterations; 3 observation(s) |
-| s4 | web_search, news_sentiment, vector_db_search | done | 2 | Recent news search for Apple (AAPL) confirms no new breaking negative developme… |
-| recheck | web_search, news_sentiment | done | 2 | Rechecked news and web sources for AAPL as of October 2026. Web search [E85..E8… |
-| s5 | report_generator | pending | 0 |  |
+| recheck | web_search, news_sentiment | done | 2 | Recent web search and news sentiment analysis for AAPL (evidenced by E88 throug… |
+| s4 | report_generator | pending | 0 |  |
 
 ## Tool calls
 
 | tool | step | status | cached | served by |
 |---|---|---|---|---|
-| financial_data_api | s1 | ok | False | None |
-| vector_db_search | s1 | partial | False | None |
+| financial_data_api | s1 | error | False | None |
+| financial_data_api | s1 | partial | False | None |
 | web_search | s2 | ok | False | None |
 | earnings_transcript | s3 | fallback | False | sec_filings |
+| sec_filing_search | s3 | ok | True | None |
 | sec_filing_search | s3 | ok | False | None |
-| sec_filing_search | s3 | ok | False | None |
-| web_search | s4 | ok | False | None |
-| news_sentiment | s4 | error | False | None |
 | web_search | recheck | ok | False | None |
 | news_sentiment | recheck | ok | False | None |
-| web_search | temporal_recheck | ok | False | None |
 | web_search | temporal_recheck | ok | False | None |
 | web_search | temporal_recheck | ok | False | None |
 
@@ -56,7 +52,7 @@ Method: llm; version 1; replans: 0.
 
 ## Degradations and gaps
 
-- **cross_source_findings** - synthesis was incomplete. some disagreements, trends or cross-source observations may be missing
+- **executive_summary** - the run holds no recorded evidence, calculation or synthesis record this section could cite. the section has no content; nothing was written for it
 - **data_limitations** - not_yet_implemented: the evaluator stage is not built yet (P38-P41). no metric was computed or estimated. It will compute the evaluation metrics for the run.
 
 The run was not cut short.
@@ -65,8 +61,8 @@ Tools declared but not available in this run: fact_checker.
 
 ## Budget
 
-- Logical calls: 13 of 20; attempts: 20 of 40; tokens: 64257 of 120000; degraded: False.
-- Errors: 2 recorded, 1 recovered (by retry, an alternative source or memory); the rest are disclosed.
+- Logical calls: 12 of 20; attempts: 15 of 40; tokens: 50584 of 120000; degraded: False.
+- Errors: 2 recorded, 2 recovered (by retry, an alternative source or memory); the rest are disclosed.
 - Verification status: passed
-- Claims: 30 verified, 0 corrected, 7 downgraded, 0 unverifiable, 0 removed (of 37).
-- Trace: results\_c2run1\traces\tr_869bcad9405b.jsonl
+- Claims: 14 verified, 0 corrected, 4 downgraded, 0 unverifiable, 0 removed (of 18).
+- Trace: results\_c2run3\traces\tr_29befbd9d277.jsonl
