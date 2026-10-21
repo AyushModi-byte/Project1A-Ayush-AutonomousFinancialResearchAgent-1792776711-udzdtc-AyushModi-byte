@@ -110,3 +110,34 @@ risk_register:
     "FreeCashFlow/Revenue": [Free cash flow margin, financial]
     "CapitalExpenditure/Revenue": [Capital expenditure to revenue, operational]
   margin_category: financial
+
+investigation:
+  # Premise tests for a contradiction investigation (P46). A claim is a news sentence containing a cue
+  # (lower case). `operating` claims are tested against the growth records; `market` claims are not
+  # testable from filings and are logged with their cause class.
+  growth_metrics: [Revenue, NetIncome, OperatingIncome, OperatingCashFlow, FreeCashFlow]
+  max_claims: 8
+  quote_max_chars: 240
+  # Premise 2 counts as supported by coverage tone when at least this share of scored articles is negative.
+  negative_share_supported: 0.5
+  dimensions:
+    stock_price:
+      test: market
+      cause: valuation_vs_operations
+      cues: [shares fell, stock fell, shares dropped, stock dropped, shares slid, stock slid, sell-off, selloff, slumped, plunged, tumbled, stock is down, shares are down, down from its, below its high]
+    valuation:
+      test: market
+      cause: valuation_vs_operations
+      cues: [overvalued, valuation, price-to-sales, price-to-earnings, p/e, expensive, bubble, difficult buy]
+    sentiment:
+      test: market
+      cause: sentiment_vs_fundamentals
+      cues: [bearish, skeptic, short seller, short interest, downgrade, cut its rating, investors worry, investors are worried, struggled]
+    customers_and_growth:
+      test: operating
+      cause: scope_or_definition
+      cues: [lost a customer, customer churn, contract cancel, cancelled contract, slowing growth, slower growth, growth is slowing, deceleration, revenue declined, revenue fell, missed estimates]
+    legal_and_competition:
+      test: market
+      cause: temporal
+      cues: [lawsuit, sued, investigation into, antitrust, competition from, competitors, disrupt]

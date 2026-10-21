@@ -16,6 +16,7 @@ from ara.models.enums import ClaimKind, InsightKind, ReportSection, Triangulatio
 from ara.models.report_blocks import Block, ParagraphBlock, Statement, TableBlock
 from ara.models.synthesis import Insight, Thread
 from synthesis.insight_support import cited_ids, units
+from synthesis.sentiment_fact import Alignment
 
 __all__ = [
     "cross_source_findings",
@@ -213,6 +214,28 @@ def _triangulation_table(ctx: DraftContext) -> TableBlock | None:
     )
 
 
+def _alignment_text(ctx: DraftContext, alignment: Alignment) -> str:
+    """Say what an alignment compared and what it found, not only which periods it covered."""
+    if alignment.growth is None:
+        return strip_markers(alignment.note)
+    source = "news sentiment" if alignment.group == "news_sentiment" else "management tone"
+    items = f" (over {alignment.n_items} items)" if alignment.n_items else ""
+    verb = "rose" if alignment.growth > 0 else "fell"
+    pct = abs(float(alignment.growth)) * 100
+    outcome = {
+        "aligned": "the two point the same way; an interpretation of two signals, not a forecast",
+        "divergent": "the two point in opposite directions; neither is shown to be right",
+    }.get(
+        alignment.verdict,
+        "one side is neutral or has too few items, so the two cannot be compared in direction",
+    )
+    return (
+        f"{ctx.name_of(alignment.entity_id)}: {source} is {alignment.sentiment_direction}{items}, "
+        f"while {humanize(alignment.fact_metric or 'the trend metric', ctx.labels)} {verb} "
+        f"{pct:.1f}% ({alignment.note}): {outcome}."
+    )
+
+
 def cross_source_findings(ctx: DraftContext) -> list[Block]:
     """Disclose conflicts and how they were settled, comparability limits and corroboration."""
     section = ReportSection.CROSS_SOURCE_FINDINGS
@@ -273,7 +296,7 @@ def cross_source_findings(ctx: DraftContext) -> list[Block]:
                             ctx.book.state(
                                 section,
                                 kind,
-                                strip_markers(alignment.note),
+                                _alignment_text(ctx, alignment),
                                 evidence_ids=evidence,
                                 calc_ids=calcs,
                                 entity_id=alignment.entity_id,

@@ -35,6 +35,12 @@ from agent.draft_facts import (
     risk_assessment,
 )
 from agent.draft_format import citation_for, display_name
+from agent.draft_investigation import (
+    investigation_conflicts,
+    investigation_growth,
+    investigation_ledger,
+    investigation_summary,
+)
 from agent.draft_risk import risk_blocks
 from agent.draft_segments import (
     segment_financials,
@@ -160,18 +166,24 @@ class Drafter:
         earnings = template.id == "earnings_analysis"
         assessment = template.id == "risk_assessment"
         comparing = template.id == "comparison"
+        investigating = template.id == "investigation"
 
         def financial(ctx: DraftContext) -> list[Block]:
             return [
                 *(quarter_blocks(ctx) if earnings else []),
                 *(segment_financials(ctx) if comparing else []),
+                *(investigation_growth(ctx) if investigating else []),
                 *financial_table(ctx),
                 *thread_blocks(ctx, single_source=True),
                 *insight_blocks(ctx, ReportSection.FINANCIAL_ANALYSIS),
             ]
 
         def developments(ctx: DraftContext) -> list[Block]:
-            return [*(call_and_guidance(ctx) if earnings else []), *key_developments(ctx)]
+            return [
+                *(call_and_guidance(ctx) if earnings else []),
+                *(investigation_ledger(ctx) if investigating else []),
+                *key_developments(ctx),
+            ]
 
         def risk(ctx: DraftContext) -> list[Block]:
             body = risk_blocks(ctx) if assessment else risk_assessment(ctx)
@@ -192,13 +204,19 @@ class Drafter:
                 *quantitative_analysis(ctx),
             ]
 
+        def cross_source(ctx: DraftContext) -> list[Block]:
+            return [
+                *(investigation_conflicts(ctx) if investigating else []),
+                *cross_source_findings(ctx),
+            ]
+
         return {
             ReportSection.COMPANY_OVERVIEW: company_overview,
             ReportSection.FINANCIAL_ANALYSIS: financial,
             ReportSection.KEY_DEVELOPMENTS: developments,
             ReportSection.RISK_ASSESSMENT: risk,
             ReportSection.COMPETITIVE_POSITION: competitive,
-            ReportSection.CROSS_SOURCE_FINDINGS: cross_source_findings,
+            ReportSection.CROSS_SOURCE_FINDINGS: cross_source,
             ReportSection.QUANTITATIVE_ANALYSIS: quantitative,
             ReportSection.OUTLOOK_SCENARIOS: outlook_scenarios,
         }
@@ -240,7 +258,10 @@ class Drafter:
             ReportSection.EXECUTIVE_SUMMARY in content
             and ReportSection.EXECUTIVE_SUMMARY.value not in gaps
         ):
-            summary = executive_summary(ctx)
+            summary = [
+                *(investigation_summary(ctx) if inputs.template.id == "investigation" else []),
+                *executive_summary(ctx),
+            ]
             if summary:
                 built[ReportSection.EXECUTIVE_SUMMARY] = summary
             else:

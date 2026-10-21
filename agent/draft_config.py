@@ -75,6 +75,20 @@ class _Segments(AraModel):
     quote_max_chars: int = Field(ge=80)
 
 
+class _Dimension(AraModel):
+    cues: tuple[str, ...] = Field(min_length=1)
+    test: str = Field(pattern="^(market|operating)$")
+    cause: str = Field(min_length=3)
+
+
+class _Investigation(AraModel):
+    growth_metrics: tuple[str, ...] = Field(min_length=1)
+    max_claims: int = Field(ge=1, le=20)
+    quote_max_chars: int = Field(ge=80)
+    negative_share_supported: float = Field(gt=0, le=1)
+    dimensions: dict[str, _Dimension] = Field(min_length=1)
+
+
 class _RiskRegister(AraModel):
     taxonomy: dict[str, tuple[str, ...]] = Field(min_length=1)
     heading_cues: tuple[str, ...] = Field(min_length=1)
@@ -107,6 +121,7 @@ class DrafterConfig(AraModel):
     earnings: _Earnings
     risk_register: _RiskRegister
     segments: _Segments
+    investigation: _Investigation
     summary: _Summary
 
     def budget(self, max_pages: int, content_sections: int) -> int:

@@ -1724,3 +1724,11 @@ ADR ID · Decision · Context · Options considered · Selected option · Reason
 - **Trade-offs:** Microsoft's comparable is Intelligent Cloud, which is wider than Azure, and its year ends six months later; both are stated in the report. Market-share sources disagree and are shown together, tier 5.
 - **Consequences:** TD-224 opened; planner prompt fingerprint re-pinned.
 - **Date:** 2026-10-21 - **Status:** accepted.
+
+## ADR-133 - Challenge 5: test both halves of a premise; claim ledger and conflict log from records
+- **Context:** Challenge 5 run 1 had no sentiment evidence (the sentiment model was reloaded on every retry), no revenue or net income (so an empty executive summary), no test of the "struggling" claim, and cross-source text that paired growth with unrelated quotes. Later runs showed the alignment of tone and figures printed as a bare period label, and the verifier removing sentences that stated a derived mean score.
+- **Options:** (a) let the model write the investigation; (b) a deterministic drafter that tests premise 1 against engine growth records and premise 2 against dated news claims and the tone of scored coverage; (c) lower the alignment rule's neutral band so the engine reports a divergence.
+- **Selected:** (b). Claims are news sentences containing configured cues; operating claims are tested, market claims are logged as not testable from filings with a cause class and rule; coverage tone is counted, with the mean in a table only. (c) is rejected: a threshold chosen to produce a finding would be an invented result.
+- **Trade-offs:** cue matching is crude (a bullish "price prediction" headline can be classed as a valuation claim); cause classes are assigned per dimension, not discovered; aggregate statements cite many records, which FA-2 scores harshly.
+- **Consequences:** TD-225 opened; planner prompt v10; the template plan's `calc` step lists `financial_data_api` first; `FinBertScorer` loads once across retries.
+- **Date:** 2026-10-21 - **Status:** accepted.

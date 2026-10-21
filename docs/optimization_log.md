@@ -27,3 +27,18 @@ Defects fixed (ADR-128): memory-substituted evidence never reached the state; AB
 Run 4 ran on planner v9 before three wording-only edits (the label "Cost-aware order" restored, two phrases shortened to stay under the 2,500-character limit); the rules are unchanged.
 
 Defects fixed (ADR-132): the engine plan step, segment treated as the company, single-year segments, title named a division.
+
+## Challenge 5 (P46), live, 2026-10-21
+
+| run | dir | what changed before it | outcome |
+|---|---|---|---|
+| 1 | `results/_c5run1` | baseline (no investigation drafter) | executive summary empty; no revenue or net income; `news_sentiment` timed out three times; junk cross-source pairings; 0 conflicts |
+| 2 | `results/_c5run2` | FinBERT load shared across retries, planner v10, investigation drafter | premise tables and summary present; a step failed on a repeated call (TD-221), the run stopped early |
+| 3 | `results/_c5run3` | none (an executor change was tried and reverted: P24 tests define the replan behaviour) | template plan (TD-218); quantitative section a gap |
+| 4 | `results/_c5run4` | coverage-tone test of premise 2 | complete, 6 claims, judge scores obtained; alignment sentences removed by the verifier (stated a derived mean) |
+| 5 | `results/_c5run5` | alignment written as a sentence | template plan, stopped early (calc step) |
+| 6 | `results/_c5run6` | neutral alignments described | template plan, stopped early (calc step) |
+| 7 | `results/_c5run7` | calc step lists `financial_data_api` first | every step ran; stopped at the token allowance; alignment sentences removed again (mean) |
+| 8 | `results/_c5run8` | no mean in sentences | complete, not degraded, sentiment-fact sentence kept; official |
+
+Defects fixed (ADR-133): sentiment model reloaded on each retry; no premise test; no ledger or conflict log; empty executive summary; bare alignment label; derived mean in sentences; template-plan calc step never called.

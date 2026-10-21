@@ -182,6 +182,7 @@ class FinBertScorer:
         self._model_id = model_id
         self._factory = factory or _default_pipeline
         self._pipeline: Pipeline | None = None
+        self._loading: asyncio.Future[Pipeline] | None = None
         self._lock = asyncio.Lock()
 
     @property
@@ -205,13 +206,23 @@ class FinBertScorer:
         return [_from_probabilities(row) for row in rows]
 
     async def _ensure_loaded(self) -> Pipeline:
+        # The load runs in a thread that a timeout cannot stop. It is kept as a task (shielded from
+        # the caller's cancellation) so a retry waits for the same load instead of starting another.
         async with self._lock:
-            if self._pipeline is None:
-                try:
-                    self._pipeline = await asyncio.to_thread(self._factory, self._model_id)
-                except _MODEL_FAILURES as exc:
-                    raise _unavailable(self._model_id, "load", exc) from exc
-            return self._pipeline
+            if self._pipeline is not None:
+                return self._pipeline
+            if self._loading is None:
+                self._loading = asyncio.ensure_future(
+                    asyncio.to_thread(self._factory, self._model_id)
+                )
+            loading = self._loading
+        try:
+            pipeline = await asyncio.shield(loading)
+        except _MODEL_FAILURES as exc:
+            self._loading = None
+            raise _unavailable(self._model_id, "load", exc) from exc
+        self._pipeline = pipeline
+        return pipeline
 
     @staticmethod
     def _run(classify: Pipeline, texts: list[str]) -> list[list[dict[str, Any]]]:

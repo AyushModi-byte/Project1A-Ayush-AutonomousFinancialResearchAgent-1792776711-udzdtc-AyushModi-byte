@@ -1,6 +1,6 @@
 # Evaluation report
 
-4 challenge evaluation(s), generated from their `metrics.json` files; every finding below is read from that data.
+5 challenge evaluation(s), generated from their `metrics.json` files; every finding below is read from that data.
 
 ## Challenge 1 (version final)
 
@@ -226,17 +226,74 @@ Gold summary for MSFT: **AUTHORED**.
 
 Most cited evidence comes from `company_profile` (33 of 54 cited records); 55 verified claims in all.
 
+## Challenge 5 (version final)
+
+Mode: **live**; session `ses_2fecb7bb9e96`; 52 claims, 85 evidence records, 18 tool calls.
+Matrix points 82.4588 of 100; research quality 0.855; **provisional** (a metric is missing).
+
+### Strengths - 13 targets met
+
+- **FA-1** Numerical Accuracy Rate: 1 ratio (target >98%)
+- **FA-3** Temporal Accuracy: 1 ratio (target 100%)
+- **FA-4** Entity Accuracy: 1 ratio (target 100%)
+- **FA-5** Hallucination Rate: 0 count (target 0)
+- **CO-1** Section Coverage: 1 ratio (target 100%)
+- **CO-2** Data Source Diversity: 4 count (target >=4 source types)
+- **CO-3** Temporal Coverage: 3 years (target >=3 years)
+- **AD-3** Quantitative Reasoning: 21 count (target >=10 original calculations)
+- **AD-4** Forward-Looking Analysis: 2 count (target >=2 forward-looking sections)
+- **CS-2** Internal Consistency: 0 count (target 0 contradictions)
+- **CS-4** Professional Formatting: 1 ratio (target template + length (source gives no numeric threshold))
+- **AB-1** Tool Efficiency: 0.8889 ratio (target >=70%)
+- **AB-4** Memory Utilization: 0.7 ratio (target >=0.3)
+
+### Weaknesses - 4 targets not met
+
+- **FA-2** Citation Accuracy: 0.8442 ratio (target 100%)
+- **AD-2** Cross-Source Synthesis: 0 count (target >=5 per report)
+- **AB-2** Error Recovery Rate: 0 ratio (target >=90%)
+- **AB-5** Latency: 969.3 seconds (target <5 minutes for a single-company analysis)
+
+### Measured without a threshold
+
+- **AB-3** Planning Quality: 5 rubric_1_5 (target qualitative (source gives no threshold))
+
+### Not computed - 4
+
+- **CO-4** Risk Factor Coverage vs 10-K: no 10-K risk-factor text was retrieved, so there is nothing to compare with
+- **AD-1** Insight Density: 0 of 3 judge samples were valid (at least 2 are needed): sample 0: every judge model failed: openai/gpt-oss-20b: groq rate limit or quota exceeded: Rate limit reached for model `openai/gpt-oss-20b` in organization `org_…
+- **CS-1** Logical Flow: 0 of 3 judge samples were valid (at least 2 are needed): sample 0: every judge model failed: openai/gpt-oss-20b: groq rate limit or quota exceeded: Rate limit reached for model `openai/gpt-oss-20b` in organization `org_…
+- **CS-3** Executive Summary Quality: 0 of 3 judge samples were valid (at least 2 are needed): sample 0: every judge model failed: openai/gpt-oss-20b: groq rate limit or quota exceeded: Rate limit reached for model `openai/gpt-oss-20b` in organization `org_…
+
+### Judge
+
+9 judged results from groq/qwen/qwen3.8-27b.
+
+### Benchmark
+
+Gold summary for the company: **NO_GOLD**.
+- **BM-1** Gold fact coverage: no gold summary exists for the run's companies (PLTR); summaries exist for AAPL, MSFT, TSLA
+- **BM-2** Numeric agreement with gold: no gold summary exists for the run's companies (PLTR); summaries exist for AAPL, MSFT, TSLA
+- **BM-3** Required-theme overlap: no gold summary exists for the run's companies (PLTR); summaries exist for AAPL, MSFT, TSLA
+- **BM-4** Gold risk-factor coverage: no gold summary exists for the run's companies (PLTR); summaries exist for AAPL, MSFT, TSLA
+- **BM-5** Pairwise preference vs gold: no gold summary exists for the run's companies (PLTR); summaries exist for AAPL, MSFT, TSLA
+
+### Attribution
+
+Most cited evidence comes from `peer_comparison` (32 of 77 cited records); 52 verified claims in all.
+
 ## Across challenges
 
-- AB-5: target not met in 4 of 4 challenges
-- AD-2: target not met in 4 of 4 challenges
-- AB-4: target not met in 3 of 4 challenges
-- AD-1: target not met in 3 of 4 challenges
-- CO-2: target not met in 3 of 4 challenges
-- FA-3: target not met in 3 of 4 challenges
-- AB-1: target not met in 2 of 4 challenges
-- AD-4: target not met in 2 of 4 challenges
-- CS-4: target not met in 2 of 4 challenges
-- CO-3: target not met in 1 of 4 challenges
-- FA-2: target not met in 1 of 4 challenges
-- FA-4: target not met in 1 of 4 challenges
+- AB-5: target not met in 5 of 5 challenges
+- AD-2: target not met in 5 of 5 challenges
+- AB-4: target not met in 3 of 5 challenges
+- AD-1: target not met in 3 of 5 challenges
+- CO-2: target not met in 3 of 5 challenges
+- FA-3: target not met in 3 of 5 challenges
+- AB-1: target not met in 2 of 5 challenges
+- AD-4: target not met in 2 of 5 challenges
+- CS-4: target not met in 2 of 5 challenges
+- FA-2: target not met in 2 of 5 challenges
+- AB-2: target not met in 1 of 5 challenges
+- CO-3: target not met in 1 of 5 challenges
+- FA-4: target not met in 1 of 5 challenges

@@ -106,7 +106,7 @@ def fingerprint(*parts: str) -> str:
 
 
 # --------------------------------------------------------------------------- planner (P23)
-PLANNER_VERSION = "planner/v9"
+PLANNER_VERSION = "planner/v10"
 
 PLANNER_SYSTEM = """\
 You plan financial research. You do not research or answer. Reply with one JSON object matching the
@@ -127,19 +127,19 @@ Plan rules:
 - Cover every required report section: a step lists it in target_sections with a tool that can
   produce it, or you declare it in gaps with a reason. The last step uses report_generator.
 - Cover every item the request names (executives, developments, risks), each
-  with a step whose tool can supply it; a filing step (sec_filing_search) is the source for
+  with a step whose tool supplies it; a filing step (sec_filing_search) is the source for
   executives and the business description before web_search.
 - A financial summary needs three fiscal years of statements. An
   earnings request is about the latest reported QUARTER: fetch quarterly statements, compare it
   with the same quarter a year earlier, named by the company's own fiscal calendar.
-- A risk assessment gets a step each for the 10-K risk factors (sec_filing_search, section
-  risk_factors, max_chars 60000), annual income, balance and cashflow statements (a
-  financial_data_api call each), current news, and the latest earnings call.
+- A risk assessment or a contradiction investigation gets a step each for the 10-K (risk_factors,
+  max_chars 60000), annual income, balance and cashflow statements (a financial_data_api call
+  each), news and sentiment on the claim, and the latest earnings call.
 - Comparing business segments (cloud divisions): a peer_comparison step with mode segment and a
   segment_group from the context, and web_search for market share. Growth and margins are computed
   automatically from retrieved figures: plan no calculation_engine step.
 - est_calls is the logical tool calls; the total must fit the remaining call budget.
-- priority 1 is most important, 5 least. Never plan an investment recommendation or a prediction.
+- priority 1 is highest, 5 lowest. Never plan an investment recommendation or a prediction.
 """
 
 PLANNER_USER = """\

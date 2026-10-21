@@ -1,0 +1,214 @@
+{
+  "run": "results\\_c5run8",
+  "query": "Research Palantir Technologies. Note: Recent news reports suggest the company is struggling, but their financial statements show strong growth. Investigate and explain the apparent contradiction.",
+  "method": "Each entry is a news sentence matching a configured cue (config/drafter.yaml, investigation). 'operating' claims are tested against the engine's growth records; 'market' claims (price, valuation, sentiment) are not testable from filings.",
+  "claims": [
+    {
+      "entry_id": "CL-1",
+      "dimension": "valuation",
+      "claim": "If PLTR is up substantially over the past year, are there valuation-related red flags with Palantir?",
+      "evidence_id": "E112",
+      "source": "finance.yahoo.com",
+      "date": "2026-02-04",
+      "tier": 4,
+      "test": "market",
+      "cause": "valuation_vs_operations",
+      "rule": "different objects (market view vs reported results): both stand, neither overrides",
+      "verdict": "a market view: the filings neither support nor refute it; the claim is unverified press",
+      "opposing_calcs": [],
+      "opposing_evidence": []
+    }
+  ],
+  "detector": {
+    "conflicts": [
+      {
+        "cause_candidates": [
+          "temporal",
+          "true_disagreement"
+        ],
+        "conflict_id": "cf_f5d420d4b7",
+        "detected_by": "stance_mixed",
+        "entity_id": "PLTR",
+        "flagged": false,
+        "kind": "stance",
+        "max_relative_difference": null,
+        "members": [
+          "E101",
+          "E113",
+          "E114",
+          "E115",
+          "E116",
+          "E93",
+          "E94",
+          "E95",
+          "E97",
+          "E98"
+        ],
+        "metric": "overall",
+        "notes": [
+          "7 positive and 3 negative within 14 days (spread 117 days)"
+        ],
+        "period": null,
+        "tolerance_applied": null,
+        "topic": "overall"
+      }
+    ],
+    "resolutions": [
+      {
+        "cause": "true_disagreement",
+        "chosen_evidence": [],
+        "confidence": 0.3,
+        "conflict_id": "cf_f5d420d4b7",
+        "disclosure_text": "PLTR overall (stance): sources take opposing positions (barrons.com, tier 4, 2026-06-29; barrons.com, tier 4, 2026-06-25; Financial Times, tier 4, 2026-07-08; Yahoo Finance (including the yfinance client), tier 4, 2026-10-21; stockstory.org, tier 5, 2026-10-08; and 5 more). Both are presented and neither is preferred.",
+        "method": "unresolved",
+        "rationale": "Conflict cf_f5d420d4b7: a qualitative conflict has no value to choose, so the tier rule does not apply and the positions are presented side by side. Records: E101, E113, E114, E115, E116, E93, E94, E95, E97, E98.",
+        "rejected_evidence": [],
+        "residual_uncertainty": "The sources take opposite positions on overall; the evidence does not show which is right.",
+        "superseded_evidence": []
+      }
+    ]
+  },
+  "detector_note": "The conflict detector compares records of the same metric and period; it recorded 1 conflict(s) and 1 resolution(s) in this run.",
+  "triangulations": [
+    {
+      "entity_id": "NOW",
+      "metric": "NetIncome",
+      "independent_origins": 1,
+      "agreed": false,
+      "note": "only one independent origin (SEC EDGAR filings and XBRL) holds this figure; confidence is capped at 0.75"
+    },
+    {
+      "entity_id": "PLTR",
+      "metric": "OperatingIncome",
+      "independent_origins": 2,
+      "agreed": true,
+      "note": "2 independent origins agree (SEC EDGAR filings and XBRL, Financial Modeling Prep). 2 of the 3 independent origins sought were found."
+    },
+    {
+      "entity_id": "TEAM",
+      "metric": "Revenue",
+      "independent_origins": 1,
+      "agreed": false,
+      "note": "only one independent origin (SEC EDGAR filings and XBRL) holds this figure; confidence is capped at 0.75"
+    },
+    {
+      "entity_id": "PLTR",
+      "metric": "OperatingIncome",
+      "independent_origins": 2,
+      "agreed": true,
+      "note": "2 independent origins agree (SEC EDGAR filings and XBRL, Financial Modeling Prep). 2 of the 3 independent origins sought were found."
+    },
+    {
+      "entity_id": "PLTR",
+      "metric": "GrossProfit",
+      "independent_origins": 2,
+      "agreed": true,
+      "note": "2 independent origins agree (SEC EDGAR filings and XBRL, Financial Modeling Prep). 2 of the 3 independent origins sought were found."
+    },
+    {
+      "entity_id": "PLTR",
+      "metric": "GrossProfit",
+      "independent_origins": 2,
+      "agreed": true,
+      "note": "2 independent origins agree (SEC EDGAR filings and XBRL, Financial Modeling Prep). 2 of the 3 independent origins sought were found."
+    },
+    {
+      "entity_id": "PLTR",
+      "metric": "GrossProfit",
+      "independent_origins": 2,
+      "agreed": true,
+      "note": "2 independent origins agree (SEC EDGAR filings and XBRL, Financial Modeling Prep). 2 of the 3 independent origins sought were found."
+    },
+    {
+      "entity_id": "SNOW",
+      "metric": "Revenue",
+      "independent_origins": 1,
+      "agreed": false,
+      "note": "only one independent origin (SEC EDGAR filings and XBRL) holds this figure; confidence is capped at 0.75"
+    },
+    {
+      "entity_id": "PLTR",
+      "metric": "Revenue",
+      "independent_origins": 2,
+      "agreed": true,
+      "note": "2 independent origins agree (SEC EDGAR filings and XBRL, Financial Modeling Prep). 2 of the 3 independent origins sought were found."
+    },
+    {
+      "entity_id": "PLTR",
+      "metric": "NetIncome",
+      "independent_origins": 2,
+      "agreed": true,
+      "note": "2 independent origins agree (SEC EDGAR filings and XBRL, Financial Modeling Prep). 2 of the 3 independent origins sought were found."
+    },
+    {
+      "entity_id": "PLTR",
+      "metric": "OperatingIncome",
+      "independent_origins": 2,
+      "agreed": true,
+      "note": "2 independent origins agree (SEC EDGAR filings and XBRL, Financial Modeling Prep). 2 of the 3 independent origins sought were found."
+    },
+    {
+      "entity_id": "PLTR",
+      "metric": "Revenue",
+      "independent_origins": 2,
+      "agreed": true,
+      "note": "2 independent origins agree (SEC EDGAR filings and XBRL, Financial Modeling Prep). 2 of the 3 independent origins sought were found."
+    },
+    {
+      "entity_id": "CRM",
+      "metric": "Revenue",
+      "independent_origins": 1,
+      "agreed": false,
+      "note": "only one independent origin (SEC EDGAR filings and XBRL) holds this figure; confidence is capped at 0.75"
+    },
+    {
+      "entity_id": "PLTR",
+      "metric": "NetIncome",
+      "independent_origins": 2,
+      "agreed": true,
+      "note": "2 independent origins agree (SEC EDGAR filings and XBRL, Financial Modeling Prep). 2 of the 3 independent origins sought were found."
+    },
+    {
+      "entity_id": "NOW",
+      "metric": "Revenue",
+      "independent_origins": 1,
+      "agreed": false,
+      "note": "only one independent origin (SEC EDGAR filings and XBRL) holds this figure; confidence is capped at 0.75"
+    },
+    {
+      "entity_id": "SNOW",
+      "metric": "NetIncome",
+      "independent_origins": 1,
+      "agreed": false,
+      "note": "only one independent origin (SEC EDGAR filings and XBRL) holds this figure; confidence is capped at 0.75"
+    },
+    {
+      "entity_id": "TEAM",
+      "metric": "NetIncome",
+      "independent_origins": 1,
+      "agreed": false,
+      "note": "only one independent origin (SEC EDGAR filings and XBRL) holds this figure; confidence is capped at 0.75"
+    },
+    {
+      "entity_id": "CRM",
+      "metric": "NetIncome",
+      "independent_origins": 1,
+      "agreed": false,
+      "note": "only one independent origin (SEC EDGAR filings and XBRL) holds this figure; confidence is capped at 0.75"
+    },
+    {
+      "entity_id": "PLTR",
+      "metric": "NetIncome",
+      "independent_origins": 2,
+      "agreed": true,
+      "note": "2 independent origins agree (SEC EDGAR filings and XBRL, Financial Modeling Prep). 2 of the 3 independent origins sought were found."
+    },
+    {
+      "entity_id": "PLTR",
+      "metric": "Revenue",
+      "independent_origins": 2,
+      "agreed": true,
+      "note": "2 independent origins agree (SEC EDGAR filings and XBRL, Financial Modeling Prep). 2 of the 3 independent origins sought were found."
+    }
+  ]
+}
