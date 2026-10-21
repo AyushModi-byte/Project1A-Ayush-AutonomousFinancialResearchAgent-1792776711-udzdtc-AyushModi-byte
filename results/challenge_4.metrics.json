@@ -1,0 +1,1061 @@
+{
+  "generated_at": "2026-10-21T13:25:23.663752Z",
+  "run": {
+    "directory": "results\\_c4run4",
+    "session_id": "ses_395fec93feec",
+    "mode": "live",
+    "template": "comparison",
+    "query": "Compare the cloud computing divisions of Amazon (AWS), Microsoft (Azure), and Google (GCP). Analyze revenue growth, market share, margins, and competitive advantages.",
+    "claims": 55,
+    "evidence": 62,
+    "tool_calls": 9,
+    "spans": 145
+  },
+  "challenge": 4,
+  "outcomes": [
+    {
+      "result": {
+        "metric_id": "FA-1",
+        "value": 1.0,
+        "reason_if_none": null,
+        "unit": "ratio",
+        "method": "auto",
+        "inputs_ref": "figures=75 matched=75 refetch=not taken failed=none",
+        "target": ">98%",
+        "met_target": true,
+        "judge_model": null,
+        "samples": 1
+      },
+      "name": "Numerical Accuracy Rate",
+      "kind": "auto",
+      "status": "computed",
+      "pending_prompt": null,
+      "judge": null
+    },
+    {
+      "result": {
+        "metric_id": "FA-2",
+        "value": 1.0,
+        "reason_if_none": null,
+        "unit": "ratio",
+        "method": "auto",
+        "inputs_ref": "citations=54 bad=none live=off",
+        "target": "100%",
+        "met_target": true,
+        "judge_model": null,
+        "samples": 1
+      },
+      "name": "Citation Accuracy",
+      "kind": "auto",
+      "status": "computed",
+      "pending_prompt": null,
+      "judge": null
+    },
+    {
+      "result": {
+        "metric_id": "FA-3",
+        "value": 1.0,
+        "reason_if_none": null,
+        "unit": "ratio",
+        "method": "auto",
+        "inputs_ref": "stated=17 ok=17 wrong=none judge=P40",
+        "target": "100%",
+        "met_target": true,
+        "judge_model": null,
+        "samples": 1
+      },
+      "name": "Temporal Accuracy",
+      "kind": "auto+judge",
+      "status": "computed",
+      "pending_prompt": null,
+      "judge": {
+        "metric": "FA-3",
+        "rubric": "FA-3:review:v1",
+        "value": 5.0,
+        "reason_if_none": null,
+        "samples": [
+          {
+            "sample": 0,
+            "model": "groq/qwen/qwen3.8-27b",
+            "value": 5.0,
+            "items": [],
+            "dropped_items": 0,
+            "rationale": "The document contains no statements where the period named in the prose differs from the period of the cited evidence. All statements that specify a fiscal year (e.g., FY2025, FY2026) or date (e.g., 2026-10-21) align with the corresponding evidence period listed beside them. Statements with 'no period' in the evidence do not contain specific periods in the prose that would create a mismatch.",
+            "cached": false
+          },
+          {
+            "sample": 1,
+            "model": "groq/qwen/qwen3.8-27b",
+            "value": 5.0,
+            "items": [],
+            "dropped_items": 0,
+            "rationale": "The document contains no statements where the period named in the prose differs from the period of the cited evidence. All statements that specify a fiscal year (e.g., FY2025, FY2026) or date (e.g., 2026-10-21) align with the corresponding evidence period listed beside them. Statements with 'no period' in the evidence do not contain specific periods in the prose that would create a mismatch.",
+            "cached": false
+          },
+          {
+            "sample": 2,
+            "model": "gemini/gemini-3.5-flash-lite",
+            "value": 5.0,
+            "items": [],
+            "dropped_items": 0,
+            "rationale": "Every prose period in the statements correctly matches the period of the cited evidence.",
+            "cached": false
+          }
+        ],
+        "failed_samples": [],
+        "models": [
+          "groq/qwen/qwen3.8-27b",
+          "gemini/gemini-3.5-flash-lite"
+        ],
+        "spread": 0.0,
+        "injection_flags": [],
+        "truncated": false,
+        "input_chars": 7587
+      }
+    },
+    {
+      "result": {
+        "metric_id": "FA-4",
+        "value": 0.6388888888888888,
+        "reason_if_none": null,
+        "unit": "ratio",
+        "method": "auto",
+        "inputs_ref": "claims=36 ok=23 wrong=CL1,CL4,CL5,CL10,CL20,CL21 (+7) names=structured",
+        "target": "100%",
+        "met_target": false,
+        "judge_model": null,
+        "samples": 1
+      },
+      "name": "Entity Accuracy",
+      "kind": "auto",
+      "status": "computed",
+      "pending_prompt": null,
+      "judge": null
+    },
+    {
+      "result": {
+        "metric_id": "FA-5",
+        "value": 0.0,
+        "reason_if_none": null,
+        "unit": "count",
+        "method": "auto",
+        "inputs_ref": "statements=55 rate=0.000 untraceable=none",
+        "target": "0",
+        "met_target": true,
+        "judge_model": null,
+        "samples": 1
+      },
+      "name": "Hallucination Rate",
+      "kind": "auto",
+      "status": "computed",
+      "pending_prompt": null,
+      "judge": null
+    },
+    {
+      "result": {
+        "metric_id": "CO-1",
+        "value": 1.0,
+        "reason_if_none": null,
+        "unit": "ratio",
+        "method": "auto",
+        "inputs_ref": "template=comparison required=10 missing=none disclosed_gap=none",
+        "target": "100%",
+        "met_target": true,
+        "judge_model": null,
+        "samples": 1
+      },
+      "name": "Section Coverage",
+      "kind": "auto",
+      "status": "computed",
+      "pending_prompt": null,
+      "judge": null
+    },
+    {
+      "result": {
+        "metric_id": "CO-2",
+        "value": 3.0,
+        "reason_if_none": null,
+        "unit": "count",
+        "method": "auto",
+        "inputs_ref": "cited=54 types=financial_data,industry_reports,sec_filings",
+        "target": ">=4 source types",
+        "met_target": false,
+        "judge_model": null,
+        "samples": 1
+      },
+      "name": "Data Source Diversity",
+      "kind": "auto",
+      "status": "computed",
+      "pending_prompt": null,
+      "judge": null
+    },
+    {
+      "result": {
+        "metric_id": "CO-3",
+        "value": 3.0,
+        "reason_if_none": null,
+        "unit": "years",
+        "method": "auto",
+        "inputs_ref": "years=[2024, 2025, 2026] span=2024-2026",
+        "target": ">=3 years",
+        "met_target": true,
+        "judge_model": null,
+        "samples": 1
+      },
+      "name": "Temporal Coverage",
+      "kind": "auto",
+      "status": "computed",
+      "pending_prompt": null,
+      "judge": null
+    },
+    {
+      "result": {
+        "metric_id": "CO-4",
+        "value": null,
+        "reason_if_none": "no 10-K risk-factor text was retrieved, so there is nothing to compare with",
+        "unit": "ratio",
+        "method": "auto+judge",
+        "inputs_ref": null,
+        "target": ">=80%",
+        "met_target": null,
+        "judge_model": null,
+        "samples": 1
+      },
+      "name": "Risk Factor Coverage vs 10-K",
+      "kind": "auto+judge",
+      "status": "not_available",
+      "pending_prompt": null,
+      "judge": {
+        "metric": "CO-4",
+        "rubric": "CO-4:review:v1",
+        "value": null,
+        "reason_if_none": "no 10-K risk-factor text was retrieved, so there is nothing to compare with",
+        "samples": [],
+        "failed_samples": [],
+        "models": [],
+        "spread": 0.0,
+        "injection_flags": [],
+        "truncated": false,
+        "input_chars": 0
+      }
+    },
+    {
+      "result": {
+        "metric_id": "AD-1",
+        "value": 0.11133377866844801,
+        "reason_if_none": null,
+        "unit": "per_page",
+        "method": "judge",
+        "inputs_ref": "AD-1:count:v1 samples=3 spread=0 count=1 pages=8.98",
+        "target": ">=3 per page",
+        "met_target": false,
+        "judge_model": "gemini/gemini-3.5-flash-lite",
+        "samples": 3
+      },
+      "name": "Insight Density",
+      "kind": "judge",
+      "status": "computed",
+      "pending_prompt": null,
+      "judge": {
+        "metric": "AD-1",
+        "rubric": "AD-1:count:v1",
+        "value": 1.0,
+        "reason_if_none": null,
+        "samples": [
+          {
+            "sample": 0,
+            "model": "gemini/gemini-3.5-flash-lite",
+            "value": 1.0,
+            "items": [
+              {
+                "quote": "On the retrieved segment figures, Google Cloud grew revenue fastest (+35.8%) and Intelligent Cloud earned the highest operating margin (41.3%). This orders segments that are defined differently and cover different fiscal years; it shows relative reported performance, not which business is better positioned.",
+                "note": "Compares segment performance and points out limitations due to differing definitions and fiscal years."
+              }
+            ],
+            "dropped_items": 0,
+            "rationale": "Extracted the non-obvious analytical observation comparing cloud segment growth and operating margins while highlighting definitional and period-related caveats.",
+            "cached": false
+          },
+          {
+            "sample": 1,
+            "model": "gemini/gemini-3.5-flash-lite",
+            "value": 1.0,
+            "items": [
+              {
+                "quote": "On the retrieved segment figures, Google Cloud grew revenue fastest (+35.8%) and Intelligent Cloud earned the highest operating margin (41.3%). This orders segments that are defined differently and cover different fiscal years; it shows relative reported performance, not which business is better positioned.",
+                "note": "Compares segment performance across different definitions and fiscal years, highlighting a comparison and an analytical limitation/tension."
+              }
+            ],
+            "dropped_items": 0,
+            "rationale": "The document contains one analytical observation that compares performance across segments while explicitly noting differences in definitions and fiscal years, avoiding a mere restatement of facts.",
+            "cached": false
+          },
+          {
+            "sample": 2,
+            "model": "gemini/gemini-3.5-flash-lite",
+            "value": 1.0,
+            "items": [
+              {
+                "quote": "On the retrieved segment figures, Google Cloud grew revenue fastest (+35.8%) and Intelligent Cloud earned the highest operating margin (41.3%). This orders segments that are defined differently and cover different fiscal years; it shows relative reported performance, not which business is better positioned.",
+                "note": "Compares segment performance across different definitions and fiscal years, highlighting a methodological limitation in comparing them directly."
+              }
+            ],
+            "dropped_items": 0,
+            "rationale": "Extracted the non-obvious analytical observation where the report compares cloud segment growth and operating margins while explicitly qualifying the comparison due to differing segment definitions and fiscal years.",
+            "cached": false
+          }
+        ],
+        "failed_samples": [],
+        "models": [
+          "gemini/gemini-3.5-flash-lite"
+        ],
+        "spread": 0.0,
+        "injection_flags": [],
+        "truncated": true,
+        "input_chars": 24000
+      }
+    },
+    {
+      "result": {
+        "metric_id": "AD-2",
+        "value": 0.0,
+        "reason_if_none": null,
+        "unit": "count",
+        "method": "auto",
+        "inputs_ref": "synthesis_items=6 carried=6 multi_source=none",
+        "target": ">=5 per report",
+        "met_target": false,
+        "judge_model": null,
+        "samples": 1
+      },
+      "name": "Cross-Source Synthesis",
+      "kind": "auto",
+      "status": "computed",
+      "pending_prompt": null,
+      "judge": null
+    },
+    {
+      "result": {
+        "metric_id": "AD-3",
+        "value": 12.0,
+        "reason_if_none": null,
+        "unit": "count",
+        "method": "auto",
+        "inputs_ref": "calculations_in_run=12 cited=12 original=12",
+        "target": ">=10 original calculations",
+        "met_target": true,
+        "judge_model": null,
+        "samples": 1
+      },
+      "name": "Quantitative Reasoning",
+      "kind": "auto",
+      "status": "computed",
+      "pending_prompt": null,
+      "judge": null
+    },
+    {
+      "result": {
+        "metric_id": "AD-4",
+        "value": 1.0,
+        "reason_if_none": null,
+        "unit": "count",
+        "method": "auto",
+        "inputs_ref": "sections=competitive_position judge=P40",
+        "target": ">=2 forward-looking sections",
+        "met_target": false,
+        "judge_model": null,
+        "samples": 1
+      },
+      "name": "Forward-Looking Analysis",
+      "kind": "auto+judge",
+      "status": "computed",
+      "pending_prompt": null,
+      "judge": {
+        "metric": "AD-4",
+        "rubric": "AD-4:review:v1",
+        "value": 5.0,
+        "reason_if_none": null,
+        "samples": [
+          {
+            "sample": 0,
+            "model": "groq/openai/gpt-oss-20b",
+            "value": 5.0,
+            "items": [],
+            "dropped_items": 0,
+            "rationale": "The passage clearly states its assumptions, cites the relevant figures, and logically concludes that the comparison is limited by differing segment definitions and fiscal years. All elements are reasoned and consistent with the data.",
+            "cached": false
+          },
+          {
+            "sample": 1,
+            "model": "groq/qwen/qwen3.8-27b",
+            "value": 5.0,
+            "items": [],
+            "dropped_items": 0,
+            "rationale": "The passage explicitly states its assumptions (taking reported figures as-is, using Intelligent Cloud as a proxy for Azure, and comparing fiscal years as labelled) and correctly concludes that the comparison shows relative reported performance rather than a definitive assessment of which business is better positioned. The reasoning is sound and directly follows from the stated assumptions and cited figures.",
+            "cached": false
+          },
+          {
+            "sample": 2,
+            "model": "gemini/gemini-3.5-flash-lite",
+            "value": 5.0,
+            "items": [],
+            "dropped_items": 0,
+            "rationale": "The forward-looking and analytical passage explicitly states its assumptions and ties them logically to the cited segment growth and operating margin figures.",
+            "cached": false
+          }
+        ],
+        "failed_samples": [],
+        "models": [
+          "groq/openai/gpt-oss-20b",
+          "groq/qwen/qwen3.8-27b",
+          "gemini/gemini-3.5-flash-lite"
+        ],
+        "spread": 0.0,
+        "injection_flags": [],
+        "truncated": false,
+        "input_chars": 775
+      }
+    },
+    {
+      "result": {
+        "metric_id": "CS-1",
+        "value": 3.0,
+        "reason_if_none": null,
+        "unit": "rubric_1_5",
+        "method": "judge",
+        "inputs_ref": "CS-1:score:v1 samples=3 spread=1",
+        "target": "rubric 1-5 (source gives no threshold)",
+        "met_target": null,
+        "judge_model": "groq/openai/gpt-oss-20b+gemini/gemini-3.5-flash-lite",
+        "samples": 3
+      },
+      "name": "Logical Flow",
+      "kind": "judge",
+      "status": "computed",
+      "pending_prompt": null,
+      "judge": {
+        "metric": "CS-1",
+        "rubric": "CS-1:score:v1",
+        "value": 3.0,
+        "reason_if_none": null,
+        "samples": [
+          {
+            "sample": 0,
+            "model": "groq/openai/gpt-oss-20b",
+            "value": 2.0,
+            "items": [
+              {
+                "quote": "## Key Developments\n2026-10-21 (web_page, tier 5): AWS vs Azure vs GCP Market Share Statistics 2026. AWS remains the largest cloud provider at ~31% global share in Q1 2026.",
+                "note": "Market\u2011share data is repeated verbatim in the Risk Assessment and Competitive Position sections, creating redundancy and weakening the narrative flow."
+              }
+            ],
+            "dropped_items": 2,
+            "rationale": "The report follows a recognisable order\u2014overview, financials, market data, risk, competitive analysis, peer comparison, quantitative analysis, methodology, limitations, sources\u2014but suffers from repeated content and weak transitions. The Executive Summary is minimal, and several sections duplicate information without adding new insight, resulting in a weak logical progression.",
+            "cached": false
+          },
+          {
+            "sample": 1,
+            "model": "gemini/gemini-3.5-flash-lite",
+            "value": 3.0,
+            "items": [
+              {
+                "quote": "GOOG describes itself: As our founders Larry and Sergey wrote in the original founders' letter, \"Google is not a conventional company. _(FACT)_",
+                "note": "The Executive Summary is extremely brief and consists only of an out-of-context quote rather than summarizing the core findings."
+              },
+              {
+                "quote": "**Executive officers as reported by Amazon Com Inc's sources**",
+                "note": "The executive officers table is listed under a header attributing it to Amazon Com Inc, but it contains Microsoft and Alphabet executives, showing a mismatch in section subheadings."
+              },
+              {
+                "quote": "AMZN SegmentRevenue rose 19.7% in FY2025 against FY2024. _(CALCULATION)_ This thread rests on one kind of source (structured_data) and is not corroborated across source types. _(UNCERTAINTY)_ AMZN SegmentRevenue rose 19.7% in FY2025 against FY2024. _(CALCULATION)_",
+                "note": "The Financial Analysis section contains raw, repetitive machine-generated narrative thread sentences that are not properly summarized or integrated into a smooth flow."
+              }
+            ],
+            "dropped_items": 0,
+            "rationale": "The report follows a generally sensible topical structure for a peer comparison, moving from scope and company overview to financial analysis, key developments, and quantitative metrics. However, it suffers from several structural and flow issues: the executive summary is awkwardly truncated and uninformative, headers contain mismatched company attributions (e.g., listing Microsoft/Alphabet officers under Amazon), and the financial analysis section drops repetitive unpolished calculation threads directly into the text. These loose ends and rough transitions limit it to an adequate, but not fully polished, logical argument.",
+            "cached": false
+          },
+          {
+            "sample": 2,
+            "model": "gemini/gemini-3.5-flash-lite",
+            "value": 3.0,
+            "items": [
+              {
+                "quote": "**Executive officers as reported by Amazon Com Inc's sources**",
+                "note": "The table header lists Amazon's sources, but the table contains officers for Microsoft and other companies, showing a loose end in data presentation."
+              }
+            ],
+            "dropped_items": 1,
+            "rationale": "The report follows a generally sensible structure moving from scope to company overview, financial analysis, key developments, and quantitative analysis. However, it suffers from loose ends, such as mismatched table headers in the company overview, an abrupt executive summary, and some repetitive or disjointed financial calculation threads. Sections mostly connect, but transitions are occasionally rough.",
+            "cached": false
+          }
+        ],
+        "failed_samples": [],
+        "models": [
+          "groq/openai/gpt-oss-20b",
+          "gemini/gemini-3.5-flash-lite"
+        ],
+        "spread": 1.0,
+        "injection_flags": [],
+        "truncated": true,
+        "input_chars": 24000
+      }
+    },
+    {
+      "result": {
+        "metric_id": "CS-2",
+        "value": 0.0,
+        "reason_if_none": null,
+        "unit": "count",
+        "method": "auto",
+        "inputs_ref": "comparable=13 contradictions=none judge=P40",
+        "target": "0 contradictions",
+        "met_target": true,
+        "judge_model": null,
+        "samples": 1
+      },
+      "name": "Internal Consistency",
+      "kind": "auto+judge",
+      "status": "computed",
+      "pending_prompt": null,
+      "judge": {
+        "metric": "CS-2",
+        "rubric": "CS-2:review:v1",
+        "value": 5.0,
+        "reason_if_none": null,
+        "samples": [
+          {
+            "sample": 0,
+            "model": "gemini/gemini-3.5-flash-lite",
+            "value": 5.0,
+            "items": [],
+            "dropped_items": 0,
+            "rationale": "The report presents peer comparison figures, executive listings, market share statistics from third-party sources, and calculation records without any internal contradictions between statements describing the same metrics, companies, or periods.",
+            "cached": false
+          },
+          {
+            "sample": 1,
+            "model": "gemini/gemini-3.5-flash-lite",
+            "value": 5.0,
+            "items": [],
+            "dropped_items": 0,
+            "rationale": "The report presents peer comparison data, market shares, and financial metrics across Amazon, Microsoft, and Alphabet without making contradictory statements about the same company, metric, and period.",
+            "cached": false
+          },
+          {
+            "sample": 2,
+            "model": "gemini/gemini-3.5-flash-lite",
+            "value": 5.0,
+            "items": [],
+            "dropped_items": 0,
+            "rationale": "The report presents peer comparison data, market shares, financial metrics, and executive lists without any internal contradictions or conflicting statements about the same company, metric, and period.",
+            "cached": false
+          }
+        ],
+        "failed_samples": [],
+        "models": [
+          "gemini/gemini-3.5-flash-lite"
+        ],
+        "spread": 0.0,
+        "injection_flags": [],
+        "truncated": true,
+        "input_chars": 24000
+      }
+    },
+    {
+      "result": {
+        "metric_id": "CS-3",
+        "value": 1.0,
+        "reason_if_none": null,
+        "unit": "rubric_1_5",
+        "method": "judge",
+        "inputs_ref": "CS-3:score:v1 samples=3 spread=1",
+        "target": "rubric (source gives no threshold)",
+        "met_target": null,
+        "judge_model": "groq/openai/gpt-oss-20b+gemini/gemini-3.5-flash-lite",
+        "samples": 3
+      },
+      "name": "Executive Summary Quality",
+      "kind": "judge",
+      "status": "computed",
+      "pending_prompt": null,
+      "judge": {
+        "metric": "CS-3",
+        "rubric": "CS-3:score:v1",
+        "value": 1.0,
+        "reason_if_none": null,
+        "samples": [
+          {
+            "sample": 0,
+            "model": "groq/openai/gpt-oss-20b",
+            "value": 1.0,
+            "items": [
+              {
+                "quote": "EXECUTIVE SUMMARY GOOG describes itself: As our founders Larry and Sergey wrote in the original founders' letter, \"Google is not a conventional company. _(FACT)_",
+                "note": "The summary contains only a single sentence about Google\u2019s self\u2011description and omits all key findings, metrics, and caveats presented in the body."
+              }
+            ],
+            "dropped_items": 0,
+            "rationale": "The executive summary fails to state the report\u2019s main findings, leaves out all material points such as revenue growth, market share, margins, and does not carry over any caveats or gaps. It is therefore misleading/absent.",
+            "cached": false
+          },
+          {
+            "sample": 1,
+            "model": "gemini/gemini-3.5-flash-lite",
+            "value": 2.0,
+            "items": [
+              {
+                "quote": "EXECUTIVE SUMMARY\nGOOG describes itself: As our founders Larry and Sergey wrote in the original founders' letter, \"Google is not a conventional company. _(FACT)_",
+                "note": "The executive summary contains only a single fragment from the body's company overview and completely omits the main comparative findings, financial analysis, market share data, and caveats of the report."
+              }
+            ],
+            "dropped_items": 0,
+            "rationale": "The executive summary is practically absent, consisting of only a single sentence fragment about how Google describes itself. It drops all major findings, financial data, segment comparisons, and caveats treated as important in the body of the report.",
+            "cached": false
+          },
+          {
+            "sample": 2,
+            "model": "gemini/gemini-3.5-flash-lite",
+            "value": 1.0,
+            "items": [
+              {
+                "quote": "EXECUTIVE SUMMARY\nGOOG describes itself: As our founders Larry and Sergey wrote in the original founders' letter, \"Google is not a conventional company. _(FACT)_",
+                "note": "The executive summary is practically absent, containing only a single fragmentary sentence from the Google company description and failing to summarize any of the main findings or comparisons."
+              }
+            ],
+            "dropped_items": 0,
+            "rationale": "The executive summary is severely deficient. It only contains a single sentence fragment quoting Google's company overview and completely fails to mention the main findings, scope, financial analysis, market share data, or caveats of the peer comparison report.",
+            "cached": false
+          }
+        ],
+        "failed_samples": [],
+        "models": [
+          "groq/openai/gpt-oss-20b",
+          "gemini/gemini-3.5-flash-lite"
+        ],
+        "spread": 1.0,
+        "injection_flags": [],
+        "truncated": true,
+        "input_chars": 24000
+      }
+    },
+    {
+      "result": {
+        "metric_id": "CS-4",
+        "value": 0.8333333333333334,
+        "reason_if_none": null,
+        "unit": "ratio",
+        "method": "auto",
+        "inputs_ref": "checks=6 pages=8.98 failed=length judge=P40",
+        "target": "template + length (source gives no numeric threshold)",
+        "met_target": false,
+        "judge_model": null,
+        "samples": 1
+      },
+      "name": "Professional Formatting",
+      "kind": "auto+judge",
+      "status": "computed",
+      "pending_prompt": null,
+      "judge": {
+        "metric": "CS-4",
+        "rubric": "CS-4:review:v1",
+        "value": 5.0,
+        "reason_if_none": null,
+        "samples": [
+          {
+            "sample": 0,
+            "model": "gemini/gemini-3.5-flash-lite",
+            "value": 5.0,
+            "items": [],
+            "dropped_items": 0,
+            "rationale": "The document adheres well to the formatting guidelines. Headings appropriately describe their respective sections, tables are properly utilized for structured peer comparisons and calculation records, and prose is effectively used for qualitative analysis and arguments. The document flows logically and nothing is difficult to read.",
+            "cached": false
+          },
+          {
+            "sample": 1,
+            "model": "gemini/gemini-3.5-flash-lite",
+            "value": 5.0,
+            "items": [],
+            "dropped_items": 0,
+            "rationale": "The document is well structured with appropriate headings, clear tables for comparative financial metrics, and readable prose where arguments or explanations are presented. The sections logically follow the peer comparison report format without any major formatting hurdles.",
+            "cached": false
+          },
+          {
+            "sample": 2,
+            "model": "gemini/gemini-3.5-flash-lite",
+            "value": 5.0,
+            "items": [],
+            "dropped_items": 0,
+            "rationale": "The document follows a clear and logical structure with appropriate headings matching the contents of each section. Tables are effectively utilized for comparing multi-company metrics, financial figures, and calculation records, while prose is used for analysis, descriptions, and methodology. The formatting is clean, readable, and properly fulfills the requirements of a financial peer comparison report.",
+            "cached": false
+          }
+        ],
+        "failed_samples": [],
+        "models": [
+          "gemini/gemini-3.5-flash-lite"
+        ],
+        "spread": 0.0,
+        "injection_flags": [],
+        "truncated": false,
+        "input_chars": 20848
+      }
+    },
+    {
+      "result": {
+        "metric_id": "AB-1",
+        "value": 0.6666666666666666,
+        "reason_if_none": null,
+        "unit": "ratio",
+        "method": "auto",
+        "inputs_ref": "calls=9 useful=6 idle=sec_filing_search,sec_filing_search,peer_comparison by=tool",
+        "target": ">=70%",
+        "met_target": false,
+        "judge_model": null,
+        "samples": 1
+      },
+      "name": "Tool Efficiency",
+      "kind": "auto",
+      "status": "computed",
+      "pending_prompt": null,
+      "judge": null
+    },
+    {
+      "result": {
+        "metric_id": "AB-2",
+        "value": 1.0,
+        "reason_if_none": null,
+        "unit": "ratio",
+        "method": "auto",
+        "inputs_ref": "errors=1 recovered=1 methods=retry:peer_comparison",
+        "target": ">=90%",
+        "met_target": true,
+        "judge_model": null,
+        "samples": 1
+      },
+      "name": "Error Recovery Rate",
+      "kind": "auto",
+      "status": "computed",
+      "pending_prompt": null,
+      "judge": null
+    },
+    {
+      "result": {
+        "metric_id": "AB-3",
+        "value": 4.0,
+        "reason_if_none": null,
+        "unit": "rubric_1_5",
+        "method": "judge",
+        "inputs_ref": "AB-3:score:v1 samples=3 spread=1",
+        "target": "qualitative (source gives no threshold)",
+        "met_target": null,
+        "judge_model": "groq/openai/gpt-oss-20b+groq/qwen/qwen3.8-27b+gemini/gemini-3.5-flash-lite",
+        "samples": 3
+      },
+      "name": "Planning Quality",
+      "kind": "judge",
+      "status": "computed",
+      "pending_prompt": null,
+      "judge": {
+        "metric": "AB-3",
+        "rubric": "AB-3:score:v1",
+        "value": 4.0,
+        "reason_if_none": null,
+        "samples": [
+          {
+            "sample": 0,
+            "model": "groq/openai/gpt-oss-20b",
+            "value": 4.0,
+            "items": [
+              {
+                "quote": "s1: Retrieve business descriptions, cloud segment organizational context, and executive oversight for Amazon, Microsoft, and Alphabet.",
+                "note": "Provides necessary context for each company."
+              },
+              {
+                "quote": "s2: Extract latest reported segment revenue, operating income, and segment margins for AWS, Intelligent Cloud, and Google Cloud from recent SEC filings.",
+                "note": "Captures key financial metrics required for analysis."
+              },
+              {
+                "quote": "s4: Gather latest cloud infrastructure market share data, competitive advantages (AI capabilities, enterprise footprint, cost structures), and industry dynamics.",
+                "note": "Addresses market share and competitive advantage aspects of the query."
+              }
+            ],
+            "dropped_items": 0,
+            "rationale": "The plan systematically gathers context, financials, benchmarking, market share, and competitive advantages in a logical order with suitable tools. No revisions are present, but the plan itself is comprehensive and well-ordered, warranting a score of 4.",
+            "cached": false
+          },
+          {
+            "sample": 1,
+            "model": "groq/qwen/qwen3.8-27b",
+            "value": 5.0,
+            "items": [
+              {
+                "quote": "s1: Retrieve business descriptions, cloud segment organizational context, and executive oversight for Amazon, Microsoft, and Alphabet.",
+                "note": "The plan covers all requested aspects (revenue, market share, margins, competitive advantages) in a logical order with appropriate tools."
+              },
+              {
+                "quote": "s2: Extract latest reported segment revenue, operating income, and segment margins for AWS, Intelligent Cloud, and Google Cloud from recent SEC filings.",
+                "note": "The plan correctly identifies the specific cloud segments for each company and uses appropriate financial data tools."
+              },
+              {
+                "quote": "s3: Perform segment benchmarking across cloud infrastructure group (AMZN AWS, MSFT Intelligent Cloud, GOOGL Google Cloud) to normalize growth rates and profitability.",
+                "note": "The plan includes a step for benchmarking and normalizing financial metrics, which is essential for a fair comparison."
+              },
+              {
+                "quote": "s4: Gather latest cloud infrastructure market share data, competitive advantages (AI capabilities, enterprise footprint, cost structures), and industry dynamics.",
+                "note": "The plan addresses market share and competitive advantages using relevant tools like web search and sentiment analysis."
+              },
+              {
+                "quote": "s5: Generate final comparison report synthesizing segment financials, market share, and competitive advantages, authoring executive summary and structural report sections.",
+                "note": "The plan concludes with a synthesis step to generate the final report, ensuring all findings are integrated."
+              }
+            ],
+            "dropped_items": 0,
+            "rationale": "The plan is comprehensive, well-ordered, and uses appropriate tools for each step. It covers all aspects of the query (revenue growth, market share, margins, competitive advantages) and follows a logical sequence from data retrieval to final report generation. There are no revisions, but the initial plan is already robust and addresses the query effectively.",
+            "cached": false
+          },
+          {
+            "sample": 2,
+            "model": "gemini/gemini-3.5-flash-lite",
+            "value": 4.0,
+            "items": [],
+            "dropped_items": 0,
+            "rationale": "The initial plan covers all aspects of the query including revenue growth, market share, margins, and competitive advantages for AWS, Azure, and GCP. The steps follow a logical, workable order from business overviews to financial extraction, benchmarking, market share analysis, and final synthesis, with appropriate tools assigned to each step. There are no revisions present, but the initial plan itself is robust and well-structured.",
+            "cached": false
+          }
+        ],
+        "failed_samples": [],
+        "models": [
+          "groq/openai/gpt-oss-20b",
+          "groq/qwen/qwen3.8-27b",
+          "gemini/gemini-3.5-flash-lite"
+        ],
+        "spread": 1.0,
+        "injection_flags": [],
+        "truncated": false,
+        "input_chars": 1626
+      }
+    },
+    {
+      "result": {
+        "metric_id": "AB-4",
+        "value": 0.6666666666666666,
+        "reason_if_none": null,
+        "unit": "ratio",
+        "method": "auto",
+        "inputs_ref": "hits=4 external_calls=6 returned=18 memory=on",
+        "target": ">=0.3",
+        "met_target": true,
+        "judge_model": null,
+        "samples": 1
+      },
+      "name": "Memory Utilization",
+      "kind": "auto",
+      "status": "computed",
+      "pending_prompt": null,
+      "judge": null
+    },
+    {
+      "result": {
+        "metric_id": "AB-5",
+        "value": 319.019,
+        "reason_if_none": null,
+        "unit": "seconds",
+        "method": "auto",
+        "inputs_ref": "spans=145 mode=live",
+        "target": "<5 minutes for a single-company analysis",
+        "met_target": false,
+        "judge_model": null,
+        "samples": 1
+      },
+      "name": "Latency",
+      "kind": "auto",
+      "status": "computed",
+      "pending_prompt": null,
+      "judge": null
+    }
+  ],
+  "score": {
+    "challenge": 4,
+    "title": "Industry Comparison",
+    "max_points": 100,
+    "points": 77.6493,
+    "complete": false,
+    "dimensions": [
+      {
+        "dimension": "accuracy",
+        "max_points": 30,
+        "attainment": 0.939815,
+        "points": 28.1944,
+        "provisional": false,
+        "used": [
+          "FA-1",
+          "FA-2",
+          "FA-3",
+          "FA-4",
+          "FA-5",
+          "CS-2"
+        ],
+        "missing": {}
+      },
+      {
+        "dimension": "completeness",
+        "max_points": 25,
+        "attainment": 0.895833,
+        "points": 22.3958,
+        "provisional": true,
+        "used": [
+          "CO-1",
+          "CO-2",
+          "CO-3",
+          "CS-4"
+        ],
+        "missing": {
+          "CO-4": "no 10-K risk-factor text was retrieved, so there is nothing to compare with"
+        }
+      },
+      {
+        "dimension": "insight",
+        "max_points": 25,
+        "attainment": 0.339519,
+        "points": 8.488,
+        "provisional": false,
+        "used": [
+          "AD-1",
+          "AD-2",
+          "AD-3",
+          "AD-4",
+          "CS-1",
+          "CS-3"
+        ],
+        "missing": {}
+      },
+      {
+        "dimension": "architecture",
+        "max_points": 20,
+        "attainment": 0.928553,
+        "points": 18.5711,
+        "provisional": false,
+        "used": [
+          "AB-1",
+          "AB-2",
+          "AB-3",
+          "AB-4",
+          "AB-5"
+        ],
+        "missing": {}
+      }
+    ],
+    "panels": {
+      "accuracy_hawk": 0.939815,
+      "insight_hunter": 0.562044,
+      "systems_thinker": 0.928553
+    },
+    "quality": 0.80478,
+    "quality_provisional": true
+  },
+  "score_note": null,
+  "badges": [],
+  "notes": [],
+  "benchmark": {
+    "ticker": "MSFT",
+    "gold_status": "AUTHORED",
+    "results": [
+      {
+        "metric": "BM-1",
+        "name": "Gold fact coverage",
+        "value": 0.0,
+        "unit": "ratio",
+        "reason_if_none": null,
+        "detail": "facts=5 covered=0 missing=revenue-fy,operating-income-fy,net-income-fy,gross-profit-fy,eps-diluted-fy"
+      },
+      {
+        "metric": "BM-2",
+        "name": "Numeric agreement with gold",
+        "value": null,
+        "unit": "ratio",
+        "reason_if_none": "the report states none of the gold facts: nothing to compare",
+        "detail": ""
+      },
+      {
+        "metric": "BM-3",
+        "name": "Required-theme overlap",
+        "value": 0.75,
+        "unit": "ratio",
+        "reason_if_none": null,
+        "detail": "themes=4 covered=3 missing=openai-partnership"
+      },
+      {
+        "metric": "BM-4",
+        "name": "Gold risk-factor coverage",
+        "value": 0.0,
+        "unit": "ratio",
+        "reason_if_none": null,
+        "detail": "headings=8 covered=0 risk_statements=2 method=lexical"
+      },
+      {
+        "metric": "BM-5",
+        "name": "Pairwise preference vs gold",
+        "value": 3.0,
+        "unit": "rubric_1_5",
+        "reason_if_none": null,
+        "detail": "samples=5,3,1,3 models=groq/openai/gpt-oss-20b+groq/qwen/qwen3.8-27b+gemini/gemini-3.5-flash-lite"
+      }
+    ],
+    "notes": []
+  },
+  "attribution": {
+    "claims": 55,
+    "cited_evidence": 54,
+    "tools": [
+      {
+        "tool": "company_profile",
+        "evidence": 36,
+        "cited": 33,
+        "share_of_cited": 0.6111111111111112,
+        "claims_supported": 8,
+        "share_of_claims": 0.14545454545454545
+      },
+      {
+        "tool": "peer_comparison",
+        "evidence": 12,
+        "cited": 12,
+        "share_of_cited": 0.2222222222222222,
+        "claims_supported": 29,
+        "share_of_claims": 0.5272727272727272
+      },
+      {
+        "tool": "web_search",
+        "evidence": 8,
+        "cited": 8,
+        "share_of_cited": 0.14814814814814814,
+        "claims_supported": 12,
+        "share_of_claims": 0.21818181818181817
+      },
+      {
+        "tool": "vector_db_search",
+        "evidence": 4,
+        "cited": 1,
+        "share_of_cited": 0.018518518518518517,
+        "claims_supported": 0,
+        "share_of_claims": 0.0
+      },
+      {
+        "tool": "sec_filing_search",
+        "evidence": 2,
+        "cited": 0,
+        "share_of_cited": 0.0,
+        "claims_supported": 0,
+        "share_of_claims": 0.0
+      }
+    ],
+    "strategies": [
+      {
+        "strategy": "narrative_thread",
+        "produced": 6,
+        "carried": 6,
+        "evidence_cited": 12
+      }
+    ],
+    "notes": []
+  }
+}

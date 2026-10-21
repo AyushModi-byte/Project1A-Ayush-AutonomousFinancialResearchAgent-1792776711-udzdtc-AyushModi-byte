@@ -168,6 +168,7 @@ async def test_with_no_filing_text_the_gap_is_disclosed_and_no_register_is_inven
 
 async def test_other_templates_get_no_register() -> None:
     result, _ = await draft(run_evidence(), template="full_report")
+    assert result.doc is not None
     sections = {s.section.value for s in result.doc.sections}
     if "risk_assessment" in sections:
         assert not [

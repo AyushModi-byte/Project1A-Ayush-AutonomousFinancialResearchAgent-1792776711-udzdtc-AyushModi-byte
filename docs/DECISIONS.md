@@ -1716,3 +1716,11 @@ ADR ID · Decision · Context · Options considered · Selected option · Reason
 - **Trade-offs:** keyword mapping can misplace a factor; indicators are attached by category, not by causal link; the number of factors retrieved still depends on the executor (12 in run 6, 1 in run 5, 0 in run 2).
 - **Consequences:** TD-223 opened; planner prompt versions v4-v8 (the prompt is at its length ceiling of 2,500 characters).
 - **Date:** 2026-10-21 - **Status:** accepted.
+
+## ADR-132 - Challenge 4: segment comparison from filed segment notes
+- **Context:** Challenge 4 runs 1 and 2 stopped at a `calculation_engine` plan step that called no tool, a segment looked like the whole company to the engine, only one fiscal year of a segment was available (no growth), and the title named "AWS".
+- **Options:** (a) let the model write the comparison; (b) a deterministic segment drafter over filed segment figures, with growth and margin from the engine; (c) estimate Azure revenue from MD&A growth percentages.
+- **Selected:** (b). Separate `SegmentRevenue` and `SegmentOperatingIncome` metrics, the prior-year figure from the same segment note, `agent/draft_segments.py`, planner v9 (no engine step: derived calculations run in synthesis). Market share is quoted from third-party pages and never computed; (c) is rejected because Azure is not a disclosed segment and an estimate would be an invented number.
+- **Trade-offs:** Microsoft's comparable is Intelligent Cloud, which is wider than Azure, and its year ends six months later; both are stated in the report. Market-share sources disagree and are shown together, tier 5.
+- **Consequences:** TD-224 opened; planner prompt fingerprint re-pinned.
+- **Date:** 2026-10-21 - **Status:** accepted.

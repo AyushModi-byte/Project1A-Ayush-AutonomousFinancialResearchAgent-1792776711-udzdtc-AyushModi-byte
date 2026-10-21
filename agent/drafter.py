@@ -36,6 +36,11 @@ from agent.draft_facts import (
 )
 from agent.draft_format import citation_for, display_name
 from agent.draft_risk import risk_blocks
+from agent.draft_segments import (
+    segment_financials,
+    segment_position,
+    segment_quantitative,
+)
 from agent.draft_summary import executive_summary
 from agent.draft_synth import (
     cross_source_findings,
@@ -154,10 +159,12 @@ class Drafter:
 
         earnings = template.id == "earnings_analysis"
         assessment = template.id == "risk_assessment"
+        comparing = template.id == "comparison"
 
         def financial(ctx: DraftContext) -> list[Block]:
             return [
                 *(quarter_blocks(ctx) if earnings else []),
+                *(segment_financials(ctx) if comparing else []),
                 *financial_table(ctx),
                 *thread_blocks(ctx, single_source=True),
                 *insight_blocks(ctx, ReportSection.FINANCIAL_ANALYSIS),
@@ -172,13 +179,18 @@ class Drafter:
 
         def competitive(ctx: DraftContext) -> list[Block]:
             return [
+                *(segment_position(ctx) if comparing else []),
                 *competitive_position(ctx),
                 *insight_blocks(ctx, ReportSection.COMPETITIVE_POSITION),
             ]
 
         def quantitative(ctx: DraftContext) -> list[Block]:
             figures = [] if ReportSection.FINANCIAL_ANALYSIS in names else financial_table(ctx)
-            return [*figures, *quantitative_analysis(ctx)]
+            return [
+                *(segment_quantitative(ctx) if comparing else []),
+                *figures,
+                *quantitative_analysis(ctx),
+            ]
 
         return {
             ReportSection.COMPANY_OVERVIEW: company_overview,
@@ -271,5 +283,7 @@ class Drafter:
 
     @staticmethod
     def _title(inputs: DraftInputs) -> str:
-        names = ", ".join(display_name(e) for e in inputs.entities[:3])
+        # A divisional name ("AWS") has no ticker; the report is titled for the companies.
+        named = [e for e in inputs.entities if e.ticker] or list(inputs.entities)
+        names = ", ".join(display_name(e) for e in named[:3])
         return f"{names}: {inputs.template.title}" if names else inputs.template.title

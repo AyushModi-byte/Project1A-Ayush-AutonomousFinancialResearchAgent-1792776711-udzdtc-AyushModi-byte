@@ -187,6 +187,19 @@ async def profile(ticker: str = "MSFT") -> ToolResult:
     return _CACHE[key]
 
 
+async def segment_matrix() -> ToolResult:
+    """T09 in segment mode: AWS, Intelligent Cloud and Google Cloud from the real 10-K notes."""
+    if "segment" not in _CACHE:
+        from tests.component.peer_support import SEGMENT
+
+        async with peer_rig(_sleeper()) as rig:
+            with peer_replay(*SEGMENT):
+                _CACHE["segment"] = await rig.executor.execute(
+                    "peer_comparison", {"mode": "segment", "segment_group": "cloud_infrastructure"}
+                )
+    return _CACHE["segment"]
+
+
 async def peer_matrix() -> ToolResult:
     """T09: Microsoft against Alphabet and Apple on six metrics."""
     if "peer" not in _CACHE:

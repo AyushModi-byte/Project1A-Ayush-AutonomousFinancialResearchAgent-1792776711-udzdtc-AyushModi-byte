@@ -14,3 +14,16 @@ Before/after records of defects found in challenge runs, fixed in code with test
 Run 9 scores lower than run 8 because the model-written plan differed (no `financial_data_api` call, so CO-3 = 1 year and AD-3 = 0). The variance is the plan, not a regression in the fixes; both runs are kept and `results/quality_baseline.json` records run 9 (final code) with run 8 beside it. No metric or threshold was changed to improve a score.
 
 Defects fixed (ADR-128): memory-substituted evidence never reached the state; AB-4 counted 0; the drafter ignored profile records whose source tool was the memory tool; a step with no company answered "no company was provided"; the report generator did not re-check its page limit after charts. A first attempt at the last-but-one (tickers on every plan step) was reverted because it made the offline replay duplicate a call and degrade three replay reports.
+
+## Challenge 4 (P45), live, 2026-10-21
+
+| run | dir | what changed before it | outcome |
+|---|---|---|---|
+| 1 | `results/_c4run1` | first live run | 86 claims, 3 removed; step s5 (`calculation_engine`) failed with no tool called; segment growth missing (one year per segment) |
+| 2 | `results/_c4run2` | segment metrics, prior-year figure from the segment note | same s5 failure; quantitative analysis a disclosed gap |
+| 3 | `results/_c4run3` | planner v9 | cut off by the harness at memory recall |
+| 4 | `results/_c4run4` | planner v9 re-run (official) | complete, 50 of 55 claims verified, 12 calculations, quantitative analysis complete, 319 s |
+
+Run 4 ran on planner v9 before three wording-only edits (the label "Cost-aware order" restored, two phrases shortened to stay under the 2,500-character limit); the rules are unchanged.
+
+Defects fixed (ADR-132): the engine plan step, segment treated as the company, single-year segments, title named a division.

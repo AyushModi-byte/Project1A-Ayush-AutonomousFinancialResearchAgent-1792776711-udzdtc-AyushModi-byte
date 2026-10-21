@@ -72,6 +72,12 @@ earnings:
   max_quotes: 2
   quote_max_chars: 420
 
+segments:
+  # Segment comparison (P45): third-party market share is quoted, never computed or estimated.
+  share_cues: [market share, share of]
+  max_quotes: 3
+  quote_max_chars: 380
+
 summary:
   # The executive summary states at most this many headline items (more for a longer report).
   max_items: 6

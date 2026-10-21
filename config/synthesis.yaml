@@ -26,7 +26,7 @@ alignment:
 
 derived:
   # Year-over-year growth requested from the calculation engine for these metrics.
-  growth_metrics: [Revenue, GrossProfit, OperatingIncome, NetIncome, EPSDiluted, OperatingCashFlow, FreeCashFlow]
+  growth_metrics: [Revenue, GrossProfit, OperatingIncome, NetIncome, EPSDiluted, OperatingCashFlow, FreeCashFlow, SegmentRevenue, SegmentOperatingIncome]
   # Margin kind -> numerator metric (the denominator is `revenue_metric`).
   margins: {gross: GrossProfit, operating: OperatingIncome, net: NetIncome}
   # Balance-sheet and cash-flow ratios requested from the engine (generic ratio formula): name -> [numerator, denominator].
@@ -37,6 +37,7 @@ derived:
     cash_to_current_liabilities: [Cash, TotalCurrentLiabilities]
     free_cash_flow_margin: [FreeCashFlow, Revenue]
     capex_to_revenue: [CapitalExpenditure, Revenue]
+    segment_operating_margin: [SegmentOperatingIncome, SegmentRevenue]
   revenue_metric: Revenue
   # A prior period ends this many days (+/-) before the current one for a year-over-year pair.
   period_match_days: 10

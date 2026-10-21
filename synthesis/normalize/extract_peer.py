@@ -72,6 +72,8 @@ class _Alignment(_View):
 class _Member(_View):
     ticker: str
     segment: str
+    revenue_prior: Decimal | None = None
+    operating_income_prior: Decimal | None = None
 
 
 class _Segment(_View):
@@ -98,10 +100,39 @@ def extract_peer_comparison(ctx: ExtractContext, data: dict[str, Any], out: Extr
     segment_of = {
         m.ticker.upper(): m.segment for m in (view.segment.members if view.segment else [])
     }
+    prior = _prior_values(view)
     for row in view.rows:
         for cell in row.cells:
             if cell.value is not None:
                 _cell(ctx, view, row.metric, cell, year_end, segment_of, out)
+                before = prior.get((cell.ticker.upper(), row.metric))
+                if before is not None:
+                    _cell(
+                        ctx, view, row.metric, _prior_cell(cell, before), year_end, segment_of, out
+                    )
+
+
+def _prior_values(view: _Data) -> dict[tuple[str, str], Decimal]:
+    """Return the prior fiscal year's figures the segment note printed, by (ticker, metric)."""
+    out: dict[tuple[str, str], Decimal] = {}
+    for m in view.segment.members if view.segment else []:
+        if m.revenue_prior is not None:
+            out[(m.ticker.upper(), "SegmentRevenue")] = m.revenue_prior
+        if m.operating_income_prior is not None:
+            out[(m.ticker.upper(), "SegmentOperatingIncome")] = m.operating_income_prior
+    return out
+
+
+def _prior_cell(cell: _Cell, value: Decimal) -> _Cell:
+    """Return the same filing's figure for the fiscal year before ``cell``."""
+    assert cell.period_end is not None  # noqa: S101 - the caller filtered
+    try:
+        ended = cell.period_end.replace(year=cell.period_end.year - 1)
+    except ValueError:  # 29 February
+        ended = cell.period_end.replace(year=cell.period_end.year - 1, day=28)
+    return cell.model_copy(
+        update={"value": value, "period_end": ended, "fiscal_label": None, "derived": False}
+    )
 
 
 def _cell(

@@ -397,6 +397,23 @@ async def test_peer_matrix_cells_become_period_labelled_figures_per_company() ->
         assert quantity_of(e) is not None
 
 
+async def test_segment_cells_become_scoped_segment_figures_with_the_prior_year_beside_them() -> (
+    None
+):
+    """P45: a segment is its own metric and scope, so it is never settled as the company."""
+    _, evidence, report = await normalise("peer_comparison", await real.segment_matrix())
+    assert report.rejections == ()
+    by = {(e.entity_id, e.metric, period_of(e).fiscal_label): e for e in evidence}
+    assert {e.scope for e in evidence} == {"AWS", "Intelligent Cloud", "Google Cloud"}
+    assert {e.metric for e in evidence} == {"SegmentRevenue", "SegmentOperatingIncome"}
+    # Each segment carries two fiscal years, so the engine can compute growth through the ledger.
+    for ticker in ("AMZN", "MSFT", "GOOGL"):
+        years = sorted(label for (t, m, label) in by if t == ticker and m == "SegmentRevenue")
+        assert len(years) == 2
+    assert ("MSFT", "SegmentRevenue", "FY2026") in by  # Microsoft's June year, not Amazon's
+    assert ("AMZN", "SegmentRevenue", "FY2025") in by
+
+
 async def test_the_same_provider_figure_from_two_tools_is_one_piece_of_evidence() -> None:
     n = make_normalizer()
     fin = await real.financial_data("MSFT")

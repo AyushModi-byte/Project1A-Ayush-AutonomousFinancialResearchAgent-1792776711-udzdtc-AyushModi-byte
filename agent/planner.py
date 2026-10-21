@@ -64,6 +64,7 @@ from ara.models.enums import StepStatus, ToolStatus
 from ara.models.planning import PlanGap, PlanRevision, PlanStep, ResearchPlan
 from ara.models.state import ResearchState
 from memory.recall_policy import SubstitutionPolicy
+from tools.peer_config import load_segment_mapping
 
 __all__ = ["Planner", "render_context"]
 
@@ -123,6 +124,10 @@ def render_context(ctx: PlanContext, config: PlanningConfig, *, today: str) -> s
             "max_steps": ctx.budget.max_steps,
         },
         "policy": {"excluded_tools": excluded, "recheck_before_report": recheck},
+        "segment_groups": {
+            name: [f"{m.ticker}: {m.segment}" for m in group.members]
+            for name, group in load_segment_mapping().groups.items()
+        },
     }
     return json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
 

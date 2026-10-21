@@ -134,6 +134,20 @@ metrics:
       - income from operations
       - operating profit
       - operating earnings
+  # A reportable segment's own figures (ASC 280 segment note). Separate from Revenue/OperatingIncome so a
+  # segment is never settled, grown or compared as if it were the consolidated company (P45).
+  - name: SegmentRevenue
+    statement: income
+    unit: currency
+    gaap: true
+    aliases:
+      - SegmentRevenue
+  - name: SegmentOperatingIncome
+    statement: income
+    unit: currency
+    gaap: true
+    aliases:
+      - SegmentOperatingIncome
   - name: InterestExpense
     statement: income
     unit: currency

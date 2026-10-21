@@ -32,6 +32,8 @@ _SPANS: Final[dict[tuple[str, str], tuple[date, date]]] = {
     ("calendar_jan_dec", "FY2023"): (date(2023, 1, 1), date(2023, 12, 31)),
     ("calendar_jan_dec", "FY2024"): (date(2024, 1, 1), date(2024, 12, 31)),
     ("calendar_jan_dec", "FY2023Q1"): (date(2023, 1, 1), date(2023, 3, 31)),
+    ("fiscal_jul_jun", "FY2025"): (date(2024, 7, 1), date(2025, 6, 30)),
+    ("fiscal_jul_jun", "FY2026"): (date(2025, 7, 1), date(2026, 6, 30)),
     ("fiscal_oct_sep", "FY2023"): (date(2022, 10, 1), date(2023, 9, 30)),
     ("fiscal_oct_sep", "FY2023Q1"): (date(2022, 10, 1), date(2022, 12, 31)),
     ("fiscal_apr_mar", "FY2023"): (date(2022, 4, 1), date(2023, 3, 31)),
