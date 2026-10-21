@@ -87,6 +87,8 @@ class BudgetView(AraModel):
 
     calls_remaining: int = Field(ge=0)
     max_steps: int = Field(ge=1)
+    tokens_remaining: int | None = Field(default=None, ge=0)
+    """The run's remaining LLM token allowance; None means the plan is not fitted to it."""
 
 
 class PlanContext(AraModel):
@@ -155,6 +157,7 @@ class IssueCode(StrEnum):
     # coverage
     SECTION_UNCOVERED = "section_uncovered"
     SECTION_UNPRODUCIBLE = "section_unproducible"
+    ENTITY_UNCOVERED = "entity_uncovered"
     NO_REPORT_STEP = "no_report_step"
     REPORT_NOT_LAST = "report_not_last"
     # memory
@@ -244,6 +247,8 @@ class PrunedStep(AraModel):
     step_id: str
     reason: str
     est_calls: int = Field(ge=0)
+    objective: str = ""
+    """What the step was for, so the disclosure says which company or topic is not covered."""
 
 
 class PlanQuality(AraModel):

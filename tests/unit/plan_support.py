@@ -53,7 +53,7 @@ def budgets(calls: int = 40, steps: int = 30, used: int = 0) -> Budgets:
     return Budgets(
         max_logical_calls=calls,
         max_attempts=calls * 2,
-        max_tokens=25_000,
+        max_tokens=500_000,
         max_steps=steps,
         logical_calls_used=used,
     )

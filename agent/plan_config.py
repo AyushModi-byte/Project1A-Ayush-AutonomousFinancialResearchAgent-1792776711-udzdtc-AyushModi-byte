@@ -93,6 +93,24 @@ class FillerStep(AraModel):
     rationale: str | None = Field(default=None, max_length=300)
 
 
+class TokenEstimate(AraModel):
+    """What a plan is expected to cost in LLM tokens, so it can be fitted to the allowance (P47).
+
+    Measured on the live runs of Challenges 5 and 6: planning and synthesis took about 15,000
+    tokens and each executed step about 13,000 (three reasoning iterations over tool output).
+    """
+
+    per_step: int = Field(default=13000, ge=1)
+    overhead: int = Field(default=15000, ge=0)
+
+
+class EntityCoverage(AraModel):
+    """Templates whose plan must give every company in scope its own financial-analysis step."""
+
+    templates: tuple[str, ...] = ()
+    max_companies_per_step: int = Field(default=2, ge=1, le=6)
+
+
 class PlanningConfig(AraModel):
     """``planning.yaml``."""
 
@@ -101,6 +119,8 @@ class PlanningConfig(AraModel):
     report_composed: tuple[ReportSection, ...]
     section_producers: dict[ReportSection, tuple[str, ...]]
     lint: LintConfig
+    entity_coverage: EntityCoverage = EntityCoverage()
+    token_estimate: TokenEstimate = TokenEstimate()
     report_tool: str
     max_entities: int = Field(ge=1, le=20)
     recipes: dict[QueryType, tuple[RecipeStep, ...]]

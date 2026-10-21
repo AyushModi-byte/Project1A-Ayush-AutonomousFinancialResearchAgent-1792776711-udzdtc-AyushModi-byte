@@ -111,7 +111,11 @@ def build_context(
         hints=tuple(hints),
         policy=tuple(n.effects for n in record.policy_notes) if record else (),
         catalog=catalog,
-        budget=BudgetView(calls_remaining=budgets.calls_remaining, max_steps=budgets.max_steps),
+        budget=BudgetView(
+            calls_remaining=budgets.calls_remaining,
+            max_steps=budgets.max_steps,
+            tokens_remaining=max(0, budgets.max_tokens - budgets.tokens_used),
+        ),
         template=chosen,
         budget_multiplier=budget_multiplier(hints, episodic_multiplier),
     )

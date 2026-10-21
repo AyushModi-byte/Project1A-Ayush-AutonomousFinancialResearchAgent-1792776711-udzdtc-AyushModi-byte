@@ -42,3 +42,17 @@ Defects fixed (ADR-132): the engine plan step, segment treated as the company, s
 | 8 | `results/_c5run8` | no mean in sentences | complete, not degraded, sentiment-fact sentence kept; official |
 
 Defects fixed (ADR-133): sentiment model reloaded on each retry; no premise test; no ledger or conflict log; empty executive summary; bare alignment label; derived mean in sentences; template-plan calc step never called.
+
+## Challenge 6 (P47), live, 2026-10-22 (BLOCKED: no acceptable run yet)
+
+| run | dir | what changed before it | outcome |
+|---|---|---|---|
+| 1 | `results/_c6run1` | baseline | the assumption was right but "Banks" was one sector entity: a profile of "Banks", no figures, no news; JPMorgan resolved to `AMJB` |
+| 2 | `results/_c6run2` | assumed reading's six banks reach state; ticker order kept through the cache | six banks researched, 18 steps used the whole allowance (125k tokens); no news or figures |
+| 3 | `results/_c6run3` | profile and call steps dropped, news first, template aligned with the analyzer config | model plan with three steps for six banks: figures for one bank only |
+| 4 | `results/_c6run4` | per-company plan rule (a step may cover at most two companies) | two repairs, then the per-bank template plan; 121k tokens, three of six banks failed |
+| 5 | `results/_c6run5` | token-aware plan fit | four banks planned, then the replan was rejected for the two dropped banks (rule made a warning) |
+| 6 | `results/_c6run6` | missing company is a warning | four banks run, news step failed; every `financial_data_api` call rejected for guessed metric names, so no figures |
+| 7 | `results/_c6run7` | unknown metric names no longer reject the call | 0 tool calls: Gemini daily quota exhausted, every step failed (disclosed in the report) |
+
+Defects fixed (ADR-134): entity handoff, ticker order through the cache, collapsed per-company plans, plan not fitted to the token allowance, metric-name rejection.

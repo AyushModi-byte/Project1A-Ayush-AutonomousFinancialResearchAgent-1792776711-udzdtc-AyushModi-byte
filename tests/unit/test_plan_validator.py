@@ -729,3 +729,98 @@ async def test_declared_gaps_count_toward_accounted_sections_but_not_covered_one
     assert quality.declared_gaps == 1
     assert quality.covered_sections == quality.required_sections - 1
     assert quality.section_coverage == 1.0
+
+
+# ---------------------------------------------------------------------------- entity coverage (P47)
+BANKS = "What's happening with the banks?"
+
+
+async def banks() -> tuple[PlanContext, ResearchPlan]:
+    _, _, ctx = await context(BANKS)
+    return ctx, build_default_plan(ctx, CFG, plan_id="plan-test", created_at=NOW)
+
+
+async def test_the_template_plan_gives_every_bank_a_financial_step() -> None:
+    ctx, plan = await banks()
+    assert len([e for e in ctx.scope_entities if e.ticker]) == 6
+    assert IssueCode.ENTITY_UNCOVERED not in check(plan, ctx).codes()
+
+
+async def test_one_step_for_all_six_banks_is_an_error() -> None:
+    ctx, plan = await banks()
+    tickers = tuple(e.ticker for e in ctx.scope_entities if e.ticker)
+    steps = [
+        s.model_copy(update={"subject_tickers": tickers[:6]})
+        if "financial_analysis" in s.target_sections
+        else s
+        for s in plan.steps
+    ]
+    issues = list(check(replace_steps(plan, steps), ctx).errors)
+    assert any(i.code is IssueCode.ENTITY_UNCOVERED and "own" in i.message for i in issues)
+
+
+async def test_a_bank_with_no_step_of_its_own_is_a_named_warning() -> None:
+    ctx, plan = await banks()
+    dropped = next(e for e in ctx.scope_entities if e.ticker)
+    steps = [
+        s
+        for s in plan.steps
+        if not (
+            "financial_analysis" in s.target_sections and s.subject_tickers == (dropped.ticker,)
+        )
+    ]
+    steps = [
+        s.model_copy(
+            update={"depends_on": tuple(d for d in s.depends_on if d in {x.step_id for x in steps})}
+        )
+        for s in steps
+    ]
+    report = check(replace_steps(plan, steps), ctx)
+    assert IssueCode.ENTITY_UNCOVERED not in {i.code for i in report.errors}
+    [issue] = [i for i in report.warnings if i.code is IssueCode.ENTITY_UNCOVERED]
+    assert dropped.ticker in issue.message
+
+
+async def test_a_comparison_is_not_held_to_one_step_per_company() -> None:
+    _, _, ctx = await context("Compare Microsoft and Apple revenue growth")
+    plan = build_default_plan(ctx, CFG, plan_id="plan-test", created_at=NOW)
+    assert IssueCode.ENTITY_UNCOVERED not in check(plan, ctx).codes()
+
+
+# ---------------------------------------------------------------------------- token fitting (P47)
+def with_tokens(ctx: PlanContext, tokens: int | None) -> PlanContext:
+    return ctx.model_copy(
+        update={"budget": ctx.budget.model_copy(update={"tokens_remaining": tokens})}
+    )
+
+
+async def test_a_plan_that_fits_the_token_allowance_is_left_alone() -> None:
+    ctx, plan = await banks()
+    kept, pruned = fit_budget(plan, with_tokens(ctx, 200_000), CFG)
+    assert not pruned
+    assert kept == plan
+
+
+async def test_without_a_token_figure_the_plan_is_not_fitted_to_tokens() -> None:
+    ctx, plan = await banks()
+    _, pruned = fit_budget(plan, with_tokens(ctx, None), CFG)
+    assert not pruned
+
+
+async def test_a_small_token_allowance_removes_the_least_important_steps_and_names_them() -> None:
+    ctx, plan = await banks()
+    _, pruned = fit_budget(plan, with_tokens(ctx, 90_000), CFG)
+    assert pruned
+    assert all("token budget" in p.reason for p in pruned)
+    assert any("Retrieve" in p.objective for p in pruned)
+    first = pruned[0]
+    assert first.step_id == next(s.step_id for s in plan.steps if "verify" in s.objective.lower())
+
+
+async def test_the_last_banks_go_first_so_the_first_banks_keep_their_steps() -> None:
+    ctx, plan = await banks()
+    kept, pruned = fit_budget(plan, with_tokens(ctx, 80_000), CFG)
+    kept_tickers = [t for s in kept.steps for t in s.subject_tickers]
+    assert kept_tickers[:2] == ["JPM", "BAC"]
+    assert len(pruned) >= 3
+    assert "MS" not in kept_tickers

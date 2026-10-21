@@ -358,9 +358,8 @@ class EdgarClient:
             return self._tickers[1]
         key = cache_key("sec_company_tickers", {})
         cached = self._cache_read(key)
-        if cached is not None:
-            mapping = tickers_from_cache(cached)
-        else:
+        mapping = tickers_from_cache(cached) if cached is not None else None
+        if mapping is None:
             payload = await self.get_json(_TICKERS_URL)
             mapping = parse_tickers(payload)
             self._cache_write(key, "sec_company_tickers", tickers_to_cache(mapping))

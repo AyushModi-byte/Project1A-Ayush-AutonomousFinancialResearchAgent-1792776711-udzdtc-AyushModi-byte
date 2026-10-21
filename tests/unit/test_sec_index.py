@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from datetime import date
 from typing import Any
 
@@ -67,6 +68,25 @@ def test_a_non_object_file_is_a_schema_error() -> None:
 def test_the_ticker_map_survives_a_cache_round_trip() -> None:
     mapping = parse_tickers(tickers_payload())
     assert tickers_from_cache(tickers_to_cache(mapping)) == mapping
+
+
+def test_the_file_order_survives_a_cache_that_sorts_object_keys() -> None:
+    mapping = parse_tickers(
+        {
+            "0": {"cik_str": 19617, "ticker": "JPM", "title": "JPMORGAN CHASE & CO"},
+            "1": {"cik_str": 19617, "ticker": "AMJB", "title": "JPMORGAN CHASE & CO"},
+        }
+    )
+    stored = json.loads(json.dumps(tickers_to_cache(mapping), sort_keys=True))
+    rebuilt = tickers_from_cache(stored)
+    assert rebuilt is not None
+    assert list(rebuilt) == ["JPM", "AMJB"]
+
+
+def test_an_older_cache_entry_that_lost_the_order_is_not_used() -> None:
+    assert (
+        tickers_from_cache({"by_ticker": {"AMJB": ["0000019617", "JPMORGAN CHASE & CO"]}}) is None
+    )
 
 
 # --------------------------------------------------------------------------- filing index

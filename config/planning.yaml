@@ -64,6 +64,15 @@ lint:
   min_candidates: 2
 
 # The tool of the step that composes the report (always the last step).
+# A comparison of many companies is only useful if each has figures: these templates need a financial
+# step per company (P47).
+entity_coverage:
+  templates: [disambiguated_analysis]
+  max_companies_per_step: 2
+# LLM tokens a plan is expected to cost, so it is fitted to the allowance (the free tiers cap the day).
+token_estimate:
+  per_step: 13000
+  overhead: 15000
 report_tool: report_generator
 
 # A default plan expands a per-company recipe step for at most this many companies.
@@ -113,11 +122,9 @@ recipes:
     - {id: peers, scope: once, objective: "Compare the company's growth and margins with its peers to test whether the 'struggling' narrative is company-specific", tools: [peer_comparison, financial_data_api], expected: "Peer-relative growth and margins", success: "The company is placed against peers on growth and margin with caveats", priority: 3, calls: 2, after: [financials], sections: [competitive_position]}
     - {id: crosscheck, scope: once, objective: "Verify the competing claims against independent sources and classify each conflict", tools: [fact_checker, news_sentiment, vector_db_search], expected: "Verdicts and a conflict classification", success: "Each competing claim has a verdict and a stated cause for any disagreement", priority: 1, calls: 3, after: [financials, news], sections: [cross_source_findings]}
   ambiguous_market:
-    - {id: profile, scope: per_entity, objective: "Establish {company}'s business profile", tools: [company_profile, sec_filing_search], expected: "Company profile", success: "Business description with source", priority: 3, calls: 1, sections: [company_overview]}
-    - {id: financials, scope: per_entity, objective: "Retrieve {company}'s latest reported results and key metrics", tools: [financial_data_api, sec_filing_search], expected: "Reported figures with periods", success: "Latest-quarter revenue, earnings and key ratios with sources", priority: 1, calls: 2, sections: [financial_analysis], rationale: "Reported results come from structured data and filings"}
-    - {id: calls, scope: per_entity, objective: "Review {company}'s latest earnings-call commentary", tools: [earnings_transcript, web_search], expected: "Management commentary and guidance", success: "Quoted commentary on the themes in scope", priority: 3, calls: 1, sections: [key_developments]}
     - {id: news, scope: once, objective: "Collect recent news and sentiment on the subject", tools: [news_sentiment, web_search], expected: "Dated news with sentiment", success: "Recent items from several sources, each dated", priority: 1, calls: 2, sections: [key_developments]}
     - {id: regulatory, scope: once, objective: "Find regulatory and rate developments bearing on the subject", tools: [web_search, news_sentiment], expected: "Dated regulatory and rate developments", success: "Items from primary or high-tier sources where available", priority: 2, calls: 2, sections: [risk_assessment]}
+    - {id: financials, scope: per_entity, objective: "Retrieve {company}'s latest reported results and key metrics", tools: [financial_data_api, sec_filing_search], expected: "Reported figures with periods", success: "Latest-quarter revenue, earnings and key ratios with sources", priority: 1, calls: 2, sections: [financial_analysis], rationale: "Reported results come from structured data and filings"}
     - {id: verify, scope: once, objective: "Verify the headline figures", tools: [fact_checker, financial_data_api], expected: "Verdicts on headline figures", success: "Each headline figure verified or flagged", priority: 3, calls: 1, after: [financials], sections: []}
   memory_synthesis:
     - {id: recall_companies, scope: once, objective: "Retrieve what memory holds about the previously researched companies' business and financials", tools: [vector_db_search, web_search], expected: "Stored findings per company with original sources", success: "Findings for at least three companies, each with its original citation", priority: 1, calls: 2, sections: [financial_analysis, competitive_position], rationale: "The request is about earlier research, which lives in memory"}

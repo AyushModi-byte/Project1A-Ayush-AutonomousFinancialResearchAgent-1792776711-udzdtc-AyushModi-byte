@@ -19,7 +19,6 @@ from ara.errors import (
     AraError,
     EntityNotFoundError,
     QuotaExhaustedError,
-    SchemaValidationError,
     ToolAuthError,
     ToolUnavailableError,
 )
@@ -256,22 +255,33 @@ async def test_a_ratio_filter_narrows_the_inputs() -> None:
     }
 
 
-async def test_a_metric_the_statement_does_not_have_is_a_schema_error_listing_valid_names() -> None:
-    with pytest.raises(SchemaValidationError) as caught:
-        await call(tool(fmp=Stub(good("fmp"))), metrics=["Revenue", "TotalAssets", "Bogus"])
-    message = str(caught.value)
-    assert "Bogus" in message
-    assert "TotalAssets" in message, "a balance metric is not an income metric"
-    assert "NetIncome" in message, "the valid names are listed"
+async def test_a_request_with_only_unknown_metrics_returns_the_statement_with_a_note() -> None:
+    stub = Stub(good("fmp"))
+    result, data = await call(tool(fmp=stub), metrics=["TotalAssets", "eps"])
+    assert result is not None
+    assert len(stub.requests[0].metrics) > 1
+    note = next(n for n in data.notes if "not fetched as named" in n)
+    assert "'TotalAssets' is a balance metric" in note, "a balance metric is not an income metric"
+    assert "NetIncome" in note, "the valid names are listed"
+    assert "whole statement" in note
+
+
+async def test_unknown_names_beside_a_known_one_are_dropped_with_a_note() -> None:
+    stub = Stub(good("fmp"))
+    result, data = await call(tool(fmp=stub), metrics=["Revenue", "eps", "operatingMargin"])
+    assert result is not None
+    assert {m.name for m in stub.requests[0].metrics} == {"Revenue"}
+    assert any("not fetched as named" in n and "operatingMargin" in n for n in data.notes)
 
 
 async def test_a_ratio_name_is_valid_only_for_the_ratios_statement() -> None:
-    with pytest.raises(SchemaValidationError):
-        await call(tool(fmp=Stub(good("fmp"))), metrics=["GrossMargin"])
-    result, _ = await call(
+    _, income = await call(tool(fmp=Stub(good("fmp"))), metrics=["GrossMargin"])
+    assert any("not fetched as named" in n and "GrossMargin" in n for n in income.notes)
+    result, ratios = await call(
         tool(fmp=Stub(good("fmp"))), statement_type="ratios", metrics=["GrossMargin"]
     )
     assert result is not None
+    assert not any("not fetched as named" in n for n in ratios.notes)
 
 
 async def test_the_wrong_argument_model_is_a_defect() -> None:
@@ -462,6 +472,6 @@ async def test_metric_spelling_is_matched_ignoring_case_and_underscores() -> Non
     assert {m.name for m in stub.requests[0].metrics} == {"NetIncome", "OperatingIncome", "Revenue"}
 
 
-async def test_a_metric_of_another_statement_names_that_statement_in_the_error() -> None:
-    with pytest.raises(SchemaValidationError, match="statement_type='cashflow'"):
-        await call(tool(fmp=Stub(good("fmp"))), metrics=["operating_cash_flow"])
+async def test_a_metric_of_another_statement_names_that_statement_in_the_note() -> None:
+    _, data = await call(tool(fmp=Stub(good("fmp"))), metrics=["operating_cash_flow"])
+    assert any("is a cashflow metric" in n for n in data.notes)

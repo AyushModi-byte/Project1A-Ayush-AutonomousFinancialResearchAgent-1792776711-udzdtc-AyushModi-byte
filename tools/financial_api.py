@@ -33,7 +33,7 @@ from ara.budget import BudgetGovernor
 from ara.cache import SqliteCache
 from ara.clock import Clock, SystemClock
 from ara.config import Settings
-from ara.errors import AraError, SchemaValidationError
+from ara.errors import AraError
 from ara.http import build_async_client, default_user_agent
 from ara.models.enums import DocType, ToolStatus
 from ara.models.evidence import ToolResult
@@ -185,7 +185,7 @@ class FinancialDataApiTool(BaseTool):
         """
         if not isinstance(args, FinancialDataArgs):
             raise TypeError(f"{TOOL_NAME} expects FinancialDataArgs, got {type(args).__name__}")
-        wanted = _validate_metrics(args)
+        wanted, ignored = _validate_metrics(args)
         request = _build_request(args, wanted)
         retrieved_at = self._clock.now()
 
@@ -208,6 +208,8 @@ class FinancialDataApiTool(BaseTool):
             for name, outcome in zip(args.providers, outcomes, strict=True)
         )
         notes = list(assembly.notes)
+        if ignored:
+            notes.append(ignored)
         notes.extend(f"{n.provider}: {note}" for n in fetches for note in n.notes)
         data = FinancialData(
             company=_company(args.ticker, fetches),
@@ -281,14 +283,18 @@ class FinancialDataApiTool(BaseTool):
 
 
 # =============================================================================== helpers
-def _validate_metrics(args: FinancialDataArgs) -> frozenset[str] | None:
+def _validate_metrics(args: FinancialDataArgs) -> tuple[frozenset[str] | None, str]:
     """Check a ``metrics`` filter against this statement's canonical names.
 
-    An empty list names no metric, so it filters nothing: a model that writes ``metrics: []`` means
-    "all of them", and answering with zero datapoints would make the call look partial for nothing.
+    Returns the canonical names to fetch (None for no filter) and a note about names that were
+    dropped. An empty list names no metric, so it filters nothing: a model that writes
+    ``metrics: []`` means "all of them", and answering with zero datapoints would make the call look
+    partial for nothing. Names the statement lacks are never an error: a model guessing ``eps`` or
+    ``operatingMargin`` repeated the mistake five times in a row and lost every figure. The known
+    names are fetched, or the whole statement when none is known, and the note says so.
     """
     if not args.metrics:
-        return None
+        return None, ""
     valid = (
         set(RATIO_METRICS)
         if args.statement_type == "ratios"
@@ -299,23 +305,23 @@ def _validate_metrics(args: FinancialDataArgs) -> frozenset[str] | None:
     by_key = {_metric_key(name): name for name in valid}
     resolved = {m: by_key.get(_metric_key(m)) for m in args.metrics}
     unknown = sorted(m for m, name in resolved.items() if name is None)
-    if unknown:
-        elsewhere = {
-            m: other
-            for m in unknown
-            for other in ("income", "balance", "cashflow")
-            if other != args.statement_type
-            and _metric_key(m) in {_metric_key(x.name) for x in metrics_for(other)}
-        }
-        hint = "".join(
-            f"; {m!r} belongs to statement_type={other!r}" for m, other in elsewhere.items()
-        )
-        raise SchemaValidationError(
-            f"unknown {args.statement_type} metric(s) {unknown}; "
-            f"valid names: {sorted(valid)}{hint}",
-            context={"statement_type": args.statement_type},
-        )
-    return frozenset(name for name in resolved.values() if name is not None)
+    known = frozenset(name for name in resolved.values() if name is not None)
+    if not unknown:
+        return known, ""
+    elsewhere = {
+        m: other
+        for m in unknown
+        for other in ("income", "balance", "cashflow")
+        if other != args.statement_type
+        and _metric_key(m) in {_metric_key(x.name) for x in metrics_for(other)}
+    }
+    hint = "".join(f"; {m!r} is a {other} metric" for m, other in elsewhere.items())
+    scope = "the named metrics" if known else "the whole statement"
+    note = (
+        f"not fetched as named: {unknown} are not {args.statement_type} metrics{hint}; returned "
+        f"{scope} (valid names: {sorted(valid)})"
+    )
+    return (known or None), note
 
 
 def _metric_key(name: str) -> str:

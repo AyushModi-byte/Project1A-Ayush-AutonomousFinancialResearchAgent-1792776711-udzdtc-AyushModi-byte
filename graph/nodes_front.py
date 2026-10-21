@@ -10,12 +10,14 @@ from __future__ import annotations
 
 from langgraph.types import interrupt
 
+from agent.disambig_models import DecisionRecord
 from agent.intake import build_request, plan_budget
 from agent.plan_context import build_context, catalog_from_registry
 from agent.plan_models import BudgetView, PlanFlagCode
 from ara.errors import GraphStateError
-from ara.models.enums import QueryType, ReportSection, StepStatus
+from ara.models.enums import EntityKind, QueryType, ReportSection, StepStatus
 from ara.models.planning import Request
+from ara.models.primitives import EntityRef
 from ara.models.report import DegradationNote
 from ara.models.state import new_state
 from graph.gap import stopped_early
@@ -131,17 +133,39 @@ def query_analyzer(rt: GraphRuntime) -> NodeFn:
     return node
 
 
+def _chosen_entities(
+    record: DecisionRecord, current: tuple[EntityRef, ...]
+) -> tuple[EntityRef, ...] | None:
+    """Return the companies of the reading the run proceeds on, when the request named none.
+
+    "What's happening with the banks?" names a sector, so the analyzer holds one sector entity. The
+    assumed reading (six US large-cap banks) is what the plan must research, with the CIKs the
+    disambiguator resolved; without this the planner sees only the word "banks".
+    """
+    if record.chosen is None or any(e.kind is EntityKind.COMPANY for e in current):
+        return None
+    for reading in record.report.interpretations:
+        if reading.label == record.chosen:
+            companies = tuple(e for e in reading.entities if e.kind is EntityKind.COMPANY)
+            return companies or None
+    return None
+
+
 def disambiguator(rt: GraphRuntime) -> NodeFn:
     """Decide ask or assume (PRD §15). The decision is data; the edge reads it."""
 
     async def node(state: GraphState) -> Delta:
         record = rt.disambiguator.decide(state["request"], need(state, "analysis"))
-        return {
+        delta: Delta = {
             "decision": record,
             "ambiguity": record.report,
             "assumptions": record.assumptions,
             "clarification": record.clarification if record.needs_answer else None,
         }
+        chosen = _chosen_entities(record, state["entities"])
+        if chosen is not None:
+            delta["entities"] = chosen
+        return delta
 
     return node
 
@@ -168,12 +192,16 @@ def clarify(rt: GraphRuntime) -> NodeFn:
         resolved = rt.disambiguator.apply_answer(
             record, state["request"], need(state, "analysis"), str(answer)
         )
-        return {
+        delta: Delta = {
             "decision": resolved,
             "ambiguity": resolved.report,
             "assumptions": resolved.assumptions,
             "clarification": resolved.clarification,
         }
+        chosen = _chosen_entities(resolved, state["entities"])
+        if chosen is not None:
+            delta["entities"] = chosen
+        return delta
 
     return node
 
@@ -216,7 +244,11 @@ def memory_recall(rt: GraphRuntime) -> NodeFn:
 
 def _budget_view(state: GraphState) -> BudgetView:
     budgets = state["budgets"]
-    return BudgetView(calls_remaining=budgets.calls_remaining, max_steps=budgets.max_steps)
+    return BudgetView(
+        calls_remaining=budgets.calls_remaining,
+        max_steps=budgets.max_steps,
+        tokens_remaining=max(0, budgets.max_tokens - budgets.tokens_used),
+    )
 
 
 def planner(rt: GraphRuntime) -> NodeFn:

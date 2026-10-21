@@ -34,7 +34,7 @@ from agent.plan_models import (
     ValidationIssue,
     ValidationReport,
 )
-from ara.models.enums import ReportSection
+from ara.models.enums import EntityKind, ReportSection
 from ara.models.planning import PlanGap, PlanStep, ResearchPlan
 
 __all__ = ["build_plan", "covered_sections", "fit_budget", "is_report_step", "validate_plan"]
@@ -289,6 +289,54 @@ def _check_budget(
     return out
 
 
+def _check_entity_coverage(
+    plan: ResearchPlan, ctx: PlanContext, config: PlanningConfig
+) -> list[ValidationIssue]:
+    """Require financial-analysis steps that each cover a few companies at most.
+
+    One step that names six banks gets three iterations for all of them, so only the first gets
+    figures; the remedy is a step per company (or per pair), which the template plan already is.
+    A company with no step is only a warning: the token fit may have dropped it on purpose, and the
+    pruning record then says so.
+    """
+    rule = config.entity_coverage
+    companies = [e for e in ctx.scope_entities if e.kind is EntityKind.COMPANY and e.ticker]
+    if ctx.template.id not in rule.templates or len(companies) < 2:
+        return []
+    financial = [
+        s for s in plan.steps if ReportSection.FINANCIAL_ANALYSIS.value in s.target_sections
+    ]
+    out: list[ValidationIssue] = []
+    for step in financial:
+        if len(step.subject_tickers) > rule.max_companies_per_step:
+            out.append(
+                _issue(
+                    IssueCode.ENTITY_UNCOVERED,
+                    f"is about {len(step.subject_tickers)} companies; give each company its own "
+                    f"step (at most {rule.max_companies_per_step} per step)",
+                    step.step_id,
+                )
+            )
+    focused = {
+        t
+        for s in financial
+        if len(s.subject_tickers) <= rule.max_companies_per_step
+        for t in s.subject_tickers
+    }
+    missing = [e for e in companies if e.ticker not in focused]
+    if missing:
+        names = ", ".join(f"{e.name} ({e.ticker})" for e in missing)
+        out.append(
+            _issue(
+                IssueCode.ENTITY_UNCOVERED,
+                f"no financial-analysis step names {names} in subject_tickers; every company in "
+                "scope needs a step of its own",
+                error=False,
+            )
+        )
+    return out
+
+
 def _check_report_and_coverage(
     plan: ResearchPlan, ctx: PlanContext, config: PlanningConfig
 ) -> list[ValidationIssue]:
@@ -327,6 +375,7 @@ def _check_report_and_coverage(
                         error=False,
                     )
                 )
+    out.extend(_check_entity_coverage(plan, ctx, config))
     for section in ctx.template.required_sections:
         if section.value not in covered and section.value not in declared:
             out.append(
@@ -520,8 +569,24 @@ def fit_budget(
     pruned: list[PrunedStep] = []
     limit = _call_limit(ctx)
 
+    def over_tokens() -> bool:
+        remaining = ctx.budget.tokens_remaining
+        if remaining is None:
+            return False
+        est = config.token_estimate
+        running = [
+            s
+            for s in steps
+            if not is_report_step(s, config)
+            and s.step_id not in done
+            and not s.satisfiable_from_memory
+        ]
+        return est.overhead + est.per_step * len(running) > remaining
+
     def over() -> bool:
-        return _plan_calls(steps, done) > limit or len(steps) > ctx.budget.max_steps
+        return (
+            _plan_calls(steps, done) > limit or len(steps) > ctx.budget.max_steps or over_tokens()
+        )
 
     while over():
         candidates = [s for s in steps if not is_report_step(s, config) and s.step_id not in done]
@@ -544,17 +609,19 @@ def fit_budget(
                     grew = True
         for s in steps:
             if s.step_id in doomed:
-                why = (
-                    "over the call budget"
-                    if _plan_calls(steps, done) > limit
-                    else "over the step limit"
-                )
+                if _plan_calls(steps, done) > limit:
+                    why = "over the call budget"
+                elif len(steps) > ctx.budget.max_steps:
+                    why = "over the step limit"
+                else:
+                    why = "over the token budget"
                 note = "" if s.step_id == victim.step_id else f" (depended on {victim.step_id})"
                 pruned.append(
                     PrunedStep(
                         step_id=s.step_id,
                         reason=f"lowest priority {why}{note}",
                         est_calls=s.est_calls,
+                        objective=s.objective,
                     )
                 )
         steps = [

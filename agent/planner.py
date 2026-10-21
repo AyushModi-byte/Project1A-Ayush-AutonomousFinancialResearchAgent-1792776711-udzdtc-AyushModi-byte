@@ -330,7 +330,11 @@ class Planner:
             extra.append(
                 PlanFlag(
                     code=PlanFlagCode.BUDGET_PRUNED,
-                    detail="pruned to fit the call budget: " + ", ".join(p.step_id for p in pruned),
+                    detail="pruned to fit the budget: "
+                    + "; ".join(
+                        f"{p.step_id} ({p.objective[:70]})" if p.objective else p.step_id
+                        for p in pruned
+                    ),
                 )
             )
             extra += [

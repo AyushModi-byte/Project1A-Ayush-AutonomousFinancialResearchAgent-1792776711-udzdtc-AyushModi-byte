@@ -13,13 +13,13 @@ sections:
   - section: scope_and_assumptions
     required: true
   - section: company_overview
-    required: true
+    required: false
   - section: financial_analysis
     required: true
   - section: key_developments
     required: true
   - section: risk_assessment
-    required: false
+    required: true
   - section: quantitative_analysis
     required: false
   - section: research_methodology

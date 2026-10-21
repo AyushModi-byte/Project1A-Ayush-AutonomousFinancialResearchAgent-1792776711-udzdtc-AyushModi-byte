@@ -136,16 +136,20 @@ def parse_tickers(payload: Any) -> dict[str, CompanyRef]:
 
 
 def tickers_to_cache(mapping: Mapping[str, CompanyRef]) -> dict[str, Any]:
-    """Compact the ticker map for the JSON cache."""
-    return {"by_ticker": {key: [ref.cik, ref.name] for key, ref in mapping.items()}}
+    """Compact the ticker map for the JSON cache.
+
+    Stored as an ordered list: the cache writes object keys sorted, and the file's own order decides
+    which ticker is a registrant's primary one (JPMorgan's ``JPM`` before its note ``AMJB``).
+    """
+    return {"ordered": [[key, ref.cik, ref.name] for key, ref in mapping.items()]}
 
 
-def tickers_from_cache(payload: Mapping[str, Any]) -> dict[str, CompanyRef]:
-    """Rebuild the ticker map from its cached form."""
-    return {
-        ticker: CompanyRef(ticker=ticker, cik=cik, name=name)
-        for ticker, (cik, name) in payload["by_ticker"].items()
-    }
+def tickers_from_cache(payload: Mapping[str, Any]) -> dict[str, CompanyRef] | None:
+    """Rebuild the ticker map from its cached form; None for an older, order-losing entry."""
+    rows = payload.get("ordered")
+    if not isinstance(rows, list):
+        return None
+    return {ticker: CompanyRef(ticker=ticker, cik=cik, name=name) for ticker, cik, name in rows}
 
 
 def parse_address(block: Any) -> Address | None:
