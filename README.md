@@ -59,7 +59,7 @@ The full description, with both diagrams, the decision index and the module inde
 
 - **Python 3.11 or newer** (developed on 3.13). Check with `python --version`; on Windows use the `py`
   launcher (`py -3.13`).
-- **Git** and about **3 GB of disk** (dependencies include PyTorch, Chroma and sentence-transformers).
+- **Git** and about **2 GB of disk**: the virtualenv measures 1.4 GB (PyTorch, Chroma, sentence-transformers); the first live run downloads the local models (embedder, sentiment, re-ranker), which add more.
 - **GNU Make** is optional; every `make` target below has the plain command beside it.
 - **Network**: needed for installing dependencies and for live runs. Offline replay and the test suite
   need none.
