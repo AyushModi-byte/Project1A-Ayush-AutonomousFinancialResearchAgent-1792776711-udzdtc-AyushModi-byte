@@ -51,11 +51,11 @@ routes:
       timeout_s: 30.0
       note: "12/12 correct at 605 ms median, and Groq reports remaining quota in response headers"
     - provider: gemini
-      model: gemini-3.5-flash-lite
+      model: gemini-3.1-flash-lite
       temperature: 0.0
       max_output_tokens: 512
       timeout_s: 45.0
-      note: "12/12 correct; cross-provider fallback when Groq's 30 RPM or 8000 TPM is exhausted"
+      note: "2026-10-23: gemini-3.5-flash-lite hit its free-tier limit, so 3.1 serves as the Gemini fallback (10/12 on 2026-10-01)"
     - provider: groq
       model: qwen/qwen3.8-27b
       temperature: 0.0
@@ -67,17 +67,17 @@ routes:
   # this route must stay off Groq's 8000 tokens-per-minute budget.
   extract:
     - provider: gemini
-      model: gemini-3.5-flash-lite
-      temperature: 0.0
-      max_output_tokens: 2048
-      timeout_s: 60.0
-      note: "12/12 correct at ~122 tokens per call; long context without a per-minute token wall"
-    - provider: gemini
       model: gemini-3.1-flash-lite
       temperature: 0.0
       max_output_tokens: 2048
       timeout_s: 90.0
-      note: "3/3 on the extract cases but 10/12 overall (two 503s) and 3608 ms median; second"
+      note: "2026-10-23 primary: 3.5 reached its free-tier limit. 3/3 on the extract cases, 10/12 overall (two 503s), 3608 ms median"
+    - provider: gemini
+      model: gemini-3.5-flash-lite
+      temperature: 0.0
+      max_output_tokens: 2048
+      timeout_s: 60.0
+      note: "12/12 correct at ~122 tokens per call; used again once its quota resets"
     - provider: groq
       model: openai/gpt-oss-20b
       temperature: 0.0
@@ -88,17 +88,17 @@ routes:
   # Planning, synthesis, narrative threading: long context and multi-step reasoning.
   reason:
     - provider: gemini
-      model: gemini-3.5-flash-lite
-      temperature: 0.2
-      max_output_tokens: 4096
-      timeout_s: 90.0
-      note: "3/3 on the conflict-diagnosis cases and 12/12 overall at ~122 tokens per call"
-    - provider: gemini
       model: gemini-3.1-flash-lite
       temperature: 0.2
       max_output_tokens: 4096
       timeout_s: 120.0
-      note: "3/3 on the same cases, but 3608 ms median and two 503s elsewhere, so second"
+      note: "2026-10-23 primary: 3.5 reached its free-tier limit. 3/3 on the conflict-diagnosis cases, 3608 ms median, two 503s elsewhere"
+    - provider: gemini
+      model: gemini-3.5-flash-lite
+      temperature: 0.2
+      max_output_tokens: 4096
+      timeout_s: 90.0
+      note: "3/3 on the conflict-diagnosis cases and 12/12 overall; used again once its quota resets"
     - provider: groq
       model: openai/gpt-oss-120b
       temperature: 0.2
@@ -129,8 +129,8 @@ routes:
       timeout_s: 45.0
       note: "3/3 on the judge cases despite 10/12 overall; second opinion for the median-of-three protocol"
     - provider: gemini
-      model: gemini-3.5-flash-lite
+      model: gemini-3.1-flash-lite
       temperature: 0.0
       max_output_tokens: 1536
-      timeout_s: 60.0
-      note: "Third opinion from the other provider; every score is tagged with its judging model"
+      timeout_s: 90.0
+      note: "2026-10-23: 3.5 reached its free-tier limit. Third opinion from the other provider; every score is tagged with its judging model"

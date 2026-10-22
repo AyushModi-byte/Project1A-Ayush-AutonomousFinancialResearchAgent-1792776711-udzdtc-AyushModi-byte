@@ -1,0 +1,70 @@
+flowchart TB
+    subgraph IF["Interface"]
+        CLI["ara CLI / run_challenge / evaluate_run / run_stress"]
+        QUEUE["RunScheduler: 5 slots, line of 10, priority"]
+    end
+    subgraph GR["Research graph: LangGraph, 19 nodes, SQLite"]
+        FLOW["intake > analyze > disambiguate > recall > plan > execute > normalize > gap-check > synthesize > draft > verify > report > evaluate > write memory"]
+    end
+    subgraph AG["Agent services - agent/ (74 modules)"]
+        PLAN["QueryAnalyzer, Disambiguator, Planner + validator"]
+        EXEC["StepExecutor: bounded ReAct, guards before tools"]
+        REC["ChainWalker, CircuitBreakers, ErrorHandler, FaultInjector"]
+        DRAFT["Drafters: report, earnings, risk, segments, themes, investigation"]
+    end
+    subgraph TL["Tools - tools/ (97 modules)"]
+        PIPE["ToolExecutor: validate > cache > breaker > budget > limiter > timeout > output check; retry 1s x2 + jitter"]
+        T0["sec_filing_search"]
+        T1["web_search"]
+        T2["news_sentiment"]
+        T3["financial_data_api"]
+        T4["earnings_transcript (unlock 2)"]
+        T5["company_profile"]
+        T6["peer_comparison (unlock 4)"]
+        T7["vector_db_search"]
+        T8["vector_db_store"]
+        T9["calculation_engine (unlock 6)"]
+        T10["report_generator"]
+        T11["fact_checker"]
+        T0 ~~~ T4
+        T1 ~~~ T5
+        T2 ~~~ T6
+        T3 ~~~ T7
+        T4 ~~~ T8
+        T5 ~~~ T9
+        T6 ~~~ T10
+        T7 ~~~ T11
+    end
+    subgraph MEM["Memory - memory/ (35 modules)"]
+        STM["Short-term: ContextManager (60% summarise trigger)"]
+        LTM["Long-term: Chroma + SQLite statements, write policy, recall"]
+        EPI["Episodic: lessons from past traces"]
+    end
+    subgraph SY["Synthesis and verification - synthesis/ (43), verification/ (24)"]
+        NORM["Evidence normalization > conflict detection > resolution > composer"]
+        VER["Deterministic-first verifier + corrector loop"]
+    end
+    subgraph EV["Evaluation - evaluation/ (33 modules)"]
+        MET["22 metrics, judge, benchmarks, badges, dashboard"]
+    end
+    subgraph OB["Observability - ara/ (34 modules)"]
+        TR["Tracer: 22 span kinds, JSONL per trace; JSON logs with redaction"]
+    end
+    CFG[("config/: 44 YAML policy files")]
+    EXT[("External: groq, gemini, fmp, tavily, sec, yahoo, duckduckgo, webfetch, SEC EDGAR, Chroma, local models")]
+    CLI --> QUEUE --> FLOW
+    FLOW --> PLAN
+    FLOW --> EXEC
+    EXEC --> PIPE
+    PIPE --> REC
+    PIPE --> T0
+    PIPE --> EXT
+    EXEC --> STM
+    FLOW --> LTM
+    LTM --> EPI
+    FLOW --> NORM --> DRAFT --> VER
+    VER --> FLOW
+    FLOW -.-> TR
+    EV -.-> TR
+    CFG -.-> AG
+    CFG -.-> TL

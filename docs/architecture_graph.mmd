@@ -1,0 +1,33 @@
+flowchart TD
+    START([START])
+    END_([END])
+    START --> intake
+    intake --> query_analyzer
+    query_analyzer --> disambiguator
+    clarify --> memory_recall
+    memory_recall --> planner
+    planner --> plan_validator
+    executor --> evidence_normalizer
+    evidence_normalizer --> gap_checker
+    temporal_recheck --> synthesizer
+    synthesizer --> drafter
+    drafter --> verifier
+    corrector --> verifier
+    reporter --> evaluator
+    evaluator --> memory_writer
+    disambiguator -- "after_disambiguation" --> clarify
+    disambiguator -- "after_disambiguation" --> memory_recall
+    plan_validator -- "after_plan_validation" --> step_selector
+    plan_validator -- "after_plan_validation" --> planner
+    plan_validator -- "after_plan_validation" --> synthesizer
+    step_selector -- "after_step_selection" --> executor
+    step_selector -- "after_step_selection" --> gap_checker
+    gap_checker -- "after_gap_check" --> step_selector
+    gap_checker -- "after_gap_check" --> planner
+    gap_checker -- "after_gap_check" --> temporal_recheck
+    gap_checker -- "after_gap_check" --> synthesizer
+    verifier -- "after_verification" --> corrector
+    verifier -- "after_verification" --> reporter
+    memory_writer --> END_
+    clarify:::pause
+    classDef pause stroke-dasharray: 5 5

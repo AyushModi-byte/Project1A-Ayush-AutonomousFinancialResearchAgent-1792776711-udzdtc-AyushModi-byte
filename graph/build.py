@@ -33,7 +33,7 @@ from graph.routing import (
 from graph.runtime import GraphRuntime
 from graph.state import GraphState
 
-__all__ = ["EDGES", "build_graph"]
+__all__ = ["CONDITIONAL_EDGES", "EDGES", "build_graph"]
 
 #: Unconditional edges in flow order. ``START -> intake`` is added by the builder.
 EDGES: Final[tuple[tuple[str, str], ...]] = (
@@ -50,6 +50,20 @@ EDGES: Final[tuple[tuple[str, str], ...]] = (
     ("corrector", "verifier"),
     ("reporter", "evaluator"),
     ("evaluator", "memory_writer"),
+)
+
+#: Conditional edges: (source node, router in :mod:`graph.routing`, every node it may return). The
+#: builder reads this table, and the architecture diagram is generated from it.
+CONDITIONAL_EDGES: Final[tuple[tuple[str, str, tuple[str, ...]], ...]] = (
+    ("disambiguator", "after_disambiguation", ("clarify", "memory_recall")),
+    ("plan_validator", "after_plan_validation", ("step_selector", "planner", "synthesizer")),
+    ("step_selector", "after_step_selection", ("executor", "gap_checker")),
+    (
+        "gap_checker",
+        "after_gap_check",
+        ("step_selector", "planner", "temporal_recheck", "synthesizer"),
+    ),
+    ("verifier", "after_verification", ("corrector", "reporter")),
 )
 
 
@@ -72,35 +86,14 @@ def build_graph(
     for source, target in EDGES:
         graph.add_edge(source, target)
 
-    graph.add_conditional_edges(
-        "disambiguator",
-        after_disambiguation,
-        {"clarify": "clarify", "memory_recall": "memory_recall"},
-    )
-    graph.add_conditional_edges(
-        "plan_validator",
-        partial(after_plan_validation, routing=routing),
-        {"step_selector": "step_selector", "planner": "planner", "synthesizer": "synthesizer"},
-    )
-    graph.add_conditional_edges(
-        "step_selector",
-        after_step_selection,
-        {"executor": "executor", "gap_checker": "gap_checker"},
-    )
-    graph.add_conditional_edges(
-        "gap_checker",
-        partial(after_gap_check, report_tool=rt.executor.config.report_tool),
-        {
-            "step_selector": "step_selector",
-            "planner": "planner",
-            "temporal_recheck": "temporal_recheck",
-            "synthesizer": "synthesizer",
-        },
-    )
-    graph.add_conditional_edges(
-        "verifier",
-        partial(after_verification, routing=routing),
-        {"corrector": "corrector", "reporter": "reporter"},
-    )
+    routers: dict[str, Any] = {
+        "after_disambiguation": after_disambiguation,
+        "after_plan_validation": partial(after_plan_validation, routing=routing),
+        "after_step_selection": after_step_selection,
+        "after_gap_check": partial(after_gap_check, report_tool=rt.executor.config.report_tool),
+        "after_verification": partial(after_verification, routing=routing),
+    }
+    for source, router, targets in CONDITIONAL_EDGES:
+        graph.add_conditional_edges(source, routers[router], {t: t for t in targets})
     graph.add_edge("memory_writer", END)
     return graph.compile(checkpointer=checkpointer)
