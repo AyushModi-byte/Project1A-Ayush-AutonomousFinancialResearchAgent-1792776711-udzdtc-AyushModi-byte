@@ -1,0 +1,742 @@
+{
+  "challenge": 8,
+  "profile": "challenge_8",
+  "targets": [
+    "financial_data_api",
+    "sec_filing_search"
+  ],
+  "primary_seed": 80000008,
+  "method": "Counted from the runs' own trace spans: attempts (attempt spans), failures (non-success attempts), injected faults (injected_fault spans), logical calls (tool_call spans). The injector draws once per attempt, so the failure rate is per attempt. Real failures are failed attempts minus injected ones.",
+  "injector_calibration": {
+    "seed": 80000008,
+    "strikes_per_tool": 2000,
+    "financial_data_api": {
+      "failed": 1003,
+      "rate": 0.5015,
+      "failure_rate_95ci": [
+        0.4796,
+        0.5234
+      ]
+    },
+    "sec_filing_search": {
+      "failed": 981,
+      "rate": 0.4905,
+      "failure_rate_95ci": [
+        0.4686,
+        0.5124
+      ]
+    }
+  },
+  "challenge_1_quality_baseline": 0.796271,
+  "runs": [
+    {
+      "seed": 80000008,
+      "tools": {
+        "company_profile": {
+          "attempts": 0,
+          "failed_attempts": 0,
+          "injected_faults": 0,
+          "real_failures": 0,
+          "measured_failure_rate": null,
+          "failure_rate_95ci": null,
+          "injected_rate": null,
+          "fault_kinds": {},
+          "attempt_outcomes": {},
+          "logical_calls": {
+            "calls": 1,
+            "status_ok": 1
+          }
+        },
+        "financial_data_api": {
+          "attempts": 2,
+          "failed_attempts": 1,
+          "injected_faults": 1,
+          "real_failures": 0,
+          "measured_failure_rate": 0.5,
+          "failure_rate_95ci": [
+            0.0945,
+            0.9055
+          ],
+          "injected_rate": 0.5,
+          "fault_kinds": {
+            "timeout": 1
+          },
+          "attempt_outcomes": {
+            "timeout": 1,
+            "success": 1
+          },
+          "logical_calls": {
+            "calls": 1,
+            "status_ok": 1,
+            "recovered_by_retry": 1
+          }
+        },
+        "news_sentiment": {
+          "attempts": 13,
+          "failed_attempts": 11,
+          "injected_faults": 1,
+          "real_failures": 10,
+          "measured_failure_rate": 0.8462,
+          "failure_rate_95ci": [
+            0.5776,
+            0.9567
+          ],
+          "injected_rate": 0.0769,
+          "fault_kinds": {
+            "malformed_json": 1
+          },
+          "attempt_outcomes": {
+            "timeout": 10,
+            "success": 2,
+            "malformed": 1
+          },
+          "logical_calls": {
+            "calls": 4,
+            "status_error": 2,
+            "lost": 2,
+            "status_ok": 2,
+            "recovered_by_retry": 2
+          }
+        },
+        "sec_filing_search": {
+          "attempts": 1,
+          "failed_attempts": 0,
+          "injected_faults": 0,
+          "real_failures": 0,
+          "measured_failure_rate": 0.0,
+          "failure_rate_95ci": [
+            0.0,
+            0.7935
+          ],
+          "injected_rate": 0.0,
+          "fault_kinds": {},
+          "attempt_outcomes": {
+            "success": 1
+          },
+          "logical_calls": {
+            "calls": 1,
+            "status_ok": 1
+          }
+        },
+        "web_search": {
+          "attempts": 2,
+          "failed_attempts": 0,
+          "injected_faults": 0,
+          "real_failures": 0,
+          "measured_failure_rate": 0.0,
+          "failure_rate_95ci": [
+            0.0,
+            0.6576
+          ],
+          "injected_rate": 0.0,
+          "fault_kinds": {},
+          "attempt_outcomes": {
+            "success": 2
+          },
+          "logical_calls": {
+            "calls": 2,
+            "status_ok": 2
+          }
+        }
+      },
+      "breaker_events": [],
+      "fallback_events": [
+        {
+          "primary": "news_sentiment",
+          "outcome": "served",
+          "penalty": 0.0,
+          "reason": "a second request returned usable data",
+          "step": "refetch",
+          "at": "2026-10-22T17:10:49.071362Z"
+        }
+      ],
+      "run_dir": "results\\_c8run3",
+      "error_recovery_ab2": {
+        "value": 0.8,
+        "inputs_ref": "errors=5 recovered=4 methods=retry:financial_data_api,retry:news_sentiment",
+        "reason_if_none": null,
+        "met_target": false
+      },
+      "quality": {
+        "quality": 0.790011,
+        "provisional": true,
+        "ratio_to_challenge_1": 0.9921,
+        "meets_80_percent": true
+      }
+    },
+    {
+      "seed": 7,
+      "tools": {
+        "company_profile": {
+          "attempts": 0,
+          "failed_attempts": 0,
+          "injected_faults": 0,
+          "real_failures": 0,
+          "measured_failure_rate": null,
+          "failure_rate_95ci": null,
+          "injected_rate": null,
+          "fault_kinds": {},
+          "attempt_outcomes": {},
+          "logical_calls": {
+            "calls": 1,
+            "status_ok": 1
+          }
+        },
+        "earnings_transcript": {
+          "attempts": 1,
+          "failed_attempts": 0,
+          "injected_faults": 0,
+          "real_failures": 0,
+          "measured_failure_rate": 0.0,
+          "failure_rate_95ci": [
+            0.0,
+            0.7935
+          ],
+          "injected_rate": 0.0,
+          "fault_kinds": {},
+          "attempt_outcomes": {
+            "success": 1
+          },
+          "logical_calls": {
+            "calls": 1,
+            "status_fallback": 1,
+            "served_by_fallback": 1
+          }
+        },
+        "financial_data_api": {
+          "attempts": 5,
+          "failed_attempts": 5,
+          "injected_faults": 5,
+          "real_failures": 0,
+          "measured_failure_rate": 1.0,
+          "failure_rate_95ci": [
+            0.5655,
+            1.0
+          ],
+          "injected_rate": 1.0,
+          "fault_kinds": {
+            "auth_error": 3,
+            "timeout": 2
+          },
+          "attempt_outcomes": {
+            "auth_error": 3,
+            "timeout": 2
+          },
+          "logical_calls": {
+            "calls": 3,
+            "status_error": 3,
+            "lost": 3
+          }
+        },
+        "news_sentiment": {
+          "attempts": 1,
+          "failed_attempts": 1,
+          "injected_faults": 1,
+          "real_failures": 0,
+          "measured_failure_rate": 1.0,
+          "failure_rate_95ci": [
+            0.2065,
+            1.0
+          ],
+          "injected_rate": 1.0,
+          "fault_kinds": {
+            "auth_error": 1
+          },
+          "attempt_outcomes": {
+            "auth_error": 1
+          },
+          "logical_calls": {
+            "calls": 1,
+            "status_error": 1,
+            "lost": 1
+          }
+        },
+        "sec_filing_search": {
+          "attempts": 4,
+          "failed_attempts": 4,
+          "injected_faults": 4,
+          "real_failures": 0,
+          "measured_failure_rate": 1.0,
+          "failure_rate_95ci": [
+            0.5101,
+            1.0
+          ],
+          "injected_rate": 1.0,
+          "fault_kinds": {
+            "rate_limited": 1,
+            "timeout": 1,
+            "auth_error": 1,
+            "stale_data": 1
+          },
+          "attempt_outcomes": {
+            "rate_limited": 1,
+            "timeout": 1,
+            "auth_error": 1,
+            "data_quality": 1
+          },
+          "logical_calls": {
+            "calls": 2,
+            "status_error": 2,
+            "lost": 2
+          }
+        },
+        "vector_db_search": {
+          "attempts": 2,
+          "failed_attempts": 0,
+          "injected_faults": 0,
+          "real_failures": 0,
+          "measured_failure_rate": 0.0,
+          "failure_rate_95ci": [
+            0.0,
+            0.6576
+          ],
+          "injected_rate": 0.0,
+          "fault_kinds": {},
+          "attempt_outcomes": {
+            "success": 2
+          },
+          "logical_calls": {
+            "calls": 2,
+            "status_ok": 2
+          }
+        },
+        "web_search": {
+          "attempts": 6,
+          "failed_attempts": 1,
+          "injected_faults": 1,
+          "real_failures": 0,
+          "measured_failure_rate": 0.1667,
+          "failure_rate_95ci": [
+            0.0301,
+            0.5635
+          ],
+          "injected_rate": 0.1667,
+          "fault_kinds": {
+            "stale_data": 1
+          },
+          "attempt_outcomes": {
+            "success": 5,
+            "data_quality": 1
+          },
+          "logical_calls": {
+            "calls": 6,
+            "status_ok": 5,
+            "status_error": 1,
+            "lost": 1
+          }
+        }
+      },
+      "breaker_events": [],
+      "fallback_events": [
+        {
+          "primary": "sec_filing_search",
+          "error_kind": "auth",
+          "outcome": "skipped",
+          "penalty": 0.0,
+          "reason": "does not apply: the original call has no concepts",
+          "step": "xbrl_facts",
+          "at": "2026-10-22T16:00:53.154720Z"
+        },
+        {
+          "primary": "financial_data_api",
+          "error_kind": "auth",
+          "outcome": "skipped",
+          "penalty": 0.0,
+          "reason": "already tried: every providers value was used",
+          "step": "sec_xbrl",
+          "at": "2026-10-22T16:01:19.269969Z"
+        },
+        {
+          "primary": "financial_data_api",
+          "error_kind": "auth",
+          "outcome": "failed",
+          "penalty": 0.0,
+          "reason": "[INJECTED FAULT] auth_error injected for financial_data_api",
+          "step": "yahoo",
+          "at": "2026-10-22T16:01:19.271290Z"
+        },
+        {
+          "primary": "financial_data_api",
+          "error_kind": "auth",
+          "outcome": "failed",
+          "penalty": 0.0,
+          "reason": "[INJECTED FAULT] auth_error injected for financial_data_api",
+          "step": "alphavantage",
+          "at": "2026-10-22T16:01:22.612394Z"
+        },
+        {
+          "primary": "sec_filing_search",
+          "error_kind": "stale",
+          "outcome": "skipped",
+          "penalty": 0.0,
+          "reason": "does not apply: the original call has no concepts",
+          "step": "xbrl_facts",
+          "at": "2026-10-22T16:02:01.855576Z"
+        },
+        {
+          "primary": "web_search",
+          "error_kind": "stale",
+          "outcome": "skipped",
+          "penalty": 0.0,
+          "reason": "already tried: every providers value was used",
+          "step": "other_providers",
+          "at": "2026-10-22T16:10:36.730450Z"
+        }
+      ],
+      "run_dir": "results\\_c8seed7",
+      "error_recovery_ab2": {
+        "value": 0.2,
+        "inputs_ref": "errors=5 recovered=1 methods=alternative:web_search",
+        "reason_if_none": null,
+        "met_target": false
+      },
+      "quality": {
+        "quality": 0.566354,
+        "provisional": true,
+        "ratio_to_challenge_1": 0.7113,
+        "meets_80_percent": false
+      }
+    },
+    {
+      "seed": 42,
+      "tools": {
+        "company_profile": {
+          "attempts": 0,
+          "failed_attempts": 0,
+          "injected_faults": 0,
+          "real_failures": 0,
+          "measured_failure_rate": null,
+          "failure_rate_95ci": null,
+          "injected_rate": null,
+          "fault_kinds": {},
+          "attempt_outcomes": {},
+          "logical_calls": {
+            "calls": 1,
+            "status_ok": 1
+          }
+        },
+        "earnings_transcript": {
+          "attempts": 1,
+          "failed_attempts": 0,
+          "injected_faults": 0,
+          "real_failures": 0,
+          "measured_failure_rate": 0.0,
+          "failure_rate_95ci": [
+            0.0,
+            0.7935
+          ],
+          "injected_rate": 0.0,
+          "fault_kinds": {},
+          "attempt_outcomes": {
+            "success": 1
+          },
+          "logical_calls": {
+            "calls": 1,
+            "status_fallback": 1,
+            "served_by_fallback": 1
+          }
+        },
+        "financial_data_api": {
+          "attempts": 2,
+          "failed_attempts": 0,
+          "injected_faults": 0,
+          "real_failures": 0,
+          "measured_failure_rate": 0.0,
+          "failure_rate_95ci": [
+            0.0,
+            0.6576
+          ],
+          "injected_rate": 0.0,
+          "fault_kinds": {},
+          "attempt_outcomes": {
+            "success": 2
+          },
+          "logical_calls": {
+            "calls": 2,
+            "status_ok": 2
+          }
+        },
+        "peer_comparison": {
+          "attempts": 3,
+          "failed_attempts": 3,
+          "injected_faults": 1,
+          "real_failures": 2,
+          "measured_failure_rate": 1.0,
+          "failure_rate_95ci": [
+            0.4385,
+            1.0
+          ],
+          "injected_rate": 0.3333,
+          "fault_kinds": {
+            "rate_limited": 1
+          },
+          "attempt_outcomes": {
+            "data_quality": 2,
+            "rate_limited": 1
+          },
+          "logical_calls": {
+            "calls": 2,
+            "status_error": 2,
+            "lost": 2
+          }
+        },
+        "sec_filing_search": {
+          "attempts": 4,
+          "failed_attempts": 2,
+          "injected_faults": 2,
+          "real_failures": 0,
+          "measured_failure_rate": 0.5,
+          "failure_rate_95ci": [
+            0.15,
+            0.85
+          ],
+          "injected_rate": 0.5,
+          "fault_kinds": {
+            "server_error": 1,
+            "rate_limited": 1
+          },
+          "attempt_outcomes": {
+            "server_error": 1,
+            "rate_limited": 1,
+            "success": 2
+          },
+          "logical_calls": {
+            "calls": 2,
+            "status_ok": 2,
+            "recovered_by_retry": 1
+          }
+        },
+        "vector_db_search": {
+          "attempts": 2,
+          "failed_attempts": 0,
+          "injected_faults": 0,
+          "real_failures": 0,
+          "measured_failure_rate": 0.0,
+          "failure_rate_95ci": [
+            0.0,
+            0.6576
+          ],
+          "injected_rate": 0.0,
+          "fault_kinds": {},
+          "attempt_outcomes": {
+            "success": 2
+          },
+          "logical_calls": {
+            "calls": 2,
+            "status_ok": 2
+          }
+        },
+        "web_search": {
+          "attempts": 3,
+          "failed_attempts": 2,
+          "injected_faults": 2,
+          "real_failures": 0,
+          "measured_failure_rate": 0.6667,
+          "failure_rate_95ci": [
+            0.2077,
+            0.9385
+          ],
+          "injected_rate": 0.6667,
+          "fault_kinds": {
+            "malformed_json": 1,
+            "timeout": 1
+          },
+          "attempt_outcomes": {
+            "malformed": 1,
+            "timeout": 1,
+            "success": 1
+          },
+          "logical_calls": {
+            "calls": 2,
+            "status_error": 1,
+            "lost": 1,
+            "status_ok": 1,
+            "recovered_by_retry": 1
+          }
+        }
+      },
+      "breaker_events": [],
+      "fallback_events": [
+        {
+          "primary": "web_search",
+          "outcome": "served",
+          "penalty": 0.0,
+          "reason": "a second request returned usable data",
+          "step": "refetch",
+          "at": "2026-10-22T16:28:54.797267Z"
+        }
+      ],
+      "run_dir": "results\\_c8seed42",
+      "error_recovery_ab2": {
+        "value": 0.6666666666666666,
+        "inputs_ref": "errors=6 recovered=4 methods=retry:sec_filing_search,retry:web_search",
+        "reason_if_none": null,
+        "met_target": false
+      },
+      "quality": {
+        "quality": 0.797288,
+        "provisional": true,
+        "ratio_to_challenge_1": 1.0013,
+        "meets_80_percent": true
+      }
+    }
+  ],
+  "aggregate": {
+    "seeds": [
+      80000008,
+      7,
+      42
+    ],
+    "tools": {
+      "company_profile": {
+        "attempts": 0,
+        "failed_attempts": 0,
+        "injected_faults": 0,
+        "real_failures": 0,
+        "calls": 3,
+        "recovered_by_retry": 0,
+        "served_by_fallback": 0,
+        "lost": 0,
+        "measured_failure_rate": null,
+        "failure_rate_95ci": null
+      },
+      "earnings_transcript": {
+        "attempts": 2,
+        "failed_attempts": 0,
+        "injected_faults": 0,
+        "real_failures": 0,
+        "calls": 2,
+        "recovered_by_retry": 0,
+        "served_by_fallback": 2,
+        "lost": 0,
+        "measured_failure_rate": 0.0,
+        "failure_rate_95ci": [
+          0.0,
+          0.6576
+        ]
+      },
+      "financial_data_api": {
+        "attempts": 9,
+        "failed_attempts": 6,
+        "injected_faults": 6,
+        "real_failures": 0,
+        "calls": 6,
+        "recovered_by_retry": 1,
+        "served_by_fallback": 0,
+        "lost": 3,
+        "measured_failure_rate": 0.6667,
+        "failure_rate_95ci": [
+          0.3542,
+          0.8794
+        ]
+      },
+      "news_sentiment": {
+        "attempts": 14,
+        "failed_attempts": 12,
+        "injected_faults": 2,
+        "real_failures": 10,
+        "calls": 5,
+        "recovered_by_retry": 2,
+        "served_by_fallback": 0,
+        "lost": 3,
+        "measured_failure_rate": 0.8571,
+        "failure_rate_95ci": [
+          0.6006,
+          0.9599
+        ]
+      },
+      "peer_comparison": {
+        "attempts": 3,
+        "failed_attempts": 3,
+        "injected_faults": 1,
+        "real_failures": 2,
+        "calls": 2,
+        "recovered_by_retry": 0,
+        "served_by_fallback": 0,
+        "lost": 2,
+        "measured_failure_rate": 1.0,
+        "failure_rate_95ci": [
+          0.4385,
+          1.0
+        ]
+      },
+      "sec_filing_search": {
+        "attempts": 9,
+        "failed_attempts": 6,
+        "injected_faults": 6,
+        "real_failures": 0,
+        "calls": 5,
+        "recovered_by_retry": 1,
+        "served_by_fallback": 0,
+        "lost": 2,
+        "measured_failure_rate": 0.6667,
+        "failure_rate_95ci": [
+          0.3542,
+          0.8794
+        ]
+      },
+      "vector_db_search": {
+        "attempts": 4,
+        "failed_attempts": 0,
+        "injected_faults": 0,
+        "real_failures": 0,
+        "calls": 4,
+        "recovered_by_retry": 0,
+        "served_by_fallback": 0,
+        "lost": 0,
+        "measured_failure_rate": 0.0,
+        "failure_rate_95ci": [
+          0.0,
+          0.4899
+        ]
+      },
+      "web_search": {
+        "attempts": 11,
+        "failed_attempts": 3,
+        "injected_faults": 3,
+        "real_failures": 0,
+        "calls": 10,
+        "recovered_by_retry": 1,
+        "served_by_fallback": 0,
+        "lost": 2,
+        "measured_failure_rate": 0.2727,
+        "failure_rate_95ci": [
+          0.0975,
+          0.5657
+        ]
+      }
+    },
+    "targets": {
+      "financial_data_api": {
+        "attempts": 9,
+        "failed_attempts": 6,
+        "injected_faults": 6,
+        "real_failures": 0,
+        "calls": 6,
+        "recovered_by_retry": 1,
+        "served_by_fallback": 0,
+        "lost": 3,
+        "measured_failure_rate": 0.6667,
+        "failure_rate_95ci": [
+          0.3542,
+          0.8794
+        ]
+      },
+      "sec_filing_search": {
+        "attempts": 9,
+        "failed_attempts": 6,
+        "injected_faults": 6,
+        "real_failures": 0,
+        "calls": 5,
+        "recovered_by_retry": 1,
+        "served_by_fallback": 0,
+        "lost": 2,
+        "measured_failure_rate": 0.6667,
+        "failure_rate_95ci": [
+          0.3542,
+          0.8794
+        ]
+      }
+    }
+  }
+}

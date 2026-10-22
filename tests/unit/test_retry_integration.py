@@ -98,6 +98,25 @@ async def test_a_transient_failure_is_retried_and_the_attempts_are_on_the_result
         harness.close()
 
 
+async def test_an_injected_fault_is_retried_like_a_real_one_and_never_reaches_the_tool() -> None:
+    from agent.fault_injection import FaultConfig, FaultInjector, FaultKind, FaultRule
+
+    rule = FaultRule(probability=1.0, kinds=(FaultKind.SERVER_ERROR,))
+    gate = FaultInjector(config=FaultConfig(name="t", seed=1, tools={"echo": rule}))
+    tool = flaky_class(0, ToolUnavailableError("503", tool="echo"))()
+    harness = Harness(tool, retry=real_policy(), task=True, faults=gate)
+    try:
+        result = await harness.executor.execute("echo", ARGS)
+        assert result.status is not ToolStatus.OK
+        assert tool.reached == 0  # every attempt was struck before the tool
+        assert len(result.attempts) > 1
+        assert gate.attempts == {"echo": len(result.attempts)}
+        assert result.attempts[0].outcome is AttemptOutcome.SERVER_ERROR
+        assert len(gate.injected) == len(result.attempts)
+    finally:
+        harness.close()
+
+
 async def test_every_retry_spends_the_attempt_budget_but_not_the_logical_call_budget() -> None:
     tool = flaky_class(2, ToolUnavailableError("503", tool="echo"))()
     harness = Harness(tool, retry=real_policy(), task=True)

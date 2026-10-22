@@ -195,6 +195,15 @@ async def open_runtime(spec: WiringSpec) -> AsyncIterator[GraphRuntime]:
             tracer=tracer,
             store_path=spec.data_dir / f"breaker_{spec.session_id}.json",
         )
+        # The injector is a gate inside the executor's attempt, not a wrapper around it: an injected
+        # fault is then retried with backoff, counted by the breaker and walked down the fallback
+        # chain exactly like a provider's (ADR-136). A cache hit never reaches it, as in production.
+        injector: FaultInjector | None = None
+        if options.fault_profile != "off":
+            faults = load_fault_config(options.fault_profile)
+            if options.seed is not None:
+                faults = faults.model_copy(update={"seed": options.seed})
+            injector = FaultInjector(config=faults, tracer=tracer, clock=clock)
         runner: ToolRunner = ToolExecutor(
             registry,
             breaker=breaker,
@@ -205,18 +214,9 @@ async def open_runtime(spec: WiringSpec) -> AsyncIterator[GraphRuntime]:
             task_budget=budget,
             retry=ExponentialBackoffRetry(clock=clock, tracer=tracer),
             clock=clock,
+            faults=injector,
         )
-        if options.fault_profile != "off":
-            faults = load_fault_config(options.fault_profile)
-            if options.seed is not None:
-                faults = faults.model_copy(update={"seed": options.seed})
-            runner = FaultInjector(
-                runner,
-                config=faults,
-                tracer=tracer,
-                clock=clock,
-            )
-        # Outermost: an injected fault is a real failure to the chain, so Challenge 8 exercises it.
+        # Outermost: the walker sees every failure, injected or real, once retries are spent.
         fallbacks = load_fallbacks(settings.config_dir / "fallbacks.yaml")
         runner = ChainWalker(runner, registry, config=fallbacks, tracer=tracer, clock=clock)
 

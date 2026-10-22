@@ -141,7 +141,10 @@ class ChainWalker:
         if result.succeeded:
             return result
         verdict = self._verdict(result)
-        if verdict.action.value in self._config.walk.skip_actions:
+        # "Use it, flagged" needs something to flag. A stale failure that carries no payload (the
+        # only data was too old to cite and none came back) has nothing to use, so the chain walks.
+        nothing_to_flag = verdict.action is RecoveryAction.USE_FLAGGED and not result.data
+        if verdict.action.value in self._config.walk.skip_actions and not nothing_to_flag:
             return result
         try:
             base = self._registry.validate_args(name, args)

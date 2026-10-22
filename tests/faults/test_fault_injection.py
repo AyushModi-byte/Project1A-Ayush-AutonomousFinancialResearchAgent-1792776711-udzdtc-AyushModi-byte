@@ -125,10 +125,10 @@ async def test_a_zero_probability_rule_injects_nothing(
 async def test_a_tool_with_no_rule_is_never_injected(
     injected_registry: Callable[..., tuple[FaultInjector, CountingRunner]],
 ) -> None:
-    """Challenge 8 fails two named tools; everything else must behave normally."""
+    """Challenge 8 fails network tools only; a local tool must behave normally."""
     injector, runner = injected_registry(load_fault_config("challenge_8"))
     for _ in range(40):
-        result = await injector.execute("web_search", ARGS)
+        result = await injector.execute("calculation_engine", ARGS)
         assert result.status is ToolStatus.OK
     assert runner.count == 40
 
@@ -489,13 +489,18 @@ def test_the_baseline_profile_matches_the_audited_rate() -> None:
     assert config.default.probability == pytest.approx(0.10)
 
 
-def test_the_challenge_8_profile_matches_the_audited_rate() -> None:
-    """Ledger row B-09 (source B2.1): 50% on financial_data_api and sec_filing_search only."""
+def test_the_challenge_8_profile_matches_the_audited_rates() -> None:
+    """B-09: 50% on the two named tools; B-17: the 10% baseline on the other network tools."""
     config = load_fault_config("challenge_8")
-    assert set(config.tools) == {"financial_data_api", "sec_filing_search"}
-    for rule in config.tools.values():
-        assert rule.probability == pytest.approx(0.50)
-    assert config.default is None, "Challenge 8 must not inject into any other tool"
+    targets = {"financial_data_api", "sec_filing_search"}
+    others = {"web_search", "news_sentiment", "earnings_transcript", "company_profile"}
+    assert targets | others <= set(config.tools)
+    for name in targets:
+        assert config.tools[name].probability == pytest.approx(0.50)
+    for name in set(config.tools) - targets:
+        assert config.tools[name].probability == pytest.approx(0.10)
+    assert config.default is None
+    assert config.rule_for("calculation_engine") is None, "a local tool is never injected"
 
 
 def test_every_shipped_profile_covers_all_seven_kinds_unless_deliberately_narrowed() -> None:

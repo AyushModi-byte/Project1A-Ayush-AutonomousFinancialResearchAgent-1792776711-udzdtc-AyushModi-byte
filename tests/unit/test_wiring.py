@@ -101,19 +101,21 @@ async def test_stores_are_created_under_the_data_directory(tmp_path: Path) -> No
     assert (tmp_path / "traces").exists()
 
 
-async def test_a_fault_profile_wraps_the_tool_runner_and_off_does_not(tmp_path: Path) -> None:
+async def test_a_fault_profile_gates_each_attempt_inside_the_executor_and_off_does_not(
+    tmp_path: Path,
+) -> None:
     with replay_all():
         async with open_runtime(spec(tmp_path)) as plain:
             inner = plain.executor._runner
             assert isinstance(inner, ChainWalker)
-            assert not isinstance(inner._inner, FaultInjector)
+            assert inner._inner._faults is None  # type: ignore[attr-defined]
         faulty = RunOptions(interactive=False, mode=OFFLINE_REPLAY, fault_profile="challenge_8")
         async with open_runtime(spec(tmp_path / "f", options=faulty)) as rt:
             walker = rt.executor._runner
-            assert isinstance(walker, ChainWalker)  # outermost: an injected fault is walked
-            runner = walker._inner
-            assert isinstance(runner, FaultInjector)
-            assert runner.active
+            assert isinstance(walker, ChainWalker)  # outermost: the chain walks what retry gave up
+            gate = walker._inner._faults  # type: ignore[attr-defined]
+            assert isinstance(gate, FaultInjector)  # inside the attempt: retry and breaker see it
+            assert gate.active
 
 
 async def test_the_runtime_and_the_tool_executor_share_one_breaker(tmp_path: Path) -> None:

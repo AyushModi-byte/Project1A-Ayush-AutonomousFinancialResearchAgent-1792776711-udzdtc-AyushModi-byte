@@ -265,3 +265,33 @@ def test_errors_recorded_are_counted_as_recovered_or_disclosed() -> None:
     )
     text = methodology_record(facts(errors=(err,)))
     assert "1 failure(s) were recorded; 1 were recovered" in text
+
+
+def test_each_failure_is_listed_with_its_tool_kind_injection_and_outcome() -> None:
+    injected = ErrorRecord(
+        error_id="e1",
+        exception_type="ToolTimeoutError",
+        error_class=ErrorClass.TRANSIENT,
+        error_kind="timeout",
+        component="tool",
+        tool="financial_data_api",
+        message="[INJECTED FAULT] timeout injected for financial_data_api",
+        occurred_at=NOW,
+        recovered=True,
+        recovery_method="retry",
+        attempts=2,
+    )
+    lost = ErrorRecord(
+        error_id="e2",
+        exception_type="ToolAuthError",
+        error_class=ErrorClass.PERMANENT,
+        error_kind="auth",
+        component="tool",
+        tool="sec_filing_search",
+        message="401 from the provider",
+        occurred_at=NOW,
+        disclosed=True,
+    )
+    text = methodology_record(facts(errors=(injected, lost)))
+    assert "| financial_data_api | timeout | yes | 2 | recovered (retry) |" in text
+    assert "| sec_filing_search | auth | no | 1 | not recovered; disclosed |" in text

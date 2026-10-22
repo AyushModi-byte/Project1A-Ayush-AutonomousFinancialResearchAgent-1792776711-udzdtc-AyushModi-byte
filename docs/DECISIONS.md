@@ -1748,3 +1748,10 @@ ADR ID · Decision · Context · Options considered · Selected option · Reason
 - **Also:** `scope_of` and `TEXT_CHUNK` moved to `ara.models.recall` so `synthesis` need not import `memory` (layering contract).
 - **Trade-offs:** keyword themes are transparent and cheap but shallow (AD-1/AD-2 stay 0); the SIC ranges and adjacent list are reviewed defaults (TD-227); seeded evidence is long and slows verification (TD-228).
 - **Date:** 2026-10-22 - **Status:** accepted.
+
+## ADR-136 - Challenge 8: the injector is a gate inside each attempt, and a stale failure with no data walks the fallback chain
+- **Context:** `FaultInjector` wrapped `ToolExecutor`, so an injected fault bypassed retry and the circuit breaker; P49 requires retries with backoff, breaker trips and fallbacks to be exercised by the injection. Run 1 also showed a stale failure with no payload ended a call (the policy action "use it, flagged" had nothing to flag), leaving Financial Analysis empty.
+- **Options:** (a) keep the outer wrapper and call retry from it; (b) wrap each tool in the registry; (c) a `FaultGate` protocol the executor consults inside its attempt.
+- **Selected:** (c) (`tools/fault_gate.py`, `ToolExecutor(faults=...)`). One RNG draw per physical attempt, so the rate configured is a per-attempt rate; a cache hit never reaches the gate. The `challenge_8` profile adds the 10% baseline (ledger B-17) on the other network tools. The fallback walker walks when the action is "use flagged" and the failed result has no data. The report lists each failure and a fallback's confidence reduction. The failure log is counted from the trace.
+- **Trade-offs:** injected auth, malformed and stale faults are not retried by policy, so retries engage for about half of what is injected; fallback variants of a struck tool are struck too, so a 50% rate can exhaust a chain. Both are properties of the experiment, reported as such. `tools/executor.py` was 603 lines (over the 600 hard stop) and was trimmed to 597 with the change.
+- **Date:** 2026-10-22 - **Status:** accepted.

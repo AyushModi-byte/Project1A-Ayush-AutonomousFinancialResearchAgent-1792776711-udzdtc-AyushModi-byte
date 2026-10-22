@@ -71,3 +71,14 @@ Defects fixed (ADR-134): entity handoff, ticker order through the cache, collaps
 | 6 | `results/_c7run6` | none (store seeded) | seeded: 8 companies, 83 claims (81 verified), FA-2 0.986, about 10.6 pages, AB-5 1,850 s |
 
 P48 (2026-10-22): recall precision@3 0.679 (`results/recall_precision.md`).
+
+## Challenge 8 (P49), live, 2026-10-22
+
+| run | dir | what changed before it | outcome |
+|---|---|---|---|
+| 1 | `results/_c8run1` | injector moved inside the executor attempt (ADR-136) | both target tools failed once; Financial Analysis empty; 3,437 words |
+| 2 | `results/_c8run2` | fallback chain walks on a stale failure with no data | timeout retried and recovered; Financial Analysis three years; 3,981 words; quality 0.803 |
+| 3 | `results/_c8run3` | failure table and fallback confidence cost in Research Methodology | official: 4,267 words; AB-2 0.8; quality 0.790 (provisional); judge unavailable on quota |
+| seeds | `results/_c8seed7`, `_c8seed42` | none | quality 0.566 and 0.797; pooled AB-2 9 of 16 |
+
+P49 (2026-10-22): failure log `results/challenge_8_failure_log.json`.

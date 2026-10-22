@@ -14,6 +14,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date
 
+from agent.fault_injection import INJECTED_MARKER
 from ara.models.enums import ToolStatus
 from ara.models.evidence import Evidence, ToolCallRecord
 from ara.models.memory import MemoryHit
@@ -148,8 +149,28 @@ def _fallbacks(facts: RunFacts) -> list[str]:
     out = []
     for call in served:
         why = (call.result.disclosure or "no disclosure was recorded").strip()
-        out.append(f"- {call.tool} was served by {call.result.served_by or 'a fallback'}: {why}")
+        penalty = call.result.confidence_penalty
+        cost = f" Confidence reduced by {penalty:.2f}." if penalty else ""
+        out.append(
+            f"- {call.tool} was served by {call.result.served_by or 'a fallback'}: {why}{cost}"
+        )
     return out
+
+
+def _failure_rows(facts: RunFacts) -> list[str]:
+    """Every recorded failure: which tool, what kind, how many tries and how it ended."""
+    rows = [
+        "| Tool | Failure | Injected | Attempts | Outcome |",
+        "|---|---|---|---|---|",
+    ]
+    for e in sorted(facts.errors, key=lambda r: r.occurred_at):
+        outcome = f"recovered ({e.recovery_method})" if e.recovered else "not recovered; disclosed"
+        injected = "yes" if INJECTED_MARKER in e.message else "no"
+        rows.append(
+            f"| {e.tool or e.component} | {e.error_kind or e.error_class.value} | {injected} | "
+            f"{e.attempts} | {outcome} |"
+        )
+    return rows
 
 
 def _memory(facts: RunFacts) -> str:
@@ -179,6 +200,7 @@ def methodology_record(facts: RunFacts) -> str:
         f"**Failures.** {len(facts.errors)} failure(s) were recorded; {recovered} were recovered "
         "by a retry, an alternative source or memory, and the rest are disclosed in Data "
         "Limitations.",
+        *(["", *_failure_rows(facts)] if facts.errors else []),
         "",
         f"**Memory.** {_memory(facts)}",
     ]

@@ -45,8 +45,10 @@ profiles:
     default:
       probability: 0.10
 
-  # Challenge 8 (NVIDIA full report under failure): 50% on the two tools the challenge names, and
-  # nothing injected anywhere else, so the report's degradation is attributable to those two sources.
+  # Challenge 8 (NVIDIA full report under failure): 50% on the two tools the challenge names, and the
+  # 10% baseline (ledger B-17) on the other network tools, as P49 specifies. The local tools
+  # (calculation_engine, vector_db_search, report_generator) have no network to fail and are not
+  # injected. Rates apply per physical attempt, so a retried call draws again (ADR-136).
   challenge_8:
     seed: 80000008
     tools:
@@ -54,6 +56,16 @@ profiles:
         probability: 0.50
       sec_filing_search:
         probability: 0.50
+      web_search:
+        probability: 0.10
+      news_sentiment:
+        probability: 0.10
+      earnings_transcript:
+        probability: 0.10
+      company_profile:
+        probability: 0.10
+      peer_comparison:
+        probability: 0.10
 
   # Targeted single-kind profiles, for the error-path tests and for isolating one recovery route when
   # P33-P35 land. Each fails one tool deterministically, so a test asserts on a known outcome rather

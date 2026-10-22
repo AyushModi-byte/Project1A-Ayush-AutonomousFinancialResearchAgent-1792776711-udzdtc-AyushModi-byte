@@ -66,6 +66,7 @@ from ara.ratelimit import ProviderRateLimiter
 from ara.resilience import AlwaysClosedBreaker, CircuitBreaker, NoRetryPolicy, RetryPolicy
 from ara.tracing import Span, Tracer
 from tools.base import BaseTool, ToolSpec
+from tools.fault_gate import FaultGate
 from tools.tool_registry import ToolRegistry
 
 __all__ = ["ToolExecutor", "ToolRunner", "failure_result"]
@@ -92,6 +93,7 @@ class ToolExecutor:
         stale_if_error: Whether an expired cache entry may be served when the live call fails.
             Defaults to the manifest's policy.
         stale_penalty: Confidence deduction applied when one is. Defaults to the manifest's.
+        faults: Rehearsal hook consulted before each physical attempt (ADR-136); ``None`` in prod.
     """
 
     __slots__ = (
@@ -99,6 +101,7 @@ class ToolExecutor:
         "_cache",
         "_clock",
         "_errors",
+        "_faults",
         "_governor",
         "_limiter",
         "_registry",
@@ -124,8 +127,10 @@ class ToolExecutor:
         clock: Clock | None = None,
         stale_if_error: bool | None = None,
         stale_penalty: float | None = None,
+        faults: FaultGate | None = None,
     ) -> None:
         self._registry = registry
+        self._faults = faults
         self._cache = cache
         self._governor = governor
         self._limiter = limiter
@@ -290,14 +295,9 @@ class ToolExecutor:
             The result and the attempts that produced it.
 
         Raises:
-            ara.errors.ToolTimeoutError: If the tool exceeds ``spec.timeout_s``. The builtin
-                ``TimeoutError`` that :func:`asyncio.wait_for` raises is wrapped, because an
-                exception outside the ``ara.errors`` hierarchy carries no
-                :class:`~ara.models.enums.ErrorClass` and would therefore be recorded as
-                *permanent* - which would stop ERR-001 from ever retrying the single most
-                retryable thing a provider does.
-            ara.errors.SchemaValidationError: If the payload does not match the output model, or a
-                successful result carries no provenance.
+            ara.errors.ToolTimeoutError: On a timeout (the builtin ``TimeoutError`` is wrapped so
+                the error policy can classify it as retryable).
+            ara.errors.SchemaValidationError: If the payload or its provenance is invalid.
             ara.errors.ToolError: Whatever the tool itself raised.
 
         Any exception carries the attempt trail (:func:`ara.attempts.trail_of`).
@@ -311,6 +311,8 @@ class ToolExecutor:
                 self._check_quota(spec)
                 await self._acquire(spec, permits)
             try:
+                if self._faults is not None:
+                    self._faults.strike(name)
                 with request_timeouts(
                     min(spec.connect_timeout_s, spec.timeout_s),
                     min(spec.read_timeout_s or spec.timeout_s, spec.timeout_s),
@@ -508,10 +510,8 @@ class ToolExecutor:
 class ToolRunner(Protocol):
     """Anything that can run a logical tool call and return its :class:`ToolResult`.
 
-    Exists so that a caller can be wrapped. :class:`ToolExecutor` is the real implementation and
-    ``agent.fault_injection.FaultInjector`` is a decorator over one; the graph depends on this
-    protocol, so inserting the injector for Challenge 8 changes a constructor argument rather than
-    any call site.
+    Exists so that a caller can be wrapped: :class:`ToolExecutor` is the real implementation and the
+    graph depends on this protocol, so a decorator changes a constructor argument, not a call site.
     """
 
     async def execute(
@@ -592,12 +592,6 @@ def _ms(seconds: float) -> int:
 
 
 def _canonical_args(model: BaseModel) -> dict[str, Any]:
-    """Return the cache-key form of validated arguments.
-
-    Dumped from the *validated model* rather than the raw mapping, so two calls differing only in
-    which defaults they spelled out produce one cache entry and one fingerprint. ``mode="json"``
-    because the key must survive :func:`json.dumps` — :func:`~ara.ids.args_fingerprint` rejects
-    anything that does not.
-    """
+    """Return the cache-key form of validated arguments (defaults spelled out or not, one key)."""
     dumped: dict[str, Any] = model.model_dump(mode="json")
     return dumped

@@ -56,6 +56,22 @@ async def test_a_tool_without_a_variant_step_is_returned_as_it_failed() -> None:
     assert len(runner.calls) == 1
 
 
+async def test_a_stale_failure_with_no_data_walks_the_chain_because_there_is_nothing_to_flag() -> (
+    None
+):
+    """ "Use it, flagged" needs a payload; an injected or real stale failure returns none (P49)."""
+
+    def respond(name: str, args: dict[str, Any]) -> Any:
+        wanted = args.get("providers") or []
+        return ok(name) if "sec_xbrl" in wanted else failed(name, "stale")
+
+    runner = ScriptedRunner(respond)
+    result = await walker(runner).execute("financial_data_api", FDA)
+    assert result.status is not ToolStatus.ERROR
+    assert result.served_by == "financial_data_api:sec_xbrl"
+    assert len(runner.calls) == 2
+
+
 # ---------------------------------------------------------------------------- a served fallback
 async def test_the_first_step_that_answers_serves_the_call_and_says_so() -> None:
     runner = serves("sec_xbrl")

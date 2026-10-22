@@ -73,6 +73,7 @@ from tests.fixtures.tools import (
 )
 from tools.base import BaseTool, RunMode
 from tools.executor import ToolExecutor, ToolRunner, failure_result
+from tools.fault_gate import FaultGate
 from tools.manifest import ManifestEntry, ToolManifest
 from tools.tool_registry import ToolRegistry
 
@@ -156,6 +157,7 @@ class Harness:
         | None = None,
         stale_if_error: bool | None = None,
         run_mode: RunMode = RunMode.ALL_ENABLED,
+        faults: FaultGate | None = None,
     ) -> None:
         self.clock = FakeClock()
         self.sleeper = FakeSleeper(self.clock)
@@ -211,6 +213,7 @@ class Harness:
             retry=policy,
             clock=self.clock,
             stale_if_error=stale_if_error,
+            faults=faults,
         )
 
     def close(self) -> None:

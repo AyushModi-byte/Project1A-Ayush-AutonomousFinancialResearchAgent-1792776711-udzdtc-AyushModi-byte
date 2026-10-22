@@ -267,11 +267,11 @@ class FaultInjector:
     point the graph is assembled and no call site changes.
     """
 
-    __slots__ = ("_clock", "_config", "_inner", "_log", "_rng", "_tracer")
+    __slots__ = ("_attempts", "_clock", "_config", "_inner", "_log", "_rng", "_tracer")
 
     def __init__(
         self,
-        inner: ToolRunner,
+        inner: ToolRunner | None = None,
         *,
         config: FaultConfig | None = None,
         tracer: Tracer | None = None,
@@ -286,6 +286,7 @@ class FaultInjector:
         # acceptance criterion is an identical fault sequence across runs at a fixed seed.
         self._rng = rng or random.Random(self._config.seed)  # noqa: S311
         self._log: list[tuple[str, FaultKind]] = []
+        self._attempts: dict[str, int] = {}
         if self._config.active:
             # Loud on purpose (PRD §73): a run injecting failures must not be mistaken for a run
             # discovering them.
@@ -314,6 +315,26 @@ class FaultInjector:
         """
         return tuple(self._log)
 
+    @property
+    def attempts(self) -> dict[str, int]:
+        """Physical attempts seen per governed tool (each one drew the RNG once)."""
+        return dict(self._attempts)
+
+    def strike(self, name: str) -> None:
+        """Fail this physical attempt of ``name`` by raising, or return (the :class:`FaultGate`).
+
+        Installed on the executor, so the exception passes through retry, breaker and fallback as a
+        real provider failure would. One RNG draw per governed attempt, as in :meth:`execute`.
+        """
+        rule = self._config.rule_for(name)
+        if rule is None:
+            return
+        self._attempts[name] = self._attempts.get(name, 0) + 1
+        if self._rng.random() >= rule.probability:
+            return
+        kind = rule.kinds[self._rng.randrange(len(rule.kinds))]
+        raise self._record(name, kind)
+
     async def execute(
         self,
         name: str,
@@ -329,26 +350,23 @@ class FaultInjector:
         delegation, or for every tool whether governed or not, would make the sequence depend on
         unrelated traffic and break reproducibility.
         """
+        if self._inner is None:
+            raise ConfigError("this FaultInjector has no runner to wrap; it is installed as a gate")
         rule = self._config.rule_for(name)
-        if rule is None:
-            return await self._inner.execute(
-                name, args, cache_class=cache_class, bypass_cache=bypass_cache
-            )
-        if self._rng.random() >= rule.probability:
-            return await self._inner.execute(
-                name, args, cache_class=cache_class, bypass_cache=bypass_cache
-            )
-        kind = rule.kinds[self._rng.randrange(len(rule.kinds))]
-        return self._inject(name, kind)
-
-    def _inject(self, name: str, kind: FaultKind) -> ToolResult:
-        """Build the failure result for ``kind`` and record it in the trace."""
-        self._log.append((name, kind))
-        started = self._clock.monotonic()
-        exc = _build_exception(kind, name)
-        result = failure_result(
-            name, exc, latency_ms=max(0, int((self._clock.monotonic() - started) * 1000))
+        if rule is not None:
+            self._attempts[name] = self._attempts.get(name, 0) + 1
+            if self._rng.random() < rule.probability:
+                kind = rule.kinds[self._rng.randrange(len(rule.kinds))]
+                exc = self._record(name, kind)
+                return failure_result(name, exc, latency_ms=0)
+        return await self._inner.execute(
+            name, args, cache_class=cache_class, bypass_cache=bypass_cache
         )
+
+    def _record(self, name: str, kind: FaultKind) -> AraError:
+        """Build the exception for ``kind``, log it and record it in the trace."""
+        self._log.append((name, kind))
+        exc = _build_exception(kind, name)
         _LOGGER.warning(
             "injected_fault", tool=name, fault_kind=kind.value, profile=self._config.name
         )
@@ -367,4 +385,4 @@ class FaultInjector:
                 },
             ) as span:
                 self._tracer.record_error(span, exc)
-        return result
+        return exc

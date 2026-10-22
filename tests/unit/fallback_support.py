@@ -95,6 +95,7 @@ def failed(tool: str, kind: str = "outage", *, tries: int = 1, message: str = "5
         "outage": (AttemptOutcome.SERVER_ERROR, "transient"),
         "timeout": (AttemptOutcome.TIMEOUT, "transient"),
         "missing": (AttemptOutcome.DATA_QUALITY, "quality"),
+        "stale": (AttemptOutcome.DATA_QUALITY, "quality"),
         "auth": (AttemptOutcome.AUTH_ERROR, "permanent"),
         "malformed": (AttemptOutcome.MALFORMED, "permanent"),
         "circuit_open": (AttemptOutcome.CIRCUIT_OPEN, "transient"),
