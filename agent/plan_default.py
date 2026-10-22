@@ -97,7 +97,11 @@ def build_default_plan(
     companies: list[EntityRef] = [e for e in ctx.scope_entities if e.kind is EntityKind.COMPANY][
         : config.max_entities
     ]
-    recipes = [r for r in config.recipes[profile.query_type] if _wanted(r, renders)]
+    recipes = [
+        r
+        for r in config.recipes[profile.query_type]
+        if _wanted(r, renders) and not (r.without_companies and companies)
+    ]
     expansion: dict[str, list[tuple[str | None, str]]] = {}
     steps: list[PlanStep] = []
     for recipe in recipes:

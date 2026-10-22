@@ -1,0 +1,1 @@
+{"model":"groq/openai/gpt-oss-20b","reply":{"score":5,"items":[],"rationale":"All passages explicitly state the assumption that a theme is raised by a keyword match in a stored passage, and the conclusion that the theme is a shared risk or opportunity follows logically from the fact that every cited passage raises it. No gaps or unsupported speculation are present."}}

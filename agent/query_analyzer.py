@@ -199,7 +199,7 @@ class QueryAnalyzer:
             defaulted=reading.defaulted,
             config=self._config,
         )
-        ambiguity, missing = self._ambiguity(draft, rule_score, rule_missing, flags)
+        ambiguity, missing = self._ambiguity(draft, rule_score, rule_missing, flags, query_type)
 
         temporal = detect_temporal_sensitivity(query, self._config.temporal, today=today)
         if temporal.sensitive and temporal.as_of_requirement:
@@ -308,6 +308,7 @@ class QueryAnalyzer:
         rule_score: float,
         rule_missing: tuple[str, ...],
         flags: list[AnalysisFlag],
+        query_type: QueryType,
     ) -> tuple[float, tuple[str, ...]]:
         """Bound the model's ambiguity by the rule score.
 
@@ -327,7 +328,10 @@ class QueryAnalyzer:
                     f"support at most {ceiling:.2f}",
                 )
             )
-        stated = (m.strip()[:60] for m in draft.missing_dimensions if m.strip())
+        # A request about earlier research takes its companies from memory, so the model's "no
+        # entity set" does not apply to it (P48).
+        skip = {"entity_set"} if query_type is QueryType.MEMORY_SYNTHESIS else set()
+        stated = (m.strip()[:60] for m in draft.missing_dimensions if m.strip() not in skip)
         missing = tuple(dict.fromkeys([*rule_missing, *stated]))
         return round(score, 2), missing
 

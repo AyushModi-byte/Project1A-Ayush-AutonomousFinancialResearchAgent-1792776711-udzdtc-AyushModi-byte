@@ -109,15 +109,33 @@ async def test_the_full_report_plan_uses_every_research_tool_and_every_step_has_
     )
 
 
-async def test_the_memory_plan_leads_with_memory_and_uses_the_web_to_supplement() -> None:
+async def test_the_memory_plan_without_companies_recalls_once_and_supplements_from_the_web() -> (
+    None
+):
     result = await plan_for("c7_tech_memory")
     recall = [s for s in result.plan.steps if s.tool_candidates[0] == "vector_db_search"]
-    assert len(recall) >= 2  # companies and risks are recalled from memory first
-    with_memory = [s for s in result.plan.steps if "vector_db_search" in s.tool_candidates]
-    assert len(with_memory) >= 4  # the themes and the quantification can fall back on it too
+    assert [s.step_id for s in recall] == ["s1"]  # companies unknown: one stand-in recall step
     supplement = next(s for s in result.plan.steps if s.tool_candidates[0] == "web_search")
     assert "Supplement" in supplement.objective
     assert result.quality.lint_warnings.get("web_overreliance") is None
+
+
+async def test_the_memory_plan_with_companies_recalls_each_company_from_memory_alone() -> None:
+    from agent.exec_recall import is_recall_step
+    from ara.models.enums import EntityKind
+    from ara.models.primitives import EntityRef
+
+    _, _, ctx = await context(CASES["c7_tech_memory"]["query"])
+    companies = tuple(
+        EntityRef(name=name, kind=EntityKind.COMPANY, ticker=ticker)
+        for name, ticker in (("Alpha Corp", "ALPH"), ("Beta Corp", "BETA"), ("Gamma Corp", "GAMM"))
+    )
+    scoped = ctx.model_copy(update={"scope_entities": companies})
+    result = await planner(None).plan(scoped)
+    recall = [s for s in result.plan.steps if is_recall_step(s)]
+    assert [s.subject_tickers for s in recall] == [("ALPH",), ("BETA",), ("GAMM",)]
+    assert all(s.tool_candidates == ("vector_db_search",) for s in recall)
+    assert not any(s.step_id == "recall_any" for s in result.plan.steps)
 
 
 async def test_the_comparison_plan_runs_each_company_apart_and_the_matrix_depends_on_them() -> None:

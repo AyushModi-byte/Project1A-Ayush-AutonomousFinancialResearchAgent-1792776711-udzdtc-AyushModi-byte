@@ -36,6 +36,7 @@ from agent.drafter import Drafter
 from agent.entity_resolver import TickerTable
 from agent.error_handler import ErrorHandler
 from agent.exec_config import load_executor_config
+from agent.exec_recall import RecallScript
 from agent.fallback_chains import ChainFallbackHook, ChainWalker
 from agent.fault_injection import FaultInjector, load_fault_config
 from agent.llm import build_default_clients
@@ -44,6 +45,7 @@ from agent.plan_config import load_planning_config
 from agent.planner import Planner
 from agent.query_analyzer import QueryAnalyzer, StructuredLLM
 from agent.query_config import load_query_analysis_config
+from agent.sector_scope import SectorScoper, load_sector_config
 from agent.synth_calc import ToolCalculationProvider
 from ara.budget import BudgetGovernor, TaskBudget
 from ara.cache import SqliteCache
@@ -62,6 +64,7 @@ from graph.config import load_graph_config
 from graph.gap_config import load_gap_config
 from graph.gap_signals import table_resolver
 from graph.runtime import GraphRuntime, RunOptions
+from graph.sic import sic_lookup
 from graph.wiring_evidence import (
     build_collector,
     build_composer,
@@ -223,6 +226,9 @@ async def open_runtime(spec: WiringSpec) -> AsyncIterator[GraphRuntime]:
 
         tickers = await edgar.tickers()
         table = TickerTable(tickers, analysis_cfg)
+        sector_scoper = SectorScoper(
+            load_sector_config(settings.config_dir), table, sic_lookup(edgar)
+        )
         collector = build_collector(
             tickers,
             config_dir=settings.config_dir,
@@ -237,6 +243,7 @@ async def open_runtime(spec: WiringSpec) -> AsyncIterator[GraphRuntime]:
             llm=spec.llm,
             calculator=ToolCalculationProvider(CalculationEngineTool(clock=clock, ids=ids)),
         )
+        recall = load_recall_policy(settings.config_dir, ttl)
         executor = StepExecutor(
             llm=spec.reasoner,
             runner=runner,
@@ -250,8 +257,10 @@ async def open_runtime(spec: WiringSpec) -> AsyncIterator[GraphRuntime]:
             clock=clock,
             ids=ids,
             errors=ErrorHandler(ids, clock, fallback=ChainFallbackHook(fallbacks)),
+            recall=RecallScript(recall.brief.topics, recall.brief.top_k_per_topic)
+            if recall.brief.topics
+            else None,
         )
-        recall = load_recall_policy(settings.config_dir, ttl)
         yield GraphRuntime(
             breaker=breaker,
             analyzer=QueryAnalyzer(
@@ -283,6 +292,7 @@ async def open_runtime(spec: WiringSpec) -> AsyncIterator[GraphRuntime]:
             gap_config=load_gap_config(settings.config_dir),
             reflection_llm=spec.llm,
             name_resolver=table_resolver(table),
+            sector_scoper=sector_scoper,
             options=options,
             memory=memory.long_term,
             episodic=memory.episodic,

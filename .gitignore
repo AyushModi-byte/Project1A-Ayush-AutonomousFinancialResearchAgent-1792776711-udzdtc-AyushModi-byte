@@ -51,3 +51,4 @@ docs/source/*.pdf
 
 # --- Run outputs (P37): reports, traces and states of local runs; challenge artefacts live in results/challenge_N.* ---
 results/runs/
+.chroma_pre_seed/

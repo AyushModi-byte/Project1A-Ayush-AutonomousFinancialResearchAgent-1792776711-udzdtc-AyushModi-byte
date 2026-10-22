@@ -9,6 +9,8 @@ manager, handed to the evidence sink - for the model to read.
 
 from __future__ import annotations
 
+from collections.abc import Sequence
+
 from agent.exec_config import ExecutorConfig
 from agent.exec_models import (
     EvidenceSink,
@@ -25,6 +27,7 @@ from ara.ids import IdFactory
 from ara.logging import redact
 from ara.models.enums import SpanKind
 from ara.models.evidence import ToolCallRecord, ToolResult
+from ara.models.memory import MemoryHit
 from memory.service import LongTermMemory
 
 __all__ = ["CallIO"]
@@ -98,6 +101,11 @@ class CallIO:
             st, ExecEventKind.MEMORY_SUBSTITUTION, f"{intent.tool}: {len(ids)} records", iteration
         )
         return MemoryNote(True, f"hit: {len(ids)} records"), True
+
+    def publish_memory_hits(self, step_id: str, hits: Sequence[MemoryHit]) -> None:
+        """Hand the passages a memory-only step read to the sink, so AB-4 counts them."""
+        if self._sink is not None and hasattr(self._sink, "ingest_memory"):
+            self._sink.ingest_memory(step_id, (), hits)
 
     def note_external_call(self, result: ToolResult) -> None:
         """Count a call that reached a provider (the AB-4 denominator); a cache hit did not."""

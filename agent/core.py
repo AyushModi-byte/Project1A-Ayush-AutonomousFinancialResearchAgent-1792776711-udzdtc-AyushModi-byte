@@ -39,6 +39,7 @@ from agent.exec_models import (
 )
 from agent.exec_plan import run_plan
 from agent.exec_prompt import build_step_prompt, build_system_prompt
+from agent.exec_recall import RecallScript, is_recall_step, recall_intents, recalled_hits
 from agent.exec_refresh import refresh_call
 from agent.exec_state import MemoryNote, StepState, Trace, add_event, fail_step, settle, to_run
 from agent.guards import BudgetGuard, CallGuard, DuplicateVerdict, FinishGuard
@@ -77,6 +78,8 @@ class StepExecutor:
         clock: Injected time source.
         ids: Injected id factory (call, error and evidence ids).
         errors: Classifies failures and builds the error records AB-2 counts (P32).
+        recall: The searches a memory-only step puts for each company (P48); ``None`` sends such a
+            step through the model loop like any other.
     """
 
     def __init__(
@@ -94,8 +97,10 @@ class StepExecutor:
         clock: Clock | None = None,
         ids: IdFactory | None = None,
         errors: ErrorHandler | None = None,
+        recall: RecallScript | None = None,
     ) -> None:
         self._llm = llm
+        self._recall = recall
         self._runner = runner
         self._registry = registry
         self._cfg = config
@@ -176,6 +181,8 @@ class StepExecutor:
             finish_guard=FinishGuard(self._cfg.guards.premature_finish_rejections),
             scope=scope,
         )
+        if self._recall is not None and is_recall_step(step):
+            return await self._run_recall(st, self._recall)
         iteration = 0
         attrs = {"objective": step.objective[:200], "tools": list(step.tool_candidates)}
         with self._trace.span(SpanKind.STEP, step.step_id, attrs) as span:
@@ -187,6 +194,40 @@ class StepExecutor:
                 await self._act(st, parsed, iteration)
             if st.status is None:
                 self._cap(st, iteration)
+            settle(st)
+            settled = (
+                *self._errors.reconcile(st.errors, st.calls, memory_answered=bool(st.subs)),
+                *st.recovered,
+            )
+            span.attrs.update(
+                {"status": str(st.status), "iterations": iteration, "observations": st.successes}
+            )
+        if self._context is not None and st.status is not None:
+            self._context.mark_step(step.step_id, st.status)
+        return to_run(st, iteration, settled)
+
+    async def _run_recall(self, st: StepState, script: RecallScript) -> StepRun:
+        """Run a memory-only step without the model: one search per company and topic."""
+        step = st.step
+        attrs = {"objective": step.objective[:200], "tools": list(step.tool_candidates)}
+        with self._trace.span(SpanKind.STEP, step.step_id, attrs) as span:
+            iteration = 0
+            for intent in recall_intents(step, script):
+                iteration += 1
+                await self._call(st, intent, iteration)
+                if st.budget_exhausted:
+                    break
+            if st.successes:
+                self._io.publish_memory_hits(step.step_id, recalled_hits(st.calls, step.step_id))
+                held = len(dict.fromkeys(st.evidence))
+                await self._finish(
+                    st,
+                    f"Recalled {held} stored passage(s) for {', '.join(step.subject_tickers)} "
+                    "from memory, each with its original source.",
+                    iteration,
+                )
+            else:
+                self._abandon(st, "memory returned nothing for the named companies", iteration)
             settle(st)
             settled = (
                 *self._errors.reconcile(st.errors, st.calls, memory_answered=bool(st.subs)),

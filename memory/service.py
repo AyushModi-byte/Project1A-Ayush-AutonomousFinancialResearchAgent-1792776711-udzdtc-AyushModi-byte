@@ -32,9 +32,10 @@ from ara.models.enums import DocType, EntityKind
 from ara.models.evidence import Evidence
 from ara.models.memory import MemoryHit, MemoryRecord
 from ara.models.planning import QueryProfile
-from ara.models.recall import MemoryFilter, RecallHit
+from ara.models.recall import MemoryFilter, RecallHit, scope_of
+from memory.brief import HeldCompany, held_companies
 from memory.context_models import ContextSnapshot
-from memory.evidence_records import Rejected, prepare_write, scope_of
+from memory.evidence_records import Rejected, prepare_write
 from memory.recall_convert import to_evidence, to_memory_hit
 from memory.recall_counters import SubstitutionLedger
 from memory.recall_models import (
@@ -178,6 +179,11 @@ class LongTermMemory:
         topics += [plan.metric_topic.format(metric=m) for m in profile.metric_focus]
         topics += plan.topics_by_query_type.get(profile.query_type.value, ())
         return list(dict.fromkeys(topics))[: plan.max_topics_per_entity]
+
+    # ------------------------------------------------------------------ what memory holds
+    async def held_companies(self) -> dict[str, HeldCompany]:
+        """Return the tickers memory holds records for (to scope a sector request)."""
+        return await held_companies(self._memory)
 
     # ------------------------------------------------------------------ recall before a call
     async def recall_before_call(

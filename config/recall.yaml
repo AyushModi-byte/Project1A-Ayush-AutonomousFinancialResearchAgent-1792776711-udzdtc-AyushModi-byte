@@ -29,6 +29,15 @@ plan:
   # Each metric in the profile's `metric_focus` adds a topic built from this template.
   metric_topic: "{metric} trend and drivers"
 
+# --- the memory brief (a request about earlier research) --------------------------------------
+# A request such as "based on the companies you have already researched" is answered from what
+# memory holds. Each company in scope is searched on its own (its ticker is a hard filter) for each
+# topic; a passage found by several topics counts once, and the best per company are kept.
+brief:
+  top_k_per_topic: 3
+  max_records_per_company: 10
+  topics: ["business overview, segments and revenue", "risk factors", "management outlook, guidance and recent developments"]
+
 # --- recall before an external call -----------------------------------------------------------
 substitution:
   # A recalled record must still carry at least this much confidence after age decay

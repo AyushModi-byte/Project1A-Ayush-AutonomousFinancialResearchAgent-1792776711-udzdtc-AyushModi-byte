@@ -325,7 +325,8 @@ async def test_substituted_evidence_cites_the_original_reading(rig: Rig) -> None
 
 def test_a_text_record_keeps_its_scope_in_the_chunk_type() -> None:
     from ara.models.memory import MemoryRecord
-    from memory.evidence_records import scope_of, text_chunk_type
+    from ara.models.recall import scope_of
+    from memory.evidence_records import text_chunk_type
 
     record = MemoryRecord.model_construct(chunk_type=text_chunk_type("executive_officer"))
     assert scope_of(record) == "executive_officer"

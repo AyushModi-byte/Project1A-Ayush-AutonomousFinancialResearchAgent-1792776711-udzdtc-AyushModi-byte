@@ -1,0 +1,40 @@
+# Sector scope for requests about earlier research (P48; PRD §24; ADR-135).
+#
+# "Based on the companies you've already researched ... the technology sector" is answered from the
+# companies memory holds. Which of them belong to a sector is decided by the SEC's own Standard
+# Industrial Classification code for each company (the `sic` field of its submissions file), not by
+# a list of names. A company outside the core ranges but listed under `adjacent` is included and
+# labelled as adjacent, with the reason, so a reader can discard it.
+#
+# THE RANGES AND THE ADJACENT LIST ARE REVIEWED POLICY DEFAULTS, NOT MEASUREMENTS (TD-227).
+
+version: 1
+
+# A company is "researched" when memory holds at least this many records about it; a ticker that
+# appeared once in a search result is not a company the agent researched.
+min_records: 3
+
+# At most this many companies are researched for one request (the plan and the call budget are
+# bounded). Companies a research run produced come first, then companies only the seed corpus
+# supplies; within each group the one with more records comes first. The rest are listed as left out.
+max_companies: 8
+
+sectors:
+  technology:
+    aliases: [technology, tech, the technology sector, information technology]
+    # SIC ranges, inclusive: computer and office equipment; communications equipment, electronic
+    # components and semiconductors; computer programming, software and data services.
+    core:
+      - [3570, 3579]
+      - [3660, 3679]
+      - [7370, 7379]
+    adjacent:
+      - sic: 3711
+        label: motor vehicles and passenger car bodies
+        reason: >-
+          the SEC classifies it outside technology, but its autonomy, software and battery
+          businesses are technology businesses
+      - sic: 5961
+        label: catalog and mail-order houses
+        reason: >-
+          the SEC classifies it as retail, but its cloud-computing segment is a technology business

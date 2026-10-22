@@ -142,6 +142,12 @@ class SemanticMemory:
             query, top_k=top_k, memory_filter=memory_filter, include_embedding=include_embedding
         )
 
+    async def list_records(
+        self, memory_filter: MemoryFilter | None = None, limit: int = 5000
+    ) -> list[MemoryRecord]:
+        """Return the stored records that satisfy ``memory_filter`` (for scoping, not ranking)."""
+        return await self._store.list_records(memory_filter, limit)
+
     # ------------------------------------------------------------------ write
     async def store(self, content: str, metadata: StoreMetadata) -> StoreOutcome:
         """Persist one finding under the write policy; queue it if the store is unavailable."""

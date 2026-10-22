@@ -58,3 +58,16 @@ Defects fixed (ADR-133): sentiment model reloaded on each retry; no premise test
 | 9 | `results/_c6run9` | `sig_` steps exempt from the rule | complete, 14 calls, 101k tokens, 27 of 30 claims verified; official |
 
 Defects fixed (ADR-134): entity handoff, ticker order through the cache, collapsed per-company plans, plan not fitted to the token allowance, metric-name rejection.
+
+## Challenge 7 (P48), live, 2026-10-22
+
+| run | dir | what changed before it | outcome |
+|---|---|---|---|
+| 1 | `results/_c7run1` | none | memory gave no evidence; empty sections; stale "web and news only" assumption |
+| 2 | `results/_c7run2` | recall extractor, SIC sector scope, scripted recall step, analyzer fix | 6 technology companies, recall worked, no themes yet |
+| 3, 4 | `results/_c7run3..4` | themes drafter, matrix, profile-only gap, freshness table | first themed reports; judge: repeated interpretations, generic quotes |
+| 5 | `results/_c7run5` | generic quotes removed from Financial Analysis; summary names the profile-only gap | unseeded baseline: 55 claims, AB-4 14.5, about 8 pages |
+| seed | `results/seed_corpus_report.md` | `scripts/seed_corpus.py` | 1,652 verbatim records, 35 companies, 0 of 105 sections failed |
+| 6 | `results/_c7run6` | none (store seeded) | seeded: 8 companies, 83 claims (81 verified), FA-2 0.986, about 10.6 pages, AB-5 1,850 s |
+
+P48 (2026-10-22): recall precision@3 0.679 (`results/recall_precision.md`).

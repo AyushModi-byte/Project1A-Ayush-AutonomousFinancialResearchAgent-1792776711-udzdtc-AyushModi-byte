@@ -1,0 +1,58 @@
+# The post-Challenge-7 seed corpus (P48; PRD §24; ADR-135).
+#
+# What it is: verbatim extracts of the business, risk-factor and MD&A sections of each company's
+# latest 10-K, fetched by ARA-1's own sec_filing_search tool from SEC EDGAR and written to semantic
+# memory labelled `corpus=seed`, with the filing's URL, accession and date, and `verified=false`
+# (nothing here was passed through the verification pass). They are extracts, not summaries: no
+# language model writes any of the text, so nothing in the corpus can be invented.
+#
+# The target was 500 records. How many were written is in results/seed_corpus_report.md, which
+# `scripts/seed_corpus.py` writes from what actually happened.
+#
+# The universe is a list of SEC registrants to fetch, by sector label (a label for the report, not
+# a classification: sector membership is decided by SIC code, config/sectors.yaml).
+
+version: 1
+target_records: 500
+confidence: 0.75
+sections:
+  business: {max_chunks: 4}
+  risk_factors: {max_chunks: 8}
+  mdna: {max_chunks: 4}
+universe:
+  technology:
+    - AAPL
+    - MSFT
+    - GOOG
+    - AMZN
+    - META
+    - NVDA
+    - ORCL
+    - CRM
+    - ADBE
+    - CSCO
+    - INTC
+    - AMD
+    - QCOM
+    - IBM
+    - TXN
+    - AVGO
+    - NOW
+    - INTU
+    - SNOW
+    - PANW
+    - CRWD
+    - NET
+    - DDOG
+    - MDB
+    - WDAY
+    - ADSK
+    - ANET
+    - MU
+    - AMAT
+    - LRCX
+    - KLAC
+    - PLTR
+    - TSLA
+    - UBER
+    - SHOP

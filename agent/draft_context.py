@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from datetime import datetime
 
 from agent.draft_book import ClaimBook
 from agent.draft_config import DrafterConfig
@@ -45,6 +46,8 @@ class DraftContext:
     chosen: frozenset[str]
     budget: int
     labels: dict[str, str] = field(default_factory=dict)
+    now: datetime | None = None
+    """When the report is drafted: the point ages are measured to."""
 
     @property
     def by_id(self) -> dict[str, Evidence]:

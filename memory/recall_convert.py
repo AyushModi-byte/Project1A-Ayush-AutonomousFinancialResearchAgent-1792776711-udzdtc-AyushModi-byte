@@ -8,8 +8,8 @@ from ara.models.enums import DocType, EvidenceKind
 from ara.models.evidence import Evidence
 from ara.models.memory import MemoryHit, MemoryRecord
 from ara.models.primitives import Provenance
-from ara.models.recall import RecallHit
-from memory.evidence_records import MEMORY_TOOL, scope_of
+from ara.models.recall import RecallHit, scope_of
+from memory.evidence_records import MEMORY_TOOL
 
 __all__ = ["to_evidence", "to_memory_hit"]
 

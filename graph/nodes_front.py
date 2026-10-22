@@ -22,6 +22,7 @@ from ara.models.report import DegradationNote
 from ara.models.state import new_state
 from graph.gap import stopped_early
 from graph.instrument import Delta, NodeFn
+from graph.memory_scope import scope_to_memory
 from graph.progress import pending_steps
 from graph.runtime import GraphRuntime
 from graph.state import GraphState, need
@@ -229,6 +230,14 @@ def memory_recall(rt: GraphRuntime) -> NodeFn:
                 )
             )
         else:
+            scoped, why_not = await scope_to_memory(rt, profile)
+            if scoped is not None:
+                profile = scoped.profile
+                delta["query_profile"] = profile
+                delta["entities"] = profile.entities
+                delta["assumptions"] = scoped.assumptions
+            elif why_not is not None:
+                notes.append(_scope_note(why_not))
             report = await rt.memory.plan_recall(profile, query=state["request"].query)
             delta["memory_hits"] = report.hits
         if rt.episodic is not None:
@@ -240,6 +249,16 @@ def memory_recall(rt: GraphRuntime) -> NodeFn:
         return delta
 
     return node
+
+
+def _scope_note(why: str) -> DegradationNote:
+    return DegradationNote(
+        section=ReportSection.DATA_LIMITATIONS,
+        cause=f"memory could not be scoped to the requested sector: {why}",
+        tried=("memory_recall looked for the companies memory holds in the sector",),
+        impact="the request is answered without a fixed set of companies drawn from memory",
+        user_suggestion="Name the companies to draw on.",
+    )
 
 
 def _budget_view(state: GraphState) -> BudgetView:

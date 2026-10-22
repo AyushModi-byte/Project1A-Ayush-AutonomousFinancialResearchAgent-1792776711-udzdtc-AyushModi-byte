@@ -89,6 +89,23 @@ class _Investigation(AraModel):
     dimensions: dict[str, _Dimension] = Field(min_length=1)
 
 
+class ThemeDimension(AraModel):
+    label: str = Field(min_length=3)
+    kind: str = Field(pattern="^(risk|opportunity)$")
+    cues: tuple[str, ...] = Field(min_length=1)
+    upside: tuple[str, ...] = ()
+    downside: tuple[str, ...] = ()
+
+
+class _Themes(AraModel):
+    min_companies: int = Field(ge=2, le=10)
+    max_themes: int = Field(ge=1, le=20)
+    quotes_per_company: int = Field(ge=1, le=5)
+    quote_max_chars: int = Field(ge=80)
+    stale_days: int = Field(ge=1, le=3650)
+    dimensions: dict[str, ThemeDimension] = Field(min_length=1)
+
+
 class _RiskRegister(AraModel):
     taxonomy: dict[str, tuple[str, ...]] = Field(min_length=1)
     heading_cues: tuple[str, ...] = Field(min_length=1)
@@ -122,6 +139,7 @@ class DrafterConfig(AraModel):
     risk_register: _RiskRegister
     segments: _Segments
     investigation: _Investigation
+    themes: _Themes
     summary: _Summary
 
     def budget(self, max_pages: int, content_sections: int) -> int:

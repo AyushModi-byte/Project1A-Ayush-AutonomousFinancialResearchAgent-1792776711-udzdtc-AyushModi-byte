@@ -1,0 +1,1049 @@
+{
+  "generated_at": "2026-10-22T12:49:44.385607Z",
+  "run": {
+    "directory": "results\\_c7run5",
+    "session_id": "ses_0154c45a8a43",
+    "mode": "live",
+    "template": "sector_thematic",
+    "query": "Based on the companies you've already researched, what themes emerge across the technology sector? Identify cross-cutting risks and opportunities.",
+    "claims": 55,
+    "evidence": 39,
+    "tool_calls": 20,
+    "spans": 194
+  },
+  "challenge": 7,
+  "outcomes": [
+    {
+      "result": {
+        "metric_id": "FA-1",
+        "value": 1.0,
+        "reason_if_none": null,
+        "unit": "ratio",
+        "method": "auto",
+        "inputs_ref": "figures=10 matched=10 refetch=not taken failed=none",
+        "target": ">98%",
+        "met_target": true,
+        "judge_model": null,
+        "samples": 1
+      },
+      "name": "Numerical Accuracy Rate",
+      "kind": "auto",
+      "status": "computed",
+      "pending_prompt": null,
+      "judge": null
+    },
+    {
+      "result": {
+        "metric_id": "FA-2",
+        "value": 0.8823529411764706,
+        "reason_if_none": null,
+        "unit": "ratio",
+        "method": "auto",
+        "inputs_ref": "citations=34 bad=E105(unsupported),E116(unsupported),E127(unsupported),E129(unsupported) live=off",
+        "target": "100%",
+        "met_target": false,
+        "judge_model": null,
+        "samples": 1
+      },
+      "name": "Citation Accuracy",
+      "kind": "auto",
+      "status": "computed",
+      "pending_prompt": null,
+      "judge": null
+    },
+    {
+      "result": {
+        "metric_id": "FA-3",
+        "value": 0.5,
+        "reason_if_none": null,
+        "unit": "ratio",
+        "method": "auto",
+        "inputs_ref": "stated=2 ok=1 wrong=CL8 judge=P40",
+        "target": "100%",
+        "met_target": false,
+        "judge_model": null,
+        "samples": 1
+      },
+      "name": "Temporal Accuracy",
+      "kind": "auto+judge",
+      "status": "computed",
+      "pending_prompt": null,
+      "judge": {
+        "metric": "FA-3",
+        "rubric": "FA-3:review:v1",
+        "value": 5.0,
+        "reason_if_none": null,
+        "samples": [
+          {
+            "sample": 0,
+            "model": "gemini/gemini-3.5-flash-lite",
+            "value": 5.0,
+            "items": [],
+            "dropped_items": 0,
+            "rationale": "Every prose period mentioned in the document correctly matches its cited evidence period, or has no conflicting period in the evidence.",
+            "cached": false
+          },
+          {
+            "sample": 1,
+            "model": "gemini/gemini-3.5-flash-lite",
+            "value": 5.0,
+            "items": [],
+            "dropped_items": 0,
+            "rationale": "Every statement that specifies a prose period aligns correctly with its cited evidence period, or the entries do not have conflicting period mismatches.",
+            "cached": false
+          },
+          {
+            "sample": 2,
+            "model": "gemini/gemini-3.5-flash-lite",
+            "value": 5.0,
+            "items": [],
+            "dropped_items": 0,
+            "rationale": "Every statement that specifies a prose period aligns correctly with its cited evidence period, or the entries do not have conflicting explicit periods.",
+            "cached": false
+          }
+        ],
+        "failed_samples": [],
+        "models": [
+          "gemini/gemini-3.5-flash-lite"
+        ],
+        "spread": 0.0,
+        "injection_flags": [],
+        "truncated": false,
+        "input_chars": 10478
+      }
+    },
+    {
+      "result": {
+        "metric_id": "FA-4",
+        "value": 0.9473684210526315,
+        "reason_if_none": null,
+        "unit": "ratio",
+        "method": "auto",
+        "inputs_ref": "claims=38 ok=36 wrong=CL16,CL17 names=structured",
+        "target": "100%",
+        "met_target": false,
+        "judge_model": null,
+        "samples": 1
+      },
+      "name": "Entity Accuracy",
+      "kind": "auto",
+      "status": "computed",
+      "pending_prompt": null,
+      "judge": null
+    },
+    {
+      "result": {
+        "metric_id": "FA-5",
+        "value": 0.0,
+        "reason_if_none": null,
+        "unit": "count",
+        "method": "auto",
+        "inputs_ref": "statements=55 rate=0.000 untraceable=none",
+        "target": "0",
+        "met_target": true,
+        "judge_model": null,
+        "samples": 1
+      },
+      "name": "Hallucination Rate",
+      "kind": "auto",
+      "status": "computed",
+      "pending_prompt": null,
+      "judge": null
+    },
+    {
+      "result": {
+        "metric_id": "CO-1",
+        "value": 1.0,
+        "reason_if_none": null,
+        "unit": "ratio",
+        "method": "auto",
+        "inputs_ref": "template=sector_thematic required=12 missing=none disclosed_gap=none",
+        "target": "100%",
+        "met_target": true,
+        "judge_model": null,
+        "samples": 1
+      },
+      "name": "Section Coverage",
+      "kind": "auto",
+      "status": "computed",
+      "pending_prompt": null,
+      "judge": null
+    },
+    {
+      "result": {
+        "metric_id": "CO-2",
+        "value": 4.0,
+        "reason_if_none": null,
+        "unit": "count",
+        "method": "auto",
+        "inputs_ref": "cited=34 types=earnings_calls,financial_data,industry_reports,sec_filings",
+        "target": ">=4 source types",
+        "met_target": true,
+        "judge_model": null,
+        "samples": 1
+      },
+      "name": "Data Source Diversity",
+      "kind": "auto",
+      "status": "computed",
+      "pending_prompt": null,
+      "judge": null
+    },
+    {
+      "result": {
+        "metric_id": "CO-3",
+        "value": 2.0,
+        "reason_if_none": null,
+        "unit": "years",
+        "method": "auto",
+        "inputs_ref": "years=[2025, 2026] span=2025-2026",
+        "target": ">=3 years",
+        "met_target": false,
+        "judge_model": null,
+        "samples": 1
+      },
+      "name": "Temporal Coverage",
+      "kind": "auto",
+      "status": "computed",
+      "pending_prompt": null,
+      "judge": null
+    },
+    {
+      "result": {
+        "metric_id": "CO-4",
+        "value": null,
+        "reason_if_none": "no 10-K risk-factor text was retrieved, so there is nothing to compare with",
+        "unit": "ratio",
+        "method": "auto+judge",
+        "inputs_ref": null,
+        "target": ">=80%",
+        "met_target": null,
+        "judge_model": null,
+        "samples": 1
+      },
+      "name": "Risk Factor Coverage vs 10-K",
+      "kind": "auto+judge",
+      "status": "not_available",
+      "pending_prompt": null,
+      "judge": {
+        "metric": "CO-4",
+        "rubric": "CO-4:review:v1",
+        "value": null,
+        "reason_if_none": "no 10-K risk-factor text was retrieved, so there is nothing to compare with",
+        "samples": [],
+        "failed_samples": [],
+        "models": [],
+        "spread": 0.0,
+        "injection_flags": [],
+        "truncated": false,
+        "input_chars": 0
+      }
+    },
+    {
+      "result": {
+        "metric_id": "AD-1",
+        "value": 0.0,
+        "reason_if_none": null,
+        "unit": "per_page",
+        "method": "judge",
+        "inputs_ref": "AD-1:count:v1 samples=3 spread=0 count=0 pages=8.26",
+        "target": ">=3 per page",
+        "met_target": false,
+        "judge_model": "groq/qwen/qwen3.8-27b+gemini/gemini-3.5-flash-lite",
+        "samples": 3
+      },
+      "name": "Insight Density",
+      "kind": "judge",
+      "status": "computed",
+      "pending_prompt": null,
+      "judge": {
+        "metric": "AD-1",
+        "rubric": "AD-1:count:v1",
+        "value": 0.0,
+        "reason_if_none": null,
+        "samples": [
+          {
+            "sample": 0,
+            "model": "groq/qwen/qwen3.8-27b",
+            "value": 0.0,
+            "items": [],
+            "dropped_items": 0,
+            "rationale": "The report consists primarily of restated facts, definitions, disclaimers, and statements of data gaps. The thematic observations (e.g., 'Supply chain... is a shared risk') are explicitly defined in the report as 'configured keyword match[es]' rather than analytical insights, and the report explicitly states that '0 insight(s)' were generated. Therefore, there are no non-obvious analytical observations that go beyond restating retrieved facts or describing the methodology.",
+            "cached": false
+          },
+          {
+            "sample": 1,
+            "model": "gemini/gemini-3.5-flash-lite",
+            "value": 0.0,
+            "items": [],
+            "dropped_items": 0,
+            "rationale": "No non-obvious analytical observations were found in the document that meet the criteria of going beyond restating facts, drawing a comparison, trend, or implication based on supported document text without being mere automated tag outputs or meta-commentary.",
+            "cached": false
+          },
+          {
+            "sample": 2,
+            "model": "gemini/gemini-3.5-flash-lite",
+            "value": 0.0,
+            "items": [],
+            "dropped_items": 0,
+            "rationale": "No non-obvious analytical observations meeting the strict criteria were found in the document, as the document mostly contains automated meta-text, section templates, disclaimers, and direct extracts from filings or news without deeper analytical comparison between facts.",
+            "cached": false
+          }
+        ],
+        "failed_samples": [],
+        "models": [
+          "groq/qwen/qwen3.8-27b",
+          "gemini/gemini-3.5-flash-lite"
+        ],
+        "spread": 0.0,
+        "injection_flags": [],
+        "truncated": true,
+        "input_chars": 24000
+      }
+    },
+    {
+      "result": {
+        "metric_id": "AD-2",
+        "value": 0.0,
+        "reason_if_none": null,
+        "unit": "count",
+        "method": "auto",
+        "inputs_ref": "synthesis_items=4 carried=0 multi_source=none",
+        "target": ">=5 per report",
+        "met_target": false,
+        "judge_model": null,
+        "samples": 1
+      },
+      "name": "Cross-Source Synthesis",
+      "kind": "auto",
+      "status": "computed",
+      "pending_prompt": null,
+      "judge": null
+    },
+    {
+      "result": {
+        "metric_id": "AD-3",
+        "value": 0.0,
+        "reason_if_none": null,
+        "unit": "count",
+        "method": "auto",
+        "inputs_ref": "calculations_in_run=0 cited=0 original=0",
+        "target": ">=10 original calculations",
+        "met_target": false,
+        "judge_model": null,
+        "samples": 1
+      },
+      "name": "Quantitative Reasoning",
+      "kind": "auto",
+      "status": "computed",
+      "pending_prompt": null,
+      "judge": null
+    },
+    {
+      "result": {
+        "metric_id": "AD-4",
+        "value": 3.0,
+        "reason_if_none": null,
+        "unit": "count",
+        "method": "auto",
+        "inputs_ref": "sections=competitive_position,executive_summary,risk_assessment judge=P40",
+        "target": ">=2 forward-looking sections",
+        "met_target": true,
+        "judge_model": null,
+        "samples": 1
+      },
+      "name": "Forward-Looking Analysis",
+      "kind": "auto+judge",
+      "status": "computed",
+      "pending_prompt": null,
+      "judge": {
+        "metric": "AD-4",
+        "rubric": "AD-4:review:v1",
+        "value": 5.0,
+        "reason_if_none": null,
+        "samples": [
+          {
+            "sample": 0,
+            "model": "groq/openai/gpt-oss-20b",
+            "value": 1.0,
+            "items": [
+              {
+                "quote": "- Supply chain, tariffs and trade policy is a shared risk: stored passages for Apple Inc., Microsoft Corp, Palantir Technologies Inc. and Tesla, Inc. each raise it.",
+                "note": "Assumption not based on data; conclusion not reasoned."
+              },
+              {
+                "quote": "- Regulation and legal exposure is a shared risk: stored passages for Apple Inc., Microsoft Corp, Palantir Technologies Inc. and Tesla, Inc. each raise it.",
+                "note": "Assumption not based on data; conclusion not reasoned."
+              },
+              {
+                "quote": "- Cloud services and recurring revenue is a shared opportunity: stored passages for Microsoft Corp, Palantir Technologies Inc. and Tesla, Inc. each raise it.",
+                "note": "Assumption not based on data; conclusion not reasoned."
+              },
+              {
+                "quote": "- Macroeconomic conditions and currency is a shared risk: stored passages for Apple Inc., Palantir Technologies Inc. and Tesla, Inc. each raise it.",
+                "note": "Assumption not based on data; conclusion not reasoned."
+              },
+              {
+                "quote": "- Artificial intelligence as a demand driver and a cost is a shared opportunity: stored passages for Microsoft Corp, Palantir Technologies Inc. and Tesla, Inc. each raise it.",
+                "note": "Assumption not based on data; conclusion not reasoned."
+              },
+              {
+                "quote": "- Stored passages for Apple Inc., Microsoft Corp, Palantir Technologies Inc. and Tesla, Inc. each raise supply chain, tariffs and trade policy as a cross-cutting risk.",
+                "note": "Assumption not based on data; conclusion not reasoned."
+              },
+              {
+                "quote": "- Stored passages for Apple Inc., Microsoft Corp, Palantir Technologies Inc. and Tesla, Inc. each raise regulation and legal exposure as a cross-cutting risk.",
+                "note": "Assumption not based on data; conclusion not reasoned."
+              },
+              {
+                "quote": "- Stored passages for Microsoft Corp, Palantir Technologies Inc. and Tesla, Inc. each raise cloud services and recurring revenue as a cross-cutting opportunity.",
+                "note": "Assumption not based on data; conclusion not reasoned."
+              },
+              {
+                "quote": "- Stored passages for Microsoft Corp, Palantir Technologies Inc. and Tesla, Inc. each raise artificial intelligence as a demand driver and a cost as a cross-cutting opportunity.",
+                "note": "Assumption not based on data; conclusion not reasoned."
+              }
+            ],
+            "dropped_items": 1,
+            "rationale": "All passages describe a rule-based extraction method rather than data-driven scenarios; assumptions are procedural, not data-backed, and conclusions do not follow from any cited figures.",
+            "cached": true
+          },
+          {
+            "sample": 1,
+            "model": "groq/qwen/qwen3.8-27b",
+            "value": 5.0,
+            "items": [],
+            "dropped_items": 0,
+            "rationale": "The document consists of a list of themes and the specific companies associated with them, along with a stated assumption that these associations are based on keyword matches in stored passages. The text does not contain forward-looking scenarios, financial projections, or causal conclusions that require reasoning from data. Therefore, there are no passages to judge for unsupported speculation or logical gaps in the context of financial forecasting.",
+            "cached": true
+          },
+          {
+            "sample": 2,
+            "model": "gemini/gemini-3.5-flash-lite",
+            "value": 5.0,
+            "items": [],
+            "dropped_items": 0,
+            "rationale": "Every listed scenario and shared theme clearly states its assumptions (keyword matching configuration in stored passages) and explicitly references the underlying data. The conclusions regarding shared risks and opportunities logically follow from the stated text mining methodology.",
+            "cached": true
+          }
+        ],
+        "failed_samples": [],
+        "models": [
+          "groq/openai/gpt-oss-20b",
+          "groq/qwen/qwen3.8-27b",
+          "gemini/gemini-3.5-flash-lite"
+        ],
+        "spread": 4.0,
+        "injection_flags": [],
+        "truncated": false,
+        "input_chars": 2833
+      }
+    },
+    {
+      "result": {
+        "metric_id": "CS-1",
+        "value": 3.0,
+        "reason_if_none": null,
+        "unit": "rubric_1_5",
+        "method": "judge",
+        "inputs_ref": "CS-1:score:v1 samples=3 spread=0",
+        "target": "rubric 1-5 (source gives no threshold)",
+        "met_target": null,
+        "judge_model": "gemini/gemini-3.5-flash-lite",
+        "samples": 3
+      },
+      "name": "Logical Flow",
+      "kind": "judge",
+      "status": "computed",
+      "pending_prompt": null,
+      "judge": {
+        "metric": "CS-1",
+        "rubric": "CS-1:score:v1",
+        "value": 3.0,
+        "reason_if_none": null,
+        "samples": [
+          {
+            "sample": 0,
+            "model": "gemini/gemini-3.5-flash-lite",
+            "value": 3.0,
+            "items": [
+              {
+                "quote": "Company description (company_profile, as of 2026-10-20): AMZN market capitalisation 2,832,805,969,000 USD _(FACT, confidence 0.40)_",
+                "note": "The Company Overview section immediately dives into Amazon details with no introductory context regarding why Amazon appears here alongside the others."
+              },
+              {
+                "quote": "Memory holds the companies' filings as text, not as structured figures, so no financial measure is compared across companies here; the figures would come from the financial data tool. _(UNCERTAINTY, confidence 0.44)_",
+                "note": "The Financial Analysis section states it cannot perform financial comparison due to text-only storage, leaving this section very thin before moving on to key developments."
+              }
+            ],
+            "dropped_items": 0,
+            "rationale": "The report follows a generally logical macro structure typical of automated financial research: Executive Summary, Scope, Company Overview, Financial Analysis, Key Developments, Risk Assessment, Competitive Position, Cross-Source Findings, Quantitative Analysis, Research Methodology, Data Limitations, and Sources. However, the progression has loose ends and abrupt shifts. For instance, the Company Overview section abruptly lists a single data point about Amazon without framing the companies as a group first, and the Financial Analysis section immediately cops to having no structured figures. The risk assessment and competitive position sections effectively aggregate text passages, leading to an adequate but somewhat mechanical flow rather than a tightly woven analytical argument.",
+            "cached": false
+          },
+          {
+            "sample": 1,
+            "model": "gemini/gemini-3.5-flash-lite",
+            "value": 3.0,
+            "items": [
+              {
+                "quote": "Company description (company_profile, as of 2026-10-20): AMZN market capitalisation 2,832,805,969,000 USD _(FACT, confidence 0.40)_",
+                "note": "The Company Overview section abruptly jumps into a single raw data point for Amazon without prior context or introduction."
+              },
+              {
+                "quote": "Memory holds the companies' filings as text, not as structured figures, so no financial measure is compared across companies here; the figures would come from the financial data tool. _(UNCERTAINTY, confidence 0.44)_",
+                "note": "The Financial Analysis section immediately states that no financial measures are compared, which creates a slight anticlimax before diving into news developments."
+              }
+            ],
+            "dropped_items": 0,
+            "rationale": "The report follows a generally sensible thematic structure, moving from an executive summary and scope to developments, risk assessment, and cross-source findings. However, some sections feel slightly disjointed\u2014for instance, the Company Overview contains only a single raw data point for Amazon, and the Financial Analysis section immediately explains why it cannot compare any figures. Overall, the sections connect and follow a recognizable thematic order, but with loose ends and abrupt transitions, fitting an adequate progression.",
+            "cached": false
+          },
+          {
+            "sample": 2,
+            "model": "gemini/gemini-3.5-flash-lite",
+            "value": 3.0,
+            "items": [
+              {
+                "quote": "Company description (company_profile, as of 2026-10-20): AMZN market capitalisation 2,832,805,969,000 USD _(FACT, confidence 0.40)_",
+                "note": "Company Overview section dumps raw data for Amazon despite Amazon not being part of the primary company focus earlier."
+              },
+              {
+                "quote": "Memory holds the companies' filings as text, not as structured figures, so no financial measure is compared across companies here; the figures would come from the financial data tool. _(UNCERTAINTY, confidence 0.44)_",
+                "note": "Financial Analysis contains no actual financial figures, only an explanation of why they are missing."
+              }
+            ],
+            "dropped_items": 0,
+            "rationale": "The report follows a recognizable structural order starting with an executive summary, scope, overview, financials, key developments, risks, competitive position, and cross-source findings. However, some sections feel loose or slightly disjointed; for instance, the 'Financial Analysis' section contains no actual financial figures or analysis due to data limitations, and the 'Company Overview' abruptly lists raw facts for a single company (AMZN). Overall, the sections connect adequately to address the prompt's thematic requirements, earning an adequate score of 3.",
+            "cached": false
+          }
+        ],
+        "failed_samples": [],
+        "models": [
+          "gemini/gemini-3.5-flash-lite"
+        ],
+        "spread": 0.0,
+        "injection_flags": [],
+        "truncated": true,
+        "input_chars": 24000
+      }
+    },
+    {
+      "result": {
+        "metric_id": "CS-2",
+        "value": 0.0,
+        "reason_if_none": null,
+        "unit": "count",
+        "method": "auto",
+        "inputs_ref": "comparable_statements=0 (fewer than two, so none can contradict)",
+        "target": "0 contradictions",
+        "met_target": true,
+        "judge_model": null,
+        "samples": 1
+      },
+      "name": "Internal Consistency",
+      "kind": "auto+judge",
+      "status": "computed",
+      "pending_prompt": null,
+      "judge": {
+        "metric": "CS-2",
+        "rubric": "CS-2:review:v1",
+        "value": 5.0,
+        "reason_if_none": null,
+        "samples": [
+          {
+            "sample": 0,
+            "model": "gemini/gemini-3.5-flash-lite",
+            "value": 5.0,
+            "items": [],
+            "dropped_items": 0,
+            "rationale": "A thorough examination of the report reveals no self-contradictions regarding companies, metrics, periods, or trends. The statements are internally consistent.",
+            "cached": false
+          },
+          {
+            "sample": 1,
+            "model": "gemini/gemini-3.5-flash-lite",
+            "value": 5.0,
+            "items": [],
+            "dropped_items": 0,
+            "rationale": "A thorough examination of the report reveals no direct self-contradictions regarding metrics, periods, or opposing statements about the same company or trend. The document maintains internal consistency across its executive summary, findings, and data tables.",
+            "cached": false
+          },
+          {
+            "sample": 2,
+            "model": "gemini/gemini-3.5-flash-lite",
+            "value": 5.0,
+            "items": [],
+            "dropped_items": 0,
+            "rationale": "A thorough examination of the report reveals no self-contradictions between statements concerning the same company, metric, and period.",
+            "cached": false
+          }
+        ],
+        "failed_samples": [],
+        "models": [
+          "gemini/gemini-3.5-flash-lite"
+        ],
+        "spread": 0.0,
+        "injection_flags": [],
+        "truncated": true,
+        "input_chars": 24000
+      }
+    },
+    {
+      "result": {
+        "metric_id": "CS-3",
+        "value": 5.0,
+        "reason_if_none": null,
+        "unit": "rubric_1_5",
+        "method": "judge",
+        "inputs_ref": "CS-3:score:v1 samples=3 spread=0",
+        "target": "rubric (source gives no threshold)",
+        "met_target": null,
+        "judge_model": "gemini/gemini-3.5-flash-lite",
+        "samples": 3
+      },
+      "name": "Executive Summary Quality",
+      "kind": "judge",
+      "status": "computed",
+      "pending_prompt": null,
+      "judge": {
+        "metric": "CS-3",
+        "rubric": "CS-3:score:v1",
+        "value": 5.0,
+        "reason_if_none": null,
+        "samples": [
+          {
+            "sample": 0,
+            "model": "gemini/gemini-3.5-flash-lite",
+            "value": 5.0,
+            "items": [],
+            "dropped_items": 0,
+            "rationale": "The executive summary perfectly captures all the main thematic risk and opportunity findings from the body, including the specific companies involved in each theme, and faithfully carries over the stated limitation regarding Amazon and Alphabet holding only profile facts.",
+            "cached": false
+          },
+          {
+            "sample": 1,
+            "model": "gemini/gemini-3.5-flash-lite",
+            "value": 5.0,
+            "items": [],
+            "dropped_items": 0,
+            "rationale": "The executive summary perfectly captures the main findings, shared risks, shared opportunities, and data limitations/caveats regarding Amazon and Alphabet as detailed in the body of the report, leaving out no material information and adding nothing unsupported.",
+            "cached": false
+          },
+          {
+            "sample": 2,
+            "model": "gemini/gemini-3.5-flash-lite",
+            "value": 5.0,
+            "items": [],
+            "dropped_items": 0,
+            "rationale": "The executive summary perfectly captures all main shared risks and opportunities discussed in the body (supply chain, regulation, cloud services, macroeconomic conditions, and artificial intelligence) along with the specific limitation regarding Amazon and Alphabet. It adds nothing unsupported and completely reflects the findings of the report.",
+            "cached": false
+          }
+        ],
+        "failed_samples": [],
+        "models": [
+          "gemini/gemini-3.5-flash-lite"
+        ],
+        "spread": 0.0,
+        "injection_flags": [],
+        "truncated": true,
+        "input_chars": 24000
+      }
+    },
+    {
+      "result": {
+        "metric_id": "CS-4",
+        "value": 0.8333333333333334,
+        "reason_if_none": null,
+        "unit": "ratio",
+        "method": "auto",
+        "inputs_ref": "checks=6 pages=8.26 failed=length judge=P40",
+        "target": "template + length (source gives no numeric threshold)",
+        "met_target": false,
+        "judge_model": null,
+        "samples": 1
+      },
+      "name": "Professional Formatting",
+      "kind": "auto+judge",
+      "status": "computed",
+      "pending_prompt": null,
+      "judge": {
+        "metric": "CS-4",
+        "rubric": "CS-4:review:v1",
+        "value": 5.0,
+        "reason_if_none": null,
+        "samples": [
+          {
+            "sample": 0,
+            "model": "gemini/gemini-3.5-flash-lite",
+            "value": 5.0,
+            "items": [],
+            "dropped_items": 0,
+            "rationale": "The document follows a clear thematic sector report structure with appropriate headings, utilizes tables effectively for comparing cross-source findings and quantitative metrics, and presents arguments in readable prose. There are no notable formatting issues.",
+            "cached": false
+          },
+          {
+            "sample": 1,
+            "model": "gemini/gemini-3.5-flash-lite",
+            "value": 5.0,
+            "items": [],
+            "dropped_items": 0,
+            "rationale": "The document's structure is clean and appropriate. Headings clearly reflect their corresponding section contents, tables are properly utilized for comparative data and metrics (such as themes and quantitative analysis), and prose is used effectively for narrative explanations. There are no formatting or readability issues.",
+            "cached": false
+          },
+          {
+            "sample": 2,
+            "model": "gemini/gemini-3.5-flash-lite",
+            "value": 5.0,
+            "items": [],
+            "dropped_items": 0,
+            "rationale": "The document follows a clear thematic sector report structure with appropriate headings, well-organized tables for cross-source findings and quantitative analysis, and coherent prose sections. All formatting matches the required template guidelines and is easy to read.",
+            "cached": false
+          }
+        ],
+        "failed_samples": [],
+        "models": [
+          "gemini/gemini-3.5-flash-lite"
+        ],
+        "spread": 0.0,
+        "injection_flags": [],
+        "truncated": false,
+        "input_chars": 16607
+      }
+    },
+    {
+      "result": {
+        "metric_id": "AB-1",
+        "value": 0.95,
+        "reason_if_none": null,
+        "unit": "ratio",
+        "method": "auto",
+        "inputs_ref": "calls=20 useful=19 idle=news_sentiment by=tool",
+        "target": ">=70%",
+        "met_target": true,
+        "judge_model": null,
+        "samples": 1
+      },
+      "name": "Tool Efficiency",
+      "kind": "auto",
+      "status": "computed",
+      "pending_prompt": null,
+      "judge": null
+    },
+    {
+      "result": {
+        "metric_id": "AB-2",
+        "value": null,
+        "reason_if_none": "no tool error occurred, so recovery was not exercised",
+        "unit": "ratio",
+        "method": "auto",
+        "inputs_ref": null,
+        "target": ">=90%",
+        "met_target": null,
+        "judge_model": null,
+        "samples": 1
+      },
+      "name": "Error Recovery Rate",
+      "kind": "auto",
+      "status": "not_available",
+      "pending_prompt": null,
+      "judge": null
+    },
+    {
+      "result": {
+        "metric_id": "AB-3",
+        "value": 3.0,
+        "reason_if_none": null,
+        "unit": "rubric_1_5",
+        "method": "judge",
+        "inputs_ref": "AB-3:score:v1 samples=3 spread=1",
+        "target": "qualitative (source gives no threshold)",
+        "met_target": null,
+        "judge_model": "groq/openai/gpt-oss-20b+groq/qwen/qwen3.8-27b+gemini/gemini-3.5-flash-lite",
+        "samples": 3
+      },
+      "name": "Planning Quality",
+      "kind": "judge",
+      "status": "computed",
+      "pending_prompt": null,
+      "judge": {
+        "metric": "AB-3",
+        "rubric": "AB-3:score:v1",
+        "value": 3.0,
+        "reason_if_none": null,
+        "samples": [
+          {
+            "sample": 0,
+            "model": "groq/openai/gpt-oss-20b",
+            "value": 3.0,
+            "items": [
+              {
+                "quote": "- s1: Recall what memory holds about Palantir Technologies Inc.: its business, results, risks and outlook, with the original sources | tools: vector_db_search | sections: financial_analysis, competitive_position, risk_assessment, key_developments, cross_source_findings, quantitative_analysis | depends on: none",
+                "note": "The plan lists detailed recall steps for each company but does not explicitly include a step to synthesize cross\u2011cutting themes, risks, or opportunities across the sector."
+              },
+              {
+                "quote": "- report: Compose the sector or thematic report report from the gathered evidence, with every required section present or disclosed as a gap | tools: report_generator | sections: executive_summary, scope_and_assumptions, outlook_scenarios, research_methodology, data_limitations, sources, confidence_and_verification | depends on: s1, s2, s3, s4, s5, s6, s7",
+                "note": "The report step is generic and may not guarantee that themes and cross\u2011cutting risks/opportunities are explicitly identified."
+              }
+            ],
+            "dropped_items": 0,
+            "rationale": "The plan gathers company\u2011level data and then composes a report, which is a workable order. However, it lacks an explicit synthesis step for themes, risks, and opportunities, and no revisions are provided to address this gap. Thus the plan is adequate but not fully complete.",
+            "cached": false
+          },
+          {
+            "sample": 1,
+            "model": "groq/qwen/qwen3.8-27b",
+            "value": 3.0,
+            "items": [
+              {
+                "quote": "s1: Recall what memory holds about Palantir Technologies Inc.: its business, results, risks and outlook, with the original sources | tools: vector_db_search | sections: financial_analysis, competitive_position, risk_assessment, key_developments, cross_source_findings, quantitative_analysis | depends on: none",
+                "note": "The plan correctly identifies the need to retrieve previously researched data for the specific companies mentioned in the query context."
+              },
+              {
+                "quote": "s7: Supplement the stored findings with current developments across the sector | tools: web_search, news_sentiment | sections: key_developments | depends on: s1, s2, s3, s4, s5, s6",
+                "note": "The plan includes a step to supplement stored findings with current sector developments, which is necessary to identify emerging themes and cross-cutting risks that may have evolved since the initial research."
+              },
+              {
+                "quote": "report: Compose the sector or thematic report report from the gathered evidence, with every required section present or disclosed as a gap | tools: report_generator | sections: executive_summary, scope_and_assumptions, outlook_scenarios, research_methodology, data_limitations, sources, confidence_and_verification | depends on: s1, s2, s3, s4, s5, s6, s7",
+                "note": "The final step is designed to synthesize the gathered evidence into a thematic report, directly addressing the query's request for themes, risks, and opportunities."
+              }
+            ],
+            "dropped_items": 0,
+            "rationale": "The plan is adequate (score 3) because it covers the main need of the query by retrieving specific company data and supplementing it with current sector news to identify themes. However, it has gaps: it relies on a fixed list of companies (Palantir, Microsoft, Tesla, Apple, Amazon, Alphabet) without a step to verify if these are the only ones 'already researched' or to expand the scope if necessary. Additionally, the tool choice for s7 (web_search, news_sentiment) is somewhat generic for a '",
+            "cached": false
+          },
+          {
+            "sample": 2,
+            "model": "gemini/gemini-3.5-flash-lite",
+            "value": 4.0,
+            "items": [],
+            "dropped_items": 0,
+            "rationale": "The plan covers the user query well by gathering research on the specified companies (Palantir, Microsoft, Tesla, Apple, Amazon, Alphabet), supplementing with current sector developments, and synthesizing them into cross-cutting themes, risks, and opportunities. The tool choices and step order are logical. There are no revisions present, but the initial plan itself is solid and workable.",
+            "cached": false
+          }
+        ],
+        "failed_samples": [],
+        "models": [
+          "groq/openai/gpt-oss-20b",
+          "groq/qwen/qwen3.8-27b",
+          "gemini/gemini-3.5-flash-lite"
+        ],
+        "spread": 1.0,
+        "injection_flags": [],
+        "truncated": false,
+        "input_chars": 2537
+      }
+    },
+    {
+      "result": {
+        "metric_id": "AB-4",
+        "value": 14.5,
+        "reason_if_none": null,
+        "unit": "ratio",
+        "method": "auto",
+        "inputs_ref": "hits=29 external_calls=2 returned=60 memory=on",
+        "target": ">=0.3",
+        "met_target": true,
+        "judge_model": null,
+        "samples": 1
+      },
+      "name": "Memory Utilization",
+      "kind": "auto",
+      "status": "computed",
+      "pending_prompt": null,
+      "judge": null
+    },
+    {
+      "result": {
+        "metric_id": "AB-5",
+        "value": 475.621,
+        "reason_if_none": null,
+        "unit": "seconds",
+        "method": "auto",
+        "inputs_ref": "spans=194 mode=live",
+        "target": "<5 minutes for a single-company analysis",
+        "met_target": false,
+        "judge_model": null,
+        "samples": 1
+      },
+      "name": "Latency",
+      "kind": "auto",
+      "status": "computed",
+      "pending_prompt": null,
+      "judge": null
+    }
+  ],
+  "score": {
+    "challenge": 7,
+    "title": "Sector + Memory",
+    "max_points": 110,
+    "points": 78.2327,
+    "complete": false,
+    "dimensions": [
+      {
+        "dimension": "accuracy",
+        "max_points": 25,
+        "attainment": 0.888287,
+        "points": 22.2072,
+        "provisional": false,
+        "used": [
+          "FA-1",
+          "FA-2",
+          "FA-3",
+          "FA-4",
+          "FA-5",
+          "CS-2"
+        ],
+        "missing": {}
+      },
+      {
+        "dimension": "completeness",
+        "max_points": 25,
+        "attainment": 0.875,
+        "points": 21.875,
+        "provisional": true,
+        "used": [
+          "CO-1",
+          "CO-2",
+          "CO-3",
+          "CS-4"
+        ],
+        "missing": {
+          "CO-4": "no 10-K risk-factor text was retrieved, so there is nothing to compare with"
+        }
+      },
+      {
+        "dimension": "insight",
+        "max_points": 35,
+        "attainment": 0.416667,
+        "points": 14.5833,
+        "provisional": false,
+        "used": [
+          "AD-1",
+          "AD-2",
+          "AD-3",
+          "AD-4",
+          "CS-1",
+          "CS-3"
+        ],
+        "missing": {}
+      },
+      {
+        "dimension": "architecture",
+        "max_points": 25,
+        "attainment": 0.782689,
+        "points": 19.5672,
+        "provisional": true,
+        "used": [
+          "AB-1",
+          "AB-3",
+          "AB-4",
+          "AB-5"
+        ],
+        "missing": {
+          "AB-2": "no tool error occurred, so recovery was not exercised"
+        }
+      }
+    ],
+    "panels": {
+      "accuracy_hawk": 0.888287,
+      "insight_hunter": 0.6,
+      "systems_thinker": 0.782689
+    },
+    "quality": 0.760987,
+    "quality_provisional": true
+  },
+  "score_note": null,
+  "badges": [],
+  "notes": [],
+  "benchmark": {
+    "ticker": "MSFT",
+    "gold_status": "AUTHORED",
+    "results": [
+      {
+        "metric": "BM-1",
+        "name": "Gold fact coverage",
+        "value": 0.0,
+        "unit": "ratio",
+        "reason_if_none": null,
+        "detail": "facts=5 covered=0 missing=revenue-fy,operating-income-fy,net-income-fy,gross-profit-fy,eps-diluted-fy"
+      },
+      {
+        "metric": "BM-2",
+        "name": "Numeric agreement with gold",
+        "value": null,
+        "unit": "ratio",
+        "reason_if_none": "the report states none of the gold facts: nothing to compare",
+        "detail": ""
+      },
+      {
+        "metric": "BM-3",
+        "name": "Required-theme overlap",
+        "value": 0.75,
+        "unit": "ratio",
+        "reason_if_none": null,
+        "detail": "themes=4 covered=3 missing=openai-partnership"
+      },
+      {
+        "metric": "BM-4",
+        "name": "Gold risk-factor coverage",
+        "value": 0.125,
+        "unit": "ratio",
+        "reason_if_none": null,
+        "detail": "headings=8 covered=1 risk_statements=19 method=lexical"
+      },
+      {
+        "metric": "BM-5",
+        "name": "Pairwise preference vs gold",
+        "value": 1.5,
+        "unit": "rubric_1_5",
+        "reason_if_none": null,
+        "detail": "samples=2,1,2,1 models=gemini/gemini-3.5-flash-lite"
+      }
+    ],
+    "notes": []
+  },
+  "attribution": {
+    "claims": 55,
+    "cited_evidence": 34,
+    "tools": [
+      {
+        "tool": "vector_db_search",
+        "evidence": 29,
+        "cited": 29,
+        "share_of_cited": 0.8529411764705882,
+        "claims_supported": 50,
+        "share_of_claims": 0.9090909090909091
+      },
+      {
+        "tool": "web_search",
+        "evidence": 5,
+        "cited": 5,
+        "share_of_cited": 0.14705882352941177,
+        "claims_supported": 5,
+        "share_of_claims": 0.09090909090909091
+      },
+      {
+        "tool": "news_sentiment",
+        "evidence": 5,
+        "cited": 0,
+        "share_of_cited": 0.0,
+        "claims_supported": 0,
+        "share_of_claims": 0.0
+      }
+    ],
+    "strategies": [
+      {
+        "strategy": "conflict_resolution",
+        "produced": 1,
+        "carried": 0,
+        "evidence_cited": 0
+      },
+      {
+        "strategy": "narrative_thread",
+        "produced": 3,
+        "carried": 0,
+        "evidence_cited": 0
+      }
+    ],
+    "notes": []
+  }
+}

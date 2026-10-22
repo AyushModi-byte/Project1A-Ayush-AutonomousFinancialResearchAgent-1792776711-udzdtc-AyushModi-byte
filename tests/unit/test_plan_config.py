@@ -59,7 +59,7 @@ def test_every_section_has_a_filler_that_can_produce_it() -> None:
         (lambda r: r["recipes"]["risk"][2].update(after=["later"]), "earlier"),
         (lambda r: r["recipes"]["risk"][0].update(objective="Look at {ticker}"), "placeholder"),
         (
-            lambda r: r["recipes"]["memory_synthesis"][0].update(objective="Recall {company}"),
+            lambda r: r["recipes"]["memory_synthesis"][1].update(objective="Recall {company}"),
             "runs once",
         ),
         (lambda r: r["recipes"].pop("earnings"), "recipe"),

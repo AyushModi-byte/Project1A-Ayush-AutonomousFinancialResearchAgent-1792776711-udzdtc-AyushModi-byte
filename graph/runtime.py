@@ -25,6 +25,7 @@ from agent.plan_config import PlanningConfig
 from agent.planner import Planner
 from agent.query_analyzer import QueryAnalyzer, StructuredLLM
 from agent.query_config import QueryAnalysisConfig
+from agent.sector_scope import SectorScoper
 from ara.budget import TaskBudget
 from ara.clock import Clock, SystemClock
 from ara.config import BudgetsConfig
@@ -105,6 +106,8 @@ class GraphRuntime:
     """The model the self-reflection pass proposes with; ``None`` runs its rules alone."""
     name_resolver: NameResolver | None = None
     """Company name to SEC-table entity, for new-entity discovery; ``None`` disables discovery."""
+    sector_scoper: SectorScoper | None = None
+    """Filters the companies memory holds to a sector by SIC (P48); ``None`` skips scoping."""
     collector: EvidenceCollector | None = None
     """Turns each completed tool call into evidence (P27); ``None`` leaves tool results raw."""
     conflict_engine: ConflictEngine | None = None

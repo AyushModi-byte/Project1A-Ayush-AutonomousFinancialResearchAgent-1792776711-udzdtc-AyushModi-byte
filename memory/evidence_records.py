@@ -17,9 +17,8 @@ from typing import NamedTuple
 
 from ara.models.enums import DocType, EvidenceKind
 from ara.models.evidence import Evidence
-from ara.models.memory import MemoryRecord
 from ara.models.primitives import TICKER_RE
-from ara.models.recall import StoreMetadata
+from ara.models.recall import TEXT_CHUNK, StoreMetadata
 from memory.recall_policy import WriteRules
 from memory.semantic import STRUCTURED_TYPES
 
@@ -83,19 +82,12 @@ def resolve_ticker(entity_id: str | None, cik_to_ticker: Mapping[str, str]) -> s
     return raw
 
 
-_TEXT_CHUNK = "evidence_text"
 _CHUNK_MAX = 60
 
 
 def text_chunk_type(scope: str | None) -> str:
     """Chunk type of a text record; its scope (``executive_officer``) rides along for recall."""
-    return f"{_TEXT_CHUNK}:{scope}"[:_CHUNK_MAX] if scope else _TEXT_CHUNK
-
-
-def scope_of(record: MemoryRecord) -> str | None:
-    """The :attr:`Evidence.scope` a text record was stored with, or None."""
-    kind, _, scope = (record.chunk_type or "").partition(":")
-    return scope if kind == _TEXT_CHUNK and scope else None
+    return f"{TEXT_CHUNK}:{scope}"[:_CHUNK_MAX] if scope else TEXT_CHUNK
 
 
 def _numeric_content(evidence: Evidence, ticker: str, structured: bool) -> str:

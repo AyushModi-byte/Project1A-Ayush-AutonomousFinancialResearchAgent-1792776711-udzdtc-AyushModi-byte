@@ -141,3 +141,54 @@ investigation:
       test: market
       cause: temporal
       cues: [lawsuit, sued, investigation into, antitrust, competition from, competitors, disrupt]
+
+themes:
+  # Cross-company themes drawn from memory (P48). A theme is a topic a recalled passage mentions: a
+  # sentence containing one of its cues (lower case). It is reported only when passages of at least
+  # `min_companies` companies mention it. This is a keyword match, not a reading of meaning
+  # (TD-227): a sentence can match a cue without being about the theme.
+  min_companies: 2
+  max_themes: 8
+  quotes_per_company: 2
+  quote_max_chars: 260
+  # A finding whose source is older than this is flagged as possibly out of date.
+  stale_days: 90
+  # Stance cues give a theme a direction. Companies whose passages lean opposite ways on a theme
+  # are reported as a divergence; a theme with no stance cues is never reported as one.
+  dimensions:
+    ai_demand:
+      label: artificial intelligence as a demand driver and a cost
+      kind: opportunity
+      cues: [artificial intelligence, generative ai, machine learning, ai-based, ai agents, ai models]
+      upside: [increased demand, growth in, strong demand, accelerat, new products, expanding, adoption]
+      downside: [may not achieve expected returns, significant investments, uncertain, risks, costly, expensive, misuse]
+    cloud_and_recurring_revenue:
+      label: cloud services and recurring revenue
+      kind: opportunity
+      cues: [cloud, subscription, recurring revenue, software platforms, platform]
+      upside: [growth, increase, expanded, strong]
+      downside: [decline, pressure, competition, churn]
+    regulation_and_legal:
+      label: regulation and legal exposure
+      kind: risk
+      cues: [regulat, antitrust, legal proceedings, litigation, investigation, compliance, government authorit]
+    competition:
+      label: competition
+      kind: risk
+      cues: [competition, competitors, compete, competitive]
+    supply_chain_and_trade:
+      label: supply chain, tariffs and trade policy
+      kind: risk
+      cues: [supply chain, tariff, trade policy, component, manufactur, supplier]
+    cybersecurity_and_data:
+      label: cybersecurity and data protection
+      kind: risk
+      cues: [cybersecurity, cyber, data breach, security incident, data protection, privacy]
+    macro_and_currency:
+      label: macroeconomic conditions and currency
+      kind: risk
+      cues: [macroeconomic, economic conditions, inflation, interest rate, foreign exchange, currency, geopolitical]
+    customers_and_concentration:
+      label: customer demand and concentration
+      kind: risk
+      cues: [customer demand, large customers, concentration, government customers, contract terms, customer retention]

@@ -26,13 +26,23 @@ from ara.models.memory import MemoryRecord
 from ara.models.primitives import Period
 
 __all__ = [
+    "TEXT_CHUNK",
     "MemoryFilter",
     "RecallHit",
     "RecallResult",
     "ScoreParts",
     "StoreMetadata",
     "StoreOutcome",
+    "scope_of",
 ]
+
+TEXT_CHUNK = "evidence_text"  # chunk type of a text record written from evidence
+
+
+def scope_of(record: MemoryRecord) -> str | None:
+    """The ``Evidence.scope`` a text record was stored with (``evidence_text:<scope>``), or None."""
+    kind, _, scope = (record.chunk_type or "").partition(":")
+    return scope if kind == TEXT_CHUNK and scope else None
 
 
 def _clean_ticker(value: str | None) -> str | None:

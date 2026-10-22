@@ -583,6 +583,7 @@ def fit_budget(
             if not is_report_step(s, config)
             and s.step_id not in done
             and not s.satisfiable_from_memory
+            and not set(s.tool_candidates) <= set(est.free_tools)
         ]
         return est.overhead + est.per_step * len(running) > remaining
 

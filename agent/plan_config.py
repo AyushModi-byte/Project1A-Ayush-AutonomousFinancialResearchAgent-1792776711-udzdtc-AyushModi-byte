@@ -65,6 +65,8 @@ class RecipeStep(AraModel):
     sections: tuple[ReportSection, ...] = ()
     after: tuple[str, ...] = ()
     rationale: str | None = Field(default=None, max_length=300)
+    without_companies: bool = False
+    """Used only when the request resolved no company (the stand-in for a per-company step)."""
 
     @model_validator(mode="after")
     def _placeholders(self) -> Self:
@@ -102,6 +104,8 @@ class TokenEstimate(AraModel):
 
     per_step: int = Field(default=13000, ge=1)
     overhead: int = Field(default=15000, ge=0)
+    free_tools: tuple[str, ...] = ()
+    """Tools whose steps run without the model (a memory-only recall step): no tokens."""
 
 
 class EntityCoverage(AraModel):

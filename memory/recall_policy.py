@@ -28,6 +28,7 @@ from ara.models.enums import DocType
 from ara.models.memory import MemoryRecord
 
 __all__ = [
+    "BriefPolicy",
     "FreshnessVerdict",
     "PlanPolicy",
     "RecallPolicy",
@@ -45,6 +46,14 @@ class PlanPolicy(AraModel):
     max_topics_per_entity: int = Field(ge=1, le=20)
     topics_by_query_type: dict[str, tuple[str, ...]]
     metric_topic: str
+
+
+class BriefPolicy(AraModel):
+    """Recall for a request about earlier research: per company, per topic."""
+
+    top_k_per_topic: int = Field(default=3, ge=1, le=20)
+    max_records_per_company: int = Field(default=10, ge=1, le=50)
+    topics: tuple[str, ...] = ()
 
 
 class SubstitutionRule(AraModel):
@@ -114,6 +123,7 @@ class RecallPolicy(AraModel):
 
     version: int
     plan: PlanPolicy
+    brief: BriefPolicy = Field(default_factory=BriefPolicy)
     substitution: SubstitutionPolicy
     write: WriteRules
     cache_ttl_seconds: dict[str, int | None] = Field(default_factory=dict)
@@ -191,6 +201,7 @@ def load_recall_policy(
             {
                 "version": raw["version"],
                 "plan": raw["plan"],
+                "brief": raw.get("brief", {}),
                 "substitution": raw["substitution"],
                 "write": raw["write"],
             }

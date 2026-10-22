@@ -55,6 +55,14 @@ from agent.draft_synth import (
     quantitative_analysis,
     thread_blocks,
 )
+from agent.draft_themes import (
+    themes_cross_source,
+    themes_financial_gap,
+    themes_freshness,
+    themes_opportunities,
+    themes_risks,
+    themes_summary,
+)
 from ara.models.enums import CoverageState, ReportSection
 from ara.models.evidence import Evidence
 from ara.models.primitives import EntityRef
@@ -156,6 +164,7 @@ class Drafter:
             chosen=chosen,
             budget=self._config.budget(inputs.template.max_pages, sections),
             labels=self._config.financial.labels,
+            now=inputs.now,
         )
 
     # ------------------------------------------------------------------ sections
@@ -167,14 +176,16 @@ class Drafter:
         assessment = template.id == "risk_assessment"
         comparing = template.id == "comparison"
         investigating = template.id == "investigation"
+        thematic = template.id == "sector_thematic"
 
         def financial(ctx: DraftContext) -> list[Block]:
             return [
                 *(quarter_blocks(ctx) if earnings else []),
                 *(segment_financials(ctx) if comparing else []),
                 *(investigation_growth(ctx) if investigating else []),
+                *(themes_financial_gap(ctx) if thematic else []),
                 *financial_table(ctx),
-                *thread_blocks(ctx, single_source=True),
+                *([] if thematic else thread_blocks(ctx, single_source=True)),
                 *insight_blocks(ctx, ReportSection.FINANCIAL_ANALYSIS),
             ]
 
@@ -186,12 +197,14 @@ class Drafter:
             ]
 
         def risk(ctx: DraftContext) -> list[Block]:
-            body = risk_blocks(ctx) if assessment else risk_assessment(ctx)
-            return [*body, *insight_blocks(ctx, ReportSection.RISK_ASSESSMENT)]
+            shared = themes_risks(ctx) if thematic else []
+            body = [] if shared else risk_blocks(ctx) if assessment else risk_assessment(ctx)
+            return [*shared, *body, *insight_blocks(ctx, ReportSection.RISK_ASSESSMENT)]
 
         def competitive(ctx: DraftContext) -> list[Block]:
             return [
                 *(segment_position(ctx) if comparing else []),
+                *(themes_opportunities(ctx) if thematic else []),
                 *competitive_position(ctx),
                 *insight_blocks(ctx, ReportSection.COMPETITIVE_POSITION),
             ]
@@ -200,6 +213,7 @@ class Drafter:
             figures = [] if ReportSection.FINANCIAL_ANALYSIS in names else financial_table(ctx)
             return [
                 *(segment_quantitative(ctx) if comparing else []),
+                *(themes_freshness(ctx) if thematic else []),
                 *figures,
                 *quantitative_analysis(ctx),
             ]
@@ -207,6 +221,7 @@ class Drafter:
         def cross_source(ctx: DraftContext) -> list[Block]:
             return [
                 *(investigation_conflicts(ctx) if investigating else []),
+                *(themes_cross_source(ctx) if thematic else []),
                 *cross_source_findings(ctx),
             ]
 
@@ -258,9 +273,11 @@ class Drafter:
             ReportSection.EXECUTIVE_SUMMARY in content
             and ReportSection.EXECUTIVE_SUMMARY.value not in gaps
         ):
+            themed = themes_summary(ctx) if inputs.template.id == "sector_thematic" else []
             summary = [
                 *(investigation_summary(ctx) if inputs.template.id == "investigation" else []),
-                *executive_summary(ctx),
+                *themed,
+                *([] if themed else executive_summary(ctx)),
             ]
             if summary:
                 built[ReportSection.EXECUTIVE_SUMMARY] = summary
