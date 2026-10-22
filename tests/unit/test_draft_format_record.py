@@ -192,6 +192,12 @@ def test_scope_lists_each_assumption_with_what_was_not_assumed() -> None:
     expected = "- Entity: Acme Corp (ACME). The name matches one listed company."
     assert expected in text
     assert "Not assumed: Acme Holdings." in text
+    assert "**Alternatives you can ask for next.**" in text
+    assert "- Entity: Acme Holdings." in text
+
+
+def test_scope_offers_no_next_steps_when_nothing_was_assumed() -> None:
+    assert "Alternatives you can ask for next" not in scope_record(facts())
 
 
 def test_scope_with_no_evidence_says_no_data_date_applies() -> None:

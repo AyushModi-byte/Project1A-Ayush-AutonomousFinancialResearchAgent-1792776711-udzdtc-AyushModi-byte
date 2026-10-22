@@ -304,7 +304,10 @@ def _check_entity_coverage(
     if ctx.template.id not in rule.templates or len(companies) < 2:
         return []
     financial = [
-        s for s in plan.steps if ReportSection.FINANCIAL_ANALYSIS.value in s.target_sections
+        s
+        for s in plan.steps
+        if ReportSection.FINANCIAL_ANALYSIS.value in s.target_sections
+        and not s.step_id.startswith(rule.exempt_prefixes)
     ]
     out: list[ValidationIssue] = []
     for step in financial:

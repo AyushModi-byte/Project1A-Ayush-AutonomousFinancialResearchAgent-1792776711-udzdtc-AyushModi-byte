@@ -109,6 +109,8 @@ class EntityCoverage(AraModel):
 
     templates: tuple[str, ...] = ()
     max_companies_per_step: int = Field(default=2, ge=1, le=6)
+    exempt_prefixes: tuple[str, ...] = ()
+    """Step-id prefixes of gap-checker steps (one confirmation call, not a per-company study)."""
 
 
 class PlanningConfig(AraModel):

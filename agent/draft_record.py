@@ -102,7 +102,22 @@ def scope_record(facts: RunFacts) -> str:
             lines.append(f"- {item.dimension}: {item.chosen}. {item.rationale.strip()}{others}")
     else:
         lines.append("- None were needed: the question named what it asked about.")
+    lines.extend(_next_steps(facts))
     return "\n".join(lines)
+
+
+def _next_steps(facts: RunFacts) -> list[str]:
+    """Offer each reading that was not assumed as a follow-up request."""
+    offered = [item for item in facts.assumptions if item.alternatives]
+    if not offered:
+        return []
+    lines = [
+        "",
+        "**Alternatives you can ask for next.** Each re-runs the research on another reading:",
+        "",
+    ]
+    lines.extend(f"- {item.dimension}: {'; '.join(item.alternatives)}." for item in offered)
+    return lines
 
 
 def _tool_rows(facts: RunFacts) -> list[str]:

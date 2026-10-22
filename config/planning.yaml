@@ -69,6 +69,8 @@ lint:
 entity_coverage:
   templates: [disambiguated_analysis]
   max_companies_per_step: 2
+  # Steps the gap checker adds on a change signal (sig_restatement names every ticker, makes one call).
+  exempt_prefixes: [sig_]
 # LLM tokens a plan is expected to cost, so it is fitted to the allowance (the free tiers cap the day).
 token_estimate:
   per_step: 13000

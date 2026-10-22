@@ -54,5 +54,7 @@ Defects fixed (ADR-133): sentiment model reloaded on each retry; no premise test
 | 5 | `results/_c6run5` | token-aware plan fit | four banks planned, then the replan was rejected for the two dropped banks (rule made a warning) |
 | 6 | `results/_c6run6` | missing company is a warning | four banks run, news step failed; every `financial_data_api` call rejected for guessed metric names, so no figures |
 | 7 | `results/_c6run7` | unknown metric names no longer reject the call | 0 tool calls: Gemini daily quota exhausted, every step failed (disclosed in the report) |
+| 8 | `results/_c6run8` | quota reset | stopped early: the gap checker's `sig_restatement` step names all six banks and the new per-company rule rejected it |
+| 9 | `results/_c6run9` | `sig_` steps exempt from the rule | complete, 14 calls, 101k tokens, 27 of 30 claims verified; official |
 
 Defects fixed (ADR-134): entity handoff, ticker order through the cache, collapsed per-company plans, plan not fitted to the token allowance, metric-name rejection.

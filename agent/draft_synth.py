@@ -324,10 +324,16 @@ def quantitative_analysis(ctx: DraftContext) -> list[Block]:
         evidence = ctx.citable(calc.input_evidence_ids)
         if not evidence:
             continue
+        metrics = dict.fromkeys(
+            item.metric
+            for key in sorted(calc.input_evidence)
+            if (item := ctx.by_id.get(calc.input_evidence[key])) is not None and item.metric
+        )
+        kind = calc.calc_type.value.replace("_", " ")
         rows.append(
             (
                 calc.calc_id,
-                calc.calc_type.value.replace("_", " "),
+                f"{kind}: {' / '.join(metrics)}" if metrics else kind,
                 ctx.name_of(calc.entity_id),
                 calc.period.fiscal_label if calc.period else "n/a",
                 quantity_text(calc.result, percent_places=ctx.cfg.summary.percent_places),

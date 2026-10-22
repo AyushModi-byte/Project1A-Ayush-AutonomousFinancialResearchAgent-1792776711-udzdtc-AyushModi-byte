@@ -759,6 +759,21 @@ async def test_one_step_for_all_six_banks_is_an_error() -> None:
     assert any(i.code is IssueCode.ENTITY_UNCOVERED and "own" in i.message for i in issues)
 
 
+async def test_a_step_the_gap_checker_added_may_name_every_bank() -> None:
+    ctx, plan = await banks()
+    tickers = tuple(e.ticker for e in ctx.scope_entities if e.ticker)
+    added = plan.steps[0].model_copy(
+        update={
+            "step_id": "sig_restatement",
+            "target_sections": ("financial_analysis",),
+            "subject_tickers": tickers,
+            "depends_on": (),
+        }
+    )
+    report = check(replace_steps(plan, [*plan.steps, added]), ctx)
+    assert not [i for i in report.errors if i.code is IssueCode.ENTITY_UNCOVERED]
+
+
 async def test_a_bank_with_no_step_of_its_own_is_a_named_warning() -> None:
     ctx, plan = await banks()
     dropped = next(e for e in ctx.scope_entities if e.ticker)

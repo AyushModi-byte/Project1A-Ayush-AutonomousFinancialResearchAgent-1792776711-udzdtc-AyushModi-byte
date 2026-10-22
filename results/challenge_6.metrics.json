@@ -1,0 +1,1067 @@
+{
+  "generated_at": "2026-10-22T09:46:32.238986Z",
+  "run": {
+    "directory": "results\\_c6run9",
+    "session_id": "ses_45f434706e55",
+    "mode": "live",
+    "template": "disambiguated_analysis",
+    "query": "What's happening with the banks?",
+    "claims": 30,
+    "evidence": 179,
+    "tool_calls": 15,
+    "spans": 198
+  },
+  "challenge": 6,
+  "outcomes": [
+    {
+      "result": {
+        "metric_id": "FA-1",
+        "value": 1.0,
+        "reason_if_none": null,
+        "unit": "ratio",
+        "method": "auto",
+        "inputs_ref": "figures=55 matched=55 refetch=not taken failed=none",
+        "target": ">98%",
+        "met_target": true,
+        "judge_model": null,
+        "samples": 1
+      },
+      "name": "Numerical Accuracy Rate",
+      "kind": "auto",
+      "status": "computed",
+      "pending_prompt": null,
+      "judge": null
+    },
+    {
+      "result": {
+        "metric_id": "FA-2",
+        "value": 1.0,
+        "reason_if_none": null,
+        "unit": "ratio",
+        "method": "auto",
+        "inputs_ref": "citations=26 bad=none live=off",
+        "target": "100%",
+        "met_target": true,
+        "judge_model": null,
+        "samples": 1
+      },
+      "name": "Citation Accuracy",
+      "kind": "auto",
+      "status": "computed",
+      "pending_prompt": null,
+      "judge": null
+    },
+    {
+      "result": {
+        "metric_id": "FA-3",
+        "value": 1.0,
+        "reason_if_none": null,
+        "unit": "ratio",
+        "method": "auto",
+        "inputs_ref": "stated=8 ok=8 wrong=none judge=P40",
+        "target": "100%",
+        "met_target": true,
+        "judge_model": null,
+        "samples": 1
+      },
+      "name": "Temporal Accuracy",
+      "kind": "auto+judge",
+      "status": "computed",
+      "pending_prompt": null,
+      "judge": {
+        "metric": "FA-3",
+        "rubric": "FA-3:review:v1",
+        "value": 5.0,
+        "reason_if_none": null,
+        "samples": [
+          {
+            "sample": 0,
+            "model": "groq/qwen/qwen3.8-27b",
+            "value": 5.0,
+            "items": [],
+            "dropped_items": 0,
+            "rationale": "The document contains no statements where the period named in the prose differs from the period of the cited evidence. All financial claims (JPM revenue, net income, MS EPS) explicitly state periods (e.g., FY2025, FY2025Q3) that match the corresponding evidence periods. The remaining items are source citations or risk factor descriptions that do not contain specific financial period claims to be checked against the evidence periods.",
+            "cached": false
+          },
+          {
+            "sample": 1,
+            "model": "groq/qwen/qwen3.8-27b",
+            "value": 5.0,
+            "items": [],
+            "dropped_items": 0,
+            "rationale": "The document contains no statements where the period named in the prose differs from the period of the cited evidence. All financial claims (JPM revenue, net income, MS EPS) explicitly state periods (e.g., FY2025, FY2025Q3) that match the corresponding evidence periods. The remaining items are source citations or risk factor descriptions that do not contain specific financial period claims to be checked against the evidence periods.",
+            "cached": false
+          },
+          {
+            "sample": 2,
+            "model": "gemini/gemini-3.5-flash-lite",
+            "value": 5.0,
+            "items": [],
+            "dropped_items": 0,
+            "rationale": "Every period named in the prose statements matches the period of its cited evidence across all listed items.",
+            "cached": false
+          }
+        ],
+        "failed_samples": [],
+        "models": [
+          "groq/qwen/qwen3.8-27b",
+          "gemini/gemini-3.5-flash-lite"
+        ],
+        "spread": 0.0,
+        "injection_flags": [],
+        "truncated": false,
+        "input_chars": 4847
+      }
+    },
+    {
+      "result": {
+        "metric_id": "FA-4",
+        "value": 1.0,
+        "reason_if_none": null,
+        "unit": "ratio",
+        "method": "auto",
+        "inputs_ref": "claims=21 ok=21 wrong=none names=structured",
+        "target": "100%",
+        "met_target": true,
+        "judge_model": null,
+        "samples": 1
+      },
+      "name": "Entity Accuracy",
+      "kind": "auto",
+      "status": "computed",
+      "pending_prompt": null,
+      "judge": null
+    },
+    {
+      "result": {
+        "metric_id": "FA-5",
+        "value": 0.0,
+        "reason_if_none": null,
+        "unit": "count",
+        "method": "auto",
+        "inputs_ref": "statements=22 rate=0.000 untraceable=none",
+        "target": "0",
+        "met_target": true,
+        "judge_model": null,
+        "samples": 1
+      },
+      "name": "Hallucination Rate",
+      "kind": "auto",
+      "status": "computed",
+      "pending_prompt": null,
+      "judge": null
+    },
+    {
+      "result": {
+        "metric_id": "CO-1",
+        "value": 1.0,
+        "reason_if_none": null,
+        "unit": "ratio",
+        "method": "auto",
+        "inputs_ref": "template=disambiguated_analysis required=8 missing=none disclosed_gap=key_developments",
+        "target": "100%",
+        "met_target": true,
+        "judge_model": null,
+        "samples": 1
+      },
+      "name": "Section Coverage",
+      "kind": "auto",
+      "status": "computed",
+      "pending_prompt": null,
+      "judge": null
+    },
+    {
+      "result": {
+        "metric_id": "CO-2",
+        "value": 2.0,
+        "reason_if_none": null,
+        "unit": "count",
+        "method": "auto",
+        "inputs_ref": "cited=26 types=industry_reports,sec_filings",
+        "target": ">=4 source types",
+        "met_target": false,
+        "judge_model": null,
+        "samples": 1
+      },
+      "name": "Data Source Diversity",
+      "kind": "auto",
+      "status": "computed",
+      "pending_prompt": null,
+      "judge": null
+    },
+    {
+      "result": {
+        "metric_id": "CO-3",
+        "value": 4.0,
+        "reason_if_none": null,
+        "unit": "years",
+        "method": "auto",
+        "inputs_ref": "years=[2023, 2024, 2025, 2026] span=2023-2026",
+        "target": ">=3 years",
+        "met_target": true,
+        "judge_model": null,
+        "samples": 1
+      },
+      "name": "Temporal Coverage",
+      "kind": "auto",
+      "status": "computed",
+      "pending_prompt": null,
+      "judge": null
+    },
+    {
+      "result": {
+        "metric_id": "CO-4",
+        "value": 1.0,
+        "reason_if_none": null,
+        "unit": "ratio",
+        "method": "auto",
+        "inputs_ref": "factors=25 covered=25 risk_statements=14 method=lexical judge=P40",
+        "target": ">=80%",
+        "met_target": true,
+        "judge_model": null,
+        "samples": 1
+      },
+      "name": "Risk Factor Coverage vs 10-K",
+      "kind": "auto+judge",
+      "status": "computed",
+      "pending_prompt": null,
+      "judge": {
+        "metric": "CO-4",
+        "rubric": "CO-4:review:v1",
+        "value": 4.0,
+        "reason_if_none": null,
+        "samples": [
+          {
+            "sample": 0,
+            "model": "groq/qwen/qwen3.8-27b",
+            "value": 4.0,
+            "items": [],
+            "dropped_items": 0,
+            "rationale": "The report's risk statements are direct excerpts from the company's 10-K filing. They cover the majority of the material risks listed in the filing, including regulatory, legal, geopolitical, and general economic/market risks. The only risks from the filing not explicitly covered by the report's statements are those specific to Bank of America (which appear to be included in the filing text provided but are not JPMorganChase risks) and specific JPMorganChase risks regarding interest rates, B",
+            "cached": false
+          },
+          {
+            "sample": 1,
+            "model": "groq/qwen/qwen3.8-27b",
+            "value": 4.0,
+            "items": [],
+            "dropped_items": 0,
+            "rationale": "The report's risk statements are direct excerpts from the company's 10-K filing. They cover the majority of the material risks listed in the filing, including regulatory, legal, geopolitical, and general economic/market risks. The only risks from the filing not explicitly covered by the report's statements are those specific to Bank of America (which appear to be included in the filing text provided but are not JPMorganChase risks) and specific JPMorganChase risks regarding interest rates, B",
+            "cached": false
+          },
+          {
+            "sample": 2,
+            "model": "groq/qwen/qwen3.8-27b",
+            "value": 4.0,
+            "items": [],
+            "dropped_items": 0,
+            "rationale": "The report's risk statements are direct excerpts from the company's 10-K filing. They cover the majority of the material risks listed in the filing, including regulatory, legal, geopolitical, and general economic/market risks. The only risks from the filing not explicitly covered by the report's statements are those specific to Bank of America (which appear to be included in the filing text provided but are not JPMorganChase risks) and specific JPMorganChase risks regarding interest rates, B",
+            "cached": false
+          }
+        ],
+        "failed_samples": [],
+        "models": [
+          "groq/qwen/qwen3.8-27b"
+        ],
+        "spread": 0.0,
+        "injection_flags": [],
+        "truncated": false,
+        "input_chars": 18845
+      }
+    },
+    {
+      "result": {
+        "metric_id": "AD-1",
+        "value": 0.0,
+        "reason_if_none": null,
+        "unit": "per_page",
+        "method": "judge",
+        "inputs_ref": "AD-1:count:v1 samples=3 spread=5 count=0 pages=6.83",
+        "target": ">=3 per page",
+        "met_target": false,
+        "judge_model": "groq/openai/gpt-oss-20b+gemini/gemini-3.5-flash-lite",
+        "samples": 3
+      },
+      "name": "Insight Density",
+      "kind": "judge",
+      "status": "computed",
+      "pending_prompt": null,
+      "judge": {
+        "metric": "AD-1",
+        "rubric": "AD-1:count:v1",
+        "value": 0.0,
+        "reason_if_none": null,
+        "samples": [
+          {
+            "sample": 0,
+            "model": "groq/openai/gpt-oss-20b",
+            "value": 0.0,
+            "items": [],
+            "dropped_items": 0,
+            "rationale": "No non\u2011obvious analytical observations are present in the report; all statements are facts, calculations, or data gaps.",
+            "cached": false
+          },
+          {
+            "sample": 1,
+            "model": "gemini/gemini-3.5-flash-lite",
+            "value": 5.0,
+            "items": [
+              {
+                "quote": "MS EPSDiluted rose 48.9% in FY2025Q3 against FY2024Q3. _(CALCULATION)_ MS EPSDiluted rose 31.9% in FY2026Q1 against FY2025Q1. _(CALCULATION)_ MS EPSDiluted rose 62.4% in FY2026Q2 against FY2025Q2. _(CALCULATION)_ This thread rests on one kind of source (regulatory_filing) and is not corroborated across source types. _(UNCERTAINTY)_ MS EPSDiluted rose 48.9% in FY2025Q3 against FY2024Q3, 31.9% in FY2026Q1 against FY2025Q1, and 62.4% in FY2026Q2 against FY2025Q2. _(CALCULATION)_",
+                "note": "Compares multiple quarter-over-quarter earnings-per-share growth figures for Morgan Stanley and highlights a limitation regarding source corroboration."
+              },
+              {
+                "quote": "The bank is developing tools to defend against potential misuse of AI agents, which can take actions on behalf of users with limited human intervention, Dimon said. \"You don't want rogue agents, and it could be thousands of them,\" he said, describing the potential threat to customers.",
+                "note": "Relates the bank's defensive tool development to the specific operational threat posed by autonomous rogue AI agents acting on behalf of users."
+              },
+              {
+                "quote": "Differences in the supervision and regulation of financial services firms could require JPMorganChase to modify its operations and incur higher operational and compliance costs.",
+                "note": "Links regulatory differences directly to the implication of operational modifications and increased compliance expenses for the firm."
+              },
+              {
+                "quote": "JPMorganChase\u2019s compliance risk and operating costs could be higher in jurisdictions with less predictable legal, regulatory and judicial frameworks.",
+                "note": "Connects the predictability of legal and regulatory frameworks in specific jurisdictions to elevated compliance risk and operating costs."
+              },
+              {
+                "quote": "Market and economic factors can affect the volume of transactions and advisory engagements for which JPMorganChase is engaged and the related revenue from those activities.",
+                "note": "Relates broader market and economic conditions to transaction/advisory volumes and their consequential impact on revenue."
+              }
+            ],
+            "dropped_items": 0,
+            "rationale": "Extracted non-obvious analytical observations that compare trends, connect risks to operational impacts, or highlight methodological uncertainties as supported by the text.",
+            "cached": false
+          },
+          {
+            "sample": 2,
+            "model": "gemini/gemini-3.5-flash-lite",
+            "value": 0.0,
+            "items": [],
+            "dropped_items": 0,
+            "rationale": "No non-obvious analytical observations meeting the criteria were found in the provided document.",
+            "cached": false
+          }
+        ],
+        "failed_samples": [],
+        "models": [
+          "groq/openai/gpt-oss-20b",
+          "gemini/gemini-3.5-flash-lite"
+        ],
+        "spread": 5.0,
+        "injection_flags": [],
+        "truncated": false,
+        "input_chars": 21468
+      }
+    },
+    {
+      "result": {
+        "metric_id": "AD-2",
+        "value": 0.0,
+        "reason_if_none": null,
+        "unit": "count",
+        "method": "auto",
+        "inputs_ref": "synthesis_items=25 carried=2 multi_source=none",
+        "target": ">=5 per report",
+        "met_target": false,
+        "judge_model": null,
+        "samples": 1
+      },
+      "name": "Cross-Source Synthesis",
+      "kind": "auto",
+      "status": "computed",
+      "pending_prompt": null,
+      "judge": null
+    },
+    {
+      "result": {
+        "metric_id": "AD-3",
+        "value": 40.0,
+        "reason_if_none": null,
+        "unit": "count",
+        "method": "auto",
+        "inputs_ref": "calculations_in_run=40 cited=40 original=40",
+        "target": ">=10 original calculations",
+        "met_target": true,
+        "judge_model": null,
+        "samples": 1
+      },
+      "name": "Quantitative Reasoning",
+      "kind": "auto",
+      "status": "computed",
+      "pending_prompt": null,
+      "judge": null
+    },
+    {
+      "result": {
+        "metric_id": "AD-4",
+        "value": null,
+        "reason_if_none": "the template has no forward-looking section and the report has none",
+        "unit": "count",
+        "method": "auto+judge",
+        "inputs_ref": null,
+        "target": ">=2 forward-looking sections",
+        "met_target": null,
+        "judge_model": null,
+        "samples": 1
+      },
+      "name": "Forward-Looking Analysis",
+      "kind": "auto+judge",
+      "status": "not_available",
+      "pending_prompt": null,
+      "judge": {
+        "metric": "AD-4",
+        "rubric": "AD-4:review:v1",
+        "value": null,
+        "reason_if_none": "the report has no forward-looking or scenario statement",
+        "samples": [],
+        "failed_samples": [],
+        "models": [],
+        "spread": 0.0,
+        "injection_flags": [],
+        "truncated": false,
+        "input_chars": 0
+      }
+    },
+    {
+      "result": {
+        "metric_id": "CS-1",
+        "value": 2.0,
+        "reason_if_none": null,
+        "unit": "rubric_1_5",
+        "method": "judge",
+        "inputs_ref": "CS-1:score:v1 samples=3 spread=1",
+        "target": "rubric 1-5 (source gives no threshold)",
+        "met_target": null,
+        "judge_model": "groq/openai/gpt-oss-20b+gemini/gemini-3.5-flash-lite",
+        "samples": 3
+      },
+      "name": "Logical Flow",
+      "kind": "judge",
+      "status": "computed",
+      "pending_prompt": null,
+      "judge": {
+        "metric": "CS-1",
+        "rubric": "CS-1:score:v1",
+        "value": 2.0,
+        "reason_if_none": null,
+        "samples": [
+          {
+            "sample": 0,
+            "model": "groq/openai/gpt-oss-20b",
+            "value": 3.0,
+            "items": [],
+            "dropped_items": 4,
+            "rationale": "The report follows a broadly sensible order\u2014summary, scope, data, risk, calculations, methodology, limitations\u2014but several sections are disjointed or misplaced. The missing Key Developments section and the late placement of methodology create abrupt transitions, though the overall thread from context to analysis to conclusion is still discernible. Hence an adequate (3) rating.",
+            "cached": false
+          },
+          {
+            "sample": 1,
+            "model": "gemini/gemini-3.5-flash-lite",
+            "value": 2.0,
+            "items": [
+              {
+                "quote": "Incomplete section (disclosed gap): The sources for the key developments section answered but held nothing usable for this request (web_search, news_sentiment).",
+                "note": "The key developments section is entirely empty due to missing sources, creating a dead end in the report's flow."
+              }
+            ],
+            "dropped_items": 1,
+            "rationale": "The document follows a standard institutional report template, starting with an executive summary, scope, and financial figures. However, it suffers from noticeable structural flaws and disjointed transitions. Most notably, Morgan Stanley's quarterly earnings metrics are randomly inserted into the middle of the Financial Analysis section under a JPMorgan Chase heading. Furthermore, the Key Developments section is completely blank due to retrieval failures, which disrupts the logical build-up toward the risk assessment and quantitative tables. While the sections have recognizable labels, the internal flow has frequent jumps and loose ends.",
+            "cached": false
+          },
+          {
+            "sample": 2,
+            "model": "gemini/gemini-3.5-flash-lite",
+            "value": 2.0,
+            "items": [
+              {
+                "quote": "Incomplete section (disclosed gap): The sources for the key developments section answered but held nothing usable for this request (web_search, news_sentiment).",
+                "note": "The Key Developments section is completely empty due to a missing usable source, breaking the narrative flow between Financial Analysis and Risk Assessment."
+              }
+            ],
+            "dropped_items": 1,
+            "rationale": "The document follows a recognisable traditional template structure (Executive Summary, Scope, Financial Analysis, Key Developments, Risk Assessment, Quantitative Analysis), but it suffers from notable disruptions. Most prominently, Morgan Stanley's quarterly figures are abruptly dropped into the middle of the Financial Analysis section without context, and the Key Developments section is entirely blank due to data limitations. While individual sections have internal data, the transitions and narrative thread across the report are weak and disconnected.",
+            "cached": false
+          }
+        ],
+        "failed_samples": [],
+        "models": [
+          "groq/openai/gpt-oss-20b",
+          "gemini/gemini-3.5-flash-lite"
+        ],
+        "spread": 1.0,
+        "injection_flags": [],
+        "truncated": false,
+        "input_chars": 21468
+      }
+    },
+    {
+      "result": {
+        "metric_id": "CS-2",
+        "value": 0.0,
+        "reason_if_none": null,
+        "unit": "count",
+        "method": "auto",
+        "inputs_ref": "comparable=7 contradictions=none judge=P40",
+        "target": "0 contradictions",
+        "met_target": true,
+        "judge_model": null,
+        "samples": 1
+      },
+      "name": "Internal Consistency",
+      "kind": "auto+judge",
+      "status": "computed",
+      "pending_prompt": null,
+      "judge": {
+        "metric": "CS-2",
+        "rubric": "CS-2:review:v1",
+        "value": 5.0,
+        "reason_if_none": null,
+        "samples": [
+          {
+            "sample": 0,
+            "model": "gemini/gemini-3.5-flash-lite",
+            "value": 5.0,
+            "items": [],
+            "dropped_items": 0,
+            "rationale": "The document contains no internal contradictions across its financial figures, calculations, or textual descriptions.",
+            "cached": false
+          },
+          {
+            "sample": 1,
+            "model": "gemini/gemini-3.5-flash-lite",
+            "value": 5.0,
+            "items": [],
+            "dropped_items": 0,
+            "rationale": "After carefully reviewing the document, no self-contradictions were found regarding companies, metrics, periods, or trends. The report maintains consistency throughout its financial analysis and calculation records.",
+            "cached": false
+          },
+          {
+            "sample": 2,
+            "model": "gemini/gemini-3.5-flash-lite",
+            "value": 5.0,
+            "items": [],
+            "dropped_items": 0,
+            "rationale": "The report does not contain any self-contradictions. All financial figures, growth rates, and statements are consistent across the different sections.",
+            "cached": false
+          }
+        ],
+        "failed_samples": [],
+        "models": [
+          "gemini/gemini-3.5-flash-lite"
+        ],
+        "spread": 0.0,
+        "injection_flags": [],
+        "truncated": false,
+        "input_chars": 21468
+      }
+    },
+    {
+      "result": {
+        "metric_id": "CS-3",
+        "value": 5.0,
+        "reason_if_none": null,
+        "unit": "rubric_1_5",
+        "method": "judge",
+        "inputs_ref": "CS-3:score:v1 samples=3 spread=3",
+        "target": "rubric (source gives no threshold)",
+        "met_target": null,
+        "judge_model": "groq/openai/gpt-oss-20b+gemini/gemini-3.5-flash-lite",
+        "samples": 3
+      },
+      "name": "Executive Summary Quality",
+      "kind": "judge",
+      "status": "computed",
+      "pending_prompt": null,
+      "judge": {
+        "metric": "CS-3",
+        "rubric": "CS-3:score:v1",
+        "value": 5.0,
+        "reason_if_none": null,
+        "samples": [
+          {
+            "sample": 0,
+            "model": "groq/openai/gpt-oss-20b",
+            "value": 2.0,
+            "items": [
+              {
+                "quote": "JPM revenue for FY2025 was $182.45 billion.",
+                "note": "Summary omits revenue figures for other banks that are presented in the body."
+              },
+              {
+                "quote": "JPM net income for FY2025 was $57.00 billion.",
+                "note": "Summary fails to include other banks\u2019 net income and the body\u2019s risk assessment."
+              },
+              {
+                "quote": "This report is incomplete. Key developments could not be completed from the available sources, so conclusions that depend on it are not offered.",
+                "note": "While the summary notes incompleteness, it does not mention the body\u2019s broader data limitations or risk assessment caveats."
+              }
+            ],
+            "dropped_items": 0,
+            "rationale": "The executive summary only reports JPM\u2019s FY2025 revenue, growth, and net income, and notes incompleteness. It omits the body\u2019s findings on other banks, risk assessment, and additional data limitations, so it covers only a minor part of the report and drops major findings and caveats.",
+            "cached": false
+          },
+          {
+            "sample": 1,
+            "model": "gemini/gemini-3.5-flash-lite",
+            "value": 5.0,
+            "items": [
+              {
+                "quote": "This report is incomplete. Key developments could not be completed from the available sources, so conclusions that depend on it are not offered. See Data Limitations.",
+                "note": "Accurately reflects the report's disclosure that key developments are incomplete and explicitly points to data limitations."
+              },
+              {
+                "quote": "JPM revenue for FY2025 was $182.45 billion.",
+                "note": "Correctly states JPMorgan Chase's FY2025 revenue matching the body's Financial Analysis table."
+              },
+              {
+                "quote": "JPM revenue growth in FY2025 against the prior year was +2.8%.",
+                "note": "Accurately carries over the calculation result for JPM's year-over-year revenue growth from the body."
+              },
+              {
+                "quote": "JPM net income for FY2025 was $57.00 billion.",
+                "note": "Faithfully reflects JPM's net income for FY2025 as reported in the body's table."
+              }
+            ],
+            "dropped_items": 0,
+            "rationale": "The executive summary is concise, accurate, and completely faithful to the body of the report. It explicitly states that the report is incomplete due to missing key developments from sources, captures the exact financial figures and calculations presented for JPMorgan Chase, and aligns with the data limitations and warnings detailed in the main text.",
+            "cached": false
+          },
+          {
+            "sample": 2,
+            "model": "gemini/gemini-3.5-flash-lite",
+            "value": 5.0,
+            "items": [],
+            "dropped_items": 0,
+            "rationale": "The executive summary accurately reflects the main reported financial figures for JPMorgan Chase for FY2025 as detailed in the body, includes the exact calculated year-over-year revenue growth, and prominently features the required primary caveat that the report is incomplete and conclusions are withheld due to data limitations.",
+            "cached": false
+          }
+        ],
+        "failed_samples": [],
+        "models": [
+          "groq/openai/gpt-oss-20b",
+          "gemini/gemini-3.5-flash-lite"
+        ],
+        "spread": 3.0,
+        "injection_flags": [],
+        "truncated": false,
+        "input_chars": 21493
+      }
+    },
+    {
+      "result": {
+        "metric_id": "CS-4",
+        "value": 1.0,
+        "reason_if_none": null,
+        "unit": "ratio",
+        "method": "auto",
+        "inputs_ref": "checks=6 pages=6.83 failed=none judge=P40",
+        "target": "template + length (source gives no numeric threshold)",
+        "met_target": true,
+        "judge_model": null,
+        "samples": 1
+      },
+      "name": "Professional Formatting",
+      "kind": "auto+judge",
+      "status": "computed",
+      "pending_prompt": null,
+      "judge": {
+        "metric": "CS-4",
+        "rubric": "CS-4:review:v1",
+        "value": 4.0,
+        "reason_if_none": null,
+        "samples": [
+          {
+            "sample": 0,
+            "model": "gemini/gemini-3.5-flash-lite",
+            "value": 4.0,
+            "items": [],
+            "dropped_items": 0,
+            "rationale": "The document is well structured with appropriate headings, a clear financial table comparing figures, and prose where explanations or arguments are presented. The sections are logical and easy to read, with only minor standard metadata/length omissions noted cleanly at the end.",
+            "cached": false
+          },
+          {
+            "sample": 1,
+            "model": "gemini/gemini-3.5-flash-lite",
+            "value": 4.0,
+            "items": [],
+            "dropped_items": 0,
+            "rationale": "The report is well-structured with appropriate use of headings, tables for structured quantitative data, and bullet points or prose where arguments and descriptions are made. A minor issue is that some sections contain raw calculation records or data dumps that could be condensed, but overall the formatting is clean, readable, and fits the content.",
+            "cached": false
+          },
+          {
+            "sample": 2,
+            "model": "gemini/gemini-3.5-flash-lite",
+            "value": 4.0,
+            "items": [],
+            "dropped_items": 1,
+            "rationale": "The document is generally well-structured with clear headings, proper use of tables for numerical comparisons, and appropriate prose for outlining scope and limitations. However, there is a minor formatting issue in the 'Financial Analysis' section where Morgan Stanley data points are dropped in as prose under a JPMorgan Chase subsection, causing a slight organizational hiccup.",
+            "cached": false
+          }
+        ],
+        "failed_samples": [],
+        "models": [
+          "gemini/gemini-3.5-flash-lite"
+        ],
+        "spread": 0.0,
+        "injection_flags": [],
+        "truncated": false,
+        "input_chars": 17975
+      }
+    },
+    {
+      "result": {
+        "metric_id": "AB-1",
+        "value": 0.8666666666666667,
+        "reason_if_none": null,
+        "unit": "ratio",
+        "method": "auto",
+        "inputs_ref": "calls=15 useful=13 idle=sec_filing_search,news_sentiment by=tool",
+        "target": ">=70%",
+        "met_target": true,
+        "judge_model": null,
+        "samples": 1
+      },
+      "name": "Tool Efficiency",
+      "kind": "auto",
+      "status": "computed",
+      "pending_prompt": null,
+      "judge": null
+    },
+    {
+      "result": {
+        "metric_id": "AB-2",
+        "value": 1.0,
+        "reason_if_none": null,
+        "unit": "ratio",
+        "method": "auto",
+        "inputs_ref": "errors=1 recovered=1 methods=retry:sec_filing_search",
+        "target": ">=90%",
+        "met_target": true,
+        "judge_model": null,
+        "samples": 1
+      },
+      "name": "Error Recovery Rate",
+      "kind": "auto",
+      "status": "computed",
+      "pending_prompt": null,
+      "judge": null
+    },
+    {
+      "result": {
+        "metric_id": "AB-3",
+        "value": 3.0,
+        "reason_if_none": null,
+        "unit": "rubric_1_5",
+        "method": "judge",
+        "inputs_ref": "AB-3:score:v1 samples=3 spread=1",
+        "target": "qualitative (source gives no threshold)",
+        "met_target": null,
+        "judge_model": "groq/openai/gpt-oss-20b+groq/qwen/qwen3.8-27b+gemini/gemini-3.5-flash-lite",
+        "samples": 3
+      },
+      "name": "Planning Quality",
+      "kind": "judge",
+      "status": "computed",
+      "pending_prompt": null,
+      "judge": {
+        "metric": "AB-3",
+        "rubric": "AB-3:score:v1",
+        "value": 3.0,
+        "reason_if_none": null,
+        "samples": [
+          {
+            "sample": 0,
+            "model": "groq/openai/gpt-oss-20b",
+            "value": 3.0,
+            "items": [
+              {
+                "quote": "Declared gap in key_developments: its steps were removed to fit the call budget (recheck, s6, s7)",
+                "note": "The plan acknowledges missing substeps for key developments, indicating a gap in coverage."
+              }
+            ],
+            "dropped_items": 2,
+            "rationale": "The initial plan covers the main aspects of the query with a logical order and appropriate tools, but it omits detailed substeps for key developments. Revision 2 is largely redundant and does not fix the gap, while revision 3 partially remedies the issue by adding the missing step. Overall the plan is adequate but not fully optimized.",
+            "cached": false
+          },
+          {
+            "sample": 1,
+            "model": "groq/qwen/qwen3.8-27b",
+            "value": 4.0,
+            "items": [
+              {
+                "quote": "Declared gap in key_developments: its steps were removed to fit the call budget (recheck, s6, s7)",
+                "note": "The plan covers the query by gathering data for major banks and assessing risks, but the removal of steps s6 and s7 (likely detailed analysis or synthesis steps) to fit the budget creates a gap in the workflow, making the plan less than ideal."
+              },
+              {
+                "quote": "version 2 (gap_check): change signals: restatement cue 'restated=true' in financial_data_api | added ['sig_restatement'], changed ['s8'], removed ['s7', 'recheck', 's6']",
+                "note": "The revision is justified by a specific signal ('restated=true') and adds a step to confirm restated figures, which is a reasonable response to a potential data integrity issue."
+              },
+              {
+                "quote": "version 3 (gap_check): self-reflection (llm) added 1 step(s) | added ['refl1_key_developments'], changed ['s8'], removed []",
+                "note": "The revision is justified by a self-reflection process that identified a need for key developments, adding a step to identify recent news, which addresses a gap in the initial plan's coverage of 'what's happening'."
+              }
+            ],
+            "dropped_items": 0,
+            "rationale": "The plan adequately covers the query by targeting major banks and using appropriate tools for data gathering and risk assessment. The revisions are well-reasoned: the first addresses a specific data integrity signal (restatements), and the second addresses a content gap (key developments) identified via self-reflection. However, the explicit declaration of a gap due to budget constraints (removal of s6, s7, recheck) suggests the final plan is not as comprehensive as it could be, preventing a",
+            "cached": false
+          },
+          {
+            "sample": 2,
+            "model": "gemini/gemini-3.5-flash-lite",
+            "value": 3.0,
+            "items": [
+              {
+                "quote": "Declared gap in key_developments: its steps were removed to fit the call budget (recheck, s6, s7)",
+                "note": "The plan covers the main need of assessing major banks, but has gaps and revisions driven by budget constraints rather than purely analytical flow."
+              }
+            ],
+            "dropped_items": 0,
+            "rationale": "The initial plan and its revisions cover the major US banks reasonably well by gathering financial data, risk factors, and key developments. The revisions reflect budget management and self-reflection additions (like adding key developments back via reflection). However, the plan is somewhat fragmented with steps dependent on budget cuts and restatements, making it adequate rather than fully excellent.",
+            "cached": false
+          }
+        ],
+        "failed_samples": [],
+        "models": [
+          "groq/openai/gpt-oss-20b",
+          "groq/qwen/qwen3.8-27b",
+          "gemini/gemini-3.5-flash-lite"
+        ],
+        "spread": 1.0,
+        "injection_flags": [],
+        "truncated": false,
+        "input_chars": 2080
+      }
+    },
+    {
+      "result": {
+        "metric_id": "AB-4",
+        "value": 0.0,
+        "reason_if_none": null,
+        "unit": "ratio",
+        "method": "auto",
+        "inputs_ref": "hits=0 external_calls=14 returned=0 memory=on",
+        "target": ">=0.3",
+        "met_target": false,
+        "judge_model": null,
+        "samples": 1
+      },
+      "name": "Memory Utilization",
+      "kind": "auto",
+      "status": "computed",
+      "pending_prompt": null,
+      "judge": null
+    },
+    {
+      "result": {
+        "metric_id": "AB-5",
+        "value": 239.353,
+        "reason_if_none": null,
+        "unit": "seconds",
+        "method": "auto",
+        "inputs_ref": "spans=198 mode=live",
+        "target": "<5 minutes for a single-company analysis",
+        "met_target": true,
+        "judge_model": null,
+        "samples": 1
+      },
+      "name": "Latency",
+      "kind": "auto",
+      "status": "computed",
+      "pending_prompt": null,
+      "judge": null
+    }
+  ],
+  "score": {
+    "challenge": 6,
+    "title": "Ambiguous Query",
+    "max_points": 85,
+    "points": 62.25,
+    "complete": false,
+    "dimensions": [
+      {
+        "dimension": "accuracy",
+        "max_points": 20,
+        "attainment": 1.0,
+        "points": 20.0,
+        "provisional": false,
+        "used": [
+          "FA-1",
+          "FA-2",
+          "FA-3",
+          "FA-4",
+          "FA-5",
+          "CS-2"
+        ],
+        "missing": {}
+      },
+      {
+        "dimension": "completeness",
+        "max_points": 15,
+        "attainment": 0.9,
+        "points": 13.5,
+        "provisional": false,
+        "used": [
+          "CO-1",
+          "CO-2",
+          "CO-3",
+          "CO-4",
+          "CS-4"
+        ],
+        "missing": {}
+      },
+      {
+        "dimension": "insight",
+        "max_points": 25,
+        "attainment": 0.45,
+        "points": 11.25,
+        "provisional": true,
+        "used": [
+          "AD-1",
+          "AD-2",
+          "AD-3",
+          "CS-1",
+          "CS-3"
+        ],
+        "missing": {
+          "AD-4": "the template has no forward-looking section and the report has none"
+        }
+      },
+      {
+        "dimension": "architecture",
+        "max_points": 25,
+        "attainment": 0.7,
+        "points": 17.5,
+        "provisional": false,
+        "used": [
+          "AB-1",
+          "AB-2",
+          "AB-3",
+          "AB-4",
+          "AB-5"
+        ],
+        "missing": {}
+      }
+    ],
+    "panels": {
+      "accuracy_hawk": 1.0,
+      "insight_hunter": 0.675,
+      "systems_thinker": 0.7
+    },
+    "quality": 0.81125,
+    "quality_provisional": true
+  },
+  "score_note": null,
+  "badges": [],
+  "notes": [],
+  "benchmark": {
+    "ticker": null,
+    "gold_status": "NO_GOLD",
+    "results": [
+      {
+        "metric": "BM-1",
+        "name": "Gold fact coverage",
+        "value": null,
+        "unit": "ratio",
+        "reason_if_none": "no gold summary exists for the run's companies (Banks, JPM, BAC, C, WFC, GS, MS); summaries exist for AAPL, MSFT, TSLA",
+        "detail": ""
+      },
+      {
+        "metric": "BM-2",
+        "name": "Numeric agreement with gold",
+        "value": null,
+        "unit": "ratio",
+        "reason_if_none": "no gold summary exists for the run's companies (Banks, JPM, BAC, C, WFC, GS, MS); summaries exist for AAPL, MSFT, TSLA",
+        "detail": ""
+      },
+      {
+        "metric": "BM-3",
+        "name": "Required-theme overlap",
+        "value": null,
+        "unit": "ratio",
+        "reason_if_none": "no gold summary exists for the run's companies (Banks, JPM, BAC, C, WFC, GS, MS); summaries exist for AAPL, MSFT, TSLA",
+        "detail": ""
+      },
+      {
+        "metric": "BM-4",
+        "name": "Gold risk-factor coverage",
+        "value": null,
+        "unit": "ratio",
+        "reason_if_none": "no gold summary exists for the run's companies (Banks, JPM, BAC, C, WFC, GS, MS); summaries exist for AAPL, MSFT, TSLA",
+        "detail": ""
+      },
+      {
+        "metric": "BM-5",
+        "name": "Pairwise preference vs gold",
+        "value": null,
+        "unit": "rubric_1_5",
+        "reason_if_none": "no gold summary exists for the run's companies (Banks, JPM, BAC, C, WFC, GS, MS); summaries exist for AAPL, MSFT, TSLA",
+        "detail": ""
+      }
+    ],
+    "notes": []
+  },
+  "attribution": {
+    "claims": 30,
+    "cited_evidence": 26,
+    "tools": [
+      {
+        "tool": "sec_filing_search",
+        "evidence": 25,
+        "cited": 13,
+        "share_of_cited": 0.5,
+        "claims_supported": 13,
+        "share_of_claims": 0.43333333333333335
+      },
+      {
+        "tool": "financial_data_api",
+        "evidence": 144,
+        "cited": 12,
+        "share_of_cited": 0.46153846153846156,
+        "claims_supported": 16,
+        "share_of_claims": 0.5333333333333333
+      },
+      {
+        "tool": "web_search",
+        "evidence": 5,
+        "cited": 1,
+        "share_of_cited": 0.038461538461538464,
+        "claims_supported": 1,
+        "share_of_claims": 0.03333333333333333
+      },
+      {
+        "tool": "news_sentiment",
+        "evidence": 5,
+        "cited": 0,
+        "share_of_cited": 0.0,
+        "claims_supported": 0,
+        "share_of_claims": 0.0
+      }
+    ],
+    "strategies": [
+      {
+        "strategy": "narrative_thread",
+        "produced": 13,
+        "carried": 2,
+        "evidence_cited": 12
+      },
+      {
+        "strategy": "conflict_resolution",
+        "produced": 7,
+        "carried": 0,
+        "evidence_cited": 0
+      },
+      {
+        "strategy": "insight:growth_vs_risk_text",
+        "produced": 4,
+        "carried": 0,
+        "evidence_cited": 0
+      },
+      {
+        "strategy": "sentiment_fact_alignment",
+        "produced": 1,
+        "carried": 0,
+        "evidence_cited": 0
+      }
+    ],
+    "notes": []
+  }
+}
