@@ -1,0 +1,24 @@
+# Admission and queueing of research requests (P50; ADR-137; PRD NFR-005, source B4.1).
+#
+# POLICY DEFAULTS, NOT MEASUREMENTS. The source asks what happens when a request arrives while
+# another is running and that five tasks run stably (NFR-005); it gives no queue length or wait.
+# The numbers below are mine, chosen to be small enough to be honest on a free tier, where one run
+# spends most of a provider's per-minute allowance and a long line would only convert a refusal
+# into an SLA breach.
+
+version: 1
+
+# Runs in flight at once. Five is the stated requirement (NFR-005); the stress run measures it.
+max_concurrent: 5
+
+# Requests allowed to wait for a slot. A request that finds the line full is refused at once
+# (QueueFullError) rather than made to wait for an answer it may not get.
+max_queued: 10
+
+# The longest a request waits for a slot before it is dropped (QueueTimeoutError). A run that
+# starts after its SLA has passed is worth less than an honest "try again".
+max_wait_s: 600
+
+# Who goes first when a slot frees: the most urgent waiting request, then the one that arrived
+# first. Urgency is the request's own SLA (4 h, 1 h, 30 min); a running run is never preempted.
+priority: [critical, urgent, standard]

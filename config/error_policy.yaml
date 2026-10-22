@@ -302,6 +302,8 @@ exceptions:
   - {type: httpx.TimeoutException, kind: timeout}
   - {type: ToolRateLimitError, kind: rate_limited}
   - {type: LLMRateLimitError, kind: rate_limited}
+  # The run scheduler is at capacity (P50): transient, ask again later, and no tool's circuit.
+  - {type: AdmissionError, kind: rate_limited}
   - {type: QuotaExhaustedError, kind: quota_exhausted}
   - {type: BudgetExhaustedError, kind: budget_exhausted}
   - {type: ToolUnavailableError, kind: outage}

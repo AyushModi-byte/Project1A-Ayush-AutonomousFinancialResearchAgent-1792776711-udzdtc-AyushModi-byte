@@ -29,8 +29,10 @@ from __future__ import annotations
 import logging
 import re
 import sys
-from collections.abc import MutableMapping
-from typing import Any, Final
+from collections.abc import Iterator, MutableMapping
+from contextlib import contextmanager
+from contextvars import ContextVar
+from typing import Any, Final, TextIO, cast
 
 import structlog
 from pydantic import SecretStr
@@ -245,6 +247,40 @@ def _trace_context_processor(
     return event_dict
 
 
+_ROUTE: ContextVar[TextIO | None] = ContextVar("ara_log_route", default=None)
+
+
+class _RoutedStream:
+    """A file-like that writes to the stream routed to the current context, else to ``base``.
+
+    Logging is configured once per process, so a run that wants its own ``run.log`` cannot swap the
+    process-wide stream without taking the log lines of every run alongside it (P50: five
+    concurrent runs wrote into whichever file was configured last).
+    """
+
+    def __init__(self, base: TextIO) -> None:
+        self._base = base
+
+    def _target(self) -> TextIO:
+        return _ROUTE.get() or self._base
+
+    def write(self, text: str, /) -> int:
+        return self._target().write(text)
+
+    def flush(self) -> None:
+        self._target().flush()
+
+
+@contextmanager
+def routed_to(stream: TextIO) -> Iterator[None]:
+    """Send this task's log lines (and those of the tasks it starts) to ``stream``."""
+    token = _ROUTE.set(stream)
+    try:
+        yield
+    finally:
+        _ROUTE.reset(token)
+
+
 def configure_logging(
     settings: Settings | None = None,
     *,
@@ -262,7 +298,8 @@ def configure_logging(
         stream: Destination; defaults to stderr so log output never contaminates a report written to
             stdout.
 
-    Safe to call more than once: the last call wins, which is what a CLI entry point needs.
+    Safe to call more than once: the last call wins, which is what a CLI entry point needs. A task
+    that wants its own destination uses :func:`routed_to` instead of reconfiguring.
     """
     if settings is not None:
         register_settings_secrets(settings)
@@ -288,7 +325,9 @@ def configure_logging(
             renderer,
         ],
         wrapper_class=structlog.make_filtering_bound_logger(logging.getLevelNamesMapping()[chosen]),
-        logger_factory=structlog.PrintLoggerFactory(file=stream or sys.stderr),
+        logger_factory=structlog.PrintLoggerFactory(
+            file=cast(TextIO, _RoutedStream(stream or sys.stderr))  # file-like: write and flush
+        ),
         cache_logger_on_first_use=False,
     )
 

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 import os
 from pathlib import Path
@@ -18,6 +19,8 @@ from scripts.offline_replay import (
     load_pool,
     offline_settings,
     replay_all,
+    replay_farm,
+    replay_run,
 )
 from tests.cassettes import fixtures_root
 
@@ -177,3 +180,53 @@ def test_offline_settings_have_placeholder_credentials_and_no_model_keys(
 def test_the_recordings_directory_is_the_repositorys() -> None:
     assert fixtures_root().name == "fixtures"
     assert isinstance(load_pool(), ReplayPool)
+
+
+# ---------------------------------------------------------------------------- the farm (P50)
+URL = "https://x.test/p"
+
+
+async def test_each_task_under_a_farm_has_its_own_pool_so_a_recording_is_not_spent_by_a_neighbour(
+    fixtures: Path,
+) -> None:
+    write_cassette(fixtures, "t", "a", [recording(URL, "once")])
+
+    async def fetch() -> tuple[str, ReplayPool]:
+        with replay_run(fixtures) as pool:
+            async with httpx.AsyncClient() as client:
+                first = await client.get(URL)
+            await asyncio.sleep(0)
+            return first.text, pool
+
+    with replay_farm():
+        (text_a, pool_a), (text_b, pool_b) = await asyncio.gather(fetch(), fetch())
+    assert (text_a, text_b) == ("once", "once")  # one shared pool would serve the recording once
+    assert pool_a is not pool_b
+    assert pool_a.misses == pool_b.misses == []
+
+
+async def test_a_task_with_no_leased_pool_is_offline_not_served_by_a_neighbour(
+    fixtures: Path,
+) -> None:
+    write_cassette(fixtures, "t", "a", [recording(URL, "once")])
+    with replay_farm():
+        async with httpx.AsyncClient() as client:
+            with pytest.raises(httpx.ConnectError, match="no pool is leased"):
+                await client.get(URL)
+
+
+async def test_without_a_farm_replay_run_is_replay_all(fixtures: Path) -> None:
+    write_cassette(fixtures, "t", "a", [recording(URL, "once")])
+    with replay_run(fixtures) as pool:
+        async with httpx.AsyncClient() as client:
+            assert (await client.get(URL)).text == "once"
+            with pytest.raises(httpx.ConnectError):
+                await client.get(URL)  # spent: the same one-shot behaviour as replay_all
+    assert pool.misses == ["GET https://x.test/p"]
+
+
+def test_the_farm_restores_the_environment_and_the_patch() -> None:
+    os.environ.pop("HF_HUB_OFFLINE", None)
+    with replay_farm():
+        assert os.environ["HF_HUB_OFFLINE"] == "1"
+    assert "HF_HUB_OFFLINE" not in os.environ

@@ -19,10 +19,9 @@ step before it is cheaper or more final:
   *waits*. Waiting out a limiter only to be refused by a quota burns the deadline for nothing.
 * The timeout wraps the call alone, so a limiter delay cannot eat the tool's own allowance.
 
-**Retry and the breaker are hooks.** :class:`~ara.resilience.NoRetryPolicy` and
-:class:`~ara.resilience.AlwaysClosedBreaker` are the defaults and both are inert: this layer must
-not appear to recover from anything until P33-P35 make it actually do so (CLAUDE.md §0.2, TD-001,
-TD-002). Swapping them in is a constructor argument.
+**Retry and the breaker are injected.** The defaults (:class:`~ara.resilience.NoRetryPolicy`,
+:class:`~ara.resilience.AlwaysClosedBreaker`) are inert, so a bare executor never appears to
+recover from anything (CLAUDE.md §0.2); the graph wiring installs the real ones (P33, P35).
 
 **Nothing here invents a result.** A failure produces a ``ToolResult`` with
 :attr:`~ara.models.enums.ToolStatus.ERROR` and a redacted message, never a plausible payload; a
@@ -264,7 +263,7 @@ class ToolExecutor:
             self._task_budget.begin_attempt()
 
         # 6-7. Execute under the tool's timeout, retrying what the policy says is retryable, then
-        # validate the output. Provider quota is consumed per physical attempt (inside `_invoke`).
+        # validate the output. Provider quota is billed per physical attempt, as it starts.
         try:
             result, trail = await self._invoke(name, tool, validated, spec, permits)
         except (TimeoutError, AraError) as exc:
@@ -309,6 +308,7 @@ class ToolExecutor:
             made += 1
             if made > 1:
                 self._check_quota(spec)
+                self._consume(spec)
                 await self._acquire(spec, permits)
             try:
                 if self._faults is not None:
@@ -324,8 +324,6 @@ class ToolExecutor:
                     tool=name,
                     context={"timeout_s": spec.timeout_s},
                 ) from exc
-            finally:
-                self._consume(spec)
 
         run = await self._retry.run_recorded(
             f"tool.{name}", attempt, tool=name, gate=self._task_budget
@@ -397,6 +395,7 @@ class ToolExecutor:
             )
         if self._task_budget is not None:
             self._task_budget.begin_call()
+        self._consume(spec)  # in the same step as the check: callers that overlap cannot share it
         return float(max(spec.cost_requests, 1))
 
     async def _acquire(self, spec: ToolSpec, permits: float) -> float:
@@ -425,10 +424,11 @@ class ToolExecutor:
             )
 
     def _consume(self, spec: ToolSpec) -> None:
-        """Record provider consumption, whether the attempt succeeded or not.
+        """Bill one attempt to its provider when it starts, whatever its outcome.
 
-        A 429 still moved the provider's own counter, so a failed attempt is billed; that is why
-        this runs in both paths.
+        A 429 still moved the provider's own counter, so a failed attempt is billed. It is billed
+        in the step that checked the allowance, with no ``await`` between: charging after the tool
+        returned let callers that overlapped all pass one check and overspend (P50).
         """
         if self._governor is not None and spec.provider is not None:
             self._governor.consume(

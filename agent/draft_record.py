@@ -150,7 +150,8 @@ def _fallbacks(facts: RunFacts) -> list[str]:
     for call in served:
         why = (call.result.disclosure or "no disclosure was recorded").strip()
         penalty = call.result.confidence_penalty
-        cost = f" Confidence reduced by {penalty:.2f}." if penalty else ""
+        stated = "Confidence reduced by" in why  # the chain walker's disclosure already says it
+        cost = f" Confidence reduced by {penalty:.2f}." if penalty and not stated else ""
         out.append(
             f"- {call.tool} was served by {call.result.served_by or 'a fallback'}: {why}{cost}"
         )

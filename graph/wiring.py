@@ -177,6 +177,7 @@ async def open_runtime(spec: WiringSpec) -> AsyncIterator[GraphRuntime]:
                 router=spec.router,
                 semantic=memory.semantic,
                 session_id=spec.session_id,
+                challenges_completed=options.challenges_completed,
             )
         )
 

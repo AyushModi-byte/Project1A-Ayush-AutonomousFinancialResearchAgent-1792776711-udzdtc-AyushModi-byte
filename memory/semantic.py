@@ -27,6 +27,7 @@ re-submits it, and dedupe by content hash makes a replay of a write that did lan
 
 from __future__ import annotations
 
+import asyncio
 import json
 from collections.abc import Callable, Mapping, Sequence
 from datetime import datetime
@@ -122,6 +123,7 @@ class SemanticMemory:
             store, structured, embedder, policy, self._clock, reranker=reranker
         )
         self._replaying = False
+        self._write_lock = asyncio.Lock()
 
     @property
     def policy(self) -> MemoryPolicy:
@@ -299,6 +301,17 @@ class SemanticMemory:
         )
 
     async def _write(
+        self, content: str, metadata: StoreMetadata, *, vector: list[float] | None
+    ) -> StoreOutcome:
+        """Write one finding, one writer at a time.
+
+        The duplicate check and the insert straddle awaits (store reads, embedding), so writers of
+        the same passage that overlapped each found nothing and each reported ``created`` (P50).
+        """
+        async with self._write_lock:
+            return await self._write_locked(content, metadata, vector=vector)
+
+    async def _write_locked(
         self, content: str, metadata: StoreMetadata, *, vector: list[float] | None
     ) -> StoreOutcome:
         now = self._clock.now()

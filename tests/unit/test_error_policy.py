@@ -56,6 +56,9 @@ ALL_ERRORS = sorted(
 #: Where every exception the project defines belongs. Adding an exception without adding it here
 #: fails ``test_every_exception_type_has_an_expected_kind``, so none is ever left to a default.
 EXPECTED_KIND: dict[str, ErrorKind] = {
+    # Admission errors come from the run scheduler (P50): "at capacity, ask again later" is the
+    # nearest of the existing kinds to a 429, transient and no tool's circuit.
+    "AdmissionError": ErrorKind.RATE_LIMITED,
     "AraError": ErrorKind.UNKNOWN,
     "BudgetExhaustedError": ErrorKind.BUDGET_EXHAUSTED,
     "CacheError": ErrorKind.STORAGE_FAILURE,
@@ -81,6 +84,8 @@ EXPECTED_KIND: dict[str, ErrorKind] = {
     "MemoryStoreError": ErrorKind.STORAGE_FAILURE,
     "PlanningError": ErrorKind.PLANNING_FAILURE,
     "PrematureTerminationError": ErrorKind.PREMATURE_TERMINATION,
+    "QueueFullError": ErrorKind.RATE_LIMITED,
+    "QueueTimeoutError": ErrorKind.RATE_LIMITED,
     "QuotaExhaustedError": ErrorKind.QUOTA_EXHAUSTED,
     "SchemaValidationError": ErrorKind.MALFORMED,
     "StaleDataError": ErrorKind.STALE,

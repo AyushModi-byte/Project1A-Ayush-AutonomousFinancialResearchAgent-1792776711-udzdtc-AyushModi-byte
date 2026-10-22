@@ -232,6 +232,27 @@ def test_methodology_reports_tools_fallbacks_failures_memory_and_the_budget() ->
     assert "Confidence & Verification Notes" in text
 
 
+def test_a_fallback_confidence_cost_is_stated_once() -> None:
+    """The chain walker's disclosure already says it; a tool's own fallback does not (P50)."""
+    walked = call(
+        "financial_data_api",
+        ToolStatus.FALLBACK,
+        served_by="financial_data_api:sec_xbrl",
+        disclosure="FMP failed. Confidence reduced by 0.05.",
+        confidence_penalty=0.05,
+    )
+    own = call(
+        "news_sentiment",
+        ToolStatus.FALLBACK,
+        served_by="news_sentiment:vader",
+        disclosure="FinBERT could not load.",
+        confidence_penalty=0.10,
+    )
+    text = methodology_record(facts(tool_calls=(walked, own)))
+    assert text.count("Confidence reduced by 0.05.") == 1
+    assert text.count("Confidence reduced by 0.10.") == 1
+
+
 def test_methodology_counts_the_evidence_each_tool_produced_and_the_report_cites() -> None:
     cited = make_evidence("E2", "5").model_copy()
     text = methodology_record(

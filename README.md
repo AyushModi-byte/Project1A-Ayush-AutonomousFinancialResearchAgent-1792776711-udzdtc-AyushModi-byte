@@ -145,6 +145,19 @@ python scripts/run_challenge.py --challenge 8 --live --seed 7             # need
 An offline replay answers from recordings made on earlier dates and its report says so on every copy: it shows
 that the pipeline works, not what a company earned today.
 
+Two switches for the later challenges and the stress work (P50):
+
+```bash
+ara research "Describe Microsoft." --offline-replay --progression --completed 2   # tools unlock by challenges done
+python -m scripts.run_stress            # real offline stress runs -> results/stress_test_report.md
+python -m scripts.token_usage           # tokens and time per node and challenge -> results/token_usage_analysis.md
+pytest -m stress                        # failure matrix, concurrency, queueing, context limits, progression
+```
+
+`--progression` applies the tool unlock rules in `tools/manifest.yaml` (three, from the Error Audit): by default
+every enabled tool is available. Requests that arrive together are admitted by `agent/run_queue.py`
+(`config/scheduler.yaml`: five run at once, ten may wait, a full line is refused with a retryable error).
+
 ## Make targets
 | Target | What it runs |
 |---|---|

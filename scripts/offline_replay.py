@@ -28,6 +28,7 @@ import json
 import os
 from collections.abc import Iterator
 from contextlib import contextmanager
+from contextvars import ContextVar
 from dataclasses import dataclass, field
 from fnmatch import fnmatch
 from pathlib import Path
@@ -42,7 +43,7 @@ from ara.errors import ConfigError
 from tests.cassettes import Cassette, CassetteMissError, CassetteMode, fixtures_root
 from tests.cassettes.cassette import CASSETTE_VERSION
 
-__all__ = ["ReplayPool", "offline_settings", "replay_all"]
+__all__ = ["ReplayPool", "offline_settings", "replay_all", "replay_farm", "replay_run"]
 
 #: Placeholder contact address and key; see the module docstring.
 _PLACEHOLDER_EMAIL = "offline-replay@example.invalid"
@@ -157,3 +158,54 @@ def offline_settings(config_dir: Path | None = None) -> Settings:
     if config_dir is not None:
         values["config_dir"] = config_dir
     return Settings(**values)  # type: ignore[arg-type]
+
+
+_POOL: ContextVar[ReplayPool | None] = ContextVar("ara_replay_pool", default=None)
+_FARM: ContextVar[bool] = ContextVar("ara_replay_farm", default=False)
+
+
+def _dispatch(request: httpx.Request) -> httpx.Response:
+    """Answer from the pool leased to the task that made the request."""
+    pool = _POOL.get()
+    if pool is None:
+        raise httpx.ConnectError("offline replay: no pool is leased to this task", request=request)
+    return pool.match(request)
+
+
+@contextmanager
+def replay_farm() -> Iterator[None]:
+    """Install the HTTP patch once for runs that overlap; each run leases its own pool.
+
+    ``respx`` patches ``httpx`` for the whole process, so runs that each opened their own
+    :func:`replay_all` unpatched one another as they finished, and a shared pool was spent by the
+    first runs (every recording is served once). Inside the farm, :func:`replay_run` gives each
+    task a private pool behind the one patch.
+    """
+    previous = os.environ.get("HF_HUB_OFFLINE")
+    os.environ["HF_HUB_OFFLINE"] = "1"
+    token = _FARM.set(True)
+    try:
+        with respx.mock(assert_all_called=False) as router:
+            router.route().mock(side_effect=_dispatch)
+            yield
+    finally:
+        _FARM.reset(token)
+        if previous is None:
+            os.environ.pop("HF_HUB_OFFLINE", None)
+        else:
+            os.environ["HF_HUB_OFFLINE"] = previous
+
+
+@contextmanager
+def replay_run(root: Path | None = None) -> Iterator[ReplayPool]:
+    """The replay for one run: a private pool under the open farm, else :func:`replay_all`."""
+    if not _FARM.get():
+        with replay_all(root) as pool:
+            yield pool
+        return
+    pool = load_pool(root)
+    token = _POOL.set(pool)
+    try:
+        yield pool
+    finally:
+        _POOL.reset(token)

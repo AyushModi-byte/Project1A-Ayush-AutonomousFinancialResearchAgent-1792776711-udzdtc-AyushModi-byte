@@ -6,6 +6,7 @@ payload, inside a URL query string, inside a provider's error message, inside an
 traceback, and inside a Pydantic model attached to a log event.
 """
 
+import asyncio
 import io
 import json
 from collections.abc import Callable, Iterator
@@ -25,6 +26,7 @@ from ara.logging import (
     redact_mapping,
     register_secret,
     register_settings_secrets,
+    routed_to,
 )
 
 #: A distinctive value that must never reach an output stream.
@@ -305,3 +307,39 @@ def test_a_module_scope_logger_honours_configuration_set_after_import() -> None:
     assert len(lines) == 1, "the logger must write to the stream configured after it was created"
     assert lines[0]["component"] == "imported.early"
     assert CANARY not in stream.getvalue()
+
+
+# --------------------------------------------------------------------------- per-task routing (P50)
+async def test_overlapping_tasks_each_write_to_their_own_stream(log_stream: io.StringIO) -> None:
+    """Five concurrent runs wrote into whichever run.log was configured last, before this."""
+    streams = {name: io.StringIO() for name in "abc"}
+
+    async def work(name: str) -> None:
+        with routed_to(streams[name]):
+            await asyncio.sleep(0)
+            get_logger("routing").info("hello", who=name)
+            await asyncio.sleep(0)
+            get_logger("routing").info("again", who=name)
+
+    await asyncio.gather(*(work(n) for n in streams))
+    for name, stream in streams.items():
+        assert [e["who"] for e in emitted(stream)] == [name, name]
+    assert emitted(log_stream) == []
+
+
+def test_routing_ends_with_the_block_and_the_default_stream_resumes(
+    log_stream: io.StringIO,
+) -> None:
+    inside = io.StringIO()
+    with routed_to(inside):
+        get_logger("routing").info("in")
+    get_logger("routing").info("out")
+    assert [e["event"] for e in emitted(inside)] == ["in"]
+    assert [e["event"] for e in emitted(log_stream)] == ["out"]
+
+
+def test_routed_lines_are_still_redacted(log_stream: io.StringIO) -> None:
+    inside = io.StringIO()
+    with routed_to(inside):
+        get_logger("routing").info("secret", note=f"key {CANARY}")
+    assert CANARY not in inside.getvalue()

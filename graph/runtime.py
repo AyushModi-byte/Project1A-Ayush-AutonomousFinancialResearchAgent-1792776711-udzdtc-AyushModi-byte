@@ -68,6 +68,10 @@ class RunOptions:
     seed: int | None = None
     """Overrides the fault profile's seed (the only randomness in a run); ``None`` keeps it."""
     output_dir: Path | None = None
+    challenges_completed: int | None = None
+    """``None`` enables every tool (the default). A number runs in progression mode, where a tool
+    with an ``unlock_after`` rule in the manifest is available once that many challenges are done
+    (source B4.4, ADR-012)."""
 
 
 @dataclass(slots=True)

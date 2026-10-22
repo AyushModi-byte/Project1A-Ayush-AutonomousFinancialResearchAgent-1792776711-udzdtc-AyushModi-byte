@@ -113,6 +113,15 @@ def research(
     ] = None,
     no_memory: Annotated[bool, typer.Option("--no-memory", help="Disable memory.")] = False,
     quiet: Annotated[bool, typer.Option("--quiet", help="No progress output.")] = False,
+    progression: Annotated[
+        bool,
+        typer.Option(
+            "--progression", help="Unlock tools by challenges completed (see --completed)."
+        ),
+    ] = False,
+    completed: Annotated[
+        int, typer.Option(min=0, max=8, help="Challenges completed, for --progression.")
+    ] = 0,
 ) -> None:
     """Research a question and write the run summary, state and trace."""
     mode = _mode(live, offline_replay)
@@ -123,6 +132,7 @@ def research(
         interactive=not non_interactive,
         mode=mode,
         fault_profile=inject_faults,
+        challenges_completed=completed if progression else None,
     )
     try:
         result = asyncio.run(

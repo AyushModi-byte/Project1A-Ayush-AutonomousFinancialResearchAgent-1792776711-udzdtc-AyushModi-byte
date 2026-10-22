@@ -1,0 +1,618 @@
+{
+  "warm_up": {
+    "wall_s": 10.0
+  },
+  "concurrent_5": [
+    {
+      "wall_s": 154.2,
+      "runs": [
+        {
+          "label": "c0",
+          "seconds": 151.1,
+          "ended": "report",
+          "words": 2585,
+          "tool_calls": 4,
+          "ok_calls": 2,
+          "errors": 5,
+          "recovered": 0,
+          "gap_sections": 1,
+          "replay_misses": 2,
+          "report_digest": "74ba59a1e637"
+        },
+        {
+          "label": "c1",
+          "seconds": 143.4,
+          "ended": "report",
+          "words": 2585,
+          "tool_calls": 4,
+          "ok_calls": 2,
+          "errors": 5,
+          "recovered": 0,
+          "gap_sections": 1,
+          "replay_misses": 2,
+          "report_digest": "74ba59a1e637"
+        },
+        {
+          "label": "c2",
+          "seconds": 141.0,
+          "ended": "report",
+          "words": 2585,
+          "tool_calls": 4,
+          "ok_calls": 2,
+          "errors": 5,
+          "recovered": 0,
+          "gap_sections": 1,
+          "replay_misses": 2,
+          "report_digest": "74ba59a1e637"
+        },
+        {
+          "label": "c3",
+          "seconds": 133.3,
+          "ended": "report",
+          "words": 2570,
+          "tool_calls": 4,
+          "ok_calls": 2,
+          "errors": 5,
+          "recovered": 0,
+          "gap_sections": 1,
+          "replay_misses": 2,
+          "report_digest": "63dd0ceeed90"
+        },
+        {
+          "label": "c4",
+          "seconds": 132.1,
+          "ended": "report",
+          "words": 2862,
+          "tool_calls": 4,
+          "ok_calls": 2,
+          "errors": 5,
+          "recovered": 0,
+          "gap_sections": 1,
+          "replay_misses": 2,
+          "report_digest": "ad8ee0f30df0"
+        }
+      ],
+      "isolation_findings": [],
+      "scheduler": {
+        "running": 0,
+        "queued": 0,
+        "admitted": 5,
+        "started_immediately": 5,
+        "completed": 5,
+        "failed": 0,
+        "refused_full": 0,
+        "timed_out": 0,
+        "cancelled_waiting": 0,
+        "peak_running": 5,
+        "peak_queued": 0
+      }
+    },
+    {
+      "wall_s": 159.6,
+      "runs": [
+        {
+          "label": "c0",
+          "seconds": 157.7,
+          "ended": "report",
+          "words": 2585,
+          "tool_calls": 4,
+          "ok_calls": 2,
+          "errors": 5,
+          "recovered": 0,
+          "gap_sections": 1,
+          "replay_misses": 2,
+          "report_digest": "74ba59a1e637"
+        },
+        {
+          "label": "c1",
+          "seconds": 151.0,
+          "ended": "report",
+          "words": 2585,
+          "tool_calls": 4,
+          "ok_calls": 2,
+          "errors": 5,
+          "recovered": 0,
+          "gap_sections": 1,
+          "replay_misses": 2,
+          "report_digest": "74ba59a1e637"
+        },
+        {
+          "label": "c2",
+          "seconds": 146.1,
+          "ended": "report",
+          "words": 2585,
+          "tool_calls": 4,
+          "ok_calls": 2,
+          "errors": 5,
+          "recovered": 0,
+          "gap_sections": 1,
+          "replay_misses": 2,
+          "report_digest": "74ba59a1e637"
+        },
+        {
+          "label": "c3",
+          "seconds": 138.8,
+          "ended": "report",
+          "words": 2570,
+          "tool_calls": 4,
+          "ok_calls": 2,
+          "errors": 5,
+          "recovered": 0,
+          "gap_sections": 1,
+          "replay_misses": 2,
+          "report_digest": "63dd0ceeed90"
+        },
+        {
+          "label": "c4",
+          "seconds": 137.9,
+          "ended": "report",
+          "words": 2862,
+          "tool_calls": 4,
+          "ok_calls": 2,
+          "errors": 5,
+          "recovered": 0,
+          "gap_sections": 1,
+          "replay_misses": 2,
+          "report_digest": "ad8ee0f30df0"
+        }
+      ],
+      "isolation_findings": [],
+      "scheduler": {
+        "running": 0,
+        "queued": 0,
+        "admitted": 5,
+        "started_immediately": 5,
+        "completed": 5,
+        "failed": 0,
+        "refused_full": 0,
+        "timed_out": 0,
+        "cancelled_waiting": 0,
+        "peak_running": 5,
+        "peak_queued": 0
+      }
+    }
+  ],
+  "sequential_5": [
+    {
+      "wall_s": 170.4,
+      "runs": [
+        {
+          "label": "seq0",
+          "seconds": 33.5,
+          "ended": "report",
+          "words": 2585,
+          "tool_calls": 4,
+          "ok_calls": 2,
+          "errors": 5,
+          "recovered": 0,
+          "gap_sections": 1,
+          "replay_misses": 2,
+          "report_digest": "74ba59a1e637"
+        },
+        {
+          "label": "seq1",
+          "seconds": 34.2,
+          "ended": "report",
+          "words": 2585,
+          "tool_calls": 4,
+          "ok_calls": 2,
+          "errors": 5,
+          "recovered": 0,
+          "gap_sections": 1,
+          "replay_misses": 2,
+          "report_digest": "74ba59a1e637"
+        },
+        {
+          "label": "seq2",
+          "seconds": 32.9,
+          "ended": "report",
+          "words": 2585,
+          "tool_calls": 4,
+          "ok_calls": 2,
+          "errors": 5,
+          "recovered": 0,
+          "gap_sections": 1,
+          "replay_misses": 2,
+          "report_digest": "74ba59a1e637"
+        },
+        {
+          "label": "seq3",
+          "seconds": 32.9,
+          "ended": "report",
+          "words": 2570,
+          "tool_calls": 4,
+          "ok_calls": 2,
+          "errors": 5,
+          "recovered": 0,
+          "gap_sections": 1,
+          "replay_misses": 2,
+          "report_digest": "63dd0ceeed90"
+        },
+        {
+          "label": "seq4",
+          "seconds": 36.9,
+          "ended": "report",
+          "words": 2862,
+          "tool_calls": 4,
+          "ok_calls": 2,
+          "errors": 5,
+          "recovered": 0,
+          "gap_sections": 1,
+          "replay_misses": 2,
+          "report_digest": "ad8ee0f30df0"
+        }
+      ]
+    },
+    {
+      "wall_s": 170.2,
+      "runs": [
+        {
+          "label": "seq0",
+          "seconds": 33.3,
+          "ended": "report",
+          "words": 2585,
+          "tool_calls": 4,
+          "ok_calls": 2,
+          "errors": 5,
+          "recovered": 0,
+          "gap_sections": 1,
+          "replay_misses": 2,
+          "report_digest": "74ba59a1e637"
+        },
+        {
+          "label": "seq1",
+          "seconds": 35.8,
+          "ended": "report",
+          "words": 2585,
+          "tool_calls": 4,
+          "ok_calls": 2,
+          "errors": 5,
+          "recovered": 0,
+          "gap_sections": 1,
+          "replay_misses": 2,
+          "report_digest": "74ba59a1e637"
+        },
+        {
+          "label": "seq2",
+          "seconds": 34.8,
+          "ended": "report",
+          "words": 2585,
+          "tool_calls": 4,
+          "ok_calls": 2,
+          "errors": 5,
+          "recovered": 0,
+          "gap_sections": 1,
+          "replay_misses": 2,
+          "report_digest": "74ba59a1e637"
+        },
+        {
+          "label": "seq3",
+          "seconds": 32.1,
+          "ended": "report",
+          "words": 2570,
+          "tool_calls": 4,
+          "ok_calls": 2,
+          "errors": 5,
+          "recovered": 0,
+          "gap_sections": 1,
+          "replay_misses": 2,
+          "report_digest": "63dd0ceeed90"
+        },
+        {
+          "label": "seq4",
+          "seconds": 34.0,
+          "ended": "report",
+          "words": 2862,
+          "tool_calls": 4,
+          "ok_calls": 2,
+          "errors": 5,
+          "recovered": 0,
+          "gap_sections": 1,
+          "replay_misses": 2,
+          "report_digest": "ad8ee0f30df0"
+        }
+      ]
+    }
+  ],
+  "concurrent_5_with_faults": {
+    "wall_s": 142.5,
+    "runs": [
+      {
+        "label": "f0",
+        "seconds": 142.5,
+        "ended": "report",
+        "words": 2585,
+        "tool_calls": 4,
+        "ok_calls": 2,
+        "errors": 5,
+        "recovered": 0,
+        "gap_sections": 1,
+        "replay_misses": 2,
+        "report_digest": "74ba59a1e637"
+      },
+      {
+        "label": "f1",
+        "seconds": 131.7,
+        "ended": "report",
+        "words": 2585,
+        "tool_calls": 4,
+        "ok_calls": 2,
+        "errors": 5,
+        "recovered": 0,
+        "gap_sections": 1,
+        "replay_misses": 2,
+        "report_digest": "74ba59a1e637"
+      },
+      {
+        "label": "f2",
+        "seconds": 127.3,
+        "ended": "report",
+        "words": 2585,
+        "tool_calls": 4,
+        "ok_calls": 2,
+        "errors": 5,
+        "recovered": 0,
+        "gap_sections": 1,
+        "replay_misses": 2,
+        "report_digest": "74ba59a1e637"
+      },
+      {
+        "label": "f3",
+        "seconds": 125.2,
+        "ended": "report",
+        "words": 2585,
+        "tool_calls": 4,
+        "ok_calls": 2,
+        "errors": 5,
+        "recovered": 0,
+        "gap_sections": 1,
+        "replay_misses": 2,
+        "report_digest": "74ba59a1e637"
+      },
+      {
+        "label": "f4",
+        "seconds": 111.0,
+        "ended": "report",
+        "words": 1977,
+        "tool_calls": 6,
+        "ok_calls": 1,
+        "errors": 7,
+        "recovered": 0,
+        "gap_sections": 2,
+        "replay_misses": 6,
+        "report_digest": "f502a7eea294"
+      }
+    ],
+    "isolation_findings": [],
+    "scheduler": {
+      "running": 0,
+      "queued": 0,
+      "admitted": 5,
+      "started_immediately": 5,
+      "completed": 5,
+      "failed": 0,
+      "refused_full": 0,
+      "timed_out": 0,
+      "cancelled_waiting": 0,
+      "peak_running": 5,
+      "peak_queued": 0
+    }
+  },
+  "concurrent_5_all_down": {
+    "wall_s": 231.4,
+    "runs": [
+      {
+        "label": "d0",
+        "seconds": 212.3,
+        "ended": "report",
+        "words": 1421,
+        "tool_calls": 6,
+        "ok_calls": 0,
+        "errors": 9,
+        "recovered": 0,
+        "gap_sections": 4,
+        "replay_misses": 0,
+        "report_digest": "5563c80f6d7f"
+      },
+      {
+        "label": "d1",
+        "seconds": 224.8,
+        "ended": "report",
+        "words": 1421,
+        "tool_calls": 6,
+        "ok_calls": 0,
+        "errors": 9,
+        "recovered": 0,
+        "gap_sections": 4,
+        "replay_misses": 0,
+        "report_digest": "5563c80f6d7f"
+      },
+      {
+        "label": "d2",
+        "seconds": 217.1,
+        "ended": "report",
+        "words": 1421,
+        "tool_calls": 6,
+        "ok_calls": 0,
+        "errors": 9,
+        "recovered": 0,
+        "gap_sections": 4,
+        "replay_misses": 0,
+        "report_digest": "5563c80f6d7f"
+      },
+      {
+        "label": "d3",
+        "seconds": 197.5,
+        "ended": "report",
+        "words": 1406,
+        "tool_calls": 6,
+        "ok_calls": 0,
+        "errors": 9,
+        "recovered": 0,
+        "gap_sections": 4,
+        "replay_misses": 0,
+        "report_digest": "fb9803ea4b58"
+      },
+      {
+        "label": "d4",
+        "seconds": 210.4,
+        "ended": "report",
+        "words": 1480,
+        "tool_calls": 6,
+        "ok_calls": 0,
+        "errors": 9,
+        "recovered": 0,
+        "gap_sections": 4,
+        "replay_misses": 0,
+        "report_digest": "b8dc786d0dcd"
+      }
+    ],
+    "isolation_findings": [],
+    "scheduler": {
+      "running": 0,
+      "queued": 0,
+      "admitted": 5,
+      "started_immediately": 5,
+      "completed": 5,
+      "failed": 0,
+      "refused_full": 0,
+      "timed_out": 0,
+      "cancelled_waiting": 0,
+      "peak_running": 5,
+      "peak_queued": 0
+    }
+  },
+  "overload_7_requests_3_slots_line_2": {
+    "wall_s": 162.8,
+    "runs": [
+      {
+        "label": "q0",
+        "seconds": 103.5,
+        "ended": "report",
+        "words": 2570,
+        "tool_calls": 4,
+        "ok_calls": 2,
+        "errors": 5,
+        "recovered": 0,
+        "gap_sections": 1,
+        "replay_misses": 2,
+        "report_digest": "63dd0ceeed90"
+      },
+      {
+        "label": "q1",
+        "seconds": 89.3,
+        "ended": "report",
+        "words": 2570,
+        "tool_calls": 4,
+        "ok_calls": 2,
+        "errors": 5,
+        "recovered": 0,
+        "gap_sections": 1,
+        "replay_misses": 2,
+        "report_digest": "63dd0ceeed90"
+      },
+      {
+        "label": "q2",
+        "seconds": 91.6,
+        "ended": "report",
+        "words": 2570,
+        "tool_calls": 4,
+        "ok_calls": 2,
+        "errors": 5,
+        "recovered": 0,
+        "gap_sections": 1,
+        "replay_misses": 2,
+        "report_digest": "63dd0ceeed90"
+      },
+      {
+        "label": "q3",
+        "seconds": 145.3,
+        "ended": "report",
+        "words": 2570,
+        "tool_calls": 4,
+        "ok_calls": 2,
+        "errors": 5,
+        "recovered": 0,
+        "gap_sections": 1,
+        "replay_misses": 2,
+        "report_digest": "63dd0ceeed90"
+      },
+      {
+        "label": "q4",
+        "seconds": 146.8,
+        "ended": "report",
+        "words": 2570,
+        "tool_calls": 4,
+        "ok_calls": 2,
+        "errors": 5,
+        "recovered": 0,
+        "gap_sections": 1,
+        "replay_misses": 2,
+        "report_digest": "63dd0ceeed90"
+      },
+      {
+        "label": "q5",
+        "seconds": 0.0,
+        "ended": "QueueFullError",
+        "detail": "all 3 run slots are busy and 2 requests are already waiting; try again shortly (queued=2, running=3)"
+      },
+      {
+        "label": "q6",
+        "seconds": 0.0,
+        "ended": "QueueFullError",
+        "detail": "all 3 run slots are busy and 2 requests are already waiting; try again shortly (queued=2, running=3)"
+      }
+    ],
+    "isolation_findings": [],
+    "scheduler": {
+      "running": 0,
+      "queued": 0,
+      "admitted": 5,
+      "started_immediately": 3,
+      "completed": 5,
+      "failed": 0,
+      "refused_full": 2,
+      "timed_out": 0,
+      "cancelled_waiting": 0,
+      "peak_running": 3,
+      "peak_queued": 2
+    },
+    "refused": 2
+  },
+  "quota_exhausted_mid_run": {
+    "wall_s": 32.2,
+    "runs": [
+      {
+        "label": "quota",
+        "seconds": 32.2,
+        "ended": "report",
+        "words": 2451,
+        "tool_calls": 4,
+        "ok_calls": 2,
+        "errors": 6,
+        "recovered": 1,
+        "gap_sections": 1,
+        "replay_misses": 2,
+        "report_digest": "2226841e040b"
+      }
+    ],
+    "isolation_findings": [],
+    "scheduler": null,
+    "quota_errors": 1,
+    "served_by": [
+      "financial_data_api:sec_xbrl"
+    ]
+  },
+  "context": {
+    "documents": 40,
+    "chars_per_document": 60000,
+    "context_budget_tokens": 12000,
+    "input_budget_tokens": 10800,
+    "peak_prompt_utilisation": 0.877,
+    "final_prompt_tokens": 9473,
+    "summarised": true,
+    "facts_left_out_and_disclosed": 0,
+    "evidence_records_stored": 1449,
+    "seconds": 0.24
+  }
+}

@@ -24,6 +24,7 @@ from __future__ import annotations
 from ara.models.enums import ErrorClass
 
 __all__ = [
+    "AdmissionError",
     "AraError",
     "BudgetExhaustedError",
     "CacheError",
@@ -49,6 +50,8 @@ __all__ = [
     "MemoryStoreError",
     "PlanningError",
     "PrematureTerminationError",
+    "QueueFullError",
+    "QueueTimeoutError",
     "QuotaExhaustedError",
     "SchemaValidationError",
     "StaleDataError",
@@ -396,6 +399,24 @@ class BudgetExhaustedError(AraError):
     """
 
     error_class = ErrorClass.QUOTA
+
+
+# --------------------------------------------------------------------------- admission
+class AdmissionError(AraError):
+    """A research request was not admitted to run (P50; ADR-137).
+
+    Transient: the request is fine and the system is busy, so asking again later is the remedy.
+    """
+
+    error_class = ErrorClass.TRANSIENT
+
+
+class QueueFullError(AdmissionError):
+    """Every run slot is taken and the waiting line is full: the request is turned away at once."""
+
+
+class QueueTimeoutError(AdmissionError):
+    """The request waited for a run slot longer than the policy allows and was dropped."""
 
 
 # --------------------------------------------------------------------------- data quality

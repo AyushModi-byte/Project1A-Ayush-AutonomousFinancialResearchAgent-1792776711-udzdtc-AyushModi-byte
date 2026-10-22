@@ -25,6 +25,7 @@ from ara.config import Settings
 from ara.ids import IdFactory
 from ara.ratelimit import ProviderRateLimiter
 from memory.semantic import SemanticMemory
+from tools.base import RunMode
 from tools.calculation_engine import CalculationEngineTool
 from tools.company_profile import CompanyProfileTool
 from tools.earnings_transcript import EarningsTranscriptTool
@@ -39,7 +40,7 @@ from tools.tool_registry import ToolRegistry
 from tools.vector_db import VectorDbSearchTool, VectorDbStoreTool
 from tools.web_search import WebSearchTool
 
-__all__ = ["ToolServices", "absent_tools", "build_registry"]
+__all__ = ["ToolServices", "absent_tools", "build_registry", "new_registry"]
 
 
 @dataclass(frozen=True, slots=True)
@@ -58,6 +59,22 @@ class ToolServices:
     router: object | None = None
     semantic: SemanticMemory | None = None
     session_id: str | None = None
+    challenges_completed: int | None = None
+    """``None``: every enabled tool is available. A number: progression mode (ADR-012)."""
+
+
+def new_registry(challenges_completed: int | None = None) -> ToolRegistry:
+    """An empty registry over the shipped manifest, in the run mode the options ask for.
+
+    ``None`` enables every enabled tool, which is what a challenge run needs. A number is
+    progression mode: a tool with an ``unlock_after`` rule is available once that many challenges
+    have completed (source B4.4, ADR-012).
+    """
+    return ToolRegistry(
+        manifest=load_manifest(),
+        run_mode=RunMode.ALL_ENABLED if challenges_completed is None else RunMode.PROGRESSION,
+        challenges_completed=challenges_completed or 0,
+    )
 
 
 def build_registry(services: ToolServices) -> ToolRegistry:
@@ -65,7 +82,7 @@ def build_registry(services: ToolServices) -> ToolRegistry:
     s = services
     limiter, governor, cache, clock, http = s.limiter, s.governor, s.cache, s.clock, s.http
     calculator = CalculationEngineTool(clock=clock, ids=s.ids)
-    registry = ToolRegistry(manifest=load_manifest())
+    registry = new_registry(s.challenges_completed)
     for tool in (
         SecFilingSearchTool(s.edgar, clock=clock),
         WebSearchTool.create(

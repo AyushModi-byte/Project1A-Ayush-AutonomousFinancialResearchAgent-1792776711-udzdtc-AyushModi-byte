@@ -17,7 +17,7 @@ told apart from a real one.
 | Component | `tests/component/` | one tool or adapter against recorded response shapes | blocked (respx) |
 | Integration | `tests/integration/` | registry + cache + limiter + budget together; graph sub-paths | blocked, except `live` |
 | E2E | `tests/e2e/` | the eight challenge queries, offline from cassettes and live | blocked, except `live` |
-| Stress | `tests/stress/` | 5 concurrent tasks, max context, all-APIs-down | blocked |
+| Stress | `tests/stress/` | every tool x every fault kind through retry, breaker and fallbacks; 5 concurrent tasks stay apart; queueing; quota and memory races; max context; all-APIs-down; progression unlock | blocked (`-m stress`; the whole-graph ones are also `slow`) |
 | Faults | `tests/faults/` | the injector itself, and recovery under injected failure | blocked |
 
 **Network is forbidden by default.** `pytest-socket` blocks every outbound connection except loopback

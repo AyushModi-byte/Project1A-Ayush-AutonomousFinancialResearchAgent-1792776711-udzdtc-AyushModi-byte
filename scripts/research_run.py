@@ -31,7 +31,7 @@ from ara.config import Settings, get_settings, project_root
 from ara.errors import ConfigError
 from ara.http import build_async_client, default_user_agent
 from ara.ids import IdFactory
-from ara.logging import configure_logging
+from ara.logging import configure_logging, routed_to
 from graph.build import build_graph
 from graph.checkpoint import checkpoint_config, open_checkpointer
 from graph.config import load_graph_config
@@ -85,22 +85,20 @@ def _offline() -> ModuleType:
 
 def _replay(mode: str) -> AbstractContextManager[Any]:
     """Intercept HTTP with the recordings in offline mode; do nothing in live mode."""
-    return _offline().replay_all() if mode == OFFLINE_REPLAY else nullcontext(None)
+    return _offline().replay_run() if mode == OFFLINE_REPLAY else nullcontext(None)
 
 
 @contextmanager
 def _file_logging(settings: Settings, out: Path) -> Iterator[None]:
-    """Send structured logs to ``<out>/run.log`` for the run, then back to stderr.
+    """Send this run's structured logs to ``<out>/run.log``; the terminal shows progress only.
 
-    The terminal shows progress only; the JSON log (with trace and span ids, secrets redacted by the
-    central filter) is the record of what happened, kept beside the trace.
+    The JSON log (with trace and span ids, secrets redacted by the central filter) is the record of
+    what happened, kept beside the trace. The destination is routed per task, so runs that overlap
+    each keep their own log.
     """
-    with (out / "run.log").open("a", encoding="utf-8") as stream:
-        configure_logging(settings, stream=stream)
-        try:
-            yield
-        finally:
-            configure_logging(settings)
+    configure_logging(settings)
+    with (out / "run.log").open("a", encoding="utf-8") as stream, routed_to(stream):
+        yield
 
 
 def default_output_dir(settings: Settings, session_id: str) -> Path:
