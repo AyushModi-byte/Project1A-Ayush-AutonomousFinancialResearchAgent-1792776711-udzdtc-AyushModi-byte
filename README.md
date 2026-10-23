@@ -1,5 +1,13 @@
 # ARA-1: Autonomous Financial Research Agent with Multi-Source Synthesis
 
+<p align="center">
+  <img src="docs/assets/demo.gif" alt="The 19 nodes of the research graph lighting up in the order they ran on the live Microsoft profile, with tool-call and evidence counters" width="860">
+</p>
+<p align="center"><sub>One real run, drawn from its own trace: the nodes of the research graph in the order they ran
+(live Challenge 1, Microsoft profile). <code>python -m scripts.make_demo_gif</code> redraws it from any trace.</sub></p>
+
+**Author:** Ayush Modi · ZeTheta Project 1A · built 29 September to 23 October 2026 · **Status:** submitted with documented limitations (see [Limitations](#13-limitations) and [`FINAL_AUDIT_REPORT.md`](FINAL_AUDIT_REPORT.md))
+
 ZeTheta Project 1A. ARA-1 takes a research question about a company, a sector or an event, plans the
 research, calls twelve tools (SEC filings, financial data, earnings transcripts, news and web search,
 company profiles, peer comparison, a calculation engine, a vector memory, a fact checker, a report
@@ -10,6 +18,40 @@ and has been checked by a verifier. What could not be found is disclosed in the 
 > **Disclaimer.** ARA-1 produces research output, **not investment advice**. It never issues
 > recommendations or price predictions. Scenario analysis is labelled INTERPRETATION with its
 > assumptions stated.
+
+## Results at a glance
+
+Every number below is read from a file in this repository; the file is named in the last column.
+
+**The build**
+
+| | |
+|---|---|
+| Code | 441 production modules, 74,111 non-blank lines of Python; 44 configuration files |
+| Tests | 297 test modules; **7,598 passing**, 63 live tests skipped without keys; **93% line and branch coverage**; a fast subset of 7,239 tests runs in 4 min 30 s (`make test-fast`) |
+| Architecture | 12 tools, a 19-node LangGraph pipeline, 3 memory layers, an 11-stage verifier, 22 metrics, 62 JSON schemas |
+| Engineering record | 143 architecture decision records, 237 technical-debt entries, a 9,550-word architecture specification with generated diagrams |
+| Source document | 7 deliberate errors found, each with evidence and a guard test (`ERROR_LOG.md`) |
+
+**What the eight live challenge runs measured** (`docs/evaluation_report_final.md`, generated from the metrics files)
+
+| | Result | Target |
+|---|---|---|
+| Numerical accuracy (FA-1) | **100%** in 8 of 8 runs | above 98% |
+| Untraceable claims (FA-5) | **0** in 8 of 8 runs; Zero Hallucination badge awarded | 0 |
+| Section coverage (CO-1) | **100%** in 8 of 8 runs | 100% |
+| Citation accuracy (FA-2) | mean 95.2%; target met in 5 of 8 | 100% |
+| Claims checked by the verifier | 320 across the eight reports, backed by 845 evidence records and 100 logged tool calls | n/a |
+| Score on the source's 700-point matrix | 528.8 (provisional: some metrics could not be computed) | 700 |
+| Research quality (board-weighted) | 0.70 to 0.82 | n/a |
+| Under 50% injected failures (Challenge 8) | the report was still produced; quality 0.755 against 0.784 for Challenge 1 (96%); error recovery 0.80 | 0.90 |
+| Offline replay | all eight challenges run end to end with no network and no key; the automated metrics of every committed run recompute exactly from its artefacts | n/a |
+| Optimization pass | executor tokens per turn 3,966 to 1,466 in one live re-run (the plans differed; see `docs/optimization_log.md`) | n/a |
+
+**What did not reach its target, stated plainly:** end-to-end latency is under five minutes in 1 of 8 runs (mean about 13 minutes,
+dominated by free-tier rate limits); the insight metrics AD-1 and AD-2 miss their targets in every challenge; Challenge 8 misses its
+error-recovery and report-length targets; Challenges 2, 3, 4 and 6 are met with gaps that each report discloses. These are known,
+logged (`docs/TECHNICAL_DEBT.md`) and left for a later iteration.
 
 ## Contents
 1. [What it does](#1-what-it-does) · 2. [Architecture in one page](#2-architecture-in-one-page) ·
@@ -197,8 +239,8 @@ make check          # the full gate: ruff, ruff format --check, mypy, lint-impor
 
 Without Make, the same checks: `python -m ruff check .`, `python -m ruff format --check .`, `python -m mypy`,
 `lint-imports`, `python scripts/export_schemas.py --check`, `python scripts/check_ledger.py` and
-`python -m pytest -q`. The full suite has about 7,500 tests and takes about 25 minutes. For a quick
-confidence check (about a minute):
+`python -m pytest -q`. The full suite has about 7,600 tests and takes about 25 minutes; `make test-fast` runs the offline
+suite without the long end-to-end runs on four workers in under five minutes. For a quick confidence check (about a minute):
 
 ```bash
 python -m pytest -q tests/unit/test_smoke.py tests/unit/test_cli.py tests/unit/test_error_audit_guards.py
@@ -207,9 +249,9 @@ python -m pytest -q tests/unit/test_smoke.py tests/unit/test_cli.py tests/unit/t
 | Marker / directory | Meaning |
 |---|---|
 | `tests/unit`, `component`, `integration`, `e2e`, `faults` | The test pyramid, all offline: network is blocked by `pytest-socket`; HTTP comes from recorded cassettes |
-| `-m stress` | The failure matrix (every tool x seven fault kinds), concurrency, queueing, context limits, progression |
+| `tests/stress` | The failure matrix (every tool x seven fault kinds), concurrency, queueing, context limits, progression |
 | `-m live` | Real APIs; skipped unless `ARA_LIVE=1`; spends free-tier quota (`make live`) |
-| `-m slow` | Whole-graph runs |
+| `-m slow` | Whole-graph runs (excluded from `make test-fast`) |
 
 Details: [`docs/testing.md`](docs/testing.md). Import boundaries between packages are enforced by
 `lint-imports` (two contracts). No CI service is configured in this repository; `make check` is the gate
@@ -237,7 +279,7 @@ tests/          unit, component, integration, e2e, stress, faults, fixtures (rec
 
 | File | Purpose |
 |---|---|
-| [`docs/architecture_specification_final.md`](docs/architecture_specification_final.md) | The architecture as built, with diagrams, the 142 decision index and the module index |
+| [`docs/architecture_specification_final.md`](docs/architecture_specification_final.md) | The architecture as built, with diagrams, the 143 decision index and the module index |
 | [`docs/evaluation_report_final.md`](docs/evaluation_report_final.md) | All 22 metrics for the 8 challenges, targets against actuals, scores, badges with evidence, known failures (`python -m scripts.build_final_report`) |
 | [`docs/submission_checklist.md`](docs/submission_checklist.md), [`docs/viva_prep.md`](docs/viva_prep.md) | What is delivered and what is still the author's to do; module-by-module notes and thirty likely questions with answers from the code |
 | [`FINAL_AUDIT_REPORT.md`](FINAL_AUDIT_REPORT.md) | Independent audit: a verdict per audit area and per requirement row, blocking gaps, USER ACTION list (`python -m scripts.audit_repo`) |
@@ -273,15 +315,15 @@ assistant for research or writing) and what you used it for. Remove this comment
 These are open and tracked in `docs/TECHNICAL_DEBT.md`; the architecture document section 16 lists them with
 their TD numbers.
 
-- **Free-tier bound.** Model quotas (Groq 200,000 tokens/day, Gemini's daily limit) cap live work; several
-  challenge runs had no LLM-judge scores because the quota ran out, so those metrics are unavailable rather
-  than estimated.
+- **Free-tier bound.** Model quotas (Groq 200,000 tokens/day, Gemini's daily limit) cap live work and set the
+  latency; a metric that could not be computed is reported as unavailable with its reason, never estimated.
 - **Not every target is met.** Across the eight challenges, source diversity (CO-2), analytical-depth metrics
   AD-1 and AD-2, report length on some challenges, and error recovery under 50% injected failure (pooled 0.56
   against 0.9) fall short; the numbers are in `results/evaluation_report.md`.
 - **Judged metrics are a separate stage.** The graph's `evaluator` node computes the automated metrics in the run;
   the judged ones (AD-1, CS-1, CS-3), the benchmark and the badges come from `scripts/evaluate_run.py`.
-- **Offline replay covers the Microsoft profile only,** and reflects the date of the recording.
+- **Offline replay reflects the date of the recording.** All eight challenges run on the cassettes, but the
+  recordings cover a few companies, so a challenge about another company runs with most sources missing and says so.
 - **Concurrency.** Five concurrent runs stay isolated (tested) but gain only about 1.09 times throughput; stress
   tests are offline (TD-230).
 - **Policy numbers** (confidence penalties, queue sizes, tolerances) are reviewed defaults, not measurements.
@@ -296,5 +338,5 @@ primary sources, corrected in the design, and guarded by tests that fail if they
 
 ## 15. License
 
-No license has been chosen yet. **License: to be added by the author before publication** (a `LICENSE` file
-at the repository root).
+Copyright 2026 Ayush Modi. Submitted for the ZeTheta Project 1A assessment. No open-source license is granted; all
+rights are reserved unless a `LICENSE` file is added at the repository root.

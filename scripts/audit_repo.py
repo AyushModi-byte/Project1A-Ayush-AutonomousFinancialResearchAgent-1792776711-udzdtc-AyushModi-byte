@@ -313,7 +313,7 @@ def main() -> None:
         "",
         "## 1. Verdict",
         "",
-        "**Still not complete by the PRD's own test**, which asks for every REQUIRED item to be PASS: Challenge 8's acceptance and parts of Challenges 2, 3, 4 and 6 are short, latency misses its target in 7 of 8 runs, and the 400-line guideline is not met by 31 production files. "
+        "**Not complete by the PRD's own test**, which asks for every REQUIRED item to be PASS. The author decided on 2026-10-23 to submit with the gaps below accepted as documented limitations (ADR-143, TD-238); that is a waiver, and the verdicts here are unchanged by it. The gaps: Challenge 8's acceptance and parts of Challenges 2, 3, 4 and 6 are short, latency misses its target in 7 of 8 runs, and the 400-line guideline is not met by 31 production files. "
         "This is the second run of the audit, after P57 closed the gaps the first one (P56) listed as fixable: the stale matrix rows, the missing blueprint paths, the stray file, the socket-blocked live test, the placeholder `evaluator` node, the 600-line hard stop and the offline suite's time (`make test-fast`, under 5 minutes). "
         "The system is built and runs end to end: 12 tools, three memory layers, a 19-node graph, an 11-stage verifier, 22 metrics, eight live challenge runs, a green offline suite and 93% coverage.",
         "",
@@ -379,6 +379,7 @@ def main() -> None:
         "|---|---|---|---|---|",
         "| 1 | P56, 2026-10-23 | first audit, nothing fixed | 10 / 9 / 2 | 380 / 8 / 2 |",
         f"| 2 | P57, 2026-10-23 | the gaps listed as fixable were fixed (section 5); the audit was rerun | {area_counts['PASS']} / {area_counts['PARTIAL']} / {area_counts['FAIL']} | {row_counts['PASS']} / {row_counts['PARTIAL']} / {row_counts['FAIL']} |",
+        "| 3 | P57, 2026-10-23 | the author accepted the remaining gaps for submission (ADR-143); README rewritten with measured results and an animation drawn from a trace | unchanged | unchanged |",
         "",
         "## 9. Every traceability row",
         "",

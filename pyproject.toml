@@ -102,6 +102,7 @@ ignore = [
 "scripts/audit_*.py" = ["E501", "S603", "S607", "S602"]
 "scripts/replay_challenges.py" = ["E501"]
 "scripts/reproduce_metrics.py" = ["E501"]
+"scripts/make_demo_gif.py" = ["E501"]
 
 [tool.ruff.lint.pydocstyle]
 convention = "google"
