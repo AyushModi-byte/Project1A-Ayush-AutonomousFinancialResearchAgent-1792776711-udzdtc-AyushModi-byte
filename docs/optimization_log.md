@@ -100,3 +100,15 @@ Caveats, stated rather than hidden:
 * The verifier took 64 s against 4 s because the after run drafted 39 claims against 19, not because of the changes. Single runs; no repeat was made (free-tier quota), so run-to-run variance is not estimated.
 * The token reports count only nodes that bill through the router per node; the verifier's entailment calls are not in `token_usage`, so the 92% executor share excludes them (TD-235).
 * Not done: model routing for cost, chunking and retrieval parameters, tool descriptions. No measured weakness pointed at them in the saved runs.
+
+## Re-scoring with the judge (P53), 2026-10-23
+
+Challenges 3, 5 and 8 had been scored while the judge providers were rate-limited, so AD-1, CS-1 and CS-3 had no value. They were scored again on the same run folders (`results/_c3run6`, `_c5run8`, `_c8run3`) with `evaluate_run --judge --benchmark`, the judge route now led by `gemini-3.1-flash-lite`. No run was repeated and no code or metric definition changed.
+
+| challenge | filled | AB-3 | matrix points | quality (RQB) |
+|---|---|---|---|---|
+| 3 | AD-1 0.160, CS-1 3, CS-3 2 | 3 to 4 (judge variance) | 64.65 to 59.82 | 0.834 (provisional) to 0.786 |
+| 5 | AD-1 0.303, CS-1 4, CS-3 4 | unchanged | 82.46 to 80.46 | 0.855 to 0.821 (still provisional: CO-4 not evaluable) |
+| 8 | AD-1 0.586, CS-1 3, CS-3 3 | unchanged | 80.30 to 78.78 | 0.790 (provisional) to 0.755 |
+
+The points fell because the filled metrics joined the dimension means; before, they were left out. The committed `results/challenge_{3,5,8}.metrics.{json,md}` are the second scoring.

@@ -44,7 +44,7 @@ Method: the research-quality score of the evaluator (`evaluation/scoring.yaml`) 
 
 | seed | quality | ratio to C1 | AB-2 | errors / recovered |
 |---|---|---|---|---|
-| 80000008 (primary) | 0.790 | 0.99 | 0.80 | 5 / 4 |
+| 80000008 (primary) | 0.790 (first scoring; 0.755 after the judge scored AD-1, CS-1 and CS-3 on 2026-10-23, see `docs/optimization_log.md`) | 0.99 | 0.80 | 5 / 4 |
 | 42 | 0.797 | 1.00 | 0.67 | 6 / 4 |
 | 7 | 0.566 | **0.71** | 0.20 | 5 / 1 |
 

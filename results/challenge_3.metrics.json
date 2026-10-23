@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-10-20T22:55:42.443431Z",
+  "generated_at": "2026-10-23T10:34:41.017564Z",
   "run": {
     "directory": "results\\_c3run6",
     "session_id": "ses_a703497570a8",
@@ -71,8 +71,8 @@
       "judge": {
         "metric": "FA-3",
         "rubric": "FA-3:review:v1",
-        "value": null,
-        "reason_if_none": "1 of 3 judge samples were valid (at least 2 are needed): sample 1: every judge model failed: qwen/qwen3.8-27b: groq rate limit or quota exceeded: Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_01m287t04vec; sample 2: every judge model failed: gemini-3.5-flash-lite: gemini rate limit or quota exceeded: You exceeded your current quota, please check your plan and billing detail",
+        "value": 5.0,
+        "reason_if_none": null,
         "samples": [
           {
             "sample": 0,
@@ -81,15 +81,31 @@
             "items": [],
             "dropped_items": 0,
             "rationale": "The prose periods in the financial claims (FY2025, FY2024) align with the cited evidence periods. The web page and news article entries do not contain specific financial claims with periods that conflict with their evidence; they are either general context or have 'no period' listed as evidence, which does not constitute a disagreement with a specific prose period in the context of the financial claims.",
+            "cached": true
+          },
+          {
+            "sample": 1,
+            "model": "groq/qwen/qwen3.8-27b",
+            "value": 5.0,
+            "items": [],
+            "dropped_items": 0,
+            "rationale": "The prose periods in the financial claims (FY2025, FY2024) align with the cited evidence periods. The web page and news article entries do not contain specific financial claims with periods that conflict with their evidence; they are either general context or have 'no period' listed as evidence, which does not constitute a disagreement with a specific prose period in the context of the financial claims.",
+            "cached": false
+          },
+          {
+            "sample": 2,
+            "model": "gemini/gemini-3.1-flash-lite",
+            "value": 5.0,
+            "items": [],
+            "dropped_items": 0,
+            "rationale": "The document contains several financial statements and scenario projections. Each statement explicitly names a fiscal period (e.g., FY2025, FY2024, FY2023), and the provided evidence periods consistently align with these stated periods. No discrepancies were found between the prose and the cited evidence.",
             "cached": false
           }
         ],
-        "failed_samples": [
-          "sample 1: every judge model failed: qwen/qwen3.8-27b: groq rate limit or quota exceeded: Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_01m287t04vec",
-          "sample 2: every judge model failed: gemini-3.5-flash-lite: gemini rate limit or quota exceeded: You exceeded your current quota, please check your plan and billing detail"
-        ],
+        "failed_samples": [],
         "models": [
-          "groq/qwen/qwen3.8-27b"
+          "groq/qwen/qwen3.8-27b",
+          "gemini/gemini-3.1-flash-lite"
         ],
         "spread": 0.0,
         "injection_flags": [],
@@ -212,16 +228,49 @@
       "judge": {
         "metric": "CO-4",
         "rubric": "CO-4:review:v1",
-        "value": null,
-        "reason_if_none": "0 of 3 judge samples were valid (at least 2 are needed): sample 0: every judge model failed: openai/gpt-oss-20b: groq rate limit or quota exceeded: Rate limit reached for model `openai/gpt-oss-20b` in organization `org_01m287t0; sample 1: every judge model failed: qwen/qwen3.8-27b: groq rate limit or quota exceeded: Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_01m287t04vec; sample 2: every judge model failed: gemini-3.5-flash-lite: gemini rate limit or quota exceeded: You",
-        "samples": [],
-        "failed_samples": [
-          "sample 0: every judge model failed: openai/gpt-oss-20b: groq rate limit or quota exceeded: Rate limit reached for model `openai/gpt-oss-20b` in organization `org_01m287t0",
-          "sample 1: every judge model failed: qwen/qwen3.8-27b: groq rate limit or quota exceeded: Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_01m287t04vec",
-          "sample 2: every judge model failed: gemini-3.5-flash-lite: gemini rate limit or quota exceeded: You exceeded your current quota, please check your plan and billing detail"
+        "value": 5.0,
+        "reason_if_none": null,
+        "samples": [
+          {
+            "sample": 0,
+            "model": "groq/openai/gpt-oss-20b",
+            "value": 4.0,
+            "items": [
+              {
+                "quote": "We face strong competition for our products and services from a growing list of established and new competitors.",
+                "note": "No report risk statement addresses competition from other manufacturers."
+              }
+            ],
+            "dropped_items": 0,
+            "rationale": "Eleven of the twelve filing risks are matched by the report\u2019s risk statements; only the competition risk is missing, so the coverage is high but not complete, warranting a score of 4.",
+            "cached": false
+          },
+          {
+            "sample": 1,
+            "model": "groq/qwen/qwen3.8-27b",
+            "value": 5.0,
+            "items": [],
+            "dropped_items": 0,
+            "rationale": "The report's risk statements (R1 through R12) directly correspond to the 12 risk passages provided from the company's filing. Each filing risk is covered by a statement in the report, either by quoting the heading or conveying the same risk. Therefore, all material risks from the provided filing excerpts are covered.",
+            "cached": false
+          },
+          {
+            "sample": 2,
+            "model": "gemini/gemini-3.1-flash-lite",
+            "value": 5.0,
+            "items": [],
+            "dropped_items": 0,
+            "rationale": "The report successfully maps all 12 risk passages provided in the document to corresponding risk statements (R1 through R12). Each filing risk is represented in the report, and the report provides additional context through financial indicators and emerging risk monitoring.",
+            "cached": false
+          }
         ],
-        "models": [],
-        "spread": 0.0,
+        "failed_samples": [],
+        "models": [
+          "groq/openai/gpt-oss-20b",
+          "groq/qwen/qwen3.8-27b",
+          "gemini/gemini-3.1-flash-lite"
+        ],
+        "spread": 1.0,
         "injection_flags": [],
         "truncated": false,
         "input_chars": 15175
@@ -230,32 +279,85 @@
     {
       "result": {
         "metric_id": "AD-1",
-        "value": null,
-        "reason_if_none": "0 of 3 judge samples were valid (at least 2 are needed): sample 0: every judge model failed: openai/gpt-oss-20b: groq transport error: ConnectError.; qwen/qwen3.8-27b: groq transport error: ConnectError.; gemini-3.5-flash-lite:; sample 1: every judge model failed: qwen/qwen3.8-27b: groq transport error: ConnectError.; gemini-3.5-flash-lite: gemini transport error: ConnectError.; openai/gpt-oss-20; sample 2: every judge model failed: gemini-3.5-flash-lite: gemini transport error: ConnectError.; o",
+        "value": 0.16041065126724416,
+        "reason_if_none": null,
         "unit": "per_page",
         "method": "judge",
-        "inputs_ref": null,
+        "inputs_ref": "AD-1:count:v1 samples=3 spread=0 count=2 pages=12.47",
         "target": ">=3 per page",
-        "met_target": null,
-        "judge_model": null,
-        "samples": 1
+        "met_target": false,
+        "judge_model": "gemini/gemini-3.1-flash-lite",
+        "samples": 3
       },
       "name": "Insight Density",
       "kind": "judge",
-      "status": "not_available",
+      "status": "computed",
       "pending_prompt": null,
       "judge": {
         "metric": "AD-1",
         "rubric": "AD-1:count:v1",
-        "value": null,
-        "reason_if_none": "0 of 3 judge samples were valid (at least 2 are needed): sample 0: every judge model failed: openai/gpt-oss-20b: groq transport error: ConnectError.; qwen/qwen3.8-27b: groq transport error: ConnectError.; gemini-3.5-flash-lite:; sample 1: every judge model failed: qwen/qwen3.8-27b: groq transport error: ConnectError.; gemini-3.5-flash-lite: gemini transport error: ConnectError.; openai/gpt-oss-20; sample 2: every judge model failed: gemini-3.5-flash-lite: gemini transport error: ConnectError.; o",
-        "samples": [],
-        "failed_samples": [
-          "sample 0: every judge model failed: openai/gpt-oss-20b: groq transport error: ConnectError.; qwen/qwen3.8-27b: groq transport error: ConnectError.; gemini-3.5-flash-lite:",
-          "sample 1: every judge model failed: qwen/qwen3.8-27b: groq transport error: ConnectError.; gemini-3.5-flash-lite: gemini transport error: ConnectError.; openai/gpt-oss-20",
-          "sample 2: every judge model failed: gemini-3.5-flash-lite: gemini transport error: ConnectError.; openai/gpt-oss-20b: groq transport error: ConnectError.; qwen/qwen3.8-27"
+        "value": 2.0,
+        "reason_if_none": null,
+        "samples": [
+          {
+            "sample": 0,
+            "model": "gemini/gemini-3.1-flash-lite",
+            "value": 2.0,
+            "items": [
+              {
+                "quote": "Tesla shares trade at about US$382.70, with the stock down 12.6% year to date, which highlights how fresh regulatory risk is landing on top of an already weaker share performance in 2026.",
+                "note": "Relates current stock performance trends to the impact of emerging regulatory risks."
+              },
+              {
+                "quote": "Service and other margins improved sequentially from 9.2% 2% to 14.1% an all-time high. This was mainly [20:19] driven by an uptick in volume and better cost management of our vehicle fleet that supports businesses such as used [20:27] car, supercharging, service centers, and insurance.",
+                "note": "Connects operational improvements in margins to specific business drivers like volume and cost management."
+              }
+            ],
+            "dropped_items": 0,
+            "rationale": "The report contains analytical observations that synthesize data points to explain trends or impacts, such as the relationship between regulatory news and stock performance, and the drivers behind margin improvements.",
+            "cached": false
+          },
+          {
+            "sample": 1,
+            "model": "gemini/gemini-3.1-flash-lite",
+            "value": 2.0,
+            "items": [
+              {
+                "quote": "Tesla shares trade at about US$382.70, with the stock down 12.6% year to date, which highlights how fresh regulatory risk is landing on top of an already weaker share performance in 2026.",
+                "note": "Relates current stock performance trends to the impact of emerging regulatory risks."
+              },
+              {
+                "quote": "Service and other margins improved sequentially from 9.2% 2% to 14.1% an all-time high. This was mainly [20:19] driven by an uptick in volume and better cost management of our vehicle fleet that supports businesses such as used [20:27] car, supercharging, service centers, and insurance.",
+                "note": "Connects operational improvements in margins to specific business drivers like volume and cost management."
+              }
+            ],
+            "dropped_items": 0,
+            "rationale": "The report contains analytical observations that synthesize data points to explain trends or impacts, such as the relationship between regulatory news and stock performance, and the drivers behind margin improvements.",
+            "cached": false
+          },
+          {
+            "sample": 2,
+            "model": "gemini/gemini-3.1-flash-lite",
+            "value": 2.0,
+            "items": [
+              {
+                "quote": "Tesla shares trade at about US$382.70, with the stock down 12.6% year to date, which highlights how fresh regulatory risk is landing on top of an already weaker share performance in 2026.",
+                "note": "Relates current stock performance trends to the impact of emerging regulatory risks."
+              },
+              {
+                "quote": "Service and other margins improved sequentially from 9.2% 2% to 14.1% an all-time high. This was mainly [20:19] driven by an uptick in volume and better cost management of our vehicle fleet that supports businesses such as used [20:27] car, supercharging, service centers, and insurance.",
+                "note": "Connects operational improvements in margins to specific business drivers like volume and cost management."
+              }
+            ],
+            "dropped_items": 0,
+            "rationale": "The report contains analytical observations that synthesize data points to explain trends or impacts, such as the relationship between regulatory news and stock performance, and the drivers behind margin improvements.",
+            "cached": false
+          }
         ],
-        "models": [],
+        "failed_samples": [],
+        "models": [
+          "gemini/gemini-3.1-flash-lite"
+        ],
         "spread": 0.0,
         "injection_flags": [],
         "truncated": true,
@@ -320,7 +422,7 @@
       "judge": {
         "metric": "AD-4",
         "rubric": "AD-4:review:v1",
-        "value": 4.5,
+        "value": 5.0,
         "reason_if_none": null,
         "samples": [
           {
@@ -348,15 +450,23 @@
             ],
             "dropped_items": 0,
             "rationale": "All scenario passages are largely reasoned from the cited growth\u2011rate figures, with assumptions explicitly stated. The severity\u2011rating passage lacks data support, and the final statement omits stated assumptions, constituting minor gaps.",
+            "cached": true
+          },
+          {
+            "sample": 2,
+            "model": "gemini/gemini-3.1-flash-lite",
+            "value": 5.0,
+            "items": [],
+            "dropped_items": 0,
+            "rationale": "The document explicitly states that the scenarios are not forecasts but rather comparisons of previously reported growth rates. The assumptions provided are logical and clearly linked to the cited figures, and the conclusions follow directly from these stated assumptions.",
             "cached": false
           }
         ],
-        "failed_samples": [
-          "sample 2: every judge model failed: gemini-3.5-flash-lite: gemini rate limit or quota exceeded: You exceeded your current quota, please check your plan and billing detail"
-        ],
+        "failed_samples": [],
         "models": [
           "groq/qwen/qwen3.8-27b",
-          "groq/openai/gpt-oss-20b"
+          "groq/openai/gpt-oss-20b",
+          "gemini/gemini-3.1-flash-lite"
         ],
         "spread": 1.0,
         "injection_flags": [],
@@ -367,32 +477,85 @@
     {
       "result": {
         "metric_id": "CS-1",
-        "value": null,
-        "reason_if_none": "0 of 3 judge samples were valid (at least 2 are needed): sample 0: every judge model failed: openai/gpt-oss-20b: groq transport error: ConnectError.; qwen/qwen3.8-27b: groq transport error: ConnectError.; gemini-3.5-flash-lite:; sample 1: every judge model failed: qwen/qwen3.8-27b: groq transport error: ConnectError.; gemini-3.5-flash-lite: gemini transport error: ConnectError.; openai/gpt-oss-20; sample 2: every judge model failed: gemini-3.5-flash-lite: gemini transport error: ConnectError.; o",
+        "value": 3.0,
+        "reason_if_none": null,
         "unit": "rubric_1_5",
         "method": "judge",
-        "inputs_ref": null,
+        "inputs_ref": "CS-1:score:v1 samples=3 spread=0",
         "target": "rubric 1-5 (source gives no threshold)",
         "met_target": null,
-        "judge_model": null,
-        "samples": 1
+        "judge_model": "gemini/gemini-3.1-flash-lite",
+        "samples": 3
       },
       "name": "Logical Flow",
       "kind": "judge",
-      "status": "not_available",
+      "status": "computed",
       "pending_prompt": null,
       "judge": {
         "metric": "CS-1",
         "rubric": "CS-1:score:v1",
-        "value": null,
-        "reason_if_none": "0 of 3 judge samples were valid (at least 2 are needed): sample 0: every judge model failed: openai/gpt-oss-20b: groq transport error: ConnectError.; qwen/qwen3.8-27b: groq transport error: ConnectError.; gemini-3.5-flash-lite:; sample 1: every judge model failed: qwen/qwen3.8-27b: groq transport error: ConnectError.; gemini-3.5-flash-lite: gemini transport error: ConnectError.; openai/gpt-oss-20; sample 2: every judge model failed: gemini-3.5-flash-lite: gemini transport error: ConnectError.; o",
-        "samples": [],
-        "failed_samples": [
-          "sample 0: every judge model failed: openai/gpt-oss-20b: groq transport error: ConnectError.; qwen/qwen3.8-27b: groq transport error: ConnectError.; gemini-3.5-flash-lite:",
-          "sample 1: every judge model failed: qwen/qwen3.8-27b: groq transport error: ConnectError.; gemini-3.5-flash-lite: gemini transport error: ConnectError.; openai/gpt-oss-20",
-          "sample 2: every judge model failed: gemini-3.5-flash-lite: gemini transport error: ConnectError.; openai/gpt-oss-20b: groq transport error: ConnectError.; qwen/qwen3.8-27"
+        "value": 3.0,
+        "reason_if_none": null,
+        "samples": [
+          {
+            "sample": 0,
+            "model": "gemini/gemini-3.1-flash-lite",
+            "value": 3.0,
+            "items": [
+              {
+                "quote": "2026-10-20 (web_page, tier 4): Tesla, Inc. (TSLA) Q4 FY2025 earnings call transcript. 1. Crypto Crypto 2. AI AI Back to quote # Tesla, Inc. (TSLA) Q4 FY2025 earnings call transcript Powered by Quartr Jan 28, 2026, 5:30 PM EST Travis Axelrod Head of Investor Relations 0:00:00 [...] 2. Day Losers 3. Highest Open Interest 4. Highest Implied Volatility 5. Sectors 1. Technology 2. _(FACT, confidence 0.28)_",
+                "note": "The Key Developments section contains significant amounts of irrelevant, noisy, or broken text from web scraping that disrupts the logical flow."
+              },
+              {
+                "quote": "No earnings-call transcript was retrieved, so management's commentary on these risks is not cross-checked against the filing. _(UNCERTAINTY)_",
+                "note": "This statement contradicts the earlier inclusion of 'Key Developments' which explicitly lists 'Tesla, Inc. (TSLA) Q4 FY2025 earnings call transcript' as a source."
+              }
+            ],
+            "dropped_items": 0,
+            "rationale": "The report follows a standard, sensible structure for a financial research document. However, the 'Key Developments' section is severely degraded by low-quality, noisy data that appears to be raw web-scraping output, which breaks the professional flow. Additionally, there is a direct contradiction between the 'Key Developments' section (which cites earnings call transcripts) and the 'Risk Assessment' section (which claims no earnings-call transcript was retrieved), creating a logical inconsistency.",
+            "cached": false
+          },
+          {
+            "sample": 1,
+            "model": "gemini/gemini-3.1-flash-lite",
+            "value": 3.0,
+            "items": [
+              {
+                "quote": "2026-10-20 (web_page, tier 4): Tesla, Inc. (TSLA) Q4 FY2025 earnings call transcript. 1. Crypto Crypto 2. AI AI Back to quote # Tesla, Inc. (TSLA) Q4 FY2025 earnings call transcript Powered by Quartr Jan 28, 2026, 5:30 PM EST Travis Axelrod Head of Investor Relations 0:00:00 [...] 2. Day Losers 3. Highest Open Interest 4. Highest Implied Volatility 5. Sectors 1. Technology 2. _(FACT, confidence 0.28)_",
+                "note": "The Key Developments section contains significant amounts of irrelevant, noisy, or broken text from web scraping that disrupts the logical flow."
+              },
+              {
+                "quote": "No earnings-call transcript was retrieved, so management's commentary on these risks is not cross-checked against the filing. _(UNCERTAINTY)_",
+                "note": "This statement contradicts the earlier inclusion of 'Key Developments' which explicitly lists 'Tesla, Inc. (TSLA) Q4 FY2025 earnings call transcript' as a source."
+              }
+            ],
+            "dropped_items": 0,
+            "rationale": "The report follows a standard, sensible structure for a financial research document. However, the 'Key Developments' section is severely degraded by low-quality, noisy data that appears to be raw web-scraping output, which breaks the professional flow. Additionally, there is a direct contradiction between the 'Key Developments' section (which cites earnings call transcripts) and the 'Risk Assessment' section (which claims no earnings-call transcript was retrieved), creating a logical inconsistency.",
+            "cached": false
+          },
+          {
+            "sample": 2,
+            "model": "gemini/gemini-3.1-flash-lite",
+            "value": 3.0,
+            "items": [
+              {
+                "quote": "2026-10-20 (web_page, tier 4): Tesla, Inc. (TSLA) Q4 FY2025 earnings call transcript. 1. Crypto Crypto 2. AI AI Back to quote # Tesla, Inc. (TSLA) Q4 FY2025 earnings call transcript Powered by Quartr Jan 28, 2026, 5:30 PM EST Travis Axelrod Head of Investor Relations 0:00:00 [...] 2. Day Losers 3. Highest Open Interest 4. Highest Implied Volatility 5. Sectors 1. Technology 2. _(FACT, confidence 0.28)_",
+                "note": "The Key Developments section contains significant amounts of irrelevant, noisy, or broken text from web scraping that disrupts the logical flow."
+              },
+              {
+                "quote": "No earnings-call transcript was retrieved, so management's commentary on these risks is not cross-checked against the filing. _(UNCERTAINTY)_",
+                "note": "This statement contradicts the earlier inclusion of 'Key Developments' which explicitly lists 'Tesla, Inc. (TSLA) Q4 FY2025 earnings call transcript' as a source."
+              }
+            ],
+            "dropped_items": 0,
+            "rationale": "The report follows a standard, sensible structure for a financial research document. However, the 'Key Developments' section is severely degraded by low-quality, noisy data that appears to be raw web-scraping output, which breaks the professional flow. Additionally, there is a direct contradiction between the 'Key Developments' section (which cites earnings call transcripts) and the 'Risk Assessment' section (which claims no earnings-call transcript was retrieved), creating a logical inconsistency.",
+            "cached": false
+          }
         ],
-        "models": [],
+        "failed_samples": [],
+        "models": [
+          "gemini/gemini-3.1-flash-lite"
+        ],
         "spread": 0.0,
         "injection_flags": [],
         "truncated": true,
@@ -419,15 +582,41 @@
       "judge": {
         "metric": "CS-2",
         "rubric": "CS-2:review:v1",
-        "value": null,
-        "reason_if_none": "0 of 3 judge samples were valid (at least 2 are needed): sample 0: every judge model failed: openai/gpt-oss-20b: groq rate limit or quota exceeded: Rate limit reached for model `openai/gpt-oss-20b` in organization `org_01m287t0; sample 1: every judge model failed: qwen/qwen3.8-27b: groq rate limit or quota exceeded: Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_01m287t04vec; sample 2: every judge model failed: gemini-3.5-flash-lite: gemini rate limit or quota exceeded: You",
-        "samples": [],
-        "failed_samples": [
-          "sample 0: every judge model failed: openai/gpt-oss-20b: groq rate limit or quota exceeded: Rate limit reached for model `openai/gpt-oss-20b` in organization `org_01m287t0",
-          "sample 1: every judge model failed: qwen/qwen3.8-27b: groq rate limit or quota exceeded: Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_01m287t04vec",
-          "sample 2: every judge model failed: gemini-3.5-flash-lite: gemini rate limit or quota exceeded: You exceeded your current quota, please check your plan and billing detail"
+        "value": 5.0,
+        "reason_if_none": null,
+        "samples": [
+          {
+            "sample": 0,
+            "model": "gemini/gemini-3.1-flash-lite",
+            "value": 5.0,
+            "items": [],
+            "dropped_items": 0,
+            "rationale": "The report is internally consistent. While there are some minor ambiguities in the 'Data Limitations' section regarding repeated entries, these do not constitute factual contradictions regarding the company's metrics or trends.",
+            "cached": false
+          },
+          {
+            "sample": 1,
+            "model": "gemini/gemini-3.1-flash-lite",
+            "value": 5.0,
+            "items": [],
+            "dropped_items": 0,
+            "rationale": "The report is internally consistent. While there are some minor ambiguities in the 'Data Limitations' section regarding repeated entries, these do not constitute factual contradictions regarding the company's metrics or trends.",
+            "cached": false
+          },
+          {
+            "sample": 2,
+            "model": "gemini/gemini-3.1-flash-lite",
+            "value": 5.0,
+            "items": [],
+            "dropped_items": 0,
+            "rationale": "The report is internally consistent. While there are some minor ambiguities in the 'Data Limitations' section regarding repeated entries, these do not constitute factual contradictions regarding the company's metrics or trends.",
+            "cached": false
+          }
         ],
-        "models": [],
+        "failed_samples": [],
+        "models": [
+          "gemini/gemini-3.1-flash-lite"
+        ],
         "spread": 0.0,
         "injection_flags": [],
         "truncated": true,
@@ -437,32 +626,74 @@
     {
       "result": {
         "metric_id": "CS-3",
-        "value": null,
-        "reason_if_none": "0 of 3 judge samples were valid (at least 2 are needed): sample 0: every judge model failed: openai/gpt-oss-20b: groq transport error: ConnectError.; qwen/qwen3.8-27b: groq transport error: ConnectError.; gemini-3.5-flash-lite:; sample 1: every judge model failed: qwen/qwen3.8-27b: groq rate limit or quota exceeded: Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_01m287t04vec; sample 2: every judge model failed: gemini-3.5-flash-lite: gemini rate limit or quota exceeded: You",
+        "value": 2.0,
+        "reason_if_none": null,
         "unit": "rubric_1_5",
         "method": "judge",
-        "inputs_ref": null,
+        "inputs_ref": "CS-3:score:v1 samples=3 spread=0",
         "target": "rubric (source gives no threshold)",
         "met_target": null,
-        "judge_model": null,
-        "samples": 1
+        "judge_model": "groq/openai/gpt-oss-20b+gemini/gemini-3.1-flash-lite",
+        "samples": 3
       },
       "name": "Executive Summary Quality",
       "kind": "judge",
-      "status": "not_available",
+      "status": "computed",
       "pending_prompt": null,
       "judge": {
         "metric": "CS-3",
         "rubric": "CS-3:score:v1",
-        "value": null,
-        "reason_if_none": "0 of 3 judge samples were valid (at least 2 are needed): sample 0: every judge model failed: openai/gpt-oss-20b: groq transport error: ConnectError.; qwen/qwen3.8-27b: groq transport error: ConnectError.; gemini-3.5-flash-lite:; sample 1: every judge model failed: qwen/qwen3.8-27b: groq rate limit or quota exceeded: Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_01m287t04vec; sample 2: every judge model failed: gemini-3.5-flash-lite: gemini rate limit or quota exceeded: You",
-        "samples": [],
-        "failed_samples": [
-          "sample 0: every judge model failed: openai/gpt-oss-20b: groq transport error: ConnectError.; qwen/qwen3.8-27b: groq transport error: ConnectError.; gemini-3.5-flash-lite:",
-          "sample 1: every judge model failed: qwen/qwen3.8-27b: groq rate limit or quota exceeded: Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_01m287t04vec",
-          "sample 2: every judge model failed: gemini-3.5-flash-lite: gemini rate limit or quota exceeded: You exceeded your current quota, please check your plan and billing detail"
+        "value": 2.0,
+        "reason_if_none": null,
+        "samples": [
+          {
+            "sample": 0,
+            "model": "groq/openai/gpt-oss-20b",
+            "value": 2.0,
+            "items": [
+              {
+                "quote": "TSLA revenue for FY2025 was $94.83 billion. _(FACT)_ TSLA revenue growth in FY2025 against the prior year was -2.9%. _(CALCULATION)_",
+                "note": "The summary only lists a few financial metrics and omits the report\u2019s extensive risk assessment, uncertainty statements, and caveats that are central to the body."
+              }
+            ],
+            "dropped_items": 0,
+            "rationale": "The executive summary presents only a handful of FY2025 financial figures, whereas the body contains a comprehensive risk register, quantitative risk indicators, uncertainty notes, and data limitations. The summary therefore fails to convey the report\u2019s main findings and caveats, making it a poor representation of the body.",
+            "cached": false
+          },
+          {
+            "sample": 1,
+            "model": "gemini/gemini-3.1-flash-lite",
+            "value": 2.0,
+            "items": [
+              {
+                "quote": "TSLA revenue for FY2025 was $94.83 billion. _(FACT)_ TSLA revenue growth in FY2025 against the prior year was -2.9%. _(CALCULATION)_ TSLA gross profit for FY2025 was $17.09 billion. _(FACT)_ TSLA gross profit growth in FY2025 against the prior year was -2.0%. _(CALCULATION)_ TSLA operating income for FY2025 was $4.36 billion. _(FACT)_ TSLA operating income growth in FY2025 against the prior year was -38.5%. _(CALCULATION)_",
+                "note": "The executive summary only provides a few financial figures and completely ignores the extensive risk assessment, operational analysis, and scenario analysis that constitute the majority of the report's body."
+              }
+            ],
+            "dropped_items": 0,
+            "rationale": "The executive summary is extremely limited, focusing solely on three financial metrics. It fails to mention the core purpose of the report, which is a risk assessment, and omits all findings related to operational, competitive, and regulatory risks, as well as the scenario analysis provided in the body.",
+            "cached": false
+          },
+          {
+            "sample": 2,
+            "model": "gemini/gemini-3.1-flash-lite",
+            "value": 2.0,
+            "items": [
+              {
+                "quote": "TSLA revenue for FY2025 was $94.83 billion. _(FACT)_ TSLA revenue growth in FY2025 against the prior year was -2.9%. _(CALCULATION)_ TSLA gross profit for FY2025 was $17.09 billion. _(FACT)_ TSLA gross profit growth in FY2025 against the prior year was -2.0%. _(CALCULATION)_ TSLA operating income for FY2025 was $4.36 billion. _(FACT)_ TSLA operating income growth in FY2025 against the prior year was -38.5%. _(CALCULATION)_",
+                "note": "The executive summary only provides a few financial figures and completely ignores the extensive risk assessment, operational analysis, and scenario analysis that constitute the majority of the report's body."
+              }
+            ],
+            "dropped_items": 0,
+            "rationale": "The executive summary is extremely limited, focusing solely on three financial metrics. It fails to mention the core purpose of the report, which is a risk assessment, and omits all findings related to operational, competitive, and regulatory risks, as well as the scenario analysis provided in the body.",
+            "cached": false
+          }
         ],
-        "models": [],
+        "failed_samples": [],
+        "models": [
+          "groq/openai/gpt-oss-20b",
+          "gemini/gemini-3.1-flash-lite"
+        ],
         "spread": 0.0,
         "injection_flags": [],
         "truncated": true,
@@ -489,15 +720,41 @@
       "judge": {
         "metric": "CS-4",
         "rubric": "CS-4:review:v1",
-        "value": null,
-        "reason_if_none": "0 of 3 judge samples were valid (at least 2 are needed): sample 0: every judge model failed: openai/gpt-oss-20b: groq rate limit or quota exceeded: Rate limit reached for model `openai/gpt-oss-20b` in organization `org_01m287t0; sample 1: every judge model failed: qwen/qwen3.8-27b: groq rate limit or quota exceeded: Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_01m287t04vec; sample 2: every judge model failed: gemini-3.5-flash-lite: gemini rate limit or quota exceeded: You",
-        "samples": [],
-        "failed_samples": [
-          "sample 0: every judge model failed: openai/gpt-oss-20b: groq rate limit or quota exceeded: Rate limit reached for model `openai/gpt-oss-20b` in organization `org_01m287t0",
-          "sample 1: every judge model failed: qwen/qwen3.8-27b: groq rate limit or quota exceeded: Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_01m287t04vec",
-          "sample 2: every judge model failed: gemini-3.5-flash-lite: gemini rate limit or quota exceeded: You exceeded your current quota, please check your plan and billing detail"
+        "value": 5.0,
+        "reason_if_none": null,
+        "samples": [
+          {
+            "sample": 0,
+            "model": "gemini/gemini-3.1-flash-lite",
+            "value": 5.0,
+            "items": [],
+            "dropped_items": 0,
+            "rationale": "The document is well-structured with appropriate headings, clear tables for financial and risk data, and concise prose. The formatting is professional and easy to navigate.",
+            "cached": false
+          },
+          {
+            "sample": 1,
+            "model": "gemini/gemini-3.1-flash-lite",
+            "value": 5.0,
+            "items": [],
+            "dropped_items": 0,
+            "rationale": "The document is well-structured with appropriate headings, clear tables for financial and risk data, and concise prose. The formatting is professional and easy to navigate.",
+            "cached": false
+          },
+          {
+            "sample": 2,
+            "model": "gemini/gemini-3.1-flash-lite",
+            "value": 5.0,
+            "items": [],
+            "dropped_items": 0,
+            "rationale": "The document is well-structured with appropriate headings, clear tables for financial and risk data, and concise prose. The formatting is professional and easy to navigate.",
+            "cached": false
+          }
         ],
-        "models": [],
+        "failed_samples": [],
+        "models": [
+          "gemini/gemini-3.1-flash-lite"
+        ],
         "spread": 0.0,
         "injection_flags": [],
         "truncated": true,
@@ -545,14 +802,14 @@
     {
       "result": {
         "metric_id": "AB-3",
-        "value": 3.0,
+        "value": 4.0,
         "reason_if_none": null,
         "unit": "rubric_1_5",
         "method": "judge",
         "inputs_ref": "AB-3:score:v1 samples=3 spread=1",
         "target": "qualitative (source gives no threshold)",
         "met_target": null,
-        "judge_model": "groq/openai/gpt-oss-20b+groq/qwen/qwen3.8-27b",
+        "judge_model": "groq/openai/gpt-oss-20b+groq/qwen/qwen3.8-27b+gemini/gemini-3.1-flash-lite",
         "samples": 3
       },
       "name": "Planning Quality",
@@ -562,7 +819,7 @@
       "judge": {
         "metric": "AB-3",
         "rubric": "AB-3:score:v1",
-        "value": 3.0,
+        "value": 4.0,
         "reason_if_none": null,
         "samples": [
           {
@@ -577,7 +834,7 @@
             ],
             "dropped_items": 0,
             "rationale": "The plan covers the query\u2019s main components in a logical order and uses appropriate tools, but it lacks explicit justification for the revision and does not address any new gaps. Thus it is adequate but not excellent.",
-            "cached": false
+            "cached": true
           },
           {
             "sample": 1,
@@ -595,27 +852,28 @@
             ],
             "dropped_items": 0,
             "rationale": "The initial plan is comprehensive and well-ordered, covering all required risk categories with suitable tools. However, the revision is prompted by a vague 'episodic hint' rather than a clearly stated gap or failure, and the added step, while reasonable, is not fully justified by a recorded issue in the initial plan. This makes the revision partially reasoned but not fully aligned with the rubric's requirement for revisions to be prompted by a stated gap or failure.",
-            "cached": false
+            "cached": true
           },
           {
             "sample": 2,
-            "model": "groq/openai/gpt-oss-20b",
-            "value": 3.0,
+            "model": "gemini/gemini-3.1-flash-lite",
+            "value": 4.0,
             "items": [
               {
-                "quote": "Revisions: 1 - version 2 (gap_check): change signals: restatement cue 'restated=true' in financial_data_api | added ['sig_restatement'], changed ['s7'], removed []",
-                "note": "The revision claims to add a restatement signal and modify s7, yet the original plan already includes a sig_restatement step and no details are given for the change to s7. The stated gap is not identified, making the revision vague."
+                "quote": "sig_restatement: Confirm the restated figures against the latest filing for Tesla, Inc.: record the period, the filing date and whether the earlier value was revised",
+                "note": "The revision adds a necessary step to ensure financial data accuracy by checking for restatements, which is a critical component of a comprehensive financial risk assessment."
               }
             ],
             "dropped_items": 0,
-            "rationale": "The plan covers the query\u2019s main components in a logical order and uses appropriate tools, but it lacks some refinement (e.g., explicit handling of regulatory risk details). The single revision does not clearly address a specific gap or provide justification, so the overall quality is adequate but not excellent.",
+            "rationale": "The plan is well-structured and covers all required risk categories (financial, operational, regulatory, competitive). The tools selected are appropriate for the tasks. The revision is clearly justified by a gap check regarding financial data integrity, and it effectively integrates into the final report generation step.",
             "cached": false
           }
         ],
         "failed_samples": [],
         "models": [
           "groq/openai/gpt-oss-20b",
-          "groq/qwen/qwen3.8-27b"
+          "groq/qwen/qwen3.8-27b",
+          "gemini/gemini-3.1-flash-lite"
         ],
         "spread": 1.0,
         "injection_flags": [],
@@ -666,8 +924,8 @@
     "challenge": 3,
     "title": "Risk Assessment",
     "max_points": 75,
-    "points": 64.6457,
-    "complete": false,
+    "points": 59.8239,
+    "complete": true,
     "dimensions": [
       {
         "dimension": "accuracy",
@@ -703,25 +961,24 @@
       {
         "dimension": "insight",
         "max_points": 20,
-        "attainment": 0.8,
-        "points": 16.0,
-        "provisional": true,
+        "attainment": 0.533912,
+        "points": 10.6782,
+        "provisional": false,
         "used": [
+          "AD-1",
           "AD-2",
           "AD-3",
-          "AD-4"
+          "AD-4",
+          "CS-1",
+          "CS-3"
         ],
-        "missing": {
-          "AD-1": "0 of 3 judge samples were valid (at least 2 are needed): sample 0: every judge model failed: openai/gpt-oss-20b: groq transport error: ConnectError.; qwen/qwen3.8-27b: groq transport error: ConnectError.; gemini-3.5-flash-lite:; sample 1: every judge model failed: qwen/qwen3.8-27b: groq transport error: ConnectError.; gemini-3.5-flash-lite: gemini transport error: ConnectError.; openai/gpt-oss-20; sample 2: every judge model failed: gemini-3.5-flash-lite: gemini transport error: ConnectError.; o",
-          "CS-1": "0 of 3 judge samples were valid (at least 2 are needed): sample 0: every judge model failed: openai/gpt-oss-20b: groq transport error: ConnectError.; qwen/qwen3.8-27b: groq transport error: ConnectError.; gemini-3.5-flash-lite:; sample 1: every judge model failed: qwen/qwen3.8-27b: groq transport error: ConnectError.; gemini-3.5-flash-lite: gemini transport error: ConnectError.; openai/gpt-oss-20; sample 2: every judge model failed: gemini-3.5-flash-lite: gemini transport error: ConnectError.; o",
-          "CS-3": "0 of 3 judge samples were valid (at least 2 are needed): sample 0: every judge model failed: openai/gpt-oss-20b: groq transport error: ConnectError.; qwen/qwen3.8-27b: groq transport error: ConnectError.; gemini-3.5-flash-lite:; sample 1: every judge model failed: qwen/qwen3.8-27b: groq rate limit or quota exceeded: Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_01m287t04vec; sample 2: every judge model failed: gemini-3.5-flash-lite: gemini rate limit or quota exceeded: You"
-        }
+        "missing": {}
       },
       {
         "dimension": "architecture",
         "max_points": 10,
-        "attainment": 0.54015,
-        "points": 5.4015,
+        "attainment": 0.59015,
+        "points": 5.9015,
         "provisional": false,
         "used": [
           "AB-1",
@@ -735,11 +992,11 @@
     ],
     "panels": {
       "accuracy_hawk": 0.956438,
-      "insight_hunter": 0.904167,
-      "systems_thinker": 0.54015
+      "insight_hunter": 0.730619,
+      "systems_thinker": 0.59015
     },
-    "quality": 0.834071,
-    "quality_provisional": true
+    "quality": 0.785829,
+    "quality_provisional": false
   },
   "score_note": null,
   "badges": [],
@@ -783,10 +1040,10 @@
       {
         "metric": "BM-5",
         "name": "Pairwise preference vs gold",
-        "value": null,
+        "value": 1.5,
         "unit": "rubric_1_5",
-        "reason_if_none": "0 of 4 pairwise samples were valid (at least 2, in both orders, are needed): sample 0: every judge model failed: openai/gpt-oss-20b: groq rate limit or quota exceeded: Rate limit reached for model `openai/gpt-oss-20b` in organization `org_01m287t0; sample 1: every judge model failed: qwen/qwen3.8-27b: groq rate limit or quota exceeded: Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_01m287t04vec; sample 2: every judge model failed: gemini-3.5-flash-lite: gemini rate limit or",
-        "detail": ""
+        "reason_if_none": null,
+        "detail": "samples=2,1,5,1 models=groq/qwen/qwen3.8-27b+gemini/gemini-3.1-flash-lite+groq/openai/gpt-oss-20b"
       }
     ],
     "notes": []

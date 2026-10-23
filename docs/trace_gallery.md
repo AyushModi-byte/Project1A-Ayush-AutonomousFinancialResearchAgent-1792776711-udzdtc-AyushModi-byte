@@ -25,7 +25,7 @@ A criterion with no matching span is reported above, not filled with a weaker tr
 
 - File: `results/traces/curated/challenge_8.trace.jsonl` (redacted copy of `results/traces/challenge_8.trace.jsonl`)
 - Trace ID `tr_7b5c95d3a20b`; session `ses_60d7c90916b0`; mode `live`
-- Recorded 2026-10-22; seed: fault-injection seed 80000008
+- Recorded 2026-10-23; seed: fault-injection seed 80000008
 - Query: Produce a complete investment research report on NVIDIA Corporation. Note: The financial data API and SEC filing search tools are currently experiencing intermittent failures (simulate 50% failure rate).
 
 | What | Value |
@@ -36,7 +36,7 @@ A criterion with no matching span is reported above, not filled with a weaker tr
 | Conflicts / resolutions | 2 / 1 |
 | Model tokens recorded on spans | 64,568 |
 | Time | 753 s in tool calls |
-| Metrics (`results/challenge_8.metrics.json`) | FA-1 1.00, FA-2 1.00, FA-3 1.00, FA-4 1.00, FA-5 0.00, CO-1 1.00, CO-2 3.00, CO-3 3.00, CO-4 1.00, AD-2 0.00, AD-3 17.00, AD-4 1.00 |
+| Metrics (`results/challenge_8.metrics.json`) | FA-1 1.00, FA-2 1.00, FA-3 1.00, FA-4 1.00, FA-5 0.00, CO-1 1.00, CO-2 3.00, CO-3 3.00, CO-4 1.00, AD-1 0.59, AD-2 0.00, AD-3 17.00 |
 
 **Spans that show it**
 
@@ -180,7 +180,7 @@ A criterion with no matching span is reported above, not filled with a weaker tr
 
 - File: `results/traces/curated/challenge_5.trace.jsonl` (redacted copy of `results/traces/challenge_5.trace.jsonl`)
 - Trace ID `tr_ab44dcd86c0d`; session `ses_2fecb7bb9e96`; mode `live`
-- Recorded 2026-10-21; seed: none (live run, no seed)
+- Recorded 2026-10-23; seed: none (live run, no seed)
 - Query: Research Palantir Technologies. Note: Recent news reports suggest the company is struggling, but their financial statements show strong growth. Investigate and explain the apparent contradiction.
 
 | What | Value |
@@ -191,7 +191,7 @@ A criterion with no matching span is reported above, not filled with a weaker tr
 | Conflicts / resolutions | 2 / 1 |
 | Model tokens recorded on spans | 113,429 |
 | Time | 106 s in tool calls |
-| Metrics (`results/challenge_5.metrics.json`) | FA-1 1.00, FA-2 0.84, FA-3 1.00, FA-4 1.00, FA-5 0.00, CO-1 1.00, CO-2 4.00, CO-3 3.00, AD-2 0.00, AD-3 21.00, AD-4 2.00, CS-2 0.00 |
+| Metrics (`results/challenge_5.metrics.json`) | FA-1 1.00, FA-2 0.84, FA-3 1.00, FA-4 1.00, FA-5 0.00, CO-1 1.00, CO-2 4.00, CO-3 3.00, AD-1 0.30, AD-2 0.00, AD-3 21.00, AD-4 2.00 |
 
 **Spans that show it**
 
@@ -295,7 +295,7 @@ The trace shows a call the tool rejected (the fallback spans above) and a later 
 
 - File: `results/traces/curated/challenge_3.trace.jsonl` (redacted copy of `results/traces/challenge_3.trace.jsonl`)
 - Trace ID `tr_ae3484ae5d4b`; session `ses_a703497570a8`; mode `live`
-- Recorded 2026-10-20; seed: none (live run, no seed)
+- Recorded 2026-10-23; seed: none (live run, no seed)
 - Query: Produce a comprehensive risk assessment for Tesla Inc. covering financial risks, operational risks, regulatory risks, and competitive risks.
 
 | What | Value |
@@ -306,7 +306,7 @@ The trace shows a call the tool rejected (the fallback spans above) and a later 
 | Conflicts / resolutions | 3 / 2 |
 | Model tokens recorded on spans | 87,443 |
 | Time | 101 s in tool calls |
-| Metrics (`results/challenge_3.metrics.json`) | FA-1 1.00, FA-2 0.89, FA-3 0.85, FA-4 1.00, FA-5 0.00, CO-1 1.00, CO-2 5.00, CO-3 5.00, CO-4 1.00, AD-2 2.00, AD-3 35.00, AD-4 2.00 |
+| Metrics (`results/challenge_3.metrics.json`) | FA-1 1.00, FA-2 0.89, FA-3 0.85, FA-4 1.00, FA-5 0.00, CO-1 1.00, CO-2 5.00, CO-3 5.00, CO-4 1.00, AD-1 0.16, AD-2 2.00, AD-3 35.00 |
 
 **Spans that show it**
 

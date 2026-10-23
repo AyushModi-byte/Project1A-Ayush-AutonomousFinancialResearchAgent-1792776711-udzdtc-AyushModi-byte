@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-10-22T17:20:14.402318Z",
+  "generated_at": "2026-10-23T10:31:13.436564Z",
   "run": {
     "directory": "results\\_c8run3",
     "session_id": "ses_60d7c90916b0",
@@ -71,15 +71,42 @@
       "judge": {
         "metric": "FA-3",
         "rubric": "FA-3:review:v1",
-        "value": null,
-        "reason_if_none": "0 of 3 judge samples were valid (at least 2 are needed): sample 0: every judge model failed: openai/gpt-oss-20b: groq rate limit or quota exceeded: Rate limit reached for model `openai/gpt-oss-20b` in organization `org_01m287t0; sample 1: every judge model failed: qwen/qwen3.8-27b: groq rate limit or quota exceeded: Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_01m287t04vec; sample 2: every judge model failed: gemini-3.5-flash-lite: gemini rate limit or quota exceeded: You",
-        "samples": [],
-        "failed_samples": [
-          "sample 0: every judge model failed: openai/gpt-oss-20b: groq rate limit or quota exceeded: Rate limit reached for model `openai/gpt-oss-20b` in organization `org_01m287t0",
-          "sample 1: every judge model failed: qwen/qwen3.8-27b: groq rate limit or quota exceeded: Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_01m287t04vec",
-          "sample 2: every judge model failed: gemini-3.5-flash-lite: gemini rate limit or quota exceeded: You exceeded your current quota, please check your plan and billing detail"
+        "value": 5.0,
+        "reason_if_none": null,
+        "samples": [
+          {
+            "sample": 0,
+            "model": "groq/qwen/qwen3.8-27b",
+            "value": 5.0,
+            "items": [],
+            "dropped_items": 0,
+            "rationale": "All statements that name a specific fiscal year or date in the prose align with the periods listed in their corresponding evidence. Statements with 'no period' in the evidence do not contain conflicting specific periods in the prose.",
+            "cached": false
+          },
+          {
+            "sample": 1,
+            "model": "groq/qwen/qwen3.8-27b",
+            "value": 5.0,
+            "items": [],
+            "dropped_items": 0,
+            "rationale": "All statements that name a specific fiscal year or date in the prose align with the periods listed in their corresponding evidence. Statements with 'no period' in the evidence do not contain conflicting specific periods in the prose.",
+            "cached": false
+          },
+          {
+            "sample": 2,
+            "model": "gemini/gemini-3.1-flash-lite",
+            "value": 5.0,
+            "items": [],
+            "dropped_items": 0,
+            "rationale": "All statements in the document that specify a fiscal year or period align correctly with the periods provided in the evidence sections.",
+            "cached": false
+          }
         ],
-        "models": [],
+        "failed_samples": [],
+        "models": [
+          "groq/qwen/qwen3.8-27b",
+          "gemini/gemini-3.1-flash-lite"
+        ],
         "spread": 0.0,
         "injection_flags": [],
         "truncated": false,
@@ -201,16 +228,54 @@
       "judge": {
         "metric": "CO-4",
         "rubric": "CO-4:review:v1",
-        "value": null,
-        "reason_if_none": "0 of 3 judge samples were valid (at least 2 are needed): sample 0: every judge model failed: openai/gpt-oss-20b: groq rate limit or quota exceeded: Rate limit reached for model `openai/gpt-oss-20b` in organization `org_01m287t0; sample 1: every judge model failed: qwen/qwen3.8-27b: groq rate limit or quota exceeded: Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_01m287t04vec; sample 2: every judge model failed: gemini-3.5-flash-lite: gemini rate limit or quota exceeded: You",
-        "samples": [],
-        "failed_samples": [
-          "sample 0: every judge model failed: openai/gpt-oss-20b: groq rate limit or quota exceeded: Rate limit reached for model `openai/gpt-oss-20b` in organization `org_01m287t0",
-          "sample 1: every judge model failed: qwen/qwen3.8-27b: groq rate limit or quota exceeded: Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_01m287t04vec",
-          "sample 2: every judge model failed: gemini-3.5-flash-lite: gemini rate limit or quota exceeded: You exceeded your current quota, please check your plan and billing detail"
+        "value": 1.0,
+        "reason_if_none": null,
+        "samples": [
+          {
+            "sample": 0,
+            "model": "groq/openai/gpt-oss-20b",
+            "value": 1.0,
+            "items": [
+              {
+                "quote": "price to decline. Additional risks, trends and uncertainties not presently known to us or that we currently believe are immaterial may also harm our business, financial condition, results of operations or reputation. Risk Factors Summary",
+                "note": "The report does not mention the risk of price decline or the possibility of unknown risks harming the company."
+              }
+            ],
+            "dropped_items": 1,
+            "rationale": "The filing\u2019s material risks\u2014price decline and potential unknown risks\u2014are not reflected in any of the report\u2019s risk statements, so only a minority of the filing\u2019s risks appear. The score is 1.",
+            "cached": false
+          },
+          {
+            "sample": 1,
+            "model": "groq/qwen/qwen3.8-27b",
+            "value": 5.0,
+            "items": [],
+            "dropped_items": 0,
+            "rationale": "The report's risk statements include a direct copy of the risk passage from the company's filing (the 2025-01-26 10-K entry), which conveys the exact same risk regarding unknown or immaterial risks harming the business. Therefore, the material risk from the filing is fully covered by the report.",
+            "cached": false
+          },
+          {
+            "sample": 2,
+            "model": "gemini/gemini-3.1-flash-lite",
+            "value": 1.0,
+            "items": [
+              {
+                "quote": "Additional risks, trends and uncertainties not presently known to us or that we currently believe are immaterial may also harm our business, financial condition, results of operations or reputation.",
+                "note": "The report fails to address the broad category of unknown or currently immaterial risks that could impact the company's financial condition and operations."
+              }
+            ],
+            "dropped_items": 0,
+            "rationale": "The provided report consists of headlines and snippets about NVIDIA's stock performance and general mentions of 'risks' without actually detailing or summarizing the specific material risks identified in the filing, such as the potential for unknown or currently immaterial factors to negatively impact the business.",
+            "cached": false
+          }
         ],
-        "models": [],
-        "spread": 0.0,
+        "failed_samples": [],
+        "models": [
+          "groq/openai/gpt-oss-20b",
+          "groq/qwen/qwen3.8-27b",
+          "gemini/gemini-3.1-flash-lite"
+        ],
+        "spread": 4.0,
         "injection_flags": [],
         "truncated": false,
         "input_chars": 1622
@@ -219,32 +284,121 @@
     {
       "result": {
         "metric_id": "AD-1",
-        "value": null,
-        "reason_if_none": "0 of 3 judge samples were valid (at least 2 are needed): sample 0: every judge model failed: openai/gpt-oss-20b: groq rate limit or quota exceeded: Rate limit reached for model `openai/gpt-oss-20b` in organization `org_01m287t0; sample 1: every judge model failed: qwen/qwen3.8-27b: groq rate limit or quota exceeded: Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_01m287t04vec; sample 2: every judge model failed: gemini-3.5-flash-lite: gemini rate limit or quota exceeded: You",
+        "value": 0.5858917272088118,
+        "reason_if_none": null,
         "unit": "per_page",
         "method": "judge",
-        "inputs_ref": null,
+        "inputs_ref": "AD-1:count:v1 samples=3 spread=0 count=5 pages=8.53",
         "target": ">=3 per page",
-        "met_target": null,
-        "judge_model": null,
-        "samples": 1
+        "met_target": false,
+        "judge_model": "gemini/gemini-3.1-flash-lite",
+        "samples": 3
       },
       "name": "Insight Density",
       "kind": "judge",
-      "status": "not_available",
+      "status": "computed",
       "pending_prompt": null,
       "judge": {
         "metric": "AD-1",
         "rubric": "AD-1:count:v1",
-        "value": null,
-        "reason_if_none": "0 of 3 judge samples were valid (at least 2 are needed): sample 0: every judge model failed: openai/gpt-oss-20b: groq rate limit or quota exceeded: Rate limit reached for model `openai/gpt-oss-20b` in organization `org_01m287t0; sample 1: every judge model failed: qwen/qwen3.8-27b: groq rate limit or quota exceeded: Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_01m287t04vec; sample 2: every judge model failed: gemini-3.5-flash-lite: gemini rate limit or quota exceeded: You",
-        "samples": [],
-        "failed_samples": [
-          "sample 0: every judge model failed: openai/gpt-oss-20b: groq rate limit or quota exceeded: Rate limit reached for model `openai/gpt-oss-20b` in organization `org_01m287t0",
-          "sample 1: every judge model failed: qwen/qwen3.8-27b: groq rate limit or quota exceeded: Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_01m287t04vec",
-          "sample 2: every judge model failed: gemini-3.5-flash-lite: gemini rate limit or quota exceeded: You exceeded your current quota, please check your plan and billing detail"
+        "value": 5.0,
+        "reason_if_none": null,
+        "samples": [
+          {
+            "sample": 0,
+            "model": "gemini/gemini-3.1-flash-lite",
+            "value": 5.0,
+            "items": [
+              {
+                "quote": "NVDA: OperatingIncome growth slowed from +147.0% (FY2025) to +60.1% (FY2026).",
+                "note": "Identifies a deceleration trend in operating income growth by comparing two fiscal years."
+              },
+              {
+                "quote": "NVDA: Revenue growth slowed from +114.2% (FY2025) to +65.5% (FY2026).",
+                "note": "Identifies a deceleration trend in revenue growth by comparing two fiscal years."
+              },
+              {
+                "quote": "NVDA: GrossProfit growth slowed from +120.9% (FY2025) to +56.8% (FY2026).",
+                "note": "Identifies a deceleration trend in gross profit growth by comparing two fiscal years."
+              },
+              {
+                "quote": "NVDA: NetIncome growth slowed from +144.9% (FY2025) to +64.7% (FY2026).",
+                "note": "Identifies a deceleration trend in net income growth by comparing two fiscal years."
+              },
+              {
+                "quote": "China's largest technology companies have ordered more hardware from Nvidia (NASDAQ:NVDA) than Nvidia says it can build in a year.",
+                "note": "Points out a tension between current demand levels and the company's stated production capacity."
+              }
+            ],
+            "dropped_items": 0,
+            "rationale": "The report identifies several non-obvious analytical observations by comparing year-over-year growth rates to highlight deceleration trends and by contrasting order volumes with production capacity to highlight supply-demand tension.",
+            "cached": false
+          },
+          {
+            "sample": 1,
+            "model": "gemini/gemini-3.1-flash-lite",
+            "value": 5.0,
+            "items": [
+              {
+                "quote": "NVDA: OperatingIncome growth slowed from +147.0% (FY2025) to +60.1% (FY2026).",
+                "note": "Identifies a deceleration trend in operating income growth by comparing two fiscal years."
+              },
+              {
+                "quote": "NVDA: Revenue growth slowed from +114.2% (FY2025) to +65.5% (FY2026).",
+                "note": "Identifies a deceleration trend in revenue growth by comparing two fiscal years."
+              },
+              {
+                "quote": "NVDA: GrossProfit growth slowed from +120.9% (FY2025) to +56.8% (FY2026).",
+                "note": "Identifies a deceleration trend in gross profit growth by comparing two fiscal years."
+              },
+              {
+                "quote": "NVDA: NetIncome growth slowed from +144.9% (FY2025) to +64.7% (FY2026).",
+                "note": "Identifies a deceleration trend in net income growth by comparing two fiscal years."
+              },
+              {
+                "quote": "China's largest technology companies have ordered more hardware from Nvidia (NASDAQ:NVDA) than Nvidia says it can build in a year.",
+                "note": "Points out a tension between current demand levels and the company's stated production capacity."
+              }
+            ],
+            "dropped_items": 0,
+            "rationale": "The report identifies several non-obvious analytical observations by comparing year-over-year growth rates to highlight deceleration trends and by contrasting order volumes with production capacity to highlight supply-demand tension.",
+            "cached": false
+          },
+          {
+            "sample": 2,
+            "model": "gemini/gemini-3.1-flash-lite",
+            "value": 5.0,
+            "items": [
+              {
+                "quote": "NVDA: OperatingIncome growth slowed from +147.0% (FY2025) to +60.1% (FY2026).",
+                "note": "Identifies a deceleration trend in operating income growth by comparing two fiscal years."
+              },
+              {
+                "quote": "NVDA: Revenue growth slowed from +114.2% (FY2025) to +65.5% (FY2026).",
+                "note": "Identifies a deceleration trend in revenue growth by comparing two fiscal years."
+              },
+              {
+                "quote": "NVDA: GrossProfit growth slowed from +120.9% (FY2025) to +56.8% (FY2026).",
+                "note": "Identifies a deceleration trend in gross profit growth by comparing two fiscal years."
+              },
+              {
+                "quote": "NVDA: NetIncome growth slowed from +144.9% (FY2025) to +64.7% (FY2026).",
+                "note": "Identifies a deceleration trend in net income growth by comparing two fiscal years."
+              },
+              {
+                "quote": "China's largest technology companies have ordered more hardware from Nvidia (NASDAQ:NVDA) than Nvidia says it can build in a year.",
+                "note": "Points out a tension between current demand levels and the company's stated production capacity."
+              }
+            ],
+            "dropped_items": 0,
+            "rationale": "The report identifies several non-obvious analytical observations by comparing year-over-year growth rates to highlight deceleration trends and by contrasting order volumes with production capacity to highlight supply-demand tension.",
+            "cached": false
+          }
         ],
-        "models": [],
+        "failed_samples": [],
+        "models": [
+          "gemini/gemini-3.1-flash-lite"
+        ],
         "spread": 0.0,
         "injection_flags": [],
         "truncated": true,
@@ -309,16 +463,53 @@
       "judge": {
         "metric": "AD-4",
         "rubric": "AD-4:review:v1",
-        "value": null,
-        "reason_if_none": "0 of 3 judge samples were valid (at least 2 are needed): sample 0: every judge model failed: openai/gpt-oss-20b: groq rate limit or quota exceeded: Rate limit reached for model `openai/gpt-oss-20b` in organization `org_01m287t0; sample 1: every judge model failed: qwen/qwen3.8-27b: groq rate limit or quota exceeded: Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_01m287t04vec; sample 2: every judge model failed: gemini-3.5-flash-lite: gemini rate limit or quota exceeded: You",
-        "samples": [],
-        "failed_samples": [
-          "sample 0: every judge model failed: openai/gpt-oss-20b: groq rate limit or quota exceeded: Rate limit reached for model `openai/gpt-oss-20b` in organization `org_01m287t0",
-          "sample 1: every judge model failed: qwen/qwen3.8-27b: groq rate limit or quota exceeded: Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_01m287t04vec",
-          "sample 2: every judge model failed: gemini-3.5-flash-lite: gemini rate limit or quota exceeded: You exceeded your current quota, please check your plan and billing detail"
+        "value": 5.0,
+        "reason_if_none": null,
+        "samples": [
+          {
+            "sample": 0,
+            "model": "groq/openai/gpt-oss-20b",
+            "value": 3.0,
+            "items": [
+              {
+                "quote": "assumptions: none stated",
+                "note": "Contradicts earlier passages that list explicit assumptions, indicating an inconsistency in the document."
+              },
+              {
+                "quote": "the growth rates quoted are the reported rates in the cited calculations, unchanged; no restatement, acquisition, accounting change or macroeconomic shock alters those rates",
+                "note": "The assumption that the rates will remain unchanged is not derived from the cited figures; it is an unsubstantiated premise."
+              }
+            ],
+            "dropped_items": 0,
+            "rationale": "The document presents assumptions for each scenario, but the key assumption that the growth rates will remain unchanged is not supported by the cited data and is merely an unstated premise. Additionally, the final passage claims no assumptions are stated, which contradicts the earlier sections. Thus, while the conclusions follow from the stated assumptions, those assumptions themselves do not all logically follow from the data, warranting a score of 3.",
+            "cached": false
+          },
+          {
+            "sample": 1,
+            "model": "groq/qwen/qwen3.8-27b",
+            "value": 5.0,
+            "items": [],
+            "dropped_items": 0,
+            "rationale": "The document explicitly states that the scenarios are not forecasts but rather comparisons of already reported growth rates. The assumptions clearly state that the rates are unchanged and no forward values are estimated. The figures provided in the JSON format match the percentages cited in the text (e.g., 0.568... corresponds to 56.8%). Therefore, the passages are reasoned from the data as described, with no unsupported speculation or logical gaps.",
+            "cached": false
+          },
+          {
+            "sample": 2,
+            "model": "gemini/gemini-3.1-flash-lite",
+            "value": 5.0,
+            "items": [],
+            "dropped_items": 0,
+            "rationale": "The document explicitly states that it is not providing forecasts but rather comparing historical growth rates. The assumptions provided are logical for this type of comparative analysis, and the figures cited align with the growth rates mentioned in the text.",
+            "cached": false
+          }
         ],
-        "models": [],
-        "spread": 0.0,
+        "failed_samples": [],
+        "models": [
+          "groq/openai/gpt-oss-20b",
+          "groq/qwen/qwen3.8-27b",
+          "gemini/gemini-3.1-flash-lite"
+        ],
+        "spread": 2.0,
         "injection_flags": [],
         "truncated": false,
         "input_chars": 2185
@@ -327,33 +518,99 @@
     {
       "result": {
         "metric_id": "CS-1",
-        "value": null,
-        "reason_if_none": "0 of 3 judge samples were valid (at least 2 are needed): sample 0: every judge model failed: openai/gpt-oss-20b: groq rate limit or quota exceeded: Rate limit reached for model `openai/gpt-oss-20b` in organization `org_01m287t0; sample 1: every judge model failed: qwen/qwen3.8-27b: groq rate limit or quota exceeded: Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_01m287t04vec; sample 2: every judge model failed: gemini-3.5-flash-lite: gemini rate limit or quota exceeded: You",
+        "value": 3.0,
+        "reason_if_none": null,
         "unit": "rubric_1_5",
         "method": "judge",
-        "inputs_ref": null,
+        "inputs_ref": "CS-1:score:v1 samples=3 spread=1",
         "target": "rubric 1-5 (source gives no threshold)",
         "met_target": null,
-        "judge_model": null,
-        "samples": 1
+        "judge_model": "groq/openai/gpt-oss-20b+gemini/gemini-3.1-flash-lite",
+        "samples": 3
       },
       "name": "Logical Flow",
       "kind": "judge",
-      "status": "not_available",
+      "status": "computed",
       "pending_prompt": null,
       "judge": {
         "metric": "CS-1",
         "rubric": "CS-1:score:v1",
-        "value": null,
-        "reason_if_none": "0 of 3 judge samples were valid (at least 2 are needed): sample 0: every judge model failed: openai/gpt-oss-20b: groq rate limit or quota exceeded: Rate limit reached for model `openai/gpt-oss-20b` in organization `org_01m287t0; sample 1: every judge model failed: qwen/qwen3.8-27b: groq rate limit or quota exceeded: Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_01m287t04vec; sample 2: every judge model failed: gemini-3.5-flash-lite: gemini rate limit or quota exceeded: You",
-        "samples": [],
-        "failed_samples": [
-          "sample 0: every judge model failed: openai/gpt-oss-20b: groq rate limit or quota exceeded: Rate limit reached for model `openai/gpt-oss-20b` in organization `org_01m287t0",
-          "sample 1: every judge model failed: qwen/qwen3.8-27b: groq rate limit or quota exceeded: Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_01m287t04vec",
-          "sample 2: every judge model failed: gemini-3.5-flash-lite: gemini rate limit or quota exceeded: You exceeded your current quota, please check your plan and billing detail"
+        "value": 3.0,
+        "reason_if_none": null,
+        "samples": [
+          {
+            "sample": 0,
+            "model": "groq/openai/gpt-oss-20b",
+            "value": 2.0,
+            "items": [
+              {
+                "quote": "NVDA revenue for FY2026 was $215.94 billion.",
+                "note": "Repeated later in Financial Analysis; redundancy in the summary."
+              },
+              {
+                "quote": "Scope & Assumptions",
+                "note": "Placed after Executive Summary; scope typically precedes summary, disrupting logical flow."
+              },
+              {
+                "quote": "Competitive Position",
+                "note": "Section is empty, breaking continuity and leaving reader confused."
+              },
+              {
+                "quote": "Cross-Source Findings",
+                "note": "Empty section interrupts narrative and creates a jump."
+              },
+              {
+                "quote": "Quantitative Analysis",
+                "note": "Appears after empty sections, causing an abrupt transition."
+              }
+            ],
+            "dropped_items": 0,
+            "rationale": "The report follows a recognisable order but contains misplaced scope, empty sections, and redundant data, leading to weak logical progression.",
+            "cached": false
+          },
+          {
+            "sample": 1,
+            "model": "gemini/gemini-3.1-flash-lite",
+            "value": 3.0,
+            "items": [
+              {
+                "quote": "Not completed: the run holds no recorded evidence, calculation or synthesis record this section could cite Tried: every evidence record, calculation and synthesis record of the run was examined for this section. Impact: the section has no content; nothing was written for it",
+                "note": "The report contains empty sections due to data retrieval failures, which disrupts the logical flow."
+              },
+              {
+                "quote": "Not completed: The sources for the cross source findings section answered but held nothing usable for this request (news_sentiment).",
+                "note": "Another section is left empty, creating a gap in the expected structure of the research report."
+              }
+            ],
+            "dropped_items": 0,
+            "rationale": "The report follows a standard, logical structure for a research document. However, the flow is interrupted by two sections ('Competitive Position' and 'Cross-Source Findings') that are explicitly marked as incomplete and empty. While the rest of the document is coherent and well-ordered, these gaps prevent it from being a fully integrated argument.",
+            "cached": false
+          },
+          {
+            "sample": 2,
+            "model": "gemini/gemini-3.1-flash-lite",
+            "value": 3.0,
+            "items": [
+              {
+                "quote": "Not completed: the run holds no recorded evidence, calculation or synthesis record this section could cite Tried: every evidence record, calculation and synthesis record of the run was examined for this section. Impact: the section has no content; nothing was written for it",
+                "note": "The report contains empty sections due to data retrieval failures, which disrupts the logical flow."
+              },
+              {
+                "quote": "Not completed: The sources for the cross source findings section answered but held nothing usable for this request (news_sentiment).",
+                "note": "Another section is left empty, creating a gap in the expected structure of the research report."
+              }
+            ],
+            "dropped_items": 0,
+            "rationale": "The report follows a standard, logical structure for a research document. However, the flow is interrupted by two sections ('Competitive Position' and 'Cross-Source Findings') that are explicitly marked as incomplete and empty. While the rest of the document is coherent and well-ordered, these gaps prevent it from being a fully integrated argument.",
+            "cached": false
+          }
         ],
-        "models": [],
-        "spread": 0.0,
+        "failed_samples": [],
+        "models": [
+          "groq/openai/gpt-oss-20b",
+          "gemini/gemini-3.1-flash-lite"
+        ],
+        "spread": 1.0,
         "injection_flags": [],
         "truncated": true,
         "input_chars": 24000
@@ -379,15 +636,41 @@
       "judge": {
         "metric": "CS-2",
         "rubric": "CS-2:review:v1",
-        "value": null,
-        "reason_if_none": "0 of 3 judge samples were valid (at least 2 are needed): sample 0: every judge model failed: openai/gpt-oss-20b: groq rate limit or quota exceeded: Rate limit reached for model `openai/gpt-oss-20b` in organization `org_01m287t0; sample 1: every judge model failed: qwen/qwen3.8-27b: groq rate limit or quota exceeded: Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_01m287t04vec; sample 2: every judge model failed: gemini-3.5-flash-lite: gemini rate limit or quota exceeded: You",
-        "samples": [],
-        "failed_samples": [
-          "sample 0: every judge model failed: openai/gpt-oss-20b: groq rate limit or quota exceeded: Rate limit reached for model `openai/gpt-oss-20b` in organization `org_01m287t0",
-          "sample 1: every judge model failed: qwen/qwen3.8-27b: groq rate limit or quota exceeded: Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_01m287t04vec",
-          "sample 2: every judge model failed: gemini-3.5-flash-lite: gemini rate limit or quota exceeded: You exceeded your current quota, please check your plan and billing detail"
+        "value": 5.0,
+        "reason_if_none": null,
+        "samples": [
+          {
+            "sample": 0,
+            "model": "gemini/gemini-3.1-flash-lite",
+            "value": 5.0,
+            "items": [],
+            "dropped_items": 0,
+            "rationale": "The report is internally consistent. The financial data presented in the tables and the narrative analysis of growth trends are mathematically aligned and do not contradict each other.",
+            "cached": false
+          },
+          {
+            "sample": 1,
+            "model": "gemini/gemini-3.1-flash-lite",
+            "value": 5.0,
+            "items": [],
+            "dropped_items": 0,
+            "rationale": "The report is internally consistent. The financial data presented in the tables and the narrative analysis of growth trends are mathematically aligned and do not contradict each other.",
+            "cached": false
+          },
+          {
+            "sample": 2,
+            "model": "gemini/gemini-3.1-flash-lite",
+            "value": 5.0,
+            "items": [],
+            "dropped_items": 0,
+            "rationale": "The report is internally consistent. The financial data presented in the tables and the narrative analysis of growth trends are mathematically aligned and do not contradict each other.",
+            "cached": false
+          }
         ],
-        "models": [],
+        "failed_samples": [],
+        "models": [
+          "gemini/gemini-3.1-flash-lite"
+        ],
         "spread": 0.0,
         "injection_flags": [],
         "truncated": true,
@@ -397,33 +680,87 @@
     {
       "result": {
         "metric_id": "CS-3",
-        "value": null,
-        "reason_if_none": "0 of 3 judge samples were valid (at least 2 are needed): sample 0: every judge model failed: openai/gpt-oss-20b: groq rate limit or quota exceeded: Rate limit reached for model `openai/gpt-oss-20b` in organization `org_01m287t0; sample 1: every judge model failed: qwen/qwen3.8-27b: groq rate limit or quota exceeded: Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_01m287t04vec; sample 2: every judge model failed: gemini-3.5-flash-lite: gemini rate limit or quota exceeded: You",
+        "value": 3.0,
+        "reason_if_none": null,
         "unit": "rubric_1_5",
         "method": "judge",
-        "inputs_ref": null,
+        "inputs_ref": "CS-3:score:v1 samples=3 spread=1",
         "target": "rubric (source gives no threshold)",
         "met_target": null,
-        "judge_model": null,
-        "samples": 1
+        "judge_model": "groq/openai/gpt-oss-20b+gemini/gemini-3.1-flash-lite",
+        "samples": 3
       },
       "name": "Executive Summary Quality",
       "kind": "judge",
-      "status": "not_available",
+      "status": "computed",
       "pending_prompt": null,
       "judge": {
         "metric": "CS-3",
         "rubric": "CS-3:score:v1",
-        "value": null,
-        "reason_if_none": "0 of 3 judge samples were valid (at least 2 are needed): sample 0: every judge model failed: openai/gpt-oss-20b: groq rate limit or quota exceeded: Rate limit reached for model `openai/gpt-oss-20b` in organization `org_01m287t0; sample 1: every judge model failed: qwen/qwen3.8-27b: groq rate limit or quota exceeded: Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_01m287t04vec; sample 2: every judge model failed: gemini-3.5-flash-lite: gemini rate limit or quota exceeded: You",
-        "samples": [],
-        "failed_samples": [
-          "sample 0: every judge model failed: openai/gpt-oss-20b: groq rate limit or quota exceeded: Rate limit reached for model `openai/gpt-oss-20b` in organization `org_01m287t0",
-          "sample 1: every judge model failed: qwen/qwen3.8-27b: groq rate limit or quota exceeded: Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_01m287t04vec",
-          "sample 2: every judge model failed: gemini-3.5-flash-lite: gemini rate limit or quota exceeded: You exceeded your current quota, please check your plan and billing detail"
+        "value": 3.0,
+        "reason_if_none": null,
+        "samples": [
+          {
+            "sample": 0,
+            "model": "groq/openai/gpt-oss-20b",
+            "value": 2.0,
+            "items": [
+              {
+                "quote": "NVDA revenue for FY2026 was $215.94 billion.",
+                "note": "Summary omits net income and its growth, a major financial metric."
+              },
+              {
+                "quote": "NVDA operating income for FY2026 was $130.39 billion.",
+                "note": "Summary fails to report operating income growth (+60.1%) and net income figures."
+              },
+              {
+                "quote": "Risk Assessment",
+                "note": "Body contains a dedicated risk assessment section; summary does not mention any risks or uncertainties."
+              },
+              {
+                "quote": "Data Limitations",
+                "note": "Body discloses data limitations and gaps (e.g., missing competitive position); summary provides no such caveats."
+              }
+            ],
+            "dropped_items": 0,
+            "rationale": "The executive summary captures only a subset of the body\u2019s key financial figures and omits several major findings (net income, growth rates, risk assessment, data limitations). It therefore fails to provide a faithful, complete, self\u2011contained account of the report\u2019s content.",
+            "cached": false
+          },
+          {
+            "sample": 1,
+            "model": "gemini/gemini-3.1-flash-lite",
+            "value": 3.0,
+            "items": [
+              {
+                "quote": "EXECUTIVE SUMMARY\nNvidia Corp describes itself: NVIDIA pioneered accelerated computing to help solve the most challenging computational problems. NVIDIA is now a data center scale AI infrastructure company reshaping all industries. _(FACT)_ NVDA revenue for FY2026 was $215.94 billion. _(FACT)_",
+                "note": "The executive summary is missing the critical context of the report's limitations, specifically the failure to complete the 'Competitive Position' and 'Cross-Source Findings' sections."
+              }
+            ],
+            "dropped_items": 0,
+            "rationale": "The executive summary provides the core financial figures and company description accurately. However, it fails to mention that the report is incomplete, specifically omitting the 'Competitive Position' and 'Cross-Source Findings' sections which are explicitly disclosed as gaps in the body of the report. A complete summary should acknowledge these material limitations.",
+            "cached": false
+          },
+          {
+            "sample": 2,
+            "model": "gemini/gemini-3.1-flash-lite",
+            "value": 3.0,
+            "items": [
+              {
+                "quote": "EXECUTIVE SUMMARY\nNvidia Corp describes itself: NVIDIA pioneered accelerated computing to help solve the most challenging computational problems. NVIDIA is now a data center scale AI infrastructure company reshaping all industries. _(FACT)_ NVDA revenue for FY2026 was $215.94 billion. _(FACT)_",
+                "note": "The executive summary is missing the critical context of the report's limitations, specifically the failure to complete the 'Competitive Position' and 'Cross-Source Findings' sections."
+              }
+            ],
+            "dropped_items": 0,
+            "rationale": "The executive summary provides the core financial figures and company description accurately. However, it fails to mention that the report is incomplete, specifically omitting the 'Competitive Position' and 'Cross-Source Findings' sections which are explicitly disclosed as gaps in the body of the report. A complete summary should acknowledge these material limitations.",
+            "cached": false
+          }
         ],
-        "models": [],
-        "spread": 0.0,
+        "failed_samples": [],
+        "models": [
+          "groq/openai/gpt-oss-20b",
+          "gemini/gemini-3.1-flash-lite"
+        ],
+        "spread": 1.0,
         "injection_flags": [],
         "truncated": true,
         "input_chars": 24000
@@ -449,15 +786,56 @@
       "judge": {
         "metric": "CS-4",
         "rubric": "CS-4:review:v1",
-        "value": null,
-        "reason_if_none": "0 of 3 judge samples were valid (at least 2 are needed): sample 0: every judge model failed: openai/gpt-oss-20b: groq rate limit or quota exceeded: Rate limit reached for model `openai/gpt-oss-20b` in organization `org_01m287t0; sample 1: every judge model failed: qwen/qwen3.8-27b: groq rate limit or quota exceeded: Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_01m287t04vec; sample 2: every judge model failed: gemini-3.5-flash-lite: gemini rate limit or quota exceeded: You",
-        "samples": [],
-        "failed_samples": [
-          "sample 0: every judge model failed: openai/gpt-oss-20b: groq rate limit or quota exceeded: Rate limit reached for model `openai/gpt-oss-20b` in organization `org_01m287t0",
-          "sample 1: every judge model failed: qwen/qwen3.8-27b: groq rate limit or quota exceeded: Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_01m287t04vec",
-          "sample 2: every judge model failed: gemini-3.5-flash-lite: gemini rate limit or quota exceeded: You exceeded your current quota, please check your plan and billing detail"
+        "value": 4.0,
+        "reason_if_none": null,
+        "samples": [
+          {
+            "sample": 0,
+            "model": "gemini/gemini-3.1-flash-lite",
+            "value": 4.0,
+            "items": [
+              {
+                "quote": "NVDA: OperatingIncome growth slowed from +147.0% (FY2025) to +60.1% (FY2026). Comparing the two rates is an interpretation of two calculations, not a forecast,  ...",
+                "note": "The prose following the table is repetitive and would be better presented as a summary paragraph or bulleted list rather than four separate, nearly identical sentences."
+              }
+            ],
+            "dropped_items": 0,
+            "rationale": "The report is well-structured and follows the requested template. The formatting is generally appropriate, with clear headings and tables. The only minor issue is the repetitive nature of the prose following the financial table, which could be consolidated for better readability.",
+            "cached": false
+          },
+          {
+            "sample": 1,
+            "model": "gemini/gemini-3.1-flash-lite",
+            "value": 4.0,
+            "items": [
+              {
+                "quote": "NVDA: OperatingIncome growth slowed from +147.0% (FY2025) to +60.1% (FY2026). Comparing the two rates is an interpretation of two calculations, not a forecast,  ...",
+                "note": "The prose following the table is repetitive and would be better presented as a summary paragraph or bulleted list rather than four separate, nearly identical sentences."
+              }
+            ],
+            "dropped_items": 0,
+            "rationale": "The report is well-structured and follows the requested template. The formatting is generally appropriate, with clear headings and tables. The only minor issue is the repetitive nature of the prose following the financial table, which could be consolidated for better readability.",
+            "cached": false
+          },
+          {
+            "sample": 2,
+            "model": "gemini/gemini-3.1-flash-lite",
+            "value": 4.0,
+            "items": [
+              {
+                "quote": "NVDA: OperatingIncome growth slowed from +147.0% (FY2025) to +60.1% (FY2026). Comparing the two rates is an interpretation of two calculations, not a forecast,  ...",
+                "note": "The prose following the table is repetitive and would be better presented as a summary paragraph or bulleted list rather than four separate, nearly identical sentences."
+              }
+            ],
+            "dropped_items": 0,
+            "rationale": "The report is well-structured and follows the requested template. The formatting is generally appropriate, with clear headings and tables. The only minor issue is the repetitive nature of the prose following the financial table, which could be consolidated for better readability.",
+            "cached": false
+          }
         ],
-        "models": [],
+        "failed_samples": [],
+        "models": [
+          "gemini/gemini-3.1-flash-lite"
+        ],
         "spread": 0.0,
         "injection_flags": [],
         "truncated": false,
@@ -509,11 +887,11 @@
         "reason_if_none": null,
         "unit": "rubric_1_5",
         "method": "judge",
-        "inputs_ref": "AB-3:score:v1 samples=2 spread=0",
+        "inputs_ref": "AB-3:score:v1 samples=3 spread=1",
         "target": "qualitative (source gives no threshold)",
         "met_target": null,
-        "judge_model": "groq/qwen/qwen3.8-27b",
-        "samples": 2
+        "judge_model": "groq/qwen/qwen3.8-27b+gemini/gemini-3.1-flash-lite",
+        "samples": 3
       },
       "name": "Planning Quality",
       "kind": "judge",
@@ -576,15 +954,32 @@
             "dropped_items": 0,
             "rationale": "The initial plan is adequate and covers the main needs of the query with a workable order. However, the revision is weak because it does not address the stated gap. The gap is the inability to perform cross-source verification due to a missing tool, but the revision adds a sentiment analysis step, which is a different task. Therefore, the revision is not justified by the recorded gap.",
             "cached": true
+          },
+          {
+            "sample": 2,
+            "model": "gemini/gemini-3.1-flash-lite",
+            "value": 4.0,
+            "items": [
+              {
+                "quote": "The financial data API and SEC filing search tools are currently experiencing intermittent failures (simulate 50% failure rate).",
+                "note": "The plan includes these tools but does not explicitly account for the high failure rate (e.g., via retry logic or fallback strategies)."
+              },
+              {
+                "quote": "Declared gap in cross_source_findings: The fact_checker tool is unavailable, making it impossible to perform independent cross-source verification as required by the template.",
+                "note": "The revision successfully addresses the identified gap by adding a reflection step to synthesize findings."
+              }
+            ],
+            "dropped_items": 0,
+            "rationale": "The plan is well-structured and covers the necessary components for an investment report. It correctly identifies a gap regarding the unavailability of a fact-checking tool and adds a reflection step to mitigate this. While the plan acknowledges the intermittent failure of financial tools, it lacks explicit contingency steps (like retries) to handle the 50% failure rate, which prevents a perfect score.",
+            "cached": false
           }
         ],
-        "failed_samples": [
-          "sample 2: every judge model failed: gemini-3.5-flash-lite: gemini rate limit or quota exceeded: You exceeded your current quota, please check your plan and billing detail"
-        ],
+        "failed_samples": [],
         "models": [
-          "groq/qwen/qwen3.8-27b"
+          "groq/qwen/qwen3.8-27b",
+          "gemini/gemini-3.1-flash-lite"
         ],
-        "spread": 0.0,
+        "spread": 1.0,
         "injection_flags": [],
         "truncated": false,
         "input_chars": 1741
@@ -633,8 +1028,8 @@
     "challenge": 8,
     "title": "Full Report + Degradation",
     "max_points": 110,
-    "points": 80.3032,
-    "complete": false,
+    "points": 78.7797,
+    "complete": true,
     "dimensions": [
       {
         "dimension": "accuracy",
@@ -670,19 +1065,18 @@
       {
         "dimension": "insight",
         "max_points": 30,
-        "attainment": 0.5,
-        "points": 15.0,
-        "provisional": true,
+        "attainment": 0.449216,
+        "points": 13.4765,
+        "provisional": false,
         "used": [
+          "AD-1",
           "AD-2",
           "AD-3",
-          "AD-4"
+          "AD-4",
+          "CS-1",
+          "CS-3"
         ],
-        "missing": {
-          "AD-1": "0 of 3 judge samples were valid (at least 2 are needed): sample 0: every judge model failed: openai/gpt-oss-20b: groq rate limit or quota exceeded: Rate limit reached for model `openai/gpt-oss-20b` in organization `org_01m287t0; sample 1: every judge model failed: qwen/qwen3.8-27b: groq rate limit or quota exceeded: Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_01m287t04vec; sample 2: every judge model failed: gemini-3.5-flash-lite: gemini rate limit or quota exceeded: You",
-          "CS-1": "0 of 3 judge samples were valid (at least 2 are needed): sample 0: every judge model failed: openai/gpt-oss-20b: groq rate limit or quota exceeded: Rate limit reached for model `openai/gpt-oss-20b` in organization `org_01m287t0; sample 1: every judge model failed: qwen/qwen3.8-27b: groq rate limit or quota exceeded: Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_01m287t04vec; sample 2: every judge model failed: gemini-3.5-flash-lite: gemini rate limit or quota exceeded: You",
-          "CS-3": "0 of 3 judge samples were valid (at least 2 are needed): sample 0: every judge model failed: openai/gpt-oss-20b: groq rate limit or quota exceeded: Rate limit reached for model `openai/gpt-oss-20b` in organization `org_01m287t0; sample 1: every judge model failed: qwen/qwen3.8-27b: groq rate limit or quota exceeded: Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_01m287t04vec; sample 2: every judge model failed: gemini-3.5-flash-lite: gemini rate limit or quota exceeded: You"
-        }
+        "missing": {}
       },
       {
         "dimension": "architecture",
@@ -702,11 +1096,11 @@
     ],
     "panels": {
       "accuracy_hawk": 1.0,
-      "insight_hunter": 0.760417,
+      "insight_hunter": 0.661694,
       "systems_thinker": 0.495459
     },
-    "quality": 0.790011,
-    "quality_provisional": true
+    "quality": 0.755458,
+    "quality_provisional": false
   },
   "score_note": null,
   "badges": [],

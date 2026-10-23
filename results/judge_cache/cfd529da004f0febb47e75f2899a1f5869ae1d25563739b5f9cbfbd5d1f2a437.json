@@ -1,0 +1,1 @@
+{"model":"groq/qwen/qwen3.8-27b","reply":{"score":5,"items":[],"rationale":"All statements that name a specific fiscal year or date in the prose align with the periods listed in their corresponding evidence. Statements with 'no period' in the evidence do not contain conflicting specific periods in the prose."}}

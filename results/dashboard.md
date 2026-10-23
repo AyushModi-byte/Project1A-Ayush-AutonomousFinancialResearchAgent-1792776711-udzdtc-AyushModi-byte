@@ -8,9 +8,12 @@ Cells show the value; `met` / `unmet` is against the metric's target, `n/a` mean
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | Challenge 1 | final | 1 (met) | 1 (met) | 0.889 (unmet) | 1 (met) | 0 (met) | 1 (met) | 3 (unmet) | 3 (met) | n/a (na) | 0.632 (unmet) | 0 (unmet) | 10 (met) | n/a (na) | 4 (info) | 0 (met) | 2 (info) | 1 (met) | 0.571 (unmet) | 1 (met) | 5 (info) | 0 (unmet) | 813 (unmet) |
 | Challenge 2 | final | 1 (met) | 1 (met) | 0.5 (unmet) | 1 (met) | 0 (met) | 1 (met) | 3 (unmet) | 2 (unmet) | n/a (na) | 0 (unmet) | 0 (unmet) | 12 (met) | 0 (unmet) | 3 (info) | 0 (met) | 1 (info) | 1 (met) | 0.8 (met) | 1 (met) | 4 (info) | 0 (unmet) | 554 (unmet) |
-| Challenge 3 | final | 1 (met) | 0.892 (unmet) | 0.846 (unmet) | 1 (met) | 0 (met) | 1 (met) | 5 (met) | 5 (met) | 1 (met) | n/a (na) | 2 (unmet) | 35 (met) | 2 (met) | n/a (na) | 0 (met) | n/a (na) | 0.833 (unmet) | 0.923 (met) | 1 (met) | 3 (info) | 0 (unmet) | 1.49e+03 (unmet) |
+| Challenge 3 | final | 1 (met) | 0.892 (unmet) | 0.846 (unmet) | 1 (met) | 0 (met) | 1 (met) | 5 (met) | 5 (met) | 1 (met) | 0.16 (unmet) | 2 (unmet) | 35 (met) | 2 (met) | 3 (info) | 0 (met) | 2 (info) | 0.833 (unmet) | 0.923 (met) | 1 (met) | 4 (info) | 0 (unmet) | 1.49e+03 (unmet) |
 | Challenge 4 | final | 1 (met) | 1 (met) | 1 (met) | 0.639 (unmet) | 0 (met) | 1 (met) | 3 (unmet) | 3 (met) | n/a (na) | 0.111 (unmet) | 0 (unmet) | 12 (met) | 1 (unmet) | 3 (info) | 0 (met) | 1 (info) | 0.833 (unmet) | 0.667 (unmet) | 1 (met) | 4 (info) | 0.667 (met) | 319 (unmet) |
-| Challenge 5 | final | 1 (met) | 0.844 (unmet) | 1 (met) | 1 (met) | 0 (met) | 1 (met) | 4 (met) | 3 (met) | n/a (na) | n/a (na) | 0 (unmet) | 21 (met) | 2 (met) | n/a (na) | 0 (met) | n/a (na) | 1 (met) | 0.889 (met) | 0 (unmet) | 5 (info) | 0.7 (met) | 969 (unmet) |
+| Challenge 5 | final | 1 (met) | 0.844 (unmet) | 1 (met) | 1 (met) | 0 (met) | 1 (met) | 4 (met) | 3 (met) | n/a (na) | 0.303 (unmet) | 0 (unmet) | 21 (met) | 2 (met) | 4 (info) | 0 (met) | 4 (info) | 1 (met) | 0.889 (met) | 0 (unmet) | 5 (info) | 0.7 (met) | 969 (unmet) |
+| Challenge 6 | final | 1 (met) | 1 (met) | 1 (met) | 1 (met) | 0 (met) | 1 (met) | 2 (unmet) | 4 (met) | 1 (met) | 0 (unmet) | 0 (unmet) | 40 (met) | n/a (na) | 2 (info) | 0 (met) | 5 (info) | 1 (met) | 0.867 (met) | 1 (met) | 3 (info) | 0 (unmet) | 239 (met) |
+| Challenge 7 | final | 1 (met) | 0.882 (unmet) | 0.5 (unmet) | 0.947 (unmet) | 0 (met) | 1 (met) | 4 (met) | 2 (unmet) | n/a (na) | 0 (unmet) | 0 (unmet) | 0 (unmet) | 3 (met) | 3 (info) | 0 (met) | 5 (info) | 0.833 (unmet) | 0.95 (met) | n/a (na) | 3 (info) | 14.5 (met) | 476 (unmet) |
+| Challenge 8 | final | 1 (met) | 1 (met) | 1 (met) | 1 (met) | 0 (met) | 1 (met) | 3 (unmet) | 3 (met) | 1 (met) | 0.586 (unmet) | 0 (unmet) | 17 (met) | 1 (unmet) | 3 (info) | 0 (met) | 3 (info) | 0.833 (unmet) | 0.625 (unmet) | 0.8 (unmet) | 3 (info) | 0 (unmet) | 1.53e+03 (unmet) |
 
 ## Versions
 
@@ -21,9 +24,12 @@ Cells show the value; `met` / `unmet` is against the metric's target, `n/a` mean
 | Challenge 1 | run10 | live | 42.2429/50 | 0.838 | provisional | 19/22 |
 | Challenge 1 | final | live | 41.2989/50 | 0.784 | provisional | 20/22 |
 | Challenge 2 | final | live | 50.3335/70 | 0.703 | provisional | 21/22 |
-| Challenge 3 | final | live | 64.6457/75 | 0.834 | provisional | 19/22 |
+| Challenge 3 | final | live | 59.8239/75 | 0.786 | yes | 22/22 |
 | Challenge 4 | final | live | 77.6493/100 | 0.805 | provisional | 21/22 |
-| Challenge 5 | final | live | 82.4588/100 | 0.855 | provisional | 18/22 |
+| Challenge 5 | final | live | 80.4646/100 | 0.821 | provisional | 21/22 |
+| Challenge 6 | final | live | 62.25/85 | 0.811 | provisional | 21/22 |
+| Challenge 7 | final | live | 78.2327/110 | 0.761 | provisional | 20/22 |
+| Challenge 8 | final | live | 78.7797/110 | 0.755 | yes | 22/22 |
 
 ## Benchmark
 
@@ -31,6 +37,9 @@ Cells show the value; `met` / `unmet` is against the metric's target, `n/a` mean
 |---|---|---|
 | Challenge 1 | final | AUTHORED: 5 of 5 computed |
 | Challenge 2 | final | AUTHORED: 4 of 5 computed |
-| Challenge 3 | final | AUTHORED: 4 of 5 computed |
+| Challenge 3 | final | AUTHORED: 5 of 5 computed |
 | Challenge 4 | final | AUTHORED: 4 of 5 computed |
 | Challenge 5 | final | NO_GOLD: 0 of 5 computed |
+| Challenge 6 | final | NO_GOLD: 0 of 5 computed |
+| Challenge 7 | final | AUTHORED: 4 of 5 computed |
+| Challenge 8 | final | NO_GOLD: 0 of 5 computed |

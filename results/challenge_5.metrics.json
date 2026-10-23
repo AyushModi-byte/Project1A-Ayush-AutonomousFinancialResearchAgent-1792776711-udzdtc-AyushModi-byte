@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-10-21T16:54:46.259694Z",
+  "generated_at": "2026-10-23T10:39:30.428068Z",
   "run": {
     "directory": "results\\_c5run8",
     "session_id": "ses_2fecb7bb9e96",
@@ -81,7 +81,7 @@
             "items": [],
             "dropped_items": 0,
             "rationale": "The task requires comparing the periods named in the report's prose with the periods of the cited evidence. Upon reviewing the document, every statement that names a specific fiscal year or quarter (e.g., FY2025, FY2024) has a corresponding evidence period that includes that exact period. For example, the claim 'PLTR revenue for FY2025 was $4.48 billion' cites evidence for 'FY2025'. The claim 'PLTR revenue growth in FY2025 against the prior year was +56.2%' cites evidence for 'FY2024, FY2025",
-            "cached": false
+            "cached": true
           },
           {
             "sample": 1,
@@ -90,21 +90,22 @@
             "items": [],
             "dropped_items": 0,
             "rationale": "The task requires comparing the periods named in the report's prose with the periods of the cited evidence. Upon reviewing the document, every statement that names a specific fiscal year or quarter (e.g., FY2025, FY2024) has a corresponding evidence period that includes that exact period. For example, the claim 'PLTR revenue for FY2025 was $4.48 billion' cites evidence for 'FY2025'. The claim 'PLTR revenue growth in FY2025 against the prior year was +56.2%' cites evidence for 'FY2024, FY2025",
-            "cached": false
+            "cached": true
           },
           {
             "sample": 2,
-            "model": "groq/qwen/qwen3.8-27b",
+            "model": "gemini/gemini-3.1-flash-lite",
             "value": 5.0,
             "items": [],
             "dropped_items": 0,
-            "rationale": "The task requires comparing the periods named in the report's prose with the periods of the cited evidence. Upon reviewing the document, every statement that names a specific fiscal year or quarter (e.g., FY2025, FY2024) has a corresponding evidence period that includes that exact period. For example, the claim 'PLTR revenue for FY2025 was $4.48 billion' cites evidence for 'FY2025'. The claim 'PLTR revenue growth in FY2025 against the prior year was +56.2%' cites evidence for 'FY2024, FY2025",
+            "rationale": "All prose statements that explicitly mention a fiscal year or period align correctly with the provided evidence periods. Several items in the document are news headlines or summaries that do not contain specific financial periods, and these were excluded from the evaluation as they do not present a conflict.",
             "cached": false
           }
         ],
         "failed_samples": [],
         "models": [
-          "groq/qwen/qwen3.8-27b"
+          "groq/qwen/qwen3.8-27b",
+          "gemini/gemini-3.1-flash-lite"
         ],
         "spread": 0.0,
         "injection_flags": [],
@@ -241,32 +242,97 @@
     {
       "result": {
         "metric_id": "AD-1",
-        "value": null,
-        "reason_if_none": "0 of 3 judge samples were valid (at least 2 are needed): sample 0: every judge model failed: openai/gpt-oss-20b: groq rate limit or quota exceeded: Rate limit reached for model `openai/gpt-oss-20b` in organization `org_01m287t0; sample 1: every judge model failed: qwen/qwen3.8-27b: groq rejected the request (413): Request too large for model `qwen/qwen3.8-27b` in organization `org_01m287t04vectr0; sample 2: every judge model failed: gemini-3.5-flash-lite: gemini rate limit or quota exceeded: You",
+        "value": 0.303459437588509,
+        "reason_if_none": null,
         "unit": "per_page",
         "method": "judge",
-        "inputs_ref": null,
+        "inputs_ref": "AD-1:count:v1 samples=3 spread=0 count=3 pages=9.89",
         "target": ">=3 per page",
-        "met_target": null,
-        "judge_model": null,
-        "samples": 1
+        "met_target": false,
+        "judge_model": "gemini/gemini-3.1-flash-lite",
+        "samples": 3
       },
       "name": "Insight Density",
       "kind": "judge",
-      "status": "not_available",
+      "status": "computed",
       "pending_prompt": null,
       "judge": {
         "metric": "AD-1",
         "rubric": "AD-1:count:v1",
-        "value": null,
-        "reason_if_none": "0 of 3 judge samples were valid (at least 2 are needed): sample 0: every judge model failed: openai/gpt-oss-20b: groq rate limit or quota exceeded: Rate limit reached for model `openai/gpt-oss-20b` in organization `org_01m287t0; sample 1: every judge model failed: qwen/qwen3.8-27b: groq rejected the request (413): Request too large for model `qwen/qwen3.8-27b` in organization `org_01m287t04vectr0; sample 2: every judge model failed: gemini-3.5-flash-lite: gemini rate limit or quota exceeded: You",
-        "samples": [],
-        "failed_samples": [
-          "sample 0: every judge model failed: openai/gpt-oss-20b: groq rate limit or quota exceeded: Rate limit reached for model `openai/gpt-oss-20b` in organization `org_01m287t0",
-          "sample 1: every judge model failed: qwen/qwen3.8-27b: groq rejected the request (413): Request too large for model `qwen/qwen3.8-27b` in organization `org_01m287t04vectr0",
-          "sample 2: every judge model failed: gemini-3.5-flash-lite: gemini rate limit or quota exceeded: You exceeded your current quota, please check your plan and billing detail"
+        "value": 3.0,
+        "reason_if_none": null,
+        "samples": [
+          {
+            "sample": 0,
+            "model": "gemini/gemini-3.1-flash-lite",
+            "value": 3.0,
+            "items": [
+              {
+                "quote": "The news claims of struggle are mostly about price, valuation, sentiment or legal matters (1 of 1), which the filings neither support nor refute. The two views describe different things.",
+                "note": "Relates the nature of news-based claims to the scope of financial filings, explaining why they do not contradict each other."
+              },
+              {
+                "quote": "Palantir Technologies Inc.: news sentiment is positive (over 9 items), while revenue rose 56.2% (Revenue FY2025 vs FY2024): the two point the same way; an interpretation of two signals, not a forecast.",
+                "note": "Compares news sentiment trends with financial growth metrics to identify alignment."
+              },
+              {
+                "quote": "PLTR: Revenue rose 56.2% in FY2025 against FY2024, yet a 10-K source raises regulation as a risk: \"We were founded in 2003 and started building software for the intelligence community in the United States to assist in counterterrorism investigations and operations.\" Both are reported; the records do not say whether the risk explains or offsets the growth, so this is an interpretation.",
+                "note": "Points out a tension between strong financial growth and the regulatory risks inherent in the company's business model."
+              }
+            ],
+            "dropped_items": 0,
+            "rationale": "The report identifies non-obvious analytical observations by contrasting financial performance data with qualitative news sentiment and regulatory risk disclosures, rather than simply restating the figures.",
+            "cached": false
+          },
+          {
+            "sample": 1,
+            "model": "gemini/gemini-3.1-flash-lite",
+            "value": 3.0,
+            "items": [
+              {
+                "quote": "The news claims of struggle are mostly about price, valuation, sentiment or legal matters (1 of 1), which the filings neither support nor refute. The two views describe different things.",
+                "note": "Relates the nature of news-based claims to the scope of financial filings, explaining why they do not contradict each other."
+              },
+              {
+                "quote": "Palantir Technologies Inc.: news sentiment is positive (over 9 items), while revenue rose 56.2% (Revenue FY2025 vs FY2024): the two point the same way; an interpretation of two signals, not a forecast.",
+                "note": "Compares news sentiment trends with financial growth metrics to identify alignment."
+              },
+              {
+                "quote": "PLTR: Revenue rose 56.2% in FY2025 against FY2024, yet a 10-K source raises regulation as a risk: \"We were founded in 2003 and started building software for the intelligence community in the United States to assist in counterterrorism investigations and operations.\" Both are reported; the records do not say whether the risk explains or offsets the growth, so this is an interpretation.",
+                "note": "Points out a tension between strong financial growth and the regulatory risks inherent in the company's business model."
+              }
+            ],
+            "dropped_items": 0,
+            "rationale": "The report identifies non-obvious analytical observations by contrasting financial performance data with qualitative news sentiment and regulatory risk disclosures, rather than simply restating the figures.",
+            "cached": false
+          },
+          {
+            "sample": 2,
+            "model": "gemini/gemini-3.1-flash-lite",
+            "value": 3.0,
+            "items": [
+              {
+                "quote": "The news claims of struggle are mostly about price, valuation, sentiment or legal matters (1 of 1), which the filings neither support nor refute. The two views describe different things.",
+                "note": "Relates the nature of news-based claims to the scope of financial filings, explaining why they do not contradict each other."
+              },
+              {
+                "quote": "Palantir Technologies Inc.: news sentiment is positive (over 9 items), while revenue rose 56.2% (Revenue FY2025 vs FY2024): the two point the same way; an interpretation of two signals, not a forecast.",
+                "note": "Compares news sentiment trends with financial growth metrics to identify alignment."
+              },
+              {
+                "quote": "PLTR: Revenue rose 56.2% in FY2025 against FY2024, yet a 10-K source raises regulation as a risk: \"We were founded in 2003 and started building software for the intelligence community in the United States to assist in counterterrorism investigations and operations.\" Both are reported; the records do not say whether the risk explains or offsets the growth, so this is an interpretation.",
+                "note": "Points out a tension between strong financial growth and the regulatory risks inherent in the company's business model."
+              }
+            ],
+            "dropped_items": 0,
+            "rationale": "The report identifies non-obvious analytical observations by contrasting financial performance data with qualitative news sentiment and regulatory risk disclosures, rather than simply restating the figures.",
+            "cached": false
+          }
         ],
-        "models": [],
+        "failed_samples": [],
+        "models": [
+          "gemini/gemini-3.1-flash-lite"
+        ],
         "spread": 0.0,
         "injection_flags": [],
         "truncated": true,
@@ -341,7 +407,7 @@
             "items": [],
             "dropped_items": 0,
             "rationale": "The document presents three distinct premises. Premise 1 cites specific growth figures (0.56, 2.51, 3.55) which are all positive, supporting the conclusion that the measures grew. Premise 2 cites a count of claims (1 total, 0 operating) which supports the conclusion that 0 are supported by filings. Premise 3 cites a breakdown of article scores (6 positive, 2 neutral, 1 negative) which supports the conclusion that the premise is 'partly supported' by the tone. In all cases, the assumptions (e",
-            "cached": false
+            "cached": true
           },
           {
             "sample": 1,
@@ -350,21 +416,22 @@
             "items": [],
             "dropped_items": 0,
             "rationale": "The document presents three distinct premises. Premise 1 cites specific growth figures (0.56, 2.51, 3.55) which are all positive, supporting the conclusion that the measures grew. Premise 2 cites a count of claims (1 total, 0 operating) which supports the conclusion that 0 are supported by filings. Premise 3 cites a breakdown of article scores (6 positive, 2 neutral, 1 negative) which supports the conclusion that the premise is 'partly supported' by the tone. In all cases, the assumptions (e",
-            "cached": false
+            "cached": true
           },
           {
             "sample": 2,
-            "model": "groq/qwen/qwen3.8-27b",
+            "model": "gemini/gemini-3.1-flash-lite",
             "value": 5.0,
             "items": [],
             "dropped_items": 0,
-            "rationale": "The document presents three distinct premises. Premise 1 cites specific growth figures (0.56, 2.51, 3.55) which are all positive, supporting the conclusion that the measures grew. Premise 2 cites a count of claims (1 total, 0 operating) which supports the conclusion that 0 are supported by filings. Premise 3 cites a breakdown of article scores (6 positive, 2 neutral, 1 negative) which supports the conclusion that the premise is 'partly supported' by the tone. In all cases, the assumptions (e",
+            "rationale": "The document clearly separates premises, assumptions, and the underlying data figures. Each premise is logically derived from the stated assumptions and the provided data points, and the document explicitly acknowledges the limitations of the data sources (e.g., news sentiment vs. filing data).",
             "cached": false
           }
         ],
         "failed_samples": [],
         "models": [
-          "groq/qwen/qwen3.8-27b"
+          "groq/qwen/qwen3.8-27b",
+          "gemini/gemini-3.1-flash-lite"
         ],
         "spread": 0.0,
         "injection_flags": [],
@@ -375,32 +442,85 @@
     {
       "result": {
         "metric_id": "CS-1",
-        "value": null,
-        "reason_if_none": "0 of 3 judge samples were valid (at least 2 are needed): sample 0: every judge model failed: openai/gpt-oss-20b: groq rate limit or quota exceeded: Rate limit reached for model `openai/gpt-oss-20b` in organization `org_01m287t0; sample 1: every judge model failed: qwen/qwen3.8-27b: groq rejected the request (413): Request too large for model `qwen/qwen3.8-27b` in organization `org_01m287t04vectr0; sample 2: every judge model failed: gemini-3.5-flash-lite: gemini rate limit or quota exceeded: You",
+        "value": 4.0,
+        "reason_if_none": null,
         "unit": "rubric_1_5",
         "method": "judge",
-        "inputs_ref": null,
+        "inputs_ref": "CS-1:score:v1 samples=3 spread=0",
         "target": "rubric 1-5 (source gives no threshold)",
         "met_target": null,
-        "judge_model": null,
-        "samples": 1
+        "judge_model": "gemini/gemini-3.1-flash-lite",
+        "samples": 3
       },
       "name": "Logical Flow",
       "kind": "judge",
-      "status": "not_available",
+      "status": "computed",
       "pending_prompt": null,
       "judge": {
         "metric": "CS-1",
         "rubric": "CS-1:score:v1",
-        "value": null,
-        "reason_if_none": "0 of 3 judge samples were valid (at least 2 are needed): sample 0: every judge model failed: openai/gpt-oss-20b: groq rate limit or quota exceeded: Rate limit reached for model `openai/gpt-oss-20b` in organization `org_01m287t0; sample 1: every judge model failed: qwen/qwen3.8-27b: groq rejected the request (413): Request too large for model `qwen/qwen3.8-27b` in organization `org_01m287t04vectr0; sample 2: every judge model failed: gemini-3.5-flash-lite: gemini rate limit or quota exceeded: You",
-        "samples": [],
-        "failed_samples": [
-          "sample 0: every judge model failed: openai/gpt-oss-20b: groq rate limit or quota exceeded: Rate limit reached for model `openai/gpt-oss-20b` in organization `org_01m287t0",
-          "sample 1: every judge model failed: qwen/qwen3.8-27b: groq rejected the request (413): Request too large for model `qwen/qwen3.8-27b` in organization `org_01m287t04vectr0",
-          "sample 2: every judge model failed: gemini-3.5-flash-lite: gemini rate limit or quota exceeded: You exceeded your current quota, please check your plan and billing detail"
+        "value": 4.0,
+        "reason_if_none": null,
+        "samples": [
+          {
+            "sample": 0,
+            "model": "gemini/gemini-3.1-flash-lite",
+            "value": 4.0,
+            "items": [
+              {
+                "quote": "The claim that the news says the company is struggling is only partly supported by the tone of the retrieved coverage (1 of 9 scored articles negative).",
+                "note": "The executive summary introduces the contradiction and the findings clearly, setting up the rest of the report."
+              },
+              {
+                "quote": "Premise 2 is only partly supported by the tone of the retrieved coverage: of 9 scored articles, 6 were positive, 2 neutral and 1 negative.",
+                "note": "The report maintains a logical flow by addressing the two premises (financial growth vs. news sentiment) in separate, well-defined sections."
+              }
+            ],
+            "dropped_items": 0,
+            "rationale": "The report follows a clear, logical progression. It begins by defining the contradiction in the Executive Summary, then systematically addresses the financial data (Premise 1) and the news sentiment (Premise 2) in dedicated sections. The structure is coherent, and the cross-references between sections are effective. The only minor gap is that the 'Key Developments' section lists news articles that are not all directly referenced in the preceding analysis, but the overall argument remains easy to follow.",
+            "cached": false
+          },
+          {
+            "sample": 1,
+            "model": "gemini/gemini-3.1-flash-lite",
+            "value": 4.0,
+            "items": [
+              {
+                "quote": "The claim that the news says the company is struggling is only partly supported by the tone of the retrieved coverage (1 of 9 scored articles negative).",
+                "note": "The executive summary introduces the contradiction and the findings clearly, setting up the rest of the report."
+              },
+              {
+                "quote": "Premise 2 is only partly supported by the tone of the retrieved coverage: of 9 scored articles, 6 were positive, 2 neutral and 1 negative.",
+                "note": "The report maintains a logical flow by addressing the two premises (financial growth vs. news sentiment) in separate, well-defined sections."
+              }
+            ],
+            "dropped_items": 0,
+            "rationale": "The report follows a clear, logical progression. It begins by defining the contradiction in the Executive Summary, then systematically addresses the financial data (Premise 1) and the news sentiment (Premise 2) in dedicated sections. The structure is coherent, and the cross-references between sections are effective. The only minor gap is that the 'Key Developments' section lists news articles that are not all directly referenced in the preceding analysis, but the overall argument remains easy to follow.",
+            "cached": false
+          },
+          {
+            "sample": 2,
+            "model": "gemini/gemini-3.1-flash-lite",
+            "value": 4.0,
+            "items": [
+              {
+                "quote": "The claim that the news says the company is struggling is only partly supported by the tone of the retrieved coverage (1 of 9 scored articles negative).",
+                "note": "The executive summary introduces the contradiction and the findings clearly, setting up the rest of the report."
+              },
+              {
+                "quote": "Premise 2 is only partly supported by the tone of the retrieved coverage: of 9 scored articles, 6 were positive, 2 neutral and 1 negative.",
+                "note": "The report maintains a logical flow by addressing the two premises (financial growth vs. news sentiment) in separate, well-defined sections."
+              }
+            ],
+            "dropped_items": 0,
+            "rationale": "The report follows a clear, logical progression. It begins by defining the contradiction in the Executive Summary, then systematically addresses the financial data (Premise 1) and the news sentiment (Premise 2) in dedicated sections. The structure is coherent, and the cross-references between sections are effective. The only minor gap is that the 'Key Developments' section lists news articles that are not all directly referenced in the preceding analysis, but the overall argument remains easy to follow.",
+            "cached": false
+          }
         ],
-        "models": [],
+        "failed_samples": [],
+        "models": [
+          "gemini/gemini-3.1-flash-lite"
+        ],
         "spread": 0.0,
         "injection_flags": [],
         "truncated": true,
@@ -427,15 +547,41 @@
       "judge": {
         "metric": "CS-2",
         "rubric": "CS-2:review:v1",
-        "value": null,
-        "reason_if_none": "0 of 3 judge samples were valid (at least 2 are needed): sample 0: every judge model failed: openai/gpt-oss-20b: groq rate limit or quota exceeded: Rate limit reached for model `openai/gpt-oss-20b` in organization `org_01m287t0; sample 1: every judge model failed: qwen/qwen3.8-27b: groq rejected the request (413): Request too large for model `qwen/qwen3.8-27b` in organization `org_01m287t04vectr0; sample 2: every judge model failed: gemini-3.5-flash-lite: gemini rate limit or quota exceeded: You",
-        "samples": [],
-        "failed_samples": [
-          "sample 0: every judge model failed: openai/gpt-oss-20b: groq rate limit or quota exceeded: Rate limit reached for model `openai/gpt-oss-20b` in organization `org_01m287t0",
-          "sample 1: every judge model failed: qwen/qwen3.8-27b: groq rejected the request (413): Request too large for model `qwen/qwen3.8-27b` in organization `org_01m287t04vectr0",
-          "sample 2: every judge model failed: gemini-3.5-flash-lite: gemini rate limit or quota exceeded: You exceeded your current quota, please check your plan and billing detail"
+        "value": 5.0,
+        "reason_if_none": null,
+        "samples": [
+          {
+            "sample": 0,
+            "model": "gemini/gemini-3.1-flash-lite",
+            "value": 5.0,
+            "items": [],
+            "dropped_items": 0,
+            "rationale": "The report is internally consistent. It distinguishes between financial performance (which it reports as strong growth) and market sentiment/press coverage (which it reports as mixed or negative), and explicitly states that these two perspectives describe different things and are not contradictory.",
+            "cached": false
+          },
+          {
+            "sample": 1,
+            "model": "gemini/gemini-3.1-flash-lite",
+            "value": 5.0,
+            "items": [],
+            "dropped_items": 0,
+            "rationale": "The report is internally consistent. It distinguishes between financial performance (which it reports as strong growth) and market sentiment/press coverage (which it reports as mixed or negative), and explicitly states that these two perspectives describe different things and are not contradictory.",
+            "cached": false
+          },
+          {
+            "sample": 2,
+            "model": "gemini/gemini-3.1-flash-lite",
+            "value": 5.0,
+            "items": [],
+            "dropped_items": 0,
+            "rationale": "The report is internally consistent. It distinguishes between financial performance (which it reports as strong growth) and market sentiment/press coverage (which it reports as mixed or negative), and explicitly states that these two perspectives describe different things and are not contradictory.",
+            "cached": false
+          }
         ],
-        "models": [],
+        "failed_samples": [],
+        "models": [
+          "gemini/gemini-3.1-flash-lite"
+        ],
         "spread": 0.0,
         "injection_flags": [],
         "truncated": true,
@@ -445,32 +591,73 @@
     {
       "result": {
         "metric_id": "CS-3",
-        "value": null,
-        "reason_if_none": "0 of 3 judge samples were valid (at least 2 are needed): sample 0: every judge model failed: openai/gpt-oss-20b: groq rate limit or quota exceeded: Rate limit reached for model `openai/gpt-oss-20b` in organization `org_01m287t0; sample 1: every judge model failed: qwen/qwen3.8-27b: groq rejected the request (413): Request too large for model `qwen/qwen3.8-27b` in organization `org_01m287t04vectr0; sample 2: every judge model failed: gemini-3.5-flash-lite: gemini rate limit or quota exceeded: You",
+        "value": 4.0,
+        "reason_if_none": null,
         "unit": "rubric_1_5",
         "method": "judge",
-        "inputs_ref": null,
+        "inputs_ref": "CS-3:score:v1 samples=3 spread=0",
         "target": "rubric (source gives no threshold)",
         "met_target": null,
-        "judge_model": null,
-        "samples": 1
+        "judge_model": "gemini/gemini-3.1-flash-lite",
+        "samples": 3
       },
       "name": "Executive Summary Quality",
       "kind": "judge",
-      "status": "not_available",
+      "status": "computed",
       "pending_prompt": null,
       "judge": {
         "metric": "CS-3",
         "rubric": "CS-3:score:v1",
-        "value": null,
-        "reason_if_none": "0 of 3 judge samples were valid (at least 2 are needed): sample 0: every judge model failed: openai/gpt-oss-20b: groq rate limit or quota exceeded: Rate limit reached for model `openai/gpt-oss-20b` in organization `org_01m287t0; sample 1: every judge model failed: qwen/qwen3.8-27b: groq rejected the request (413): Request too large for model `qwen/qwen3.8-27b` in organization `org_01m287t04vectr0; sample 2: every judge model failed: gemini-3.5-flash-lite: gemini rate limit or quota exceeded: You",
-        "samples": [],
-        "failed_samples": [
-          "sample 0: every judge model failed: openai/gpt-oss-20b: groq rate limit or quota exceeded: Rate limit reached for model `openai/gpt-oss-20b` in organization `org_01m287t0",
-          "sample 1: every judge model failed: qwen/qwen3.8-27b: groq rejected the request (413): Request too large for model `qwen/qwen3.8-27b` in organization `org_01m287t04vectr0",
-          "sample 2: every judge model failed: gemini-3.5-flash-lite: gemini rate limit or quota exceeded: You exceeded your current quota, please check your plan and billing detail"
+        "value": 4.0,
+        "reason_if_none": null,
+        "samples": [
+          {
+            "sample": 0,
+            "model": "gemini/gemini-3.1-flash-lite",
+            "value": 4.0,
+            "items": [
+              {
+                "quote": "The claim that the news says the company is struggling is only partly supported by the tone of the retrieved coverage (1 of 9 scored articles negative).",
+                "note": "The executive summary mentions 1 of 9 articles were negative, while the body states 6 positive, 2 neutral, and 1 negative, which is consistent but slightly less detailed."
+              }
+            ],
+            "dropped_items": 0,
+            "rationale": "The executive summary is a faithful and accurate reflection of the body's findings. It correctly identifies the core contradiction between financial growth and market sentiment, and it appropriately notes the limitations of the data. It is a strong summary that captures the main points without adding unsupported information.",
+            "cached": false
+          },
+          {
+            "sample": 1,
+            "model": "gemini/gemini-3.1-flash-lite",
+            "value": 4.0,
+            "items": [
+              {
+                "quote": "The claim that the news says the company is struggling is only partly supported by the tone of the retrieved coverage (1 of 9 scored articles negative).",
+                "note": "The executive summary mentions 1 of 9 articles were negative, while the body states 6 positive, 2 neutral, and 1 negative, which is consistent but slightly less detailed."
+              }
+            ],
+            "dropped_items": 0,
+            "rationale": "The executive summary is a faithful and accurate reflection of the body's findings. It correctly identifies the core contradiction between financial growth and market sentiment, and it appropriately notes the limitations of the data. It is a strong summary that captures the main points without adding unsupported information.",
+            "cached": false
+          },
+          {
+            "sample": 2,
+            "model": "gemini/gemini-3.1-flash-lite",
+            "value": 4.0,
+            "items": [
+              {
+                "quote": "The claim that the news says the company is struggling is only partly supported by the tone of the retrieved coverage (1 of 9 scored articles negative).",
+                "note": "The executive summary mentions 1 of 9 articles were negative, while the body states 6 positive, 2 neutral, and 1 negative, which is consistent but slightly less detailed."
+              }
+            ],
+            "dropped_items": 0,
+            "rationale": "The executive summary is a faithful and accurate reflection of the body's findings. It correctly identifies the core contradiction between financial growth and market sentiment, and it appropriately notes the limitations of the data. It is a strong summary that captures the main points without adding unsupported information.",
+            "cached": false
+          }
         ],
-        "models": [],
+        "failed_samples": [],
+        "models": [
+          "gemini/gemini-3.1-flash-lite"
+        ],
         "spread": 0.0,
         "injection_flags": [],
         "truncated": true,
@@ -497,15 +684,41 @@
       "judge": {
         "metric": "CS-4",
         "rubric": "CS-4:review:v1",
-        "value": null,
-        "reason_if_none": "0 of 3 judge samples were valid (at least 2 are needed): sample 0: every judge model failed: openai/gpt-oss-20b: groq rate limit or quota exceeded: Rate limit reached for model `openai/gpt-oss-20b` in organization `org_01m287t0; sample 1: every judge model failed: qwen/qwen3.8-27b: groq rejected the request (413): Request too large for model `qwen/qwen3.8-27b` in organization `org_01m287t04vectr0; sample 2: every judge model failed: gemini-3.5-flash-lite: gemini rate limit or quota exceeded: You",
-        "samples": [],
-        "failed_samples": [
-          "sample 0: every judge model failed: openai/gpt-oss-20b: groq rate limit or quota exceeded: Rate limit reached for model `openai/gpt-oss-20b` in organization `org_01m287t0",
-          "sample 1: every judge model failed: qwen/qwen3.8-27b: groq rejected the request (413): Request too large for model `qwen/qwen3.8-27b` in organization `org_01m287t04vectr0",
-          "sample 2: every judge model failed: gemini-3.5-flash-lite: gemini rate limit or quota exceeded: You exceeded your current quota, please check your plan and billing detail"
+        "value": 5.0,
+        "reason_if_none": null,
+        "samples": [
+          {
+            "sample": 0,
+            "model": "gemini/gemini-3.1-flash-lite",
+            "value": 5.0,
+            "items": [],
+            "dropped_items": 0,
+            "rationale": "The document is well-structured, with clear headings that accurately reflect the content of each section. Tables are used effectively to present comparative financial data and calculation records, while prose is used appropriately for analysis and synthesis. The formatting is clean, consistent, and easy to read throughout.",
+            "cached": false
+          },
+          {
+            "sample": 1,
+            "model": "gemini/gemini-3.1-flash-lite",
+            "value": 5.0,
+            "items": [],
+            "dropped_items": 0,
+            "rationale": "The document is well-structured, with clear headings that accurately reflect the content of each section. Tables are used effectively to present comparative financial data and calculation records, while prose is used appropriately for analysis and synthesis. The formatting is clean, consistent, and easy to read throughout.",
+            "cached": false
+          },
+          {
+            "sample": 2,
+            "model": "gemini/gemini-3.1-flash-lite",
+            "value": 5.0,
+            "items": [],
+            "dropped_items": 0,
+            "rationale": "The document is well-structured, with clear headings that accurately reflect the content of each section. Tables are used effectively to present comparative financial data and calculation records, while prose is used appropriately for analysis and synthesis. The formatting is clean, consistent, and easy to read throughout.",
+            "cached": false
+          }
         ],
-        "models": [],
+        "failed_samples": [],
+        "models": [
+          "gemini/gemini-3.1-flash-lite"
+        ],
         "spread": 0.0,
         "injection_flags": [],
         "truncated": true,
@@ -560,7 +773,7 @@
         "inputs_ref": "AB-3:score:v1 samples=3 spread=0",
         "target": "qualitative (source gives no threshold)",
         "met_target": null,
-        "judge_model": "groq/qwen/qwen3.8-27b",
+        "judge_model": "groq/qwen/qwen3.8-27b+gemini/gemini-3.1-flash-lite",
         "samples": 3
       },
       "name": "Planning Quality",
@@ -601,7 +814,7 @@
             ],
             "dropped_items": 0,
             "rationale": "The plan comprehensively covers the query by breaking down the investigation into logical steps: establishing context, gathering financial data, gathering news/sentiment, analyzing the gap, verifying claims, and reporting. The order is workable (data collection before analysis, analysis before reporting). The tools are appropriate for each step (e.g., sec_filing_search for financials, news_sentiment for narrative). Since there are no revisions, the criterion regarding revisions is vacuously/",
-            "cached": false
+            "cached": true
           },
           {
             "sample": 1,
@@ -631,42 +844,22 @@
             ],
             "dropped_items": 0,
             "rationale": "The plan comprehensively covers the query by breaking down the investigation into logical steps: establishing context, gathering financial data, gathering news/sentiment, analyzing the gap, verifying claims, and reporting. The order is workable (data collection before analysis, analysis before reporting). The tools are appropriate for each step (e.g., sec_filing_search for financials, news_sentiment for narrative). Since there are no revisions, the criterion regarding revisions is vacuously/",
-            "cached": false
+            "cached": true
           },
           {
             "sample": 2,
-            "model": "groq/qwen/qwen3.8-27b",
+            "model": "gemini/gemini-3.1-flash-lite",
             "value": 5.0,
-            "items": [
-              {
-                "quote": "s3: Retrieve Palantir Technologies Inc.'s reported financial performance and growth",
-                "note": "The plan includes a step to retrieve financial performance and growth, directly addressing the 'strong growth' part of the query."
-              },
-              {
-                "quote": "s4: Collect the news and sentiment behind the contradicting narrative about Palantir Technologies Inc.",
-                "note": "The plan includes a step to collect news and sentiment, addressing the 'struggling' narrative part of the query."
-              },
-              {
-                "quote": "s5: Check Palantir Technologies Inc.'s filings for disclosures that explain the gap between narrative and results",
-                "note": "The plan includes a step to check filings for disclosures explaining the gap, which is the core of the 'investigate and explain' requirement."
-              },
-              {
-                "quote": "s8: Verify the competing claims against independent sources and classify each conflict",
-                "note": "The plan includes a step to verify competing claims, ensuring the explanation is robust."
-              },
-              {
-                "quote": "report: Compose the contradiction investigation report from the gathered evidence, with every required section present or disclosed as a gap",
-                "note": "The plan includes a final report step that explicitly mentions composing the contradiction investigation report."
-              }
-            ],
+            "items": [],
             "dropped_items": 0,
-            "rationale": "The plan comprehensively covers the query by breaking down the investigation into logical steps: establishing context, gathering financial data, gathering news/sentiment, analyzing the gap, verifying claims, and reporting. The order is workable (data collection before analysis, analysis before reporting). The tools are appropriate for each step (e.g., sec_filing_search for financials, news_sentiment for narrative). Since there are no revisions, the criterion regarding revisions is vacuously/",
+            "rationale": "The research plan is comprehensive and well-structured. It logically breaks down the investigation into business context, financial performance, sentiment analysis, and comparative analysis. The inclusion of specific steps to reconcile the narrative contradiction (s5, s8) directly addresses the user's query. The dependencies are correctly mapped, and the tools selected are appropriate for each task. The plan is complete and ready for execution.",
             "cached": false
           }
         ],
         "failed_samples": [],
         "models": [
-          "groq/qwen/qwen3.8-27b"
+          "groq/qwen/qwen3.8-27b",
+          "gemini/gemini-3.1-flash-lite"
         ],
         "spread": 0.0,
         "injection_flags": [],
@@ -717,7 +910,7 @@
     "challenge": 5,
     "title": "Contradictory Data",
     "max_points": 100,
-    "points": 82.4588,
+    "points": 80.4646,
     "complete": false,
     "dimensions": [
       {
@@ -755,19 +948,18 @@
       {
         "dimension": "insight",
         "max_points": 30,
-        "attainment": 0.666667,
-        "points": 20.0,
-        "provisional": true,
+        "attainment": 0.600192,
+        "points": 18.0058,
+        "provisional": false,
         "used": [
+          "AD-1",
           "AD-2",
           "AD-3",
-          "AD-4"
+          "AD-4",
+          "CS-1",
+          "CS-3"
         ],
-        "missing": {
-          "AD-1": "0 of 3 judge samples were valid (at least 2 are needed): sample 0: every judge model failed: openai/gpt-oss-20b: groq rate limit or quota exceeded: Rate limit reached for model `openai/gpt-oss-20b` in organization `org_01m287t0; sample 1: every judge model failed: qwen/qwen3.8-27b: groq rejected the request (413): Request too large for model `qwen/qwen3.8-27b` in organization `org_01m287t04vectr0; sample 2: every judge model failed: gemini-3.5-flash-lite: gemini rate limit or quota exceeded: You",
-          "CS-1": "0 of 3 judge samples were valid (at least 2 are needed): sample 0: every judge model failed: openai/gpt-oss-20b: groq rate limit or quota exceeded: Rate limit reached for model `openai/gpt-oss-20b` in organization `org_01m287t0; sample 1: every judge model failed: qwen/qwen3.8-27b: groq rejected the request (413): Request too large for model `qwen/qwen3.8-27b` in organization `org_01m287t04vectr0; sample 2: every judge model failed: gemini-3.5-flash-lite: gemini rate limit or quota exceeded: You",
-          "CS-3": "0 of 3 judge samples were valid (at least 2 are needed): sample 0: every judge model failed: openai/gpt-oss-20b: groq rate limit or quota exceeded: Rate limit reached for model `openai/gpt-oss-20b` in organization `org_01m287t0; sample 1: every judge model failed: qwen/qwen3.8-27b: groq rejected the request (413): Request too large for model `qwen/qwen3.8-27b` in organization `org_01m287t04vectr0; sample 2: every judge model failed: gemini-3.5-flash-lite: gemini rate limit or quota exceeded: You"
-        }
+        "missing": {}
       },
       {
         "dimension": "architecture",
@@ -787,10 +979,10 @@
     ],
     "panels": {
       "accuracy_hawk": 0.974026,
-      "insight_hunter": 0.857143,
+      "insight_hunter": 0.760115,
       "systems_thinker": 0.661899
     },
-    "quality": 0.855085,
+    "quality": 0.821125,
     "quality_provisional": true
   },
   "score_note": null,
