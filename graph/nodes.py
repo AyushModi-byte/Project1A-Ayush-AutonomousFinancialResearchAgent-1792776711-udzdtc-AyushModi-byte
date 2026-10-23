@@ -12,6 +12,7 @@ from typing import Final, NamedTuple
 from ara.models.enums import SpanKind
 from graph import (
     nodes_back,
+    nodes_eval,
     nodes_front,
     nodes_gap,
     nodes_report,
@@ -58,7 +59,6 @@ class NodeSpec(NamedTuple):
 
 
 def _specs(rt: GraphRuntime) -> tuple[NodeSpec, ...]:
-    ph = nodes_back.placeholder
     return (
         NodeSpec("intake", SpanKind.QUERY, nodes_front.intake(rt)),
         NodeSpec("query_analyzer", SpanKind.ANALYSIS, nodes_front.query_analyzer(rt)),
@@ -77,7 +77,7 @@ def _specs(rt: GraphRuntime) -> tuple[NodeSpec, ...]:
         NodeSpec("verifier", SpanKind.VERIFICATION, nodes_verify.verifier(rt)),
         NodeSpec("corrector", SpanKind.VERIFICATION, nodes_verify.corrector()),
         NodeSpec("reporter", SpanKind.REPORT, nodes_report.reporter(rt)),
-        NodeSpec("evaluator", SpanKind.METRIC, ph("evaluator")),
+        NodeSpec("evaluator", SpanKind.METRIC, nodes_eval.evaluator(rt)),
         NodeSpec("memory_writer", SpanKind.MEMORY_WRITE, nodes_back.memory_writer(rt)),
     )
 

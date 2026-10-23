@@ -6,7 +6,7 @@ flowchart TB
     subgraph GR["Research graph: LangGraph, 19 nodes, SQLite"]
         FLOW["intake > analyze > disambiguate > recall > plan > execute > normalize > gap-check > synthesize > draft > verify > report > evaluate > write memory"]
     end
-    subgraph AG["Agent services - agent/ (74 modules)"]
+    subgraph AG["Agent services - agent/ (75 modules)"]
         PLAN["QueryAnalyzer, Disambiguator, Planner + validator"]
         EXEC["StepExecutor: bounded ReAct, guards before tools"]
         REC["ChainWalker, CircuitBreakers, ErrorHandler, FaultInjector"]

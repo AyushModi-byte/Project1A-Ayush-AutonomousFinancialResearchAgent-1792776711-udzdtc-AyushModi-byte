@@ -42,7 +42,7 @@ from tests.fixtures.tools import EchoData, FakeClock, echo_class
 from tests.unit.fallback_support import FDA, MODELS
 from tests.unit.fallback_support import registry as shim_registry
 from tests.unit.test_retry_integration import real_policy
-from tests.unit.test_tool_executor import Harness
+from tests.unit.test_tool_executor_support import Harness
 from tools.manifest import load_manifest
 
 pytestmark = pytest.mark.stress

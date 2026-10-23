@@ -14,7 +14,7 @@ import pytest
 
 from memory.context_manager import ContextManager
 from tests.stress.context_support import DOCS, PIN, run_filings
-from tests.unit.test_context_manager import FakeClock
+from tests.unit.test_context_manager_support import FakeClock
 
 pytestmark = pytest.mark.stress
 

@@ -10,10 +10,10 @@ A plan is validated before anything runs. Checks fall in three tiers:
   no independent verification, web over-reliance, a single ratio where full statements are
   needed, ignored memory, too few fallbacks) and near-duplicates. They are reported and fed to the
   AB-3 judge, not repaired, because a human analyst might do the same with a reason;
-* **pruning** (:func:`fit_budget`) is the remedy for an over-budget plan: the least important steps
-  go first (priority 5 before 1), a step that is the only producer of a required section goes
-  last, and any section left with no producer becomes a *declared gap*, so a smaller plan is
-  disclosed and never silently incomplete.
+* **pruning** (:func:`agent.plan_fit.fit_budget`) is the remedy for an over-budget plan: the least
+  important steps go first (priority 5 before 1), a step that is the only producer of a required
+  section goes last, and any section left with no producer becomes a *declared gap*, so a
+  smaller plan is disclosed and never silently incomplete.
 """
 
 from __future__ import annotations
@@ -30,14 +30,20 @@ from agent.plan_models import (
     IssueCode,
     PlanContext,
     PlanDraft,
-    PrunedStep,
     ValidationIssue,
     ValidationReport,
 )
 from ara.models.enums import EntityKind, ReportSection
-from ara.models.planning import PlanGap, PlanStep, ResearchPlan
+from ara.models.planning import PlanStep, ResearchPlan
 
-__all__ = ["build_plan", "covered_sections", "fit_budget", "is_report_step", "validate_plan"]
+__all__ = [
+    "build_plan",
+    "call_limit",
+    "covered_sections",
+    "is_report_step",
+    "plan_calls",
+    "validate_plan",
+]
 
 _WORD = re.compile(r"[a-z0-9]+")
 
@@ -255,11 +261,12 @@ def _check_tools(
     return out
 
 
-def _call_limit(ctx: PlanContext) -> int:
+def call_limit(ctx: PlanContext) -> int:
+    """Logical calls the plan may spend: what remains times the depth multiplier."""
     return int(ctx.budget.calls_remaining * ctx.budget_multiplier)
 
 
-def _plan_calls(steps: Sequence[PlanStep], done: frozenset[str] = frozenset()) -> int:
+def plan_calls(steps: Sequence[PlanStep], done: frozenset[str] = frozenset()) -> int:
     """Calls still to make: a step memory can answer is free (ADR-076), a done step is spent."""
     return sum(
         s.est_calls for s in steps if not s.satisfiable_from_memory and s.step_id not in done
@@ -270,7 +277,7 @@ def _check_budget(
     plan: ResearchPlan, ctx: PlanContext, done: frozenset[str]
 ) -> list[ValidationIssue]:
     out: list[ValidationIssue] = []
-    calls, limit = _plan_calls(plan.steps, done), _call_limit(ctx)
+    calls, limit = plan_calls(plan.steps, done), call_limit(ctx)
     if calls > limit:
         out.append(
             _issue(
@@ -550,129 +557,3 @@ def _lint(
                 )
             )
     return out
-
-
-# ---------------------------------------------------------------------------- budget pruning
-def fit_budget(
-    plan: ResearchPlan,
-    ctx: PlanContext,
-    config: PlanningConfig,
-    *,
-    done: frozenset[str] = frozenset(),
-) -> tuple[ResearchPlan, tuple[PrunedStep, ...]]:
-    """Remove the least important steps until the plan fits the call and step budgets.
-
-    The report step is never removed. A step that is the only producer of a required section is
-    removed last, and any required section left without a producer is added to ``gaps`` so the
-    shortfall is disclosed. A removed step takes its dependents with it (they cannot run), except
-    the report step, which just loses the edge. Steps in ``done`` are never removed and cost
-    nothing (a replan keeps what has already run).
-    """
-    steps = list(plan.steps)
-    pruned: list[PrunedStep] = []
-    limit = _call_limit(ctx)
-
-    def over_tokens() -> bool:
-        remaining = ctx.budget.tokens_remaining
-        if remaining is None:
-            return False
-        est = config.token_estimate
-        running = [
-            s
-            for s in steps
-            if not is_report_step(s, config)
-            and s.step_id not in done
-            and not s.satisfiable_from_memory
-            and not set(s.tool_candidates) <= set(est.free_tools)
-        ]
-        return est.overhead + est.per_step * len(running) > remaining
-
-    def over() -> bool:
-        return (
-            _plan_calls(steps, done) > limit or len(steps) > ctx.budget.max_steps or over_tokens()
-        )
-
-    while over():
-        candidates = [s for s in steps if not is_report_step(s, config) and s.step_id not in done]
-        if not candidates:
-            break
-        protected = _sole_producers(steps, ctx, config)
-        pool = [s for s in candidates if s.step_id not in protected] or candidates
-        victim = max(pool, key=lambda s: (s.priority, steps.index(s)))
-        doomed = {victim.step_id}
-        grew = True
-        while grew:
-            grew = False
-            for s in steps:
-                if (
-                    s.step_id not in doomed
-                    and not is_report_step(s, config)
-                    and doomed & set(s.depends_on)
-                ):
-                    doomed.add(s.step_id)
-                    grew = True
-        for s in steps:
-            if s.step_id in doomed:
-                if _plan_calls(steps, done) > limit:
-                    why = "over the call budget"
-                elif len(steps) > ctx.budget.max_steps:
-                    why = "over the step limit"
-                else:
-                    why = "over the token budget"
-                note = "" if s.step_id == victim.step_id else f" (depended on {victim.step_id})"
-                pruned.append(
-                    PrunedStep(
-                        step_id=s.step_id,
-                        reason=f"lowest priority {why}{note}",
-                        est_calls=s.est_calls,
-                        objective=s.objective,
-                    )
-                )
-        steps = [
-            s.model_copy(update={"depends_on": tuple(d for d in s.depends_on if d not in doomed)})
-            for s in steps
-            if s.step_id not in doomed
-        ]
-    if not pruned:
-        return plan, ()
-    trimmed = plan.model_copy(update={"steps": tuple(steps)})
-    covered = covered_sections(trimmed, config)
-    declared = {g.section for g in plan.gaps}
-    removed_ids = ", ".join(p.step_id for p in pruned)
-    new_gaps = tuple(
-        PlanGap(
-            section=s.value, reason=f"its steps were removed to fit the call budget ({removed_ids})"
-        )
-        for s in ctx.template.required_sections
-        if s.value not in covered and s.value not in declared
-    )
-    rebuilt = ResearchPlan(
-        plan_id=plan.plan_id,
-        version=plan.version,
-        steps=tuple(steps),
-        created_at=plan.created_at,
-        rationale=plan.rationale,
-        est_total_calls=sum(s.est_calls for s in steps),
-        gaps=(*plan.gaps, *new_gaps),
-    )
-    return rebuilt, tuple(pruned)
-
-
-def _sole_producers(
-    steps: Sequence[PlanStep], ctx: PlanContext, config: PlanningConfig
-) -> set[str]:
-    """Step ids that are the only producer of some required (non-composed) section."""
-    composed = {s.value for s in config.report_composed}
-    protected: set[str] = set()
-    for section in ctx.template.required_sections:
-        if section.value in composed:
-            continue
-        producers = [
-            s.step_id
-            for s in steps
-            if section.value in s.target_sections
-            and set(s.tool_candidates) & set(config.section_producers.get(section, ()))
-        ]
-        if len(producers) == 1:
-            protected.add(producers[0])
-    return protected

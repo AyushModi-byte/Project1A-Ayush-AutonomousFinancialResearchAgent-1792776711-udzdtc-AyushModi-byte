@@ -25,6 +25,7 @@ matplotlib>=3.10,<4
 pytest>=9.1,<10
 pytest-asyncio>=1.4,<2
 pytest-socket>=0.8,<0.9
+pytest-xdist>=3.5,<4
 pytest-cov>=7.1,<8
 hypothesis>=6.168,<7
 respx>=0.23,<0.24

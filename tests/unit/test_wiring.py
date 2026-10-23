@@ -153,10 +153,14 @@ async def test_memory_opens_over_an_injected_embedder(tmp_path: Path) -> None:
         services.close()
 
 
+@pytest.mark.slow  # 3-5 minutes when a pytest-xdist worker retries the blocked hub lookup (P57)
 async def test_memory_that_cannot_open_is_reported_not_raised(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setenv("HF_HUB_OFFLINE", "1")
+    # huggingface_hub reads the variable when first imported; in a worker that already imported it
+    # (pytest-xdist) the env change alone left a blocked network call retrying for minutes (P57).
+    monkeypatch.setattr("huggingface_hub.constants.HF_HUB_OFFLINE", True, raising=False)
     settings = offline_settings()
     settings = settings.model_copy(update={"embedding_model": "no-such-org/no-such-model-xyz"})
     services = await open_memory(

@@ -237,7 +237,7 @@ tests/          unit, component, integration, e2e, stress, faults, fixtures (rec
 
 | File | Purpose |
 |---|---|
-| [`docs/architecture_specification_final.md`](docs/architecture_specification_final.md) | The architecture as built, with diagrams, the 141 decision index and the module index |
+| [`docs/architecture_specification_final.md`](docs/architecture_specification_final.md) | The architecture as built, with diagrams, the 142 decision index and the module index |
 | [`docs/evaluation_report_final.md`](docs/evaluation_report_final.md) | All 22 metrics for the 8 challenges, targets against actuals, scores, badges with evidence, known failures (`python -m scripts.build_final_report`) |
 | [`FINAL_AUDIT_REPORT.md`](FINAL_AUDIT_REPORT.md) | Independent audit: a verdict per audit area and per requirement row, blocking gaps, USER ACTION list (`python -m scripts.audit_repo`) |
 | [`docs/trace_gallery.md`](docs/trace_gallery.md) | Six real traces as Thought, Action, Observation timelines with span IDs (`python -m scripts.build_trace_gallery`); the commentary is a draft for the author to review |
@@ -278,8 +278,8 @@ their TD numbers.
 - **Not every target is met.** Across the eight challenges, source diversity (CO-2), analytical-depth metrics
   AD-1 and AD-2, report length on some challenges, and error recovery under 50% injected failure (pooled 0.56
   against 0.9) fall short; the numbers are in `results/evaluation_report.md`.
-- **Evaluation is a separate stage.** The graph's `evaluator` node is a placeholder (TD-137); metrics are
-  computed after a run by `scripts/evaluate_run.py`.
+- **Judged metrics are a separate stage.** The graph's `evaluator` node computes the automated metrics in the run;
+  the judged ones (AD-1, CS-1, CS-3), the benchmark and the badges come from `scripts/evaluate_run.py`.
 - **Offline replay covers the Microsoft profile only,** and reflects the date of the recording.
 - **Concurrency.** Five concurrent runs stay isolated (tested) but gain only about 1.09 times throughput; stress
   tests are offline (TD-230).

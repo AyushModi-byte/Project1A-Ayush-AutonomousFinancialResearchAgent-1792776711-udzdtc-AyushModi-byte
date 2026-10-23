@@ -1,7 +1,8 @@
 """Pass-through adapters for the nodes whose real implementation lands later (P25; req. 1).
 
-Blueprint §2 draws the whole graph; P25 wired all of it so the skeleton ran end to end. One node
-(the evaluator, P38-P41) still has no implementation. Each is declared once in
+Blueprint §2 draws the whole graph; P25 wired all of it so the skeleton ran end to end. Every node
+now has an implementation (the evaluator was the last, P57), so the table is empty; the mechanism
+is kept for a stage added before it is built. Each is declared once in
 :data:`PLACEHOLDERS` and does exactly one thing: it returns an explicit ``not_yet_implemented``
 :class:`~ara.models.report.DegradationNote` naming the prompt that will replace it. It produces
 **no result of any kind** - no evidence, no claims, no verdict, no score - so nothing downstream
@@ -37,19 +38,7 @@ class Placeholder(NamedTuple):
 
 #: Every placeholder node, keyed by node name. The graph test asserts this table matches the nodes
 #: the builder installs, so a placeholder cannot be added or retired without updating the debt list.
-PLACEHOLDERS: Final[dict[str, Placeholder]] = {
-    p.node: p
-    for p in (
-        Placeholder(
-            "evaluator",
-            "P38-P41",
-            "TD-137",
-            ReportSection.DATA_LIMITATIONS,
-            "compute the evaluation metrics for the run",
-            "no metric was computed or estimated",
-        ),
-    )
-}
+PLACEHOLDERS: Final[dict[str, Placeholder]] = {}
 
 
 def not_yet_implemented(node: str) -> DegradationNote:

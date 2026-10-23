@@ -19,7 +19,8 @@ from graph.challenges import load_challenge
 from graph.runtime import LIVE, RunOptions
 from scripts.run_challenge import run_challenge
 
-pytestmark = pytest.mark.live
+# enable_socket: addopts allow only loopback hosts; this is the real-network test.
+pytestmark = [pytest.mark.live, pytest.mark.enable_socket]
 
 
 async def test_a_live_challenge_one_run_writes_a_traced_report_and_leaks_no_secret(

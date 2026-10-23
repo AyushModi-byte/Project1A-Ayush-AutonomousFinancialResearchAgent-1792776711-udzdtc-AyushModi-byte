@@ -83,6 +83,10 @@ def _diagram_problems(root: Path) -> list[str]:
             out.append(f"{name}.svg is missing or is not an SVG")
         if not png.exists() or png.read_bytes()[:8] != PNG_MAGIC:
             out.append(f"{name}.png is missing or is not a PNG")
+    for ext in ("svg", "png"):
+        top, inside = root / f"architecture_diagram.{ext}", docs / f"architecture_diagram.{ext}"
+        if not top.exists() or not inside.exists() or top.read_bytes() != inside.read_bytes():
+            out.append(f"architecture_diagram.{ext} at the repository root differs from docs/")
     return out
 
 

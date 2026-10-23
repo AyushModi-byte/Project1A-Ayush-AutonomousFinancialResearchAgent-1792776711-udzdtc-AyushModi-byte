@@ -35,33 +35,9 @@ ENV = {
 
 #: The audit's own verdicts for the grouped rows whose status was never updated (evidence checked here).
 OVERRIDES: dict[str, tuple[str, str]] = {
-    "FR-012": (
-        "PASS",
-        "ara/budget.py (TaskBudget: call, attempt and deadline caps) and tests/unit/test_budget.py; the executor refuses past the cap (BudgetExhaustedError); row status was never updated.",
-    ),
-    "MEM-006": (
-        "PASS",
-        "scripts/seed_corpus.py + config/seed_corpus.yaml; results/seed_corpus_report.md (1,652 records, 35 companies); Challenge 7 run before and after. Row status was never updated.",
-    ),
-    "SYN-007": (
-        "PASS",
-        "synthesis/confidence.py, agent/degradation.py; tests/unit/test_confidence.py and test_gap_confidence.py; every section carries a confidence and its reductions are disclosed. Row status was never updated.",
-    ),
-    "ERR-006": (
-        "PASS",
-        "agent/fault_injection.py, tools/fault_gate.py, config/faults.yaml (profiles 10% and challenge_8 50%), tests/stress/test_failure_matrix.py (254 tests), tests/faults/; run via `run_challenge --inject-faults/--seed`. The row names scripts/inject.py, which does not exist (the blueprint's inject_failures.py neither).",
-    ),
     "TOOL-001..012": (
         "PARTIAL",
         "see area A03: all 12 tools are built, registered, schema-validated and tested; the short-fall is fallback depth and live-span evidence for 4 pipeline-used tools.",
-    ),
-    "TEST-001..007": (
-        "PASS",
-        "tests/{unit,component,integration,e2e,stress,faults,fixtures}/ all populated; pytest-socket blocks the network; live tests marked and skipped without ARA_LIVE=1. Row status was never updated.",
-    ),
-    "OBS-003": (
-        "PASS",
-        "ToolCallRecord.reason and alternatives_rejected in every state.json; conflicts and resolutions as spans; evaluation/attribution.py; tests/unit/test_tracing.py, test_models.py. Row status was never updated.",
     ),
     "DOC-001..009": (
         "PARTIAL",
@@ -69,19 +45,11 @@ OVERRIDES: dict[str, tuple[str, str]] = {
     ),
     "NFR-001..008": (
         "FAIL",
-        "NFR-001 latency under 5 min: met in 1 of 8 challenges (AB-5, Challenge 6: 239 s); NFR-002 tool efficiency 70%: 5 of 8; NFR-003 hallucination 0: met 8 of 8; NFR-004 free-tier budgets: met (governor, no quota breach in 8 live runs); NFR-005 five concurrent runs: stable offline (tests/stress, TD-230: not live); NFR-006 offline suite under 5 min: not met (26 min); NFR-007 no secrets: met (area A17); NFR-008 files at most 400 lines: not met (area A18b).",
+        "NFR-001 latency under 5 min: met in 1 of 8 challenges (AB-5, Challenge 6: 239 s); NFR-002 tool efficiency 70%: 5 of 8; NFR-003 hallucination 0: met 8 of 8; NFR-004 free-tier budgets: met (governor, no quota breach in 8 live runs); NFR-005 five concurrent runs: stable offline (tests/stress, TD-230: not live); NFR-006 offline suite under 5 min: met by `make test-fast` (see A14), the whole suite takes about 25 min; NFR-007 no secrets: met (A17); NFR-008 files at most 400 lines: the hard stop of 600 is met, the 400 guideline is not (A18b, TD-237).",
     ),
     "RPT-012": (
-        "PARTIAL",
-        "run live in this audit (ARA_LIVE=1): as written it FAILS, because pytest's addopts `--allow-hosts=127.0.0.1,::1` blocks the real connection (tests/conftest.py exempts live tests only from the credential guard); with `--force-enable-socket` it PASSES (1 passed, 6 min 25 s). A test defect, not a pipeline defect.",
-    ),
-    "EVAL-024": (
         "PASS",
-        "gold summaries are authored for AAPL, MSFT and TSLA (5 cited facts each; `python -m scripts.check_gold` prints OK) and benchmarks ran on Challenges 1-4 and 7; the row text still says NOT AUTHORED.",
-    ),
-    "EVL-028": (
-        "PASS",
-        "the benchmark harness ran on gold reports: BM-1..BM-5 values in results/challenge_{1,2,3,4,7}.metrics.json; the row text still says NOT RUN.",
+        "tests/component/test_report_live.py run live with ARA_LIVE=1: failed under the repository's socket guard in P56, given `pytest.mark.enable_socket` in P57 and passes (results/_p57_live_report_test.out).",
     ),
 }
 
@@ -318,10 +286,9 @@ def main() -> None:
         "",
         "## 1. Verdict",
         "",
-        "**The project is not complete.** The PRD requires every REQUIRED item to be PASS, and the items in section 5 are not. "
-        "The system itself is built and runs end to end: 12 tools, three memory layers, a 19-node graph, an 11-stage verifier, 22 metrics, "
-        "eight live challenge runs, and a green offline suite. What is short is mainly engineering hygiene (file sizes, suite time), "
-        "the acceptance of Challenge 8 and parts of Challenges 2, 3, 4 and 6, stale traceability rows, and items that are the author's to do.",
+        "**Still not complete by the PRD's own test**, which asks for every REQUIRED item to be PASS: Challenge 8's acceptance and parts of Challenges 2, 3, 4 and 6 are short, latency misses its target in 7 of 8 runs, and the 400-line guideline is not met by 31 production files. "
+        "This is the second run of the audit, after P57 closed the gaps the first one (P56) listed as fixable: the stale matrix rows, the missing blueprint paths, the stray file, the socket-blocked live test, the placeholder `evaluator` node, the 600-line hard stop and the offline suite's time (`make test-fast`, under 5 minutes). "
+        "The system is built and runs end to end: 12 tools, three memory layers, a 19-node graph, an 11-stage verifier, 22 metrics, eight live challenge runs, a green offline suite and 93% coverage.",
         "",
         "| | PASS | PARTIAL | FAIL | NOT VERIFIED |",
         "|---|---|---|---|---|",
@@ -351,42 +318,33 @@ def main() -> None:
         "",
         "## 5. Blocking gaps (REQUIRED items not PASS)",
         "",
-        "1. **NFR-008 / CLAUDE.md: file size.** 86 Python files exceed 400 lines (31 outside tests) and 17 exceed the hard stop of 600, among them `agent/plan_validator.py` (678).",
-        "2. **NFR-006: offline suite under 5 minutes.** The full offline suite takes about 26 minutes. No fast subset is defined.",
-        "3. **NFR-001: latency under 5 minutes.** Met in 1 of 8 live runs; the rest are 319 to 1,850 s, mostly provider and rate-limit waits.",
-        "4. **Challenge 8 acceptance.** AB-2 0.80 (required 0.9; pooled 0.56 over three seeds), report 8.5 pages (required 15-20), and the 50% failure rate on the two target tools is shown on nine attempts each, not proven statistically.",
-        "5. **Challenges 2, 3, 4, 6 are met with gaps** (consensus never parsed; report length outside range; no demo recording; thin bank analysis).",
-        "6. **Traceability matrix is stale**: 9 grouped rows still say NOT_STARTED or IN_PROGRESS for work that is done, and ERR-006 names a script that does not exist.",
-        "7. **Blueprint-named files absent**: `tests/test_tools.py`, `test_memory.py`, `test_agent.py`, `test_synthesis.py`, `scripts/inject_failures.py`, `tools/schemas/`, and the diagrams at the repository root.",
-        "8. **The graph's `evaluator` node is a placeholder** (TD-137): a run's `state['metrics']` is empty and metrics are produced afterwards by `scripts/evaluate_run.py`; badges are never attached to a run (TD-236).",
-        "9. **`.zetheta-project.json`** still has placeholder identity and date, and a stack list that does not match what is built.",
-        "10. **Repository hygiene**: `p.out`, a 173 KB binary profiler dump committed in P08.",
+        "1. **Challenge 8 acceptance.** AB-2 0.80 (required 0.9; pooled 0.56 over three seeds), report about 8.5 pages (required 15-20), and the 50% failure rate on the two target tools is shown on nine attempts each, not proven statistically. Closing it needs more live runs (free-tier quota) and a longer report.",
+        "2. **Challenges 2, 3, 4 and 6 are met with gaps** (consensus never parsed; report length outside range; no demo recording; thin bank analysis), each disclosed in its write-up and debt entry.",
+        "3. **NFR-001: latency under 5 minutes.** Met in 1 of 8 live runs; the rest are 319 to 1,850 s, mostly provider and rate-limit waits on the free tiers.",
+        "4. **NFR-008: the 400-line guideline.** The 600-line hard stop is met everywhere; 31 production files and about 40 test files still exceed 400 (TD-237).",
+        "",
+        "Fixed since the first audit (P57): stale matrix rows corrected; `p.out` removed; the four blueprint test entry points, `tools/schemas/`, `scripts/inject_failures.py` and the root diagrams added; the live report test given its socket exemption; 16 test modules and `agent/plan_validator.py` split under the 600-line hard stop; the `evaluator` node computes the automated metrics in the run (TD-137 closed); `make test-fast` runs the offline suite in under 5 minutes; `.zetheta-project.json` filled with what the author stated.",
         "",
         "Not blocking but worth knowing: Memory Master, Resilience, Insight Generator and Full Stack are not awarded or not evaluable (section 2, A11); AD-1 and AD-2 miss their targets in every challenge; "
-        "the judge is not deterministic (Challenge 3's AB-3 moved from 3 to 4 on a re-score); live concurrency was not tested (TD-230).",
+        "the judge is not deterministic (Challenge 3's AB-3 moved from 3 to 4 on a re-score); live concurrency was not tested (TD-230); `tech_stack` in `.zetheta-project.json` is still the template's.",
         "",
         "## 6. USER ACTION list",
         "",
-        "1. Record the ten-minute Challenge 4 video from `docs/demo_script.md` (the PRD asks for it; the audit cannot).",
+        "1. Record the ten-minute Challenge 4 video from `docs/demo_script.md`. PRD section 89 lists it as a user task; confirm with ZeTheta if it is not required.",
         "2. Review the DRAFT commentary in `docs/trace_gallery.md`; it is yours to defend.",
         "3. Confirm or extend the README AI-tools table (section 12) and choose a license (section 15).",
-        "4. Fill `.zetheta-project.json`: `intern_identifier`, `submission_date`, and decide whether `tech_stack` should name the real stack (Gemini, Groq, Chroma, LangGraph).",
+        "4. In `.zetheta-project.json`: confirm `submission_date` at submission time, `github_repo_url`, and whether `tech_stack` should name the real stack (Gemini, Groq, Chroma, LangGraph).",
         "5. Decide the repository name and any transfer to the ZeTheta organisation, and submit the portal form.",
         "6. Confirm that the three gold summaries (AAPL, MSFT, TSLA) are your own work; `check_gold` accepts them as authored.",
         "7. Decide whether the Full Stack badge should count the four tools the pipeline uses itself (TD-236).",
-        "8. Tell me which of the fixes below to make.",
         "",
-        "## 7. Proposed fixes (not made; each needs your confirmation)",
+        "## 7. What would close the rest",
         "",
-        "| fix | covers | effort |",
+        "| item | covers | effort |",
         "|---|---|---|",
-        "| Update the 9 stale matrix rows and ERR-006's path; delete `p.out` | gap 6, 10 | small |",
-        "| Add the four blueprint test entry points as thin re-exports or markers, `tools/schemas/` alias, copy diagrams to the root | gap 7 | small |",
-        "| Define a `fast` marker and a `make test-fast` that runs the offline suite in under 5 minutes; keep the full suite as is | gap 2 | small |",
-        "| Split `agent/plan_validator.py` (and the other production files over 400, 31 in all) | gap 1 | large; the 600-line hard stop alone is 1 production file and 16 test files |",
-        "| Run the evaluator as the graph's last node and attach badges, so a run carries its metrics | gap 8 | medium; needs live quota to validate |",
-        "| Re-run Challenge 8 longer (more target-tool calls per seed) to measure the injection rate and AB-2 properly | gap 4 | medium; free-tier quota |",
-        "| Fill `.zetheta-project.json` | gap 9 | yours |",
+        "| Re-run Challenge 8 with more target-tool calls per seed and a longer template, to measure the injection rate and AB-2 properly | gap 1 | medium; free-tier quota |",
+        "| Parse sourced consensus, add a longer Challenge 4 report and a fuller Challenge 6 bank analysis | gap 2 | large; new data work, each against live quota |",
+        "| Split the remaining production files over 400 lines | gap 4 | large, and risky this late for no behaviour change |",
         "",
         "## 8. Every traceability row",
         "",

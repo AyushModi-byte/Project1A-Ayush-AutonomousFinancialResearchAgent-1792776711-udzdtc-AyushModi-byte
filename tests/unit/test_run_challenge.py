@@ -17,6 +17,8 @@ from ara.tracing import Span
 from graph.challenges import load_challenge, load_challenges
 from scripts.run_challenge import app
 
+pytestmark = pytest.mark.slow  # full runs, 3 minutes between them; excluded from `make test-fast`
+
 runner = CliRunner()
 PROMPTS = project_root() / "docs" / "IMPLEMENTATION_PROMPTS_PART3.md"
 

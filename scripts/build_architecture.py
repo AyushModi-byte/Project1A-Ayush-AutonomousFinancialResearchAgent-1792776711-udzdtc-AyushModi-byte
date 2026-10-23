@@ -259,6 +259,11 @@ def main(
         typer.echo(f"wrote {path}")
         if not no_render:
             _render(path, ("svg", "png"))
+    if not no_render and out.resolve() == (root / "docs").resolve():
+        for ext in ("svg", "png"):  # the PRD names the repository root for the layers diagram
+            shutil.copyfile(
+                out / f"architecture_diagram.{ext}", root / f"architecture_diagram.{ext}"
+            )
 
 
 if __name__ == "__main__":

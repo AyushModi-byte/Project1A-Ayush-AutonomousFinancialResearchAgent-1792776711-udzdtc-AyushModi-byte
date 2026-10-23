@@ -75,8 +75,8 @@ recorded data.
 
 Exists: the specification of all 22, the matrix, the board, the badges, the runner and its outputs, the 18
 automated engines (section 6), and tests (`tests/unit/test_eval_*.py`, `tests/e2e/test_evaluation_runner.py`).
-The judge (section 7, P40), the benchmark comparison, attribution and dashboard (section 8, P41). Not yet: the `evaluator` graph
-node (TD-137, TD-203). On the Challenge 1 replay with `--judge`, 20 metrics are computed and 2 say why they cannot be (no 10-K risk
+The judge (section 7, P40), the benchmark comparison, attribution and dashboard (section 8, P41). Since P57 the `evaluator` graph
+node runs the automated engines in the run (TD-137 closed; the judge stays a separate stage, TD-203). On the Challenge 1 replay with `--judge`, 20 metrics are computed and 2 say why they cannot be (no 10-K risk
 text, no outlook section); without `--judge` the 4 judge metrics are pending. The score stays provisional while a metric is missing.
 
 ## 6. The automated engines (P39)

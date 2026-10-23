@@ -264,7 +264,7 @@ async def test_synthetic_the_issuer_page_path_through_the_executor(
     fake_sleeper: FakeSleeper,
 ) -> None:
     """A fictional issuer's page (invented text, test-only allowlist) through the real pipeline."""
-    from tests.unit.test_transcript_sources import GOOD_TITLE, policy, stand_up_site
+    from tests.unit.test_transcript_sources_support import GOOD_TITLE, policy, stand_up_site
 
     stand_up_site(title=GOOD_TITLE)
     clock = fake_sleeper.clock

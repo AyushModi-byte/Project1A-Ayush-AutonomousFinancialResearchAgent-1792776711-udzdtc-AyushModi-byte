@@ -17,7 +17,7 @@ from pydantic import BaseModel
 from ara.models.enums import ToolStatus
 from ara.models.evidence import ToolResult
 from tests.fixtures.tools import echo_class
-from tests.unit.test_tool_executor import Harness
+from tests.unit.test_tool_executor_support import Harness
 from tools.manifest import ManifestEntry
 
 pytestmark = pytest.mark.stress

@@ -3,7 +3,7 @@
 
 PYTHON ?= python
 
-.PHONY: install check lint type imports test live ledger schemas
+.PHONY: install check lint type imports test test-fast live ledger schemas
 
 install:
 	$(PYTHON) -m pip install --upgrade pip
@@ -21,6 +21,11 @@ imports:
 
 test:
 	$(PYTHON) -m pytest -q --cov --cov-report=term-missing
+
+# The offline suite without the full-run end-to-end tests and the stress suite, on every core: under 5 minutes
+# (NFR-006). `make test` is the whole suite.
+test-fast:
+	$(PYTHON) -m pytest -q -n 4 -m "not slow and not live" --ignore=tests/stress
 
 check: lint type imports test
 

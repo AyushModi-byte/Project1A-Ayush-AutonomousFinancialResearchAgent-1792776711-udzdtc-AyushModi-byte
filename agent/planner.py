@@ -28,6 +28,7 @@ from dataclasses import dataclass
 from agent.plan_adjust import apply_breakers, apply_hints, apply_policy, ensure_recheck
 from agent.plan_config import PlanningConfig
 from agent.plan_default import build_default_plan
+from agent.plan_fit import fit_budget
 from agent.plan_memory import mark_memory
 from agent.plan_models import (
     PlanContext,
@@ -45,7 +46,6 @@ from agent.plan_quality import assess_plan
 from agent.plan_validator import (
     build_plan,
     covered_sections,
-    fit_budget,
     is_report_step,
     validate_plan,
 )

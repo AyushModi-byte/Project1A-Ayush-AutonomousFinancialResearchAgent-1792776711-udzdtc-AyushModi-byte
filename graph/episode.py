@@ -41,5 +41,6 @@ def episode_from_state(state: GraphState, now: datetime) -> Episode:
         tool_sequence=tool_sequence(calls),
         outcomes=outcomes_from_calls(calls),
         errors_and_recovery=errors,
+        metrics={k: r.value for k, r in state.get("metrics", {}).items() if r.value is not None},
         recorded_at=now,
     )

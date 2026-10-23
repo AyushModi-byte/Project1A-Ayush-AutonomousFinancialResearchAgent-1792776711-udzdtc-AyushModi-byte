@@ -84,8 +84,8 @@ async def test_a_run_with_no_evidence_produces_a_disclosed_gap_report_and_no_con
     assert "No evidence is cited in this report." in report.markdown
     assert all(not node.claim_ids for node in report.sections)
     causes = [n.cause for n in out["degradation_notes"]]
-    assert any(c.startswith("not_yet_implemented") and "evaluator" in c for c in causes)
-    assert not any(c.startswith("not_yet_implemented") and "drafter" in c for c in causes)
+    assert any(c.startswith("no final report file exists") for c in causes)  # the evaluator
+    assert not any(c.startswith("not_yet_implemented") for c in causes)
     assert any("no draft report and no claims to verify" in c for c in causes)
     assert any("long-term memory is not configured" in c for c in causes)
 

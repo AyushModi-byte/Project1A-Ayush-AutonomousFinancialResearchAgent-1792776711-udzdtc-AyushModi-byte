@@ -23,6 +23,8 @@ from tools.report_auto import LEGEND
 from tools.report_generator import ReportGeneratorTool
 from tools.report_models import ReportGeneratorData
 
+pytestmark = pytest.mark.slow  # full runs, 3 minutes between them; excluded from `make test-fast`
+
 QUERY = "Describe Microsoft."
 ALL_DOWN = RunOptions(interactive=False, mode=OFFLINE_REPLAY, fault_profile="all_down")
 FIGURE = re.compile(r"\$\s?\d|\d[\d,]*(\.\d+)?\s?(%|million|billion)|\[E\d+\]", re.IGNORECASE)

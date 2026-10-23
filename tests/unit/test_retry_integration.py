@@ -29,7 +29,7 @@ from ara.retry import ExponentialBackoffRetry
 from ara.tracing import Tracer
 from graph.wiring import build_router
 from tests.fixtures.tools import FailingTool, FakeClock, FakeSleeper, echo_class
-from tests.unit.test_tool_executor import ARGS, Harness
+from tests.unit.test_tool_executor_support import ARGS, Harness
 from tools.executor import ToolExecutor
 from tools.manifest import ManifestEntry, ToolManifest
 from tools.tool_registry import ToolRegistry
@@ -187,7 +187,7 @@ async def test_a_non_transient_failure_makes_one_attempt_and_sleeps_not_at_all()
 
 async def test_a_retried_failure_is_one_logical_call_to_the_breaker() -> None:
     from ara.resilience import AlwaysClosedBreaker
-    from tests.unit.test_tool_executor import OpenBreaker  # noqa: F401  (documented below)
+    from tests.unit.test_tool_executor_support import OpenBreaker  # noqa: F401  (documented below)
 
     breaker = AlwaysClosedBreaker()
     tool = flaky_class(99, ToolUnavailableError("503", tool="echo"))()

@@ -20,7 +20,7 @@ from ara.models.enums import ToolStatus
 from graph.runtime import RunOptions
 from graph.wiring_tools import new_registry
 from tests.fixtures.tools import echo_class
-from tests.unit.test_tool_executor import ARGS, Harness
+from tests.unit.test_tool_executor_support import ARGS, Harness
 from tools.base import RunMode
 from tools.manifest import load_manifest
 from tools.tool_registry import ToolRegistry

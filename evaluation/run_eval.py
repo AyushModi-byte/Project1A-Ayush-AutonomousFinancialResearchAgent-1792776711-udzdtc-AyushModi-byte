@@ -41,7 +41,7 @@ from evaluation.scoring import score_challenge
 from evaluation.scoring_config import ScoringConfig, load_scoring_config
 from evaluation.specs import MetricSpec, MetricSpecs, load_specs
 
-__all__ = ["Engine", "evaluate_run", "main", "write_report"]
+__all__ = ["Engine", "evaluate_artifacts", "evaluate_run", "main", "write_report"]
 
 Engine = Callable[[MetricSpec, RunArtifacts], MetricResult]
 
@@ -151,9 +151,28 @@ def evaluate_run(
     Raises:
         ara.errors.EvaluationError: The directory is not a finished run.
     """
+    return evaluate_artifacts(
+        load_run(run_dir),
+        specs=specs,
+        config=config,
+        engines=engines,
+        challenge=challenge,
+        clock=clock,
+    )
+
+
+def evaluate_artifacts(
+    run: RunArtifacts,
+    *,
+    specs: MetricSpecs | None = None,
+    config: ScoringConfig | None = None,
+    engines: Mapping[MetricID, Engine] | None = None,
+    challenge: int | None = None,
+    clock: Clock | None = None,
+) -> EvaluationReport:
+    """Evaluate a run already in memory (the graph's evaluator node uses this; P57)."""
     specs = specs or load_specs()
     config = config or load_scoring_config()
-    run = load_run(run_dir)
     outcomes: list[MetricOutcome] = []
     for spec in specs.metrics:
         engine = (engines or {}).get(spec.id)

@@ -1,0 +1,266 @@
+"""Further tests, split from the module of the same name in P57."""
+
+from __future__ import annotations
+
+from decimal import Decimal
+from typing import Any
+
+import pytest
+
+from ara.errors import (
+    SchemaValidationError,
+    ToolUnavailableError,
+)
+from ara.models.enums import ToolStatus
+from tests.unit.peer_support import segment_filing
+from tests.unit.test_peer_comparison_tool_support import (
+    AMZN,
+    SEGMENT,
+    USER,
+    Engine,
+    Filings,
+    notes,
+    run,
+    tool,
+)
+from tools.peer_comparison import PeerComparisonTool
+from tools.peer_models import PeerComparisonArgs
+
+
+async def test_provenance_covers_the_profile_the_figures_and_each_peers_evidence() -> None:
+    out, _ = await run(tool(), **USER)
+    tools = {p.tool for p in out.provenance}
+    assert "company_profile" in tools or "peer_comparison" in tools
+    snippets = " ".join(p.snippet or "" for p in out.provenance)
+    assert "GOOGL" in snippets
+    assert "AAPL" in snippets
+    assert len(out.provenance) == len(
+        {(p.url, p.accession, p.as_of, p.snippet) for p in out.provenance}
+    )
+
+
+async def test_the_matrix_is_deterministic() -> None:
+    first, _ = await run(tool(), **USER)
+    second, _ = await run(tool(), **USER)
+    assert first.data == second.data
+
+
+async def test_segment_mode_compares_the_configured_segments_with_provenance() -> None:
+    filings = Filings(notes())
+    out, d = await run(tool(filings=filings), **SEGMENT)
+    assert d.mode == "segment"
+    assert d.subject is None
+    assert d.selection is None
+    assert d.segment is not None
+    revenue = d.rows[0]
+    assert revenue.metric == "SegmentRevenue"
+    by = {c.ticker: c for c in revenue.cells}
+    assert str(by["AMZN"].value) == "128725000000"
+    assert str(by["MSFT"].value) == "137791000000"
+    assert str(by["GOOGL"].value) == "58705000000"
+    assert by["GOOGL"].currency == "USD"
+    assert {r.ticker: r.rank for r in revenue.ranks} == {"AMZN": 2, "MSFT": 1, "GOOGL": 3}
+    for cell in revenue.cells:
+        assert cell.provider == "sec_filing_search"
+        assert cell.tier == 1
+        assert cell.accession
+        assert cell.url
+        assert (cell.source_field or "").startswith("10-K segment note:")
+    assert [(c.ticker, c.section, c.filing_type) for c in filings.calls] == [
+        ("AMZN", "segment_note", "10-K"),
+        ("MSFT", "segment_note", "10-K"),
+        ("GOOGL", "segment_note", "10-K"),
+    ] or len(filings.calls) == 3
+    assert len(out.provenance) == 3
+    assert all(p.accession for p in out.provenance)
+
+
+async def test_a_proxy_member_is_marked_on_its_cells_and_the_comparison_is_not_like_for_like() -> (
+    None
+):
+    """Acceptance (segment mode): comparability caveats are rendered, not buried."""
+    out, d = await run(tool(filings=Filings(notes())), **SEGMENT)
+    assert d.segment is not None
+    assert d.segment.like_for_like is False
+    assert out.status is ToolStatus.PARTIAL
+    msft = next(c for c in d.rows[0].cells if c.ticker == "MSFT")
+    assert msft.comparability == "proxy"
+    assert "Azure is NOT separately disclosed" in (msft.reason or "")
+    assert (
+        next(c for c in d.rows[0].cells if c.ticker == "AMZN").comparability == "reported_segment"
+    )
+    text = "\n".join(d.segment.caveats)
+    assert "Group: Segment boundaries are each company's own" in text
+    assert "MSFT (Intelligent Cloud; PROXY - not the business itself):" in text
+    assert "AMZN (AWS; reported segment):" in text
+    assert "Google Cloud is a reported segment" in text
+    assert "not a like-for-like comparison" in " ".join(d.disclosures)
+    assert d.segment.market_share.startswith("not computed: market share needs a cited third-party")
+
+
+async def test_segment_periods_that_end_months_apart_are_flagged_misaligned() -> None:
+    _, d = await run(tool(filings=Filings(notes())), **SEGMENT)
+    assert d.alignment.status == "misaligned"
+    assert {c.ticker: c.gap_days_vs_subject for c in d.alignment.companies}["MSFT"] == 181
+
+
+async def test_the_prior_year_is_kept_on_each_member_for_the_engine() -> None:
+    _, d = await run(tool(filings=Filings(notes())), **SEGMENT)
+    assert d.segment is not None
+    by = {m.ticker: m for m in d.segment.members}
+    assert str(by["AMZN"].revenue_prior) == "107556000000"
+    assert by["MSFT"].fiscal_year == 2026
+    assert str(by["MSFT"].operating_income_prior) == "44589000000"
+    assert by["GOOGL"].origin is not None
+    assert by["GOOGL"].origin.accession == "0000000001-26-000001"
+
+
+async def test_an_unreadable_member_is_unavailable_and_the_others_still_compared() -> None:
+    table = notes()
+    table["AMZN"] = ToolUnavailableError("SEC 503", tool="sec_filing_search")
+    _, d = await run(tool(filings=Filings(table)), **SEGMENT)
+    assert d.segment is not None
+    by = {m.ticker: m for m in d.segment.members}
+    assert by["AMZN"].status == "unavailable"
+    assert "ToolUnavailableError: SEC 503" in (by["AMZN"].detail or "")
+    amzn = next(c for c in d.rows[0].cells if c.ticker == "AMZN")
+    assert amzn.value is None
+    assert "segment figures unavailable" in (amzn.reason or "")
+    assert {r.ticker: r.rank for r in d.rows[0].ranks if r.rank} == {"MSFT": 1, "GOOGL": 2}
+    assert any("AMZN (AWS) could not be read" in x for x in d.disclosures)
+
+
+async def test_a_layout_the_parser_does_not_understand_is_unavailable_with_what_was_not_found() -> (
+    None
+):
+    table = notes()
+    table["GOOGL"] = segment_filing("GOOGL", "A note with no table at all.")
+    _, d = await run(tool(filings=Filings(table)), **SEGMENT)
+    assert d.segment is not None
+    googl = next(m for m in d.segment.members if m.ticker == "GOOGL")
+    assert googl.status == "unavailable"
+    assert "SegmentParseError" in (googl.detail or "")
+    assert "no heading 'Revenues:'" in (googl.detail or "")
+
+
+async def test_a_filing_with_no_segment_section_says_what_t01_noted() -> None:
+    bare = segment_filing("AMZN", "x").model_copy(
+        update={"section": None, "notes": ("No segment note could be located in this filing.",)}
+    )
+    table = notes() | {"AMZN": bare}
+    _, d = await run(tool(filings=Filings(table)), **SEGMENT)
+    assert d.segment is not None
+    assert "No segment note could be located" in (
+        next(m for m in d.segment.members if m.ticker == "AMZN").detail or ""
+    )
+
+
+async def test_a_filing_with_no_period_of_report_cannot_be_dated_so_it_is_unavailable() -> None:
+    table = notes() | {"AMZN": segment_filing("AMZN", AMZN, period=None)}
+    _, d = await run(tool(filings=Filings(table)), **SEGMENT)
+    assert d.segment is not None
+    assert "no period-of-report date" in (
+        next(m for m in d.segment.members if m.ticker == "AMZN").detail or ""
+    )
+
+
+async def test_segment_operating_margin_needs_the_engine_and_is_skipped_without_one() -> None:
+    out, d = await run(
+        tool(filings=Filings(notes())),
+        metrics=["SegmentRevenue", "SegmentOperatingMargin"],
+        **SEGMENT,
+    )
+    assert [s.metric for s in d.skipped_metrics] == ["SegmentOperatingMargin"]
+    assert [r.metric for r in d.rows] == ["SegmentRevenue"]
+    assert out.status is ToolStatus.PARTIAL
+
+
+async def test_with_an_engine_the_segment_margin_and_growth_are_computed() -> None:
+    _, d = await run(
+        tool(filings=Filings(notes()), calculator=Engine()),
+        metrics=["SegmentOperatingMargin", "SegmentRevenueGrowthYoY"],
+        **SEGMENT,
+    )
+    margin, growth = d.rows
+    by = {c.ticker: c for c in margin.cells}
+    assert by["AMZN"].value == Decimal("45606") / Decimal("128725")
+    assert by["AMZN"].derived
+    assert by["MSFT"].comparability == "proxy"
+    assert {c.ticker: c.value for c in growth.cells}["GOOGL"] == Decimal("58705") / Decimal(
+        "43229"
+    ) - 1
+
+
+async def test_an_unconfigured_segment_group_is_a_schema_error_listing_the_configured_ones() -> (
+    None
+):
+    with pytest.raises(
+        SchemaValidationError, match="not configured; available: cloud_infrastructure"
+    ):
+        await run(tool(), mode="segment", segment_group="widgets", ticker="")
+
+
+async def test_a_metric_segment_mode_does_not_know_is_refused() -> None:
+    with pytest.raises(SchemaValidationError, match="segment mode supports SegmentRevenue"):
+        await run(tool(filings=Filings(notes())), metrics=["Revenue"], **SEGMENT)
+
+
+# ================================================================================== arguments
+@pytest.mark.parametrize(
+    ("args", "message"),
+    [
+        ({"mode": "company", "ticker": ""}, "ticker is required in company mode"),
+        ({"mode": "segment"}, "segment_group is required in segment mode"),
+        ({"ticker": "MSFT", "peers": ["msft"]}, "must not include the subject"),
+        ({"ticker": "MSFT", "peers": [" ", ""]}, "peers is empty"),
+        ({"ticker": "MSFT", "num_peers": 0}, "greater than or equal to 1"),
+        ({"ticker": "MSFT", "num_peers": 11}, "less than or equal to 10"),
+        ({"ticker": "MSFT", "fiscal_year": 1800}, "greater than or equal to 1990"),
+    ],
+)
+def test_argument_validation(args: dict[str, Any], message: str) -> None:
+    with pytest.raises(ValueError, match=message):
+        PeerComparisonArgs.model_validate(args)
+
+
+def test_tickers_and_peers_are_normalised_and_deduplicated() -> None:
+    a = PeerComparisonArgs.model_validate({"ticker": " msft ", "peers": ["aapl", "AAPL", " googl"]})
+    assert a.ticker == "MSFT"
+    assert a.peers == ["AAPL", "GOOGL"]
+
+
+async def test_the_wrong_argument_type_is_refused() -> None:
+    with pytest.raises(TypeError, match="PeerComparisonArgs"):
+        await tool().run(object())  # type: ignore[arg-type]
+
+
+def test_the_tool_declares_no_executor_charge_and_the_challenge_4_unlock() -> None:
+    spec = PeerComparisonTool.default_spec()
+    assert spec.provider is None
+    assert spec.cost_requests == 0
+    assert spec.cost_credits == 0
+    assert spec.cache_class == "peer_comparison"
+    assert spec.unlock_after_challenge == 4
+    assert spec.timeout_s == 60.0
+    assert spec.fallbacks == ("company_profile", "financial_data_api", "vector_db_search")
+
+
+async def test_create_wires_the_production_tools_and_aclose_closes_what_it_built() -> None:
+    import httpx
+
+    from tests.component.profile_support import profile_settings
+
+    built = PeerComparisonTool.create(profile_settings(), router=object())
+    assert built._proposer is not None
+    assert built._fmp is not None
+    assert len(built._closers) == 2
+    http = built._closers[0]
+    await built.aclose()
+    assert isinstance(http, httpx.AsyncClient)
+    assert http.is_closed
+    async with httpx.AsyncClient() as shared:
+        borrowed = PeerComparisonTool.create(profile_settings(), http=shared)
+        assert borrowed._proposer is None
+        assert len(borrowed._closers) == 1
+        await borrowed.aclose()
+        assert not shared.is_closed

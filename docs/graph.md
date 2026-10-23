@@ -8,12 +8,12 @@ Code: `graph/` (`build.py`, `nodes*.py`, `routing.py`, `gap*.py`, `nodes_gap.py`
 `config/gap.yaml` (P26), `config/rule_reasoner.yaml`, `config/offline_replay.yaml`.
 
 P25 wires every Blueprint §2 node into one LangGraph `StateGraph`, so a request travels from the command line
-to a finished run with a checkpoint, a trace and a summary. **One node is still a placeholder** (the
-evaluator, P38-P41; the evidence normalizer was built in P27, see [normalization.md](normalization.md), the
+to a finished run with a checkpoint, a trace and a summary. **No node is a placeholder any more** (the
+evaluator was the last, built in P57; the evidence normalizer was built in P27, see [normalization.md](normalization.md), the
 synthesizer in P28-P30, see [synthesis.md](synthesis.md), the verifier and corrector in P31, see
 [verification.md](verification.md), and the drafter and reporter in P37, see
-[report_pipeline.md](report_pipeline.md)): it returns an explicit `not_yet_implemented` degradation note and
-produces nothing else. The run's deliverable is `report.md`, the verified, cited report; `run_summary.md` is the
+[report_pipeline.md](report_pipeline.md)): the mechanism (an explicit `not_yet_implemented` degradation note that produces nothing else) is kept in
+`graph/placeholders.py` for a stage added before it is built. The run's deliverable is `report.md`, the verified, cited report; `run_summary.md` is the
 record of the run behind it.
 
 ## 1. The graph
@@ -60,7 +60,7 @@ flowchart TD
 | `corrector` | folds the pending repairs into `claim_fixes` and counts the round (P31) | `verification` |
 | `drafter` | the draft `ReportDoc` and its registered claims, from the evidence, calculations and `SynthesisBundle`; nothing for a gap section (P37) | `report` (`draft`) |
 | `reporter` | renders the verified document through `report_generator`, writes `report.md`, publishes `final_report` and `cited_evidence`; a refused or unverified draft becomes the disclosed-gap report (P37) | `report` (`report_render`) |
-| `evaluator` (placeholder) | a `not_yet_implemented` note | `metric` |
+| `evaluator` | the automated metrics of the run, from the report file, the state and the spans so far, in `state['metrics']` (P57) | `metric` |
 
 `tool_runner` and `memory_write_incremental`, drawn inside the loop in Blueprint §2, are the executor's own
 micro-loop (every call goes through `ToolExecutor`; memory is consulted before it), so there is no separate node
@@ -204,7 +204,7 @@ imports them, as the recorders do (ADR-024, ADR-085).
 
 ## 9. What is not here yet
 
-Placeholders and their debt: evaluator P38–P41 (TD-137) (the synthesizer was a placeholder until P28-P30, TD-133 closed; the verifier and corrector until P31, TD-135 closed; the drafter and reporter until P37, TD-134 and TD-136 closed). The gap checker only
+Placeholders and their debt: none (the evaluator was the last, closed in P57, TD-137; the synthesizer was a placeholder until P28-P30, TD-133 closed; the verifier and corrector until P31, TD-135 closed; the drafter and reporter until P37, TD-134 and TD-136 closed). The gap checker only
 was extended in P26 (TD-131 closed; its policy is unmeasured, TD-142-TD-145). `fact_checker` is not wired in the composition
 root (TD-138). A resumed run loses the in-memory duplicate-call cache, and `tool_attempts` / `circuit_state` stay
 empty until retry and breaker exist (TD-139). The live path is untested without keys (TD-141).

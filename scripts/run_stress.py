@@ -39,7 +39,7 @@ from scripts.stress_runs import (
     summarise,
 )
 from tests.stress.context_support import DOCS, PIN, run_filings
-from tests.unit.test_context_manager import FakeClock
+from tests.unit.test_context_manager_support import FakeClock
 
 __all__ = ["app", "main"]
 
