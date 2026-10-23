@@ -61,7 +61,7 @@ Measured on this machine (Windows 11, 16 cores) at the end of P57: see `PROJECT_
 
 ## 5. Repository hygiene
 
-- **Name.** The folder is `Project1A-Ayush-AutonomousFinancialResearchAgent`, the convention `Project1A-[YourName]-AutonomousFinancialResearchAgent`. The remote named in `.zetheta-project.json` is `ZethetaIntern/Project1A-Ayush-AutonomousFinancialResearchAgent`; transferring the repository there is yours to do.
+- **Name.** The folder is `Project1A-Ayush-AutonomousFinancialResearchAgent`, the convention `Project1A-[YourName]-AutonomousFinancialResearchAgent`. `.zetheta-project.json` names the repository you push to, `AyushModi-byte/Project1A-Ayush-AutonomousFinancialResearchAgent`; if it is later transferred to the ZeTheta organisation, update `github_repo_url` to the new address.
 - **Tree.** The required directories are present and the blueprint's named paths now exist (`FINAL_AUDIT_REPORT.md`, area A18).
 - **`.zetheta-project.json`.** All eleven fields of the source template are present (D4). Filled from what you stated: name, email, `intern_identifier` `N/A` (no OAuth ID), `submission_date`, `duration_days` 25 (29 September to 23 October). The real stack is in `tech_stack`; the date's time of day is still a placeholder.
 - **Large and secret files.** The largest tracked file is a 9.7 MB recorded SEC response used as a test cassette; no key pattern appears in any tracked file or any commit (audit area A17). `.env` is ignored.

@@ -5,7 +5,7 @@
   "project_code": "1A",
   "project_title": "Autonomous Financial Research Agent with Multi-Source Synthesis",
   "submission_type": "github",
-  "submission_date": "2026-10-23T00:00:00Z",
+  "submission_date": "2026-10-23T17:11:48Z",
   "tech_stack": [
     "Python 3.11+",
     "LangGraph (with the SQLite checkpointer)",
@@ -21,7 +21,7 @@
     "pytest, ruff, mypy, import-linter"
   ],
   "duration_days": 25,
-  "github_repo_url": "https://github.com/ZethetaIntern/Project1A-Ayush-AutonomousFinancialResearchAgent",
+  "github_repo_url": "https://github.com/AyushModi-byte/Project1A-Ayush-AutonomousFinancialResearchAgent",
   "assessment_criteria": {
     "architecture_design": true,
     "tool_orchestration": true,
