@@ -1,11 +1,11 @@
 {
-  "intern_identifier": "[Your OAuth Login ID]",
-  "intern_name": "[Ayush Modi]",
-  "intern_email": "[ayushmodi525@gmail.com]",
+  "intern_identifier": "N/A (no OAuth login ID assigned)",
+  "intern_name": "Ayush Modi",
+  "intern_email": "ayushmodi525@gmail.com",
   "project_code": "1A",
   "project_title": "Autonomous Financial Research Agent with Multi-Source Synthesis",
   "submission_type": "github",
-  "submission_date": "[YYYY-MM-DDTHH:MM:SSZ]",
+  "submission_date": "2026-10-23T00:00:00Z",
   "tech_stack": [
     "Python",
     "LangChain/LangGraph",
@@ -14,7 +14,7 @@
     "SEC EDGAR API",
     "Financial Data API"
   ],
-  "duration_days": 15,
+  "duration_days": 25,
   "github_repo_url": "https://github.com/ZethetaIntern/Project1A-Ayush-AutonomousFinancialResearchAgent",
   "assessment_criteria": {
     "architecture_design": true,
