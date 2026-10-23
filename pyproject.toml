@@ -91,6 +91,9 @@ ignore = [
 "tests/**" = ["S101", "D"]
 # Operator-facing CLI scripts print their report to stdout by design.
 "scripts/**" = ["T20"]
+# The gallery generator writes long prose lines of Markdown; wrapping them would change the document.
+"scripts/build_trace_gallery.py" = ["E501", "T20"]
+"scripts/trace_select.py" = ["E501"]
 
 [tool.ruff.lint.pydocstyle]
 convention = "google"

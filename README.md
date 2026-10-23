@@ -237,7 +237,8 @@ tests/          unit, component, integration, e2e, stress, faults, fixtures (rec
 
 | File | Purpose |
 |---|---|
-| [`docs/architecture_specification_final.md`](docs/architecture_specification_final.md) | The architecture as built, with diagrams, the 138 decision index and the module index |
+| [`docs/architecture_specification_final.md`](docs/architecture_specification_final.md) | The architecture as built, with diagrams, the 139 decision index and the module index |
+| [`docs/trace_gallery.md`](docs/trace_gallery.md) | Six real traces as Thought, Action, Observation timelines with span IDs (`python -m scripts.build_trace_gallery`); the commentary is a draft for the author to review |
 | `PRD.md`, `ARCHITECTURE_BLUEPRINT.md` | Requirements and the original plan (the specification above supersedes the plan where they differ) |
 | `ERROR_LOG.md`, `docs/ERROR_AUDIT_LEDGER.md` | The seven deliberate errors in the source document, with evidence and guards |
 | `docs/DECISIONS.md`, `docs/TECHNICAL_DEBT.md` | Architecture decision records; debt, placeholders and known limitations |
