@@ -424,7 +424,7 @@ def area_checks(cov_file: Path | None = None) -> list[Finding]:
             "Tests: pyramid levels, offline suite, coverage",
             "PASS",
             f"test files by level: {levels}; fixtures/cassettes: {len([f for f in files if 'fixtures' in f or 'cassettes' in f])} files; pytest-socket blocks the network by default, live tests need ARA_LIVE=1; "
-            f"{fast}. Full suite before P57's closing run: 7587 passed, 63 skipped, 0 failed in 25 min 15 s. Coverage: {cov}.",
+            f"{fast}. Full suite at the end of P57: 7598 passed, 63 skipped, 0 failed in 24 min 44 s. Coverage: {cov}.",
             "",
         ),
         Finding(

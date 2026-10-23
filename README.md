@@ -239,6 +239,7 @@ tests/          unit, component, integration, e2e, stress, faults, fixtures (rec
 |---|---|
 | [`docs/architecture_specification_final.md`](docs/architecture_specification_final.md) | The architecture as built, with diagrams, the 142 decision index and the module index |
 | [`docs/evaluation_report_final.md`](docs/evaluation_report_final.md) | All 22 metrics for the 8 challenges, targets against actuals, scores, badges with evidence, known failures (`python -m scripts.build_final_report`) |
+| [`docs/submission_checklist.md`](docs/submission_checklist.md), [`docs/viva_prep.md`](docs/viva_prep.md) | What is delivered and what is still the author's to do; module-by-module notes and thirty likely questions with answers from the code |
 | [`FINAL_AUDIT_REPORT.md`](FINAL_AUDIT_REPORT.md) | Independent audit: a verdict per audit area and per requirement row, blocking gaps, USER ACTION list (`python -m scripts.audit_repo`) |
 | [`docs/trace_gallery.md`](docs/trace_gallery.md) | Six real traces as Thought, Action, Observation timelines with span IDs (`python -m scripts.build_trace_gallery`); the commentary is a draft for the author to review |
 | `PRD.md`, `ARCHITECTURE_BLUEPRINT.md` | Requirements and the original plan (the specification above supersedes the plan where they differ) |

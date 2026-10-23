@@ -12,7 +12,7 @@ from __future__ import annotations
 from enum import StrEnum
 from typing import Literal
 
-from pydantic import Field
+from pydantic import Field, field_validator
 
 from agent.edge_models import PolicyEffects
 from ara.models.base import AraModel
@@ -29,6 +29,8 @@ from ara.models.planning import (
 from ara.models.primitives import EntityRef
 from memory.episodic_models import RankedHint
 from tools.report_config import ReportTemplate
+
+MAX_FLAG_DETAIL = 500
 
 __all__ = [
     "BudgetView",
@@ -235,10 +237,22 @@ class PlanFlagCode(StrEnum):
 
 
 class PlanFlag(AraModel):
-    """One adjustment or fallback, for the trace and the report's limitations."""
+    """One adjustment or fallback, for the trace and the report's limitations.
+
+    A detail longer than the limit is cut with an ellipsis rather than refused: it is a note for a
+    reader, and a plan with many candidate tools made one long enough to stop the whole run
+    (Challenge 4 on the offline replay, found by the P57 replay of all eight challenges).
+    """
 
     code: PlanFlagCode
-    detail: str = Field(min_length=1, max_length=500)
+    detail: str = Field(min_length=1, max_length=MAX_FLAG_DETAIL)
+
+    @field_validator("detail", mode="before")
+    @classmethod
+    def _clip(cls, value: object) -> object:
+        if isinstance(value, str) and len(value) > MAX_FLAG_DETAIL:
+            return value[: MAX_FLAG_DETAIL - 1] + "…"
+        return value
 
 
 class PrunedStep(AraModel):

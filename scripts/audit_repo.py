@@ -41,7 +41,7 @@ OVERRIDES: dict[str, tuple[str, str]] = {
     ),
     "DOC-001..009": (
         "PARTIAL",
-        "see area A16: all documents exist; the diagrams are in docs/ not the root; license, AI-tools confirmation and the video are the author's.",
+        "see area A16: all documents exist, including the diagrams at the root, the submission checklist and the viva preparation; the license, the AI-tools confirmation and the video are the author's.",
     ),
     "NFR-001..008": (
         "FAIL",
@@ -166,14 +166,14 @@ def _e2e() -> Finding:
     ok = rc == 0 and "Data Limitations" in body and bool(re.search(r"FACT|CALCULATION", body))
     first, second = (
         Path("results/_p56_live_report_test.out"),
-        Path("results/_p56_live_report_test2.out"),
+        Path("results/_p57_live_report_test.out"),
     )
     note = ""
     if first.exists() and second.exists():
         note = (
             " The live report test (tests/component/test_report_live.py, RPT-012), run with ARA_LIVE=1: "
-            f"as written: {_tail(first.read_text(encoding='utf-8', errors='ignore'))}; with --force-enable-socket: "
-            f"{_tail(second.read_text(encoding='utf-8', errors='ignore'))}. The socket guard in addopts blocks it; the test needs an exemption."
+            f"before P57: {_tail(first.read_text(encoding='utf-8', errors='ignore'))} (the repository's socket guard blocked it); "
+            f"after giving it `enable_socket`: {_tail(second.read_text(encoding='utf-8', errors='ignore'))}."
         )
     return Finding(
         "A21",
@@ -218,6 +218,8 @@ def _docs() -> Finding:
         "docs/TECHNICAL_DEBT.md",
         "results/stress_test_report.md",
         "results/token_usage_analysis.md",
+        "docs/viva_prep.md",
+        "docs/submission_checklist.md",
         "docs/demo_script.md",
     ]
     missing = [n for n in need if not Path(n).exists()]
@@ -229,6 +231,30 @@ def _docs() -> Finding:
         f"{adrs} ADRs; ERROR_LOG.md has {errors} errors each with evidence; trace gallery 6 traces; evaluation report final and v2; optimization log with the P51 pass.",
         "diagrams are at docs/architecture_diagram.{svg,png}, the PRD names the repository root; README license section is a placeholder and the AI-tools table needs the author's confirmation; "
         "the ten-minute Challenge 4 video does not exist (docs/demo_script.md is the script).",
+    )
+
+
+def _reproduction() -> Finding:
+    replay = Path("results/offline_replay_challenges.md")
+    repro = Path("results/metrics_reproduction.md")
+    rows = (
+        re.findall(r"^\| (\d) \| (yes|\*\*NO\*\*) \|", replay.read_text(encoding="utf-8"), re.M)
+        if replay.exists()
+        else []
+    )
+    finished = sum(1 for _, ok in rows if ok == "yes")
+    diffs = (
+        re.findall(r"^\| \d \| \d+ \| (?!none)(.+) \|$", repro.read_text(encoding="utf-8"), re.M)
+        if repro.exists()
+        else ["no report"]
+    )
+    good = finished == 8 and not diffs
+    return Finding(
+        "A23",
+        "Replay of all eight challenges and reproduction of the committed metrics",
+        "PASS" if good else "FAIL",
+        f"`python -m scripts.replay_challenges`: {finished} of 8 challenges finish offline on the cassettes (results/offline_replay_challenges.md; the replay found a crash in Challenge 4, a plan-flag detail over its length limit, fixed in P57); "
+        f"`python -m scripts.reproduce_metrics`: the automated metrics of all eight challenges recompute from the committed artefacts with {len(diffs)} differences (results/metrics_reproduction.md; tests/unit/test_metrics_reproduction.py).",
     )
 
 
@@ -266,6 +292,7 @@ def main() -> None:
         *area_checks(Path("results/_p56_cov.out")),
         _architecture(),
         _challenges(),
+        _reproduction(),
         _docs(),
         _gate(),
         _e2e(),
@@ -307,7 +334,7 @@ def main() -> None:
         "## 3. Requirement rows that are not PASS",
         "",
         "Every row of the matrix was checked mechanically (status text, every named file exists, every named test file exists); "
-        "section 7 lists all of them. Rows below are the ones that are not PASS, with the audit's own judgement where the status was never updated.",
+        "section 9 lists all of them. Rows below are the ones that are not PASS, with the audit's own judgement where the status was never updated.",
         "",
         *_verdict_table([t for t in rows if t[1] != "PASS"]),
         "",
@@ -346,7 +373,14 @@ def main() -> None:
         "| Parse sourced consensus, add a longer Challenge 4 report and a fuller Challenge 6 bank analysis | gap 2 | large; new data work, each against live quota |",
         "| Split the remaining production files over 400 lines | gap 4 | large, and risky this late for no behaviour change |",
         "",
-        "## 8. Every traceability row",
+        "## 8. Revision log",
+        "",
+        "| revision | when | what | areas P / PARTIAL / F | rows P / PARTIAL / F |",
+        "|---|---|---|---|---|",
+        "| 1 | P56, 2026-10-23 | first audit, nothing fixed | 10 / 9 / 2 | 380 / 8 / 2 |",
+        f"| 2 | P57, 2026-10-23 | the gaps listed as fixable were fixed (section 5); the audit was rerun | {area_counts['PASS']} / {area_counts['PARTIAL']} / {area_counts['FAIL']} | {row_counts['PASS']} / {row_counts['PARTIAL']} / {row_counts['FAIL']} |",
+        "",
+        "## 9. Every traceability row",
         "",
         *_verdict_table([t for t in rows if t[1] == "PASS"]),
         "",

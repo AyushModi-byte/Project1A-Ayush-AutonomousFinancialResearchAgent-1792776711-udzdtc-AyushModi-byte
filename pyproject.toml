@@ -100,6 +100,8 @@ ignore = [
 "scripts/build_final_report.py" = ["E501"]
 # The audit reads git and runs the project's own checks; its report text has long lines.
 "scripts/audit_*.py" = ["E501", "S603", "S607", "S602"]
+"scripts/replay_challenges.py" = ["E501"]
+"scripts/reproduce_metrics.py" = ["E501"]
 
 [tool.ruff.lint.pydocstyle]
 convention = "google"

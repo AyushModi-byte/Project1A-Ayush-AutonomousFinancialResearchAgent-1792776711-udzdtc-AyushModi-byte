@@ -17,6 +17,7 @@ What the PRD (sections 89 and 90) asks to be delivered, where each item is, and 
 | ADRs, traceability, debt, progress | PASS | `docs/DECISIONS.md` (142), `docs/REQUIREMENT_TRACEABILITY.md`, `docs/TECHNICAL_DEBT.md`, `PROJECT_PROGRESS.md` | |
 | `FINAL_AUDIT_REPORT.md` | PASS | repository root | Regenerated after P57 with `python -m scripts.audit_repo` |
 | `.zetheta-project.json` | PARTIAL | repository root | Identity is `N/A` (no OAuth ID); the stack list is the template's |
+| Viva preparation | PARTIAL | `docs/viva_prep.md` | Drafted from the code with the file behind each answer; the author must read it against the code (source E5.3) |
 | Ten-minute Loom video of Challenge 4 | USER | script in `docs/demo_script.md` | PRD section 89 lists it as a user task |
 | Repository transfer | USER | | Repository name and the ZeTheta organisation |
 
@@ -51,11 +52,25 @@ bash scripts/verify_readme.sh                              # README steps from a
 make lint type imports                                     # ruff, mypy, import contracts
 make test-fast                                             # the offline suite without the long end-to-end tests
 make test                                                  # the whole offline suite
+python -m scripts.replay_challenges                       # all eight challenges on the cassettes, no network or key
+python -m scripts.reproduce_metrics                        # recompute the committed automated metrics and compare
 python -m scripts.audit_repo                               # the audit, regenerated
 ```
 
 Measured on this machine (Windows 11, 16 cores) at the end of P57: see `PROJECT_PROGRESS.md`, "Last Validation".
 
-## 5. What changed in P57 (gaps closed from the audit)
+## 5. Repository hygiene
+
+- **Name.** The folder is `Project1A-Ayush-AutonomousFinancialResearchAgent`, the convention `Project1A-[YourName]-AutonomousFinancialResearchAgent`. The remote named in `.zetheta-project.json` is `ZethetaIntern/Project1A-Ayush-AutonomousFinancialResearchAgent`; transferring the repository there is yours to do.
+- **Tree.** The required directories are present and the blueprint's named paths now exist (`FINAL_AUDIT_REPORT.md`, area A18).
+- **`.zetheta-project.json`.** All eleven fields of the source template are present (D4). Filled from what you stated: name, email, `intern_identifier` `N/A` (no OAuth ID), `submission_date`, `duration_days` 25 (29 September to 23 October). Still the template's: `tech_stack`, and the date's time of day.
+- **Large and secret files.** The largest tracked file is a 9.7 MB recorded SEC response used as a test cassette; no key pattern appears in any tracked file or any commit (audit area A17). `.env` is ignored.
+- **Commit messages.** History uses `P<NN>: <title>` (one commit per implementation prompt, a few with a work-in-progress commit before them). The source asks for `Day-NN: …`; there is no day mapping in the project files, so none was invented. If ZeTheta requires it, `git log --format='%ad %s' --date=short` lists every commit with its date, and the days from 29 September can be assigned from that before squashing or rewording the history; do it on a copy of the repository.
+
+## 6. The seven errors, for the viva
+
+E1 memory metric multiplies where it must divide · E2 reliability tiers 4 and 5 inverted · E3 SCAP dated 2007 and attributed to Dodd-Frank · E4 Indian returns said to use Form 20-F · E5 text-embedding-3-large given as 1024 dimensions · E6 FMP free tier said to include transcripts · E7 challenges require tools unlocked only after them. Evidence and guard test for each: `ERROR_LOG.md`, `docs/ERROR_AUDIT_LEDGER.md`, `tests/unit/test_error_audit_guards.py`.
+
+## 7. What changed in P57 (gaps closed from the audit)
 
 Stale traceability rows corrected; `p.out` removed; blueprint entry points and `tools/schemas/` added; the layers diagram copied to the root; the live report test exempted from the socket guard; 16 test modules and `agent/plan_validator.py` split so that no file exceeds 600 lines; the `evaluator` node now computes the automated metrics inside the run (ADR-142, TD-137 closed); `make test-fast` added. Still open, by decision: the 400-line guideline on 31 production files (TD-237), Challenge 8's AB-2 and length, and the author items in section 3.
