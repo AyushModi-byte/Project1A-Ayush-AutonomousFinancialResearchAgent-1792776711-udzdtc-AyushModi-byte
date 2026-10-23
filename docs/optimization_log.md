@@ -82,3 +82,21 @@ P48 (2026-10-22): recall precision@3 0.679 (`results/recall_precision.md`).
 | seeds | `results/_c8seed7`, `_c8seed42` | none | quality 0.566 and 0.797; pooled AB-2 9 of 16 |
 
 P49 (2026-10-22): failure log `results/challenge_8_failure_log.json`.
+
+## Optimization pass (P51), 2026-10-23
+
+Method: find the costliest patterns in the saved runs (`results/token_usage_analysis.md`, traces), state a hypothesis, change one thing, measure, keep or revert. No metric definition, threshold or verifier rule was changed (the verifier's checks and severities are untouched; the existing verification suites pass unchanged). Before: `results/_c1run12` (Challenge 1 official run). After: `results/_p51_c1` (live, same query, same code except these changes). Full table: `results/evaluation_report_v2.md`.
+
+| # | hypothesis | change | measured effect | kept |
+|---|---|---|---|---|
+| 1 | The executor resends all tool descriptions on every turn, although its prompt already tells the model to pick one of the step's candidates; 92% of recorded tokens are the executor's. | `build_system_prompt(..., only=step.tool_candidates)`: the system prompt lists only the step's candidate tools (`agent/exec_prompt.py`, `agent/core.py`). In the 83 tool choices of the nine saved traces, none was outside its step's candidates. | Offline, over the 114 turns of the nine saved runs: system prompt 349,638 to 111,247 estimated tokens (-68%) (`results/prompt_size.md`; 9 callable tools in the offline registry, so the saving on the 12-tool live registry is larger). Live Challenge 1: executor tokens per turn 3,966 to 1,466 (-63%); the runs differ in plan (see caveat). | yes |
+| 2 | A verification pass re-checks every claim, so an unchanged qualitative claim is put to the entailment model once per pass (Challenge 3 ran three passes, 1,185 s in the verifier). | `RouterEntailer` keeps the answer to a (claim, passage) question for the run (`graph/wiring_verify.py`); failures are never kept. | Offline, a run with two passes asks the model 1 time instead of 2 and gives identical verdicts, codes and texts (`tests/unit/test_entailer_cache.py`). **Not observed live**: the live Challenge 1 run made one pass, so the cache had nothing to reuse. Upper bound from the Challenge 3 trace: passes 2 and 3 took 299 s and 266 s of 1,185 s, of which only the model calls would be saved. | yes (harmless when unused; unproven live) |
+| 3 | `tools/executor.py` was 597 of 600 lines (TD-231), blocking any change. | Moved the cache access and the result helpers out (`tools/executor_cache.py`, `tools/executor_result.py`); `tools.executor` re-exports its old names. | No behaviour change: 452 tests in the executor, prompt, verification and stress suites pass; `tools/executor.py` 597 to 456 lines. A null performance result by design. | yes |
+
+Caveats, stated rather than hidden:
+
+* The before and after runs are not like for like. Run 12 used a template plan (no planner call, 4 steps, 11 turns); the after run had a model-written plan (8 steps, 18 turns, 4,983 planner tokens), and memory held more runs. Totals (44,737 to 32,101 tokens) are therefore not a clean measure; tokens per executor turn is the fairest single number, and it still mixes the prompt change with a different step mix.
+* Accuracy metrics did not regress: FA-1, FA-2, FA-4, FA-5 equal; FA-3 0.889 to 1.0. Other changes follow the different plan (AB-1 0.571 to 0.7, AD-3 10 to 14, CO-2 3 to 4, CS-4 1.0 to 0.833, AB-5 813 s to 754 s). AD-1, AB-3, CS-1 and CS-3 were evaluable in run 12 and not in the after run. The 22-metric table is in `results/evaluation_report_v2.md`.
+* The verifier took 64 s against 4 s because the after run drafted 39 claims against 19, not because of the changes. Single runs; no repeat was made (free-tier quota), so run-to-run variance is not estimated.
+* The token reports count only nodes that bill through the router per node; the verifier's entailment calls are not in `token_usage`, so the 92% executor share excludes them (TD-235).
+* Not done: model routing for cost, chunking and retrieval parameters, tool descriptions. No measured weakness pointed at them in the saved runs.

@@ -14,7 +14,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Mapping
 from pathlib import Path
-from typing import Final
+from typing import Any, Final
 
 from agent.entity_resolver import TickerTable
 from agent.synth_calc import ToolCalculationProvider
@@ -98,15 +98,35 @@ class ToolRecomputer:
 
 
 class RouterEntailer:
-    """The fact checker's quote-verified entailer, behind the verification port."""
+    """The fact checker's quote-verified entailer, behind the verification port.
 
-    def __init__(self, router: object) -> None:
-        self._inner = LlmEntailer(router)
+    A verification pass re-checks every claim, including the ones no correction touched, so the same
+    (claim, passage) question would be put to the model once per pass (Challenge 3 ran 3).
+    The answer to a question already asked in this run is kept and reused (P51); a failed call is
+    never kept, so an outage does not become a remembered answer.
+    """
+
+    def __init__(self, router: object, *, inner: Any = None) -> None:
+        self._inner: Any = inner or LlmEntailer(router)
+        self._answers: dict[tuple[str, str], Stance] = {}
+        self.asked = 0
+        self.reused = 0
 
     async def judge(self, claim: str, passage: str) -> Stance:
-        """Ask the model; the pipeline verifies the quote before trusting the answer."""
+        """Ask the model, or return its earlier answer to the same claim and passage.
+
+        The pipeline verifies the quote in the answer before trusting it, on every use.
+        """
+        key = (claim, passage)
+        known = self._answers.get(key)
+        if known is not None:
+            self.reused += 1
+            return known
         answer = await self._inner.judge(claim, passage)
-        return Stance(stance=answer.stance, quote=answer.quote)
+        stance = Stance(stance=answer.stance, quote=answer.quote)
+        self._answers[key] = stance
+        self.asked += 1
+        return stance
 
 
 def table_registry(table: TickerTable) -> Callable[[str], bool]:

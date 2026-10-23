@@ -241,10 +241,13 @@ class StepExecutor:
         return to_run(st, iteration, settled)
 
     # ------------------------------------------------------------------ model turn
-    def _system(self) -> str:
+    def _system(self, step: PlanStep) -> str:
         left = self._budget.budgets.calls_remaining if self._budget is not None else None
         return build_system_prompt(
-            self._registry, calls_left=left, max_iterations=self._cfg.loop.max_iterations
+            self._registry,
+            calls_left=left,
+            max_iterations=self._cfg.loop.max_iterations,
+            only=step.tool_candidates,
         )
 
     def _fail(
@@ -271,7 +274,7 @@ class StepExecutor:
             )
             try:
                 result = await self._llm.generate_model(
-                    "reason", text, ReActTurn, system=self._system()
+                    "reason", text, ReActTurn, system=self._system(st.step)
                 )
             except LLMResponseError as exc:
                 problems = f"- {response_problems(exc)}"

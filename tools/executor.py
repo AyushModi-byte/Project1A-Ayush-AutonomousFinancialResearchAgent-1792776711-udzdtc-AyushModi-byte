@@ -41,30 +41,31 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import Mapping
-from typing import Any, Protocol, runtime_checkable
+from typing import Any
 
 from pydantic import BaseModel
 
-from ara.attempts import attach_trail, failed_attempt, trail_of
+from ara.attempts import attach_trail, failed_attempt
 from ara.budget import BudgetGovernor, TaskBudget
-from ara.cache import CacheEntry, SqliteCache, cache_key
+from ara.cache import SqliteCache, cache_key
 from ara.clock import Clock, SystemClock
 from ara.error_policy import ErrorKind, ErrorPolicy, default_error_policy
 from ara.errors import (
     AraError,
-    CacheError,
     CircuitOpenError,
     QuotaExhaustedError,
     SchemaValidationError,
     ToolTimeoutError,
 )
 from ara.http import request_timeouts
-from ara.models.enums import SpanKind, ToolStatus
+from ara.models.enums import SpanKind
 from ara.models.evidence import AttemptRecord, ToolResult
 from ara.ratelimit import ProviderRateLimiter
 from ara.resilience import AlwaysClosedBreaker, CircuitBreaker, NoRetryPolicy, RetryPolicy
 from ara.tracing import Span, Tracer
 from tools.base import BaseTool, ToolSpec
+from tools.executor_cache import CacheGate
+from tools.executor_result import ToolRunner, canonical_args, failure_result, ms
 from tools.fault_gate import FaultGate
 from tools.tool_registry import ToolRegistry
 
@@ -97,16 +98,14 @@ class ToolExecutor:
 
     __slots__ = (
         "_breaker",
-        "_cache",
         "_clock",
         "_errors",
         "_faults",
+        "_gate",
         "_governor",
         "_limiter",
         "_registry",
         "_retry",
-        "_stale_if_error",
-        "_stale_penalty",
         "_task_budget",
         "_tracer",
     )
@@ -130,7 +129,6 @@ class ToolExecutor:
     ) -> None:
         self._registry = registry
         self._faults = faults
-        self._cache = cache
         self._governor = governor
         self._limiter = limiter
         self._tracer = tracer
@@ -140,9 +138,12 @@ class ToolExecutor:
         self._breaker: CircuitBreaker = breaker or AlwaysClosedBreaker()
         self._clock = clock or SystemClock()
         manifest = registry.manifest
-        self._stale_if_error = manifest.stale_if_error if stale_if_error is None else stale_if_error
-        self._stale_penalty = (
-            manifest.stale_confidence_penalty if stale_penalty is None else stale_penalty
+        self._gate = CacheGate(
+            cache,
+            stale_if_error=manifest.stale_if_error if stale_if_error is None else stale_if_error,
+            stale_penalty=(
+                manifest.stale_confidence_penalty if stale_penalty is None else stale_penalty
+            ),
         )
 
     @property
@@ -243,13 +244,15 @@ class ToolExecutor:
         )
         if span is not None:
             span.attrs["cache_class"] = cache_class
-        key = cache_key(name, _canonical_args(validated))
+        key = cache_key(name, canonical_args(validated))
 
         # 2. Cache. A hit spends no quota and makes no attempt.
         if not bypass_cache:
-            fresh = self._cache_get(key, allow_stale=False)
+            fresh = self._gate.get(key, allow_stale=False)
             if fresh is not None:
-                return self._from_cache(name, fresh.payload, started, stale=False)
+                return self._gate.served(
+                    name, fresh.payload, self._elapsed_ms(started), stale=False
+                )
 
         # 3-5. Breaker, then budget, then limiter: cheapest refusal first.
         try:
@@ -257,7 +260,7 @@ class ToolExecutor:
             permits = self._check_budget(spec)
             waited_s = await self._acquire(spec, permits)
         except (CircuitOpenError, QuotaExhaustedError) as exc:
-            stale = self._stale_fallback(name, key, started)
+            stale = self._gate.stale(name, key, self._elapsed_ms(started))
             return stale if stale is not None else self._failure(name, exc, started)
         if self._task_budget is not None:
             self._task_budget.begin_attempt()
@@ -269,16 +272,16 @@ class ToolExecutor:
         except (TimeoutError, AraError) as exc:
             if self._errors.classify(exc).breaker:
                 self._breaker.record_failure(name)
-            stale = self._stale_fallback(name, key, started)
+            stale = self._gate.stale(name, key, self._elapsed_ms(started))
             if stale is not None:
                 return stale
-            return self._failure(name, exc, started, delay_ms=_ms(waited_s))
+            return self._failure(name, exc, started, delay_ms=ms(waited_s))
         self._breaker.record_success(name)
 
         # 8-9. Store and assemble. The caller closes the trace span.
-        self._cache_set(name, key, result.data, cache_class)
+        self._gate.set(name, key, result.data, cache_class)
         elapsed = self._elapsed_ms(started)
-        first = trail[0].model_copy(update={"delay_ms": max(_ms(waited_s), trail[0].delay_ms)})
+        first = trail[0].model_copy(update={"delay_ms": max(ms(waited_s), trail[0].delay_ms)})
         return result.model_copy(update={"latency_ms": elapsed, "attempts": (first, *trail[1:])})
 
     async def _invoke(
@@ -435,59 +438,6 @@ class ToolExecutor:
                 spec.provider, requests=spec.cost_requests, credits=spec.cost_credits
             )
 
-    # ------------------------------------------------------------------ cache
-    def _cache_get(self, key: str, *, allow_stale: bool) -> CacheEntry | None:
-        """Read the cache, treating a cache failure as a miss.
-
-        A broken cache costs quota, never correctness, so the call proceeds to the live source. The
-        counterfactual — raising — would let an unreachable cache file abort a run that could still
-        answer.
-        """
-        if self._cache is None:
-            return None
-        try:
-            return self._cache.get(key, allow_stale=allow_stale)
-        except CacheError:
-            return None
-
-    def _cache_set(
-        self, name: str, key: str, payload: Mapping[str, Any], cache_class: str | None
-    ) -> None:
-        """Store a successful payload, if its class has a lifetime."""
-        if self._cache is None or not payload:
-            return
-        try:
-            self._cache.set(key, tool=name, payload=payload, cache_class=cache_class)
-        except CacheError:
-            return
-
-    def _stale_fallback(self, name: str, key: str, started: float) -> ToolResult | None:
-        """Return an expired cache entry when policy allows it, else None.
-
-        The last resort before reporting failure, and always disclosed: the result is marked
-        ``cache_hit`` and carries a confidence penalty, so a stale figure cannot reach a report
-        looking fresh (Blueprint §9).
-        """
-        if not self._stale_if_error:
-            return None
-        entry = self._cache_get(key, allow_stale=True)
-        if entry is None or not entry.stale:
-            return None
-        return self._from_cache(name, entry.payload, started, stale=True)
-
-    def _from_cache(
-        self, name: str, payload: Mapping[str, Any], started: float, *, stale: bool
-    ) -> ToolResult:
-        """Build a result served from cache. A cache hit records no attempts, by construction."""
-        return ToolResult(
-            tool=name,
-            status=ToolStatus.OK,
-            data=dict(payload),
-            cache_hit=True,
-            latency_ms=self._elapsed_ms(started),
-            confidence_penalty=self._stale_penalty if stale else 0.0,
-        )
-
     # ------------------------------------------------------------------ failure
     def _failure(
         self, name: str, exc: BaseException, started: float, *, delay_ms: int = 0
@@ -504,94 +454,3 @@ class ToolExecutor:
     def _elapsed_ms(self, started: float) -> int:
         """Return milliseconds elapsed since ``started`` on the monotonic clock."""
         return max(0, int((self._clock.monotonic() - started) * 1000))
-
-
-@runtime_checkable
-class ToolRunner(Protocol):
-    """Anything that can run a logical tool call and return its :class:`ToolResult`.
-
-    Exists so that a caller can be wrapped: :class:`ToolExecutor` is the real implementation and the
-    graph depends on this protocol, so a decorator changes a constructor argument, not a call site.
-    """
-
-    async def execute(
-        self,
-        name: str,
-        args: Mapping[str, Any],
-        *,
-        cache_class: str | None = None,
-        bypass_cache: bool = False,
-    ) -> ToolResult:
-        """Run one logical call to ``name``."""
-        ...
-
-
-def failure_result(
-    tool: str,
-    exc: BaseException,
-    *,
-    latency_ms: int,
-    delay_ms: int = 0,
-    attempt: int = 1,
-    policy: ErrorPolicy | None = None,
-) -> ToolResult:
-    """Build an error :class:`ToolResult` from ``exc``, with a classified attempt record.
-
-    Module-level rather than a method, because two callers need this exact translation and a second
-    copy would drift: :class:`ToolExecutor` uses it for real failures and
-    ``agent.fault_injection.FaultInjector`` for injected ones, so an injected 429 and a real 429
-    produce the same shape. That is what makes a fault-injected run a rehearsal rather than a
-    different code path.
-
-    Args:
-        tool: Tool the failure is attributed to.
-        exc: The failure. An :class:`~ara.errors.AraError` supplies its own redacted message and
-            :class:`~ara.models.enums.ErrorClass`; anything else is treated as permanent, because an
-            exception that never declared itself retryable must not be retried on a guess.
-        latency_ms: Wall time already spent.
-        delay_ms: Backoff or pacing delay that preceded the attempt.
-        attempt: 1-based attempt number.
-        policy: The error policy; the shipped one by default.
-    """
-    chosen = policy or default_error_policy()
-    verdict = chosen.classify(exc)
-    message = exc.message if isinstance(exc, AraError) else str(exc)
-    trail = trail_of(exc)
-    if trail:
-        first = trail[0].model_copy(update={"delay_ms": max(delay_ms, trail[0].delay_ms)})
-        return ToolResult(
-            tool=tool,
-            status=ToolStatus.ERROR,
-            error=message[:500],
-            latency_ms=latency_ms,
-            attempts=(first, *trail[1:]),
-        )
-    return ToolResult(
-        tool=tool,
-        status=ToolStatus.ERROR,
-        error=message[:500],
-        latency_ms=latency_ms,
-        attempts=(
-            AttemptRecord(
-                attempt=attempt,
-                tool=tool,
-                outcome=verdict.outcome,
-                delay_ms=delay_ms,
-                latency_ms=latency_ms,
-                error_class=verdict.error_class.value,
-                error_kind=verdict.kind.value,
-                message=message[:500],
-            ),
-        ),
-    )
-
-
-def _ms(seconds: float) -> int:
-    """Return ``seconds`` as whole milliseconds, never negative."""
-    return max(0, int(seconds * 1000))
-
-
-def _canonical_args(model: BaseModel) -> dict[str, Any]:
-    """Return the cache-key form of validated arguments (defaults spelled out or not, one key)."""
-    dumped: dict[str, Any] = model.model_dump(mode="json")
-    return dumped

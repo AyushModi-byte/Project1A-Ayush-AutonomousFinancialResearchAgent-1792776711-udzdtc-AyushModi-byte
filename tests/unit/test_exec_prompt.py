@@ -68,6 +68,17 @@ def test_only_callable_tools_are_listed_with_required_arguments_marked() -> None
     assert "Return the message it was given" in text  # the description is injected
 
 
+def test_a_step_prompt_lists_only_the_steps_candidate_tools() -> None:
+    reg = make_registry(names=("web_search", "fact_checker", "company_profile"))
+    only = render_tools(reg, ("web_search",))
+    assert [ln.split("(")[0] for ln in only.splitlines()] == ["- web_search"]
+    assert "fact_checker" not in build_system_prompt(
+        reg, calls_left=5, max_iterations=3, only=("web_search", "company_profile")
+    )
+    assert render_tools(reg, ("not_a_tool",)) == "(no tools are available)"
+    assert render_tools(reg, None) == render_tools(reg)
+
+
 def test_an_empty_registry_says_so() -> None:
     assert render_tools(make_registry(names=())) == "(no tools are available)"
 

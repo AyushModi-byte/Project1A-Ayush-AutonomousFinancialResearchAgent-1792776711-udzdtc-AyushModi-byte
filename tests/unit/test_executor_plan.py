@@ -335,7 +335,7 @@ async def test_only_enabled_tools_are_injected_with_their_descriptions() -> None
     system = model.systems[0] or ""
     assert "- web_search(message*: string, repeat: integer): " in system
     assert "fact_checker" not in system
-    assert "company_profile" in system
+    assert "company_profile" not in system  # callable, but not a candidate of this step (P51)
 
 
 async def test_the_constraints_forbid_fabrication_and_advice_and_the_budget_is_the_runs() -> None:

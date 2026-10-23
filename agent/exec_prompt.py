@@ -62,10 +62,17 @@ def _nested_choices(schema: dict[str, Any]) -> str:
     return f" Allowed values: {'; '.join(found)}." if found else ""
 
 
-def render_tools(registry: ToolRegistry) -> str:
-    """Render the callable tools: name, required (*) and optional arguments, and description."""
+def render_tools(registry: ToolRegistry, only: Sequence[str] | None = None) -> str:
+    """Render the callable tools: name, required (*) and optional arguments, and description.
+
+    Args:
+        registry: Source of the tool list (only callable tools are listed).
+        only: When given, list just these tools (the callable ones), in registry order.
+    """
     lines: list[str] = []
     for name in registry.available_names():
+        if only is not None and name not in only:
+            continue
         schema = json_schema(registry.tool(name).input_model)
         required = set(schema.get("required", ()))
         args = ", ".join(
@@ -79,7 +86,11 @@ def render_tools(registry: ToolRegistry) -> str:
 
 
 def build_system_prompt(
-    registry: ToolRegistry, *, calls_left: int | None, max_iterations: int
+    registry: ToolRegistry,
+    *,
+    calls_left: int | None,
+    max_iterations: int,
+    only: Sequence[str] | None = None,
 ) -> str:
     """Assemble the system prompt with the registry injected.
 
@@ -87,6 +98,8 @@ def build_system_prompt(
         registry: Source of the tool list (only callable tools are listed).
         calls_left: Logical calls remaining in the run budget, or None when no budget is enforced.
         max_iterations: The loop bound for a step.
+        only: The step's candidate tools. The prompt already says the model must pick one, so
+            the others are not listed (P51: the full list was resent on every iteration).
     """
     line = (
         f"at most {calls_left} logical tool calls remain for the whole task."
@@ -94,7 +107,7 @@ def build_system_prompt(
         else "no call budget is enforced for this run, but spend calls sparingly."
     )
     return EXECUTOR_SYSTEM.format(
-        tools=render_tools(registry), budget_line=line, max_iterations=max_iterations
+        tools=render_tools(registry, only), budget_line=line, max_iterations=max_iterations
     )
 
 

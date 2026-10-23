@@ -94,6 +94,7 @@ ignore = [
 # The gallery generator writes long prose lines of Markdown; wrapping them would change the document.
 "scripts/build_trace_gallery.py" = ["E501", "T20"]
 "scripts/trace_select.py" = ["E501"]
+"scripts/compare_runs.py" = ["E501"]
 
 [tool.ruff.lint.pydocstyle]
 convention = "google"

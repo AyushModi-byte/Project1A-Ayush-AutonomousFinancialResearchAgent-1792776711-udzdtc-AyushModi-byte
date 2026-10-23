@@ -822,8 +822,8 @@ async def test_the_stale_policy_defaults_to_the_manifests() -> None:
     registry = ToolRegistry(manifest=manifest)
     registry.register(EchoTool())
     executor = ToolExecutor(registry)
-    assert executor._stale_if_error is False
-    assert executor._stale_penalty == pytest.approx(0.25)
+    assert executor._gate.stale_if_error is False
+    assert executor._gate.stale_penalty == pytest.approx(0.25)
 
 
 # --------------------------------------------------------------------------- latency

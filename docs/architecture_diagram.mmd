@@ -12,7 +12,7 @@ flowchart TB
         REC["ChainWalker, CircuitBreakers, ErrorHandler, FaultInjector"]
         DRAFT["Drafters: report, earnings, risk, segments, themes, investigation"]
     end
-    subgraph TL["Tools - tools/ (97 modules)"]
+    subgraph TL["Tools - tools/ (99 modules)"]
         PIPE["ToolExecutor: validate > cache > breaker > budget > limiter > timeout > output check; retry 1s x2 + jitter"]
         T0["sec_filing_search"]
         T1["web_search"]
