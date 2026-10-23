@@ -7,12 +7,18 @@
   "submission_type": "github",
   "submission_date": "2026-10-23T00:00:00Z",
   "tech_stack": [
-    "Python",
-    "LangChain/LangGraph",
-    "OpenAI/Anthropic API",
-    "Pinecone/Weaviate/Chroma",
+    "Python 3.11+",
+    "LangGraph (with the SQLite checkpointer)",
+    "Pydantic v2",
+    "Google Gemini API and Groq API (model routing)",
+    "Chroma with sentence-transformers e5-small-v2 (vector memory)",
+    "SQLite (cache, quotas, episodic memory, checkpoints)",
+    "FinBERT and VADER (news sentiment)",
     "SEC EDGAR API",
-    "Financial Data API"
+    "Financial Modeling Prep, Yahoo Finance and Alpha Vantage (financial data)",
+    "Tavily, DuckDuckGo and GDELT (web search)",
+    "httpx, Typer, structlog",
+    "pytest, ruff, mypy, import-linter"
   ],
   "duration_days": 25,
   "github_repo_url": "https://github.com/ZethetaIntern/Project1A-Ayush-AutonomousFinancialResearchAgent",
